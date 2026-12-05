@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS automatic_coverage (
   space TEXT PRIMARY KEY REFERENCES automatic_scopes(space) ON DELETE CASCADE,
   enabled INTEGER NOT NULL, checked_policy TEXT
 );
+CREATE INDEX IF NOT EXISTS automatic_coverage_by_policy ON automatic_coverage(checked_policy,space) WHERE enabled=1;
 CREATE TABLE IF NOT EXISTS recovery_credentials (space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE, token_hash TEXT UNIQUE NOT NULL);
 CREATE TABLE IF NOT EXISTS personal_routes (space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, broker TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(space,broker));
 CREATE TABLE IF NOT EXISTS gmail_oauth (state_hash TEXT PRIMARY KEY, space TEXT UNIQUE NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, browser_hash TEXT NOT NULL, session_hash TEXT NOT NULL, expires INTEGER NOT NULL, verifier TEXT NOT NULL);

@@ -1,3 +1,4 @@
+import { nextCoverageBatch } from './coverage-batch.ts';
 import { drpConfigured, drpTarget } from './drp-wire.ts';
 import { brokerSender, dispatchGatewayConfig, remoteBrokerDelivery } from './dispatch-config.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -431,17 +432,10 @@ export function expandAutomaticCoverage(at: number) {
   const policy = automaticPolicy(at);
   if (!policy?.routes.some((route) => route.futureCoverage)) return { expanded: [], more: false };
   const revision = policy.revision + (officeEnabled() ? ':office' : ':mail');
-  const limit = 20;
-  const due = db.prepare(`
-    SELECT s.id,s.profile,p.scope FROM automatic_coverage a JOIN spaces s ON s.id=a.space
-    JOIN pilot_scopes p ON p.space=s.id
-    WHERE a.enabled=1 AND a.checked_policy IS NOT ? AND s.paused=0 AND s.mandate IS NOT NULL AND s.mode='live'
-    ORDER BY a.space LIMIT ?
-  `).all(revision, limit) as { id: string; profile: string; scope: string }[];
+  const { profiles, more } = nextCoverageBatch(revision);
   const expanded: { space: string; profile: Profile; additions: Broker[] }[] = [];
-  for (const row of due) {
+  for (const row of profiles) {
     const { id: space } = row;
-    db.prepare('UPDATE automatic_coverage SET checked_policy=? WHERE space=?').run(revision, space);
     const scope = unseal<PilotScope>(row.scope);
     const profile = primaryIdentity(unseal<Profile>(row.profile));
     const authorization: PilotAuthorization | null = storedAuthorization(space);
@@ -475,7 +469,7 @@ export function expandAutomaticCoverage(at: number) {
       expanded.push({ space, profile, additions });
     }
   }
-  return { expanded, more: due.length === limit };
+  return { expanded, more };
 }
 
 export function makePilotInvite(value: unknown, at = Date.now()) {

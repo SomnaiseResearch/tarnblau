@@ -421,6 +421,7 @@ export function pause(space: string, paused: boolean) {
       problem('Das Mandat für den Pilotversand ist abgelaufen.');
     if (!!s.paused === paused) return;
     db.prepare('UPDATE spaces SET paused=? WHERE id=?').run(+paused, space);
+    if (!paused) db.prepare('UPDATE automatic_coverage SET checked_policy=NULL WHERE space=? AND enabled=1').run(space);
     log(space, null, 'profile', paused ? 'Neue Versandaufträge pausiert.' : 'Verarbeitung fortgesetzt.');
   });
 }
