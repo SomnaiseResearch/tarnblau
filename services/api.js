@@ -37,6 +37,8 @@ import {
   changeAutomaticCoverage,
   changeRecipientTracking,
   own,
+  publicDemoCase,
+  publicDemoState,
   session,
   snapshot,
   createProfile,
@@ -336,7 +338,18 @@ const server = createServer(async (req, res) => {
       if (!action) problem('Unbekannte Aktion.', 400);
       return res.end(JSON.stringify(action()));
     }
-    if (!account && url.searchParams.get('account') === 'required') problem('Melde dich erneut an.', 401);
+    const requiresAccount = url.searchParams.get('account') === 'required';
+    if (!account && requiresAccount) problem('Melde dich erneut an.', 401);
+    if (req.method === 'GET') {
+      const demoRequested = !requiresAccount && url.searchParams.get('demo') === 'public';
+      if ((secure && !account) || (demoRequested && account)) {
+        if (path === '/api/state') return res.end(JSON.stringify(publicDemoState()));
+        if (path.startsWith('/api/cases/')) return res.end(JSON.stringify(publicDemoCase(path.slice(11))));
+        if (!account && ['/api/authorization', '/api/export'].includes(path))
+          problem('Melde dich zuerst an.', 401);
+        if (!account) problem('Nicht gefunden.', 404);
+      }
+    }
     if (publicOrigin && !account && req.method === 'POST') problem('Bitte melde dich zuerst an.', 401);
     if (!account && !guest && path !== '/api/state') problem('Arbeitsbereich fehlt.', 401);
     const { space, token } = account
@@ -355,11 +368,7 @@ const server = createServer(async (req, res) => {
         res.setHeader('Content-Disposition', 'attachment; filename="datenschutz-arbeitsbereich.json"');
         return res.end(JSON.stringify(exportSpace(space.id), null, 2));
       }
-      if (path === '/api/state') {
-        const state = currentState(space.id, account);
-        if (secure && !account) state.readOnlyDemo = true;
-        return res.end(JSON.stringify(state));
-      }
+      if (path === '/api/state') return res.end(JSON.stringify(currentState(space.id, account)));
       if (path.startsWith('/api/cases/'))
         return res.end(JSON.stringify(caseDetail(space.id, path.slice(11))));
     }

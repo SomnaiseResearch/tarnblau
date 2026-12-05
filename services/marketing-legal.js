@@ -39,14 +39,14 @@ export const legalPages = {
       {
         heading: 'Website, Vorschau und technischer Zugriff',
         html: `<p>Beim Abruf werden technisch notwendige Verbindungsdaten wie die IP-Adresse und die angeforderte Seite verarbeitet, um die Seite auszuliefern und den Betrieb gegen Fehler und Missbrauch zu sichern. Technische Betriebsmeldungen und etwaige Zugriffsprotokolle der vorgeschalteten Infrastruktur hängen von deren Konfiguration ab.</p>
-          <p>Schriften und Bilder werden von Vergissmich ausgeliefert. Die Infoseiten setzen keine Cookies. Im Probelauf kommen Beispieldaten zum Einsatz. Dabei werden vorbereitete Nachrichten im lokalen Testpostfach bearbeitet. Bereitstellung und Schutz der Website und des Probelaufs beruhen auf unserem berechtigten Interesse an einem sicheren, funktionsfähigen Angebot. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. f DSGVO</a></p>`,
+          <p>Schriften und Bilder werden von Vergissmich ausgeliefert. Die Infoseiten und die öffentliche Demo verwenden für ihren Abruf keine Cookies. Die Demo zeigt gemeinsame Beispieldaten. Der bearbeitbare lokale Probelauf verarbeitet vorbereitete Nachrichten im Testpostfach. Bereitstellung und Schutz der Website und des Probelaufs beruhen auf unserem berechtigten Interesse an einem sicheren, funktionsfähigen Angebot. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. f DSGVO</a></p>`,
       },
       {
         heading: 'Cookies und Browserspeicher',
         html: `<p>Die Anwendung verwendet Speicherungen, die für die jeweils ausdrücklich aufgerufene Funktion notwendig sind. Sie dienen der Zuordnung des Probelaufs, deiner Anmeldung, der Bestätigung von E-Mail-Adressen oder dem Aufruf eines Familieneinladungslinks. Dafür ist keine Einwilligung in die Speicherung auf deinem Gerät erforderlich. <a href="https://www.gesetze-im-internet.de/ttdsg/__25.html">§ 25 Abs. 2 Nr. 2 TDDDG</a></p>
           <ul>
-            <li>Das Cookie <code>workspace</code> ordnet einen Arbeitsbereich im Probelauf deinem Browser zu. Es ist bis zu einem Jahr gültig.</li>
-            <li>Das Cookie <code>vergissmich</code> hält deine Anmeldung bis zu sieben Tage aufrecht. Die Abmeldung beendet die Sitzung.</li>
+            <li>Das Cookie <code>workspace</code> ordnet den bearbeitbaren lokalen Arbeitsbereich deinem Browser zu. Es ist bis zu 365 Tage gültig. Reine Gast-Demos bereinigt der Kalenderdienst nach 366 Tagen.</li>
+            <li>Das Cookie <code>vergissmich</code> hält deine Anmeldung bis zu sieben Tage aufrecht. Die Abmeldung beendet die Sitzung. Der Kalenderdienst entfernt abgelaufene Sitzungen.</li>
             <li><code>vergissmich-verification</code> und <code>vergissmich-linked-email</code> verbinden eine E-Mail-Bestätigung mit deinem Browser. Das Bestätigungsfenster dauert 15 Minuten.</li>
             <li>Eine Familieneinladung kann zum Weiterführen des Beitritts im gleichen Tab im Sitzungsspeicher liegen. Die Anwendung verwendet den zwischengespeicherten Link höchstens 30 Minuten lang und entfernt ihn beim Abruf.</li>
             <li><code>gmail_oauth</code> ist eine Zuordnung für bis zu zehn Minuten, wenn eine bestehende lokale Gmail-Verbindung eingerichtet wird.</li>

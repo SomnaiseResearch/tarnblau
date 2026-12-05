@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS account_sessions (token_hash TEXT PRIMARY KEY, accoun
   expires INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS account_session_expiry ON account_sessions(expires);
 CREATE TABLE IF NOT EXISTS account_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS account_limit_expiry ON account_limits(expires);
 CREATE TABLE IF NOT EXISTS account_email_verifications (
   account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, verified INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS account_verification_intents (
@@ -128,6 +129,7 @@ CREATE TABLE IF NOT EXISTS automatic_coverage (
 CREATE TABLE IF NOT EXISTS recovery_credentials (space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE, token_hash TEXT UNIQUE NOT NULL);
 CREATE TABLE IF NOT EXISTS personal_routes (space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, broker TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(space,broker));
 CREATE TABLE IF NOT EXISTS gmail_oauth (state_hash TEXT PRIMARY KEY, space TEXT UNIQUE NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, browser_hash TEXT NOT NULL, session_hash TEXT NOT NULL, expires INTEGER NOT NULL, verifier TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS gmail_oauth_expiry ON gmail_oauth(expires);
 CREATE TABLE IF NOT EXISTS gmail_connections (space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE, identity TEXT UNIQUE NOT NULL, grant_data TEXT);
 CREATE TABLE IF NOT EXISTS gmail_send_attempts (job TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, attempted TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS office_tasks (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, kind TEXT NOT NULL, stage TEXT NOT NULL, created TEXT NOT NULL, claim_hash TEXT, operator_started INTEGER NOT NULL DEFAULT 0);
@@ -164,10 +166,14 @@ CREATE TRIGGER IF NOT EXISTS jobs_set_reopened_ready_time
     UPDATE jobs SET next_at=CAST(ROUND(unixepoch('subsec') * 1000) AS INTEGER) WHERE id=NEW.id;
   END;
 CREATE INDEX IF NOT EXISTS events_space_at ON events(space,at);
+CREATE INDEX IF NOT EXISTS events_case_reference ON events(case_id) WHERE case_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS events_deadlines_by_case ON events(case_id,at) WHERE kind='deadline';
 CREATE INDEX IF NOT EXISTS cases_followup_due ON cases(due) WHERE due IS NOT NULL;
 CREATE INDEX IF NOT EXISTS active_spaces_next_run ON spaces(next_run,id)
   WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run IS NOT NULL;
+CREATE INDEX IF NOT EXISTS guest_demo_age ON spaces(created)
+  WHERE demo=1 AND mode='test' AND profile IS NULL AND mandate IS NULL AND next_run IS NULL
+    AND paused=0 AND session_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS office_tasks_by_case ON office_tasks(case_id);
 `);
 // Keep existing local workspaces usable after introducing follow-ups.

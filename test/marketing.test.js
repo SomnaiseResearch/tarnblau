@@ -6,6 +6,7 @@ import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -45,6 +46,14 @@ async function startApi(t, configuredOrigin = '') {
   ]);
   return {
     localOrigin,
+    storedWorkspaces() {
+      const store = new DatabaseSync(join(data, 'workspace.sqlite'), { readOnly: true });
+      try {
+        return store.prepare('SELECT COUNT(*) AS count FROM spaces').get().count;
+      } finally {
+        store.close();
+      }
+    },
     call(path, { method = 'GET', body, headers = {} } = {}) {
       return new Promise((resolve, reject) => {
         const req = request(localOrigin + path, { method, headers }, res => {
@@ -211,4 +220,69 @@ test('legal notices are public without cookies and linked from entry and account
     assert.match(page.body, /href="\/impressum"/);
     assert.match(page.body, /href="\/datenschutz"/);
   }
+});
+
+test('public demo is read-only and shares sample data without cookies or per-visitor records', { timeout: 10000 }, async t => {
+  const { call, localOrigin, storedWorkspaces } = await startApi(t, publicOrigin);
+  const headers = { Host: publicHost };
+  const publicState = await call('/api/state', { headers });
+  const state = JSON.parse(publicState.body);
+  assert.equal(publicState.status, 200);
+  assert.equal(publicState.headers['set-cookie'], undefined);
+  assert.ok(state.demo && state.readOnlyDemo);
+  assert.equal(state.profile, null);
+  assert.equal(state.cases.length, state.brokers.length);
+  assert.equal(storedWorkspaces(), 0);
+
+  const parallel = await Promise.all(Array.from({ length: 12 }, () => call('/api/state', { headers })));
+  for (const result of parallel) {
+    assert.equal(result.body, publicState.body);
+    assert.equal(result.headers['set-cookie'], undefined);
+  }
+  const apollo = state.cases.find(item => item.broker === 'apollo');
+  const detail = await call('/api/cases/' + apollo.id, { headers });
+  assert.equal(detail.status, 200);
+  assert.equal(JSON.parse(detail.body).identifierCoverage.length, 2);
+  assert.equal(storedWorkspaces(), 0);
+
+  const local = await call('/api/state');
+  const localCookie = local.headers['set-cookie'][0].split(';')[0];
+  const localCase = JSON.parse(local.body).cases[0].id;
+  assert.equal(storedWorkspaces(), 1);
+  // A local preview cookie cannot target its private or locally editable data on the public host.
+  const oldCookie = { ...headers, Cookie: localCookie };
+  assert.equal((await call('/api/state', { headers: oldCookie })).body, publicState.body);
+  assert.equal((await call('/api/cases/' + localCase, { headers: oldCookie })).status, 404);
+  assert.equal((await call('/api/export', { headers: oldCookie })).status, 401);
+  assert.equal((await call('/api/state?account=required', { headers: oldCookie })).status, 401);
+  assert.equal((await call('/api/profile', {
+    method: 'POST', headers: { ...oldCookie, Origin: publicOrigin, 'Content-Type': 'application/json' }, body: {},
+  })).status, 401);
+  assert.equal((await call('/api/cases/' + localCase, { headers: { Host: new URL(localOrigin).host, Cookie: localCookie } })).status, 200);
+  assert.equal(storedWorkspaces(), 1);
+});
+
+test('opening the demo while signed in keeps the account out of the preview', { timeout: 10000 }, async t => {
+  const { call, localOrigin, storedWorkspaces } = await startApi(t);
+  const credentials = { email: 'account-for-demo@example.invalid', password: 'Local test passport 9123' };
+  const writeHeaders = { Origin: localOrigin, 'Content-Type': 'application/json' };
+  const signup = await call('/api/auth/signup', { method: 'POST', body: credentials, headers: writeHeaders });
+  assert.equal(signup.status, 200);
+  const Cookie = signup.headers['set-cookie'][0].split(';')[0];
+  const setup = await call('/api/profile', {
+    method: 'POST', headers: { ...writeHeaders, Cookie }, body: {
+      name: 'Fiktives Konto', email: credentials.email, country: 'DE', brokers: ['apollo'],
+      workEmail: true, consent: true, signature: { name: 'Fiktives Konto', version: 2, agent: 'Vergissmich (Testbetrieb)' },
+    },
+  });
+  assert.equal(setup.status, 200);
+  const ownState = JSON.parse(setup.body);
+  const casePath = '/api/cases/' + ownState.cases[0].id;
+  assert.equal((await call(casePath, { headers: { Cookie } })).status, 200);
+  assert.equal((await call(casePath + '?demo=public', { headers: { Cookie } })).status, 404);
+  const demo = await call('/api/state?demo=public', { headers: { Cookie } });
+  assert.equal(demo.status, 200);
+  assert.equal(JSON.parse(demo.body).readOnlyDemo, true);
+  assert.ok(!demo.body.includes(credentials.email));
+  assert.equal(storedWorkspaces(), 1);
 });

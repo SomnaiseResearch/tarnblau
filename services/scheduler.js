@@ -6,6 +6,9 @@ import { scheduleChangedMail, scheduleCoverage, scheduleCycles, scheduleDueFollo
 import { discardExpiredFamilyInvites } from './family.js';
 import { processOfficeAutomation } from './office.js';
 import { scheduleRecipientFollowups } from './recipient-notices.js';
+import {
+  discardExpiredAccountLimits, discardExpiredAccountSessions, discardExpiredGmailChallenges, discardExpiredGuestDemos,
+} from './retention.js';
 export function flagDue(at = now()) {
   const limit = 50;
   return transaction(() => {
@@ -44,6 +47,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     () => flagDue(),
     () => discardExpiredVerifications(),
     () => discardExpiredFamilyInvites(),
+    () => discardExpiredAccountSessions(),
+    () => discardExpiredAccountLimits(),
+    () => discardExpiredGmailChallenges(),
+    () => discardExpiredGuestDemos(),
   ].map((run) => ({ run, cursor: undefined, next: 0 }));
 
   for (;;) {

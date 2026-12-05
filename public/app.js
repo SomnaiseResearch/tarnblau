@@ -120,6 +120,8 @@ async function api(url, body) {
   const path = new URL(url, location.origin);
   const requiresAccount = location.pathname === '/app' && !path.pathname.startsWith('/api/auth/');
   if (requiresAccount) path.searchParams.set('account', 'required');
+  if (location.pathname === '/demo' && (path.pathname === '/api/state' || path.pathname.startsWith('/api/cases/')))
+    path.searchParams.set('demo', 'public');
   const res = await fetch(
     path,
     body === undefined
@@ -728,7 +730,9 @@ function profilePage() {
     );
   if (S.demo)
     return (
-      '<section class="card"><h2>Eigenen Schutzlauf einrichten</h2><p>Mit deinem Wohnsitz und deinen Kontaktdaten stellt der Dienst die passenden Anbieter zusammen. Du kannst den Ablauf im lokalen Testpostfach verfolgen.</p>' +
+      '<section class="card"><h2>Eigenen Schutzlauf einrichten</h2><p>Mit deinem Wohnsitz und deinen Kontaktdaten stellt der Dienst die passenden Anbieter zusammen. ' +
+      (S.readOnlyDemo ? 'Die Demo zeigt den Ablauf mit Beispieldaten.' : 'Du kannst den Ablauf im lokalen Testpostfach verfolgen.') +
+      '</p>' +
       '<div class="actions">' +
       toolBtn('onboard', S.readOnlyDemo ? 'Konto erstellen' : 'Profil anlegen', 'plus', true) +
       (S.readOnlyDemo ? '' : toolBtn('recover', 'Arbeitsbereich wiederherstellen', 'lock')) +
@@ -938,7 +942,8 @@ function onboarding() {
     'Dein Schutzprofil',
     '<form id="onboard-form"><p class="notice">' +
       icon('flask', 15) +
-      ' Angaben und Anfragen bleiben im lokalen Testpostfach, solange du im Testbetrieb bist.</p>' +
+      ' Testanfragen gehen nur an das Testpostfach von Vergissmich.</p>' +
+      '<p class="hint">Die <a class="source" href="/datenschutz" target="_blank" rel="noopener noreferrer" aria-label="Datenschutzhinweise (neuer Tab)">Datenschutzhinweise</a> erklären, wie wir deine Angaben verwenden.</p>' +
       (S.account
         ? ''
         : '<div class="sample-choice"><div><strong>Erst ausprobieren?</strong><small>Vier Fälle mit automatischen Testantworten.</small></div><button type="button" class="btn tiny" data-act="sample">Probelauf starten</button></div>') +
@@ -946,7 +951,7 @@ function onboarding() {
       e(S.account?.email) +
       '" required' +
       (S.account?.emailVerified ? ' readonly' : '') +
-      '></label><div class="twocol"><label class="field">Wohnsitz<select name="country" id="on-country">' +
+      '></label><div class="twocol"><label class="field">Wo wohnst du?<select name="country" id="on-country">' +
       S.countries
         .map(
           (c) =>
@@ -959,12 +964,12 @@ function onboarding() {
             '</option>',
         )
         .join('') +
-      '</select></label><label class="field">Schutzlauf<select name="intervalMonths"><option value="3">Alle 3 Monate</option><option value="2">Alle 2 Monate</option></select></label></div>' +
+      '</select></label><label class="field">Wie oft sollen wir prüfen?<select name="intervalMonths"><option value="3">Alle 3 Monate</option><option value="2">Alle 2 Monate</option></select></label></div>' +
       (S.pilotAvailable || S.automaticRoutes?.length
-        ? '<label class="field">Versandart<select name="sendMode">' +
-          (S.automaticRoutes?.length ? '<option value="automatic">Versand durch den Dienst</option>' : '') +
-          (S.pilotAvailable ? '<option value="live">Versand mit Pilotcode</option>' : '') +
-          '<option value="test">Lokal ausprobieren</option>' +
+        ? '<label class="field">Wie möchtest du starten?<select name="sendMode">' +
+          (S.automaticRoutes?.length ? '<option value="automatic">Vergissmich übernimmt den Versand</option>' : '') +
+          (S.pilotAvailable ? '<option value="live">Mit Einladungscode starten</option>' : '') +
+          '<option value="test">Mit Testanfragen ausprobieren</option>' +
           '</select></label>'
         : '') +
       '<div id="on-targets"></div>' +
@@ -981,10 +986,10 @@ function onboarding() {
       new Date().toISOString().slice(0, 10) +
       '" autocomplete="bday"></label>' +
       '<label class="field" data-identifier="phone">Telefonnummer mit Ländervorwahl<input type="tel" name="phone" maxlength="36" placeholder="+49 …" autocomplete="tel"></label>' +
-      '<label class="field" data-identifier="profileUrl">Link zu deinem bestehenden Firmensicht-Eintrag<input type="url" name="profileUrl" maxlength="512" placeholder="https://firmensicht.at/…"></label>' +
+      '<label class="field" data-identifier="profileUrl">Link zu deinem Eintrag im Verzeichnis Firmensicht<input type="url" name="profileUrl" maxlength="512" placeholder="https://firmensicht.at/…"></label>' +
       '</fieldset>' +
       (S.pilotAvailable
-        ? '<div id="pilot-field" hidden><label class="field">Persönlicher Pilotcode<input name="pilotCode" autocomplete="off" maxlength="100" type="password"></label><button type="button" class="btn tiny" data-act="check-invite">Empfänger anzeigen</button><p class="hint" id="pilot-hint"></p></div>'
+        ? '<div id="pilot-field" hidden><label class="field">Einladungscode für den Versand<input name="pilotCode" autocomplete="off" maxlength="100" type="password" aria-describedby="pilot-hint"></label><button type="button" class="btn tiny" data-act="check-invite">Anbieter anzeigen</button><p class="hint" id="pilot-hint"></p></div>'
         : '') +
       '<div id="on-signature"></div><p class="error" role="alert"></p><div class="actions"><button class="btn primary" type="submit">' +
       icon('shield', 16) +
@@ -1055,9 +1060,9 @@ function updateTargets() {
   const isOpen = targets.querySelector('details')?.open;
   f.querySelector('.notice').lastChild.textContent = live
     ? automatic && !brokers.length
-      ? ' Für diesen Wohnsitz ist der direkte Start noch nicht verfügbar.'
+      ? ' Für deinen Wohnort ist der direkte Versand noch nicht verfügbar.'
       : ' Du gibst deine Angaben und Vollmacht einmal ab. Danach bearbeiten wir die Löschanfragen für dich.'
-    : ' Deine Angaben und Anfragen bleiben im lokalen Testpostfach.';
+    : ' Testanfragen gehen nur an das Testpostfach von Vergissmich.';
   const signature = $('#on-signature');
   const termsKey = terms ? terms.version + ':' + terms.agent : '';
   if (signature.dataset.terms !== termsKey) {
@@ -1072,7 +1077,7 @@ function updateTargets() {
     f.elements.pilotCode.required = pilot;
     $('#pilot-hint').textContent = invitePreview
       ? 'Versandfreigabe bis ' + day(invitePreview.validUntil, true)
-      : 'Mit dem Code kannst du die für deinen Auftrag freigegebenen Anbieter ansehen.';
+      : 'Wenn du einen Einladungscode von Vergissmich hast, kannst du damit die verfügbaren Anbieter ansehen.';
   }
   const eligibleProof = pilot
     ? brokers.filter(

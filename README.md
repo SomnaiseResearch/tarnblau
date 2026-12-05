@@ -25,6 +25,8 @@ Die Startseite und die deutschsprachigen Ratgeber stehen als vollständiges HTML
 
 Impressum und Datenschutzhinweise zur Produktvorschau sind auf der Website, beim Kontozugang und im Dashboard erreichbar. Vor der Freischaltung echter Konten und Löschanfragen müssen die Hinweise auf das tatsächliche Hosting, die Versandwege und die Aufbewahrung abgestimmt werden. [Rechtliche Angaben vor der Freischaltung](docs/launch-legal.md)
 
+Die Demo auf der konfigurierten HTTPS-Herkunft liefert dieselben Beispieldaten für alle Besucherinnen und Besucher. Ein Aufruf setzt kein Demo-Cookie und legt keine Datenbankeinträge pro Besuch an. Der bearbeitbare Probelauf auf Loopback behält seine eigenen Arbeitsbereiche. Reine Gast-Demos räumt der Kalenderdienst nach 366 Tagen auf. Abgelaufene Kontositzungen, Zugriffslimits und ausstehende Gmail-Verbindungsanfragen werden in kleinen Stapeln bereinigt.
+
 ## Konto und Schutzauftrag
 
 `/registrieren` und `/anmelden` öffnen die Kontoansichten. Ein neues Konto führt direkt zur Eingabe des Schutzprofils. Die Anmeldung und ein vom Dienst aktivierter Versandauftrag sind getrennte Schritte. Die Konto-E-Mail allein gilt gegenüber Brokern noch nicht als überprüfter Identitätsnachweis. Ein bereits lokal angelegtes Profil kann beim Registrieren im selben Browser ins Konto übernommen werden, wenn beide E-Mail-Adressen übereinstimmen.

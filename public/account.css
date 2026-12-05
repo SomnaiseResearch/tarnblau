@@ -188,8 +188,14 @@
   text-wrap: balance;
 }
 #access-intro {
-  margin: 9px 0 26px;
+  margin: 9px 0 8px;
   color: var(--muted);
+  line-height: 1.48;
+}
+.access-privacy {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 0.9rem;
   line-height: 1.48;
 }
 #access-form .field {

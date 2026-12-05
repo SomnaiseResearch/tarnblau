@@ -91,7 +91,66 @@ export const states = {
   remote_revoked: 'Beim Partner zurückgezogen',
 };
 export const own = (id) => db.prepare('SELECT * FROM spaces WHERE id=?').get(id);
-const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+const dayMs = 86400000;
+const demoPattern = [
+  'confirmed', 'received', 'confirmed', 'action', 'confirmed', 'sent',
+  'confirmed', 'no_match', 'suppressed', 'received', 'confirmed', 'action',
+];
+const demoNotes = {
+  confirmed: 'Der Broker hat die Löschung bestätigt.',
+  received: 'Der Eingang der Nachricht wurde bestätigt.',
+  action: 'Der Dienst klärt die Anforderungen des Anbieters.',
+  no_match: 'Der Broker meldet, dass kein passender Datensatz vorliegt.',
+  suppressed: 'Der Broker hat den dauerhaften Ausschluss aus seinem Verzeichnis bestätigt.',
+};
+const demoSuppressionScope = 'Auskunftsdatenbank des Anbieters';
+
+function demoCase(broker, position, id, at) {
+  const ago = (days) => new Date(at - days * dayMs).toISOString();
+  const status = demoPattern[position % demoPattern.length];
+  const created = ago(28 - (position % 10));
+  const sent = ago(16 - (position % 9));
+  const updated = status === 'sent' ? sent : ago(((position * 3 + 1) % 9) + position / 30);
+  const due = ['action', 'received'].includes(status) ? nextMonth(updated) : null;
+  const events = [
+    { caseId: id, kind: 'queued', detail: 'Anfrage vorbereitet.', at: created },
+    { caseId: id, kind: 'sent', detail: 'Anfrage an den Datenschutzkontakt versandt.', at: sent },
+  ];
+  if (status !== 'sent') events.push({ caseId: id, kind: status, detail: demoNotes[status], at: updated });
+  return { c: { id, broker, status, created, updated, due, erasureConfirmed: 0, replyPending: 0 }, events };
+}
+
+let demoSnapshot;
+export function publicDemoState(at = Date.now()) {
+  const day = Math.floor(at / dayMs) * dayMs;
+  if (demoSnapshot?.day !== day) {
+    const records = brokers.map((b, position) => demoCase(b.id, position, 'demo-' + b.id, day));
+    const byDate = (field) => (a, b) => b[field].localeCompare(a[field]);
+    demoSnapshot = {
+      day,
+      cases: new Map(records.map(({ c }) => [c.id, c])),
+      state: {
+        demo: true, readOnlyDemo: true, mode: 'test', profile: null, intervalMonths: 3,
+        cases: records.map(({ c }) => c).sort(byDate('updated')),
+        events: records.flatMap(({ events }) => events).map((event, index) => ({ id: index + 1, ...event }))
+          .sort(byDate('at')),
+        brokers, states, countries, personalRoutes,
+      },
+    };
+  }
+  return demoSnapshot.state;
+}
+
+export function publicDemoCase(id) {
+  publicDemoState();
+  const c = demoSnapshot.cases.get(id);
+  if (!c) problem('Vorgang nicht gefunden.', 404);
+  const suppression = c.status === 'suppressed'
+    ? { scope: demoSuppressionScope, confirmedAt: c.updated, erasureConfirmed: false }
+    : null;
+  return { broker: brokerById.get(c.broker), suppression, identifierCoverage: demoIdentifierCoverage(c) };
+}
+
 export function session(cookie, canCreate = true) {
   if (/^[A-Za-z0-9_-]{43}$/.test(cookie || '')) {
     const found = db.prepare('SELECT * FROM spaces WHERE session_hash=?').get(digest(cookie));
@@ -114,58 +173,25 @@ export function session(cookie, canCreate = true) {
       digest(token),
       now(),
     );
-    const pattern = [
-      'confirmed',
-      'received',
-      'confirmed',
-      'action',
-      'confirmed',
-      'sent',
-      'confirmed',
-      'no_match',
-      'suppressed',
-      'received',
-      'confirmed',
-      'action',
-    ];
+    const at = Date.now();
     brokers.forEach((b, i) => {
-      const cid = randomUUID(),
-        start = ago(28 - (i % 10)),
-        status = pattern[i % pattern.length];
+      const { c, events } = demoCase(b.id, i, randomUUID(), at);
       db.prepare('INSERT INTO cases(id,space,broker,status,created,updated) VALUES(?,?,?,?,?,?)').run(
-        cid,
+        c.id,
         id,
         b.id,
         'queued',
-        start,
-        start,
+        c.created,
+        c.created,
       );
-      const c = { id: cid, space: id };
-      log(id, cid, 'queued', 'Anfrage vorbereitet.', start);
-      setStatus(c, 'sent', 'Anfrage an den Datenschutzkontakt versandt.', ago(16 - (i % 9)));
-      const end = ago(((i * 3 + 1) % 9) + i / 30);
-      if (status === 'suppressed')
-        applySuppressionOutcome(
-          c,
-          status,
-          { suppressionScope: 'Auskunftsdatenbank des Anbieters' },
-          'Der Broker hat den dauerhaften Ausschluss aus seinem Verzeichnis bestätigt.',
-          end,
-        );
-      else if (status !== 'sent')
-        setStatus(
-          c,
-          status,
-          {
-            confirmed: 'Der Broker hat die Löschung bestätigt.',
-            received: 'Der Eingang der Nachricht wurde bestätigt.',
-            action: 'Der Dienst klärt die Anforderungen des Anbieters.',
-            no_match: 'Der Broker meldet, dass kein passender Datensatz vorliegt.',
-          }[status],
-          end,
-        );
-      if (['action', 'received'].includes(status))
-        db.prepare('UPDATE cases SET due=? WHERE id=?').run(nextMonth(end), cid);
+      const local = { id: c.id, space: id };
+      for (const { kind, detail, at } of events) {
+        if (kind === 'queued') log(id, c.id, kind, detail, at);
+        else if (kind === 'suppressed')
+          applySuppressionOutcome(local, kind, { suppressionScope: demoSuppressionScope }, detail, at);
+        else setStatus(local, kind, detail, at);
+      }
+      if (c.due) db.prepare('UPDATE cases SET due=? WHERE id=?').run(c.due, c.id);
     });
   });
   return { space: own(id), token };
