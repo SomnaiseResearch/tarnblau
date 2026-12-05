@@ -102,22 +102,33 @@ function documentFor(record: AuthorizationDraft) {
       for (const paragraph of paragraphs) pdf.text(paragraph, { lineGap: 2 }).moveDown(0.4);
       pdf.moveDown(0.55);
     };
-    pdf.font(font).fontSize(23).fillColor('#102641').text('Vollmacht').moveDown(0.1);
-    pdf.fontSize(13).fillColor('#506782').text('Letter of authorisation').moveDown(1.25);
-    section('Vertretungsauftrag', record.paragraphs);
-    section('Scope of representation', [
-      ...translation(record.agent),
-      ...(record.coverageCountry ? continuingTranslation : []),
-      ...(record.recipientTrackingCountry ? [recipientTranslation] : []),
-    ]);
-    section('Elektronische Unterschrift / Electronic signature', [
-      record.name,
-      ...(record.coverageCountry || record.recipientTrackingCountry
-        ? ['EU-Wohnsitz / EU country of residence  ' + (record.coverageCountry ?? record.recipientTrackingCountry)]
-        : []),
-      record.signedAt.toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
-      'Referenz / Reference  ' + record.id,
-    ]);
+    const country = record.coverageCountry ?? record.recipientTrackingCountry;
+    const time = record.signedAt.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    const deferred = !!record.coverageCountry && record.brokers.length === 0;
+    for (const language of ['de', 'en'] as const) {
+      const german = language === 'de';
+      if (!german) pdf.addPage();
+      pdf.font(font).fontSize(23).fillColor('#102641')
+        .text(german ? 'Vollmacht' : 'Letter of authorisation').moveDown(0.18);
+      pdf.fontSize(11).fillColor('#506782')
+        .text(german ? 'Schutzauftrag  /  Deutsch' : 'Privacy request  /  English').moveDown(1.6);
+      section(german ? 'Vertretungsauftrag' : 'Scope of representation', german ? record.paragraphs : [
+        ...translation(record.agent),
+        ...(record.coverageCountry ? continuingTranslation : []),
+        ...(record.recipientTrackingCountry ? [recipientTranslation] : []),
+      ]);
+      if (deferred) {
+        section(german ? 'Anbieter bei Unterzeichnung' : 'Providers at signing', [german
+          ? 'Bei Unterzeichnung war kein Anbieter ausgewählt. Es gilt der oben beschriebene Umfang für künftig freigegebene Anbieter.'
+          : 'At signing, no provider was selected. Future providers are covered within the scope described above.']);
+      }
+      section(german ? 'Elektronische Unterschrift' : 'Electronic signature', [
+        record.name,
+        ...(country ? [(german ? 'EU-Wohnsitz  ' : 'EU country of residence  ') + country] : []),
+        time,
+        (german ? 'Referenz  ' : 'Reference  ') + record.id,
+      ]);
+    }
     pdf.end();
   });
 }
