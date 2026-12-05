@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { privateEmailRoute } from './office-mail-policy.ts';
+import { directoryPhoneRoute, privateEmailRoute } from './office-mail-policy.ts';
 import { approvedOfficeEmail, recordOfficeEmail } from './office.ts';
 import { brokerRequestProfile, pilotAllows, pilotExpiry } from './pilot.ts';
 import { brokerSender } from './dispatch-config.ts';
@@ -104,6 +104,7 @@ export function authorizeBrokerEnvelope(
     (space.replyPending || !awaitingReply.includes(space.status) || (space.due && Date.parse(space.due) > at)))
     return null;
   const broker = brokerById.get(job.broker);
+  const directory = !!broker && directoryPhoneRoute(broker);
   const sender = brokerSender();
   const { identifierKeys: previous, targetedIdentifierKeys, recipientNoticeRequested, ...body } = unseal<MailDraft>(job.payload);
   if (typeof body.text !== 'string')
@@ -132,7 +133,7 @@ export function authorizeBrokerEnvelope(
     !signed ||
     body.to !== broker.email ||
     !(
-      pilotAllows(job.space, profile, broker, body.attachments?.[0]?.content ?? signed?.content, at) ||
+      (!directory && pilotAllows(job.space, profile, broker, body.attachments?.[0]?.content ?? signed?.content, at)) ||
       approvedOfficeEmail(job, profile, broker, { identifierKeys: previous, targetedIdentifierKeys }, at)
     )
   )
@@ -152,8 +153,9 @@ export function authorizeBrokerEnvelope(
   const stored = db
     .prepare('SELECT payload,provider_key FROM broker_delivery_envelopes WHERE job=?')
     .get(job.id) as { payload: string; provider_key: string } | undefined;
-  const referenceOnly = job.kind === 'recipient-followup' || (job.kind === 'followup' && privateEmailRoute(broker));
-  const attachments = referenceOnly ? [] : body.attachments ?? [signed];
+  const referenceOnly = job.kind === 'recipient-followup' ||
+    (job.kind === 'followup' && (directory || privateEmailRoute(broker)));
+  const attachments = referenceOnly ? [] : directory ? [signed] : body.attachments ?? [signed];
   if (stored) {
     const payload = unseal<BrokerEnvelope>(stored.payload);
     if (

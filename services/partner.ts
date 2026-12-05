@@ -1,12 +1,12 @@
 // Optional adapter for a contracted receiver sending authenticated, structured case outcomes.
 import { z } from 'zod';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { db, now, nextMonth, setStatus, transaction } from './store.ts';
+import { brokerById, db, now, nextMonth, setStatus, transaction } from './store.ts';
 import type { CaseRecord } from './engine-types.ts';
-import { problem } from './flow.ts';
-import { applySuppressionOutcome, permitsNewOutcome, terminalOutcomes } from './case-outcomes.ts';
-import { finishIdentifierRound, recordIdentifierOutcome } from './identifier-rounds.ts';
-import { recordRecipientErasure, recordRecipientReport } from './recipient-notices.ts';
+import { finishCaseReply } from './cases/replies.ts';
+import { problem } from './validation.ts';
+import { applySuppressionOutcome, permitsNewOutcome, supportsOutcome, terminalOutcomes } from './case-outcomes.ts';
+import { recordRecipientReport } from './recipient-notices.ts';
 import { matchesCurrentDelivery } from './broker-reply-queue.ts';
 const outcomes = new Set(['received', 'action', 'recipients', ...terminalOutcomes]);
 const partnerReceipt = z.object({
@@ -63,6 +63,7 @@ export function acceptPartner(
       if (prev.case_id !== c.id) problem('Widersprüchliche Belegnummer.', 409);
       return { accepted: true, duplicate: true };
     }
+    if (!supportsOutcome(brokerById.get(broker), body.status)) problem('Dieser Anbieter bearbeitet keine Verzeichniseinträge.');
     if (body.status === 'recipients') {
       const report = recordRecipientReport(c, body.deliveryId, body.recipientReport);
       db.prepare('INSERT INTO callbacks(provider,token,case_id) VALUES(?,?,?)').run(broker, body.eventId, c.id);
@@ -83,12 +84,7 @@ export function acceptPartner(
       setStatus(c, body.status === 'action' ? 'review' : body.status, note, at);
     if (body.status === 'received' && !c.due)
       db.prepare('UPDATE cases SET due=? WHERE id=?').run(nextMonth(at), c.id);
-    if (terminalOutcomes.includes(body.status)) {
-      recordIdentifierOutcome(c, body.status);
-      recordRecipientErasure(c, body.status, body, at);
-      finishIdentifierRound(c.id);
-      db.prepare('UPDATE cases SET due=NULL WHERE id=?').run(c.id);
-    }
+    if (terminalOutcomes.includes(body.status)) finishCaseReply(c, body.status, body, at);
     return { accepted: true };
   });
 }

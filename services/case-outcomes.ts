@@ -6,7 +6,10 @@ type SuppressionCase = Pick<CaseRecord, 'id' | 'space'> & Partial<Pick<CaseRecor
 type SuppressionInput = { suppressionScope?: unknown; erasureConfirmed?: unknown };
 type SuppressionRow = { scope: string; confirmed_at: string; erased: number };
 
-export const terminalOutcomes: readonly string[] = ['confirmed', 'no_match', 'declined', 'restricted', 'suppressed'];
+export const terminalOutcomes: readonly string[] = ['confirmed', 'no_match', 'declined', 'restricted', 'suppressed', 'unlisted'];
+export function supportsOutcome(broker: Pick<Broker, 'removalScope'> | undefined, status: string) {
+  return status !== 'unlisted' || broker?.removalScope === 'directory_listing';
+}
 export function suppressionRequest(broker: Pick<Broker, 'suppression'> | undefined) {
   const confirmation = ' Please confirm the scope of any suppression separately from erasure.';
   if (broker?.suppression === 'preventive')
@@ -24,7 +27,8 @@ export function permitsNewOutcome(current: string, requested: string) {
   return (
     !terminalOutcomes.includes(current) ||
     (['confirmed', 'restricted'].includes(current) && requested === 'suppressed') ||
-    (current === 'suppressed' && requested === 'confirmed')
+    (current === 'suppressed' && requested === 'confirmed') ||
+    (current === 'unlisted' && ['confirmed', 'suppressed'].includes(requested))
   );
 }
 

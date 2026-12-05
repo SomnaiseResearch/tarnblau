@@ -1,5 +1,6 @@
 import type { Broker, CaseRecord, MailDraft, Profile } from './engine-types.ts';
 import { db, now, seal, setStatus, unseal } from './store.ts';
+import { terminalOutcomes } from './case-outcomes.ts';
 import { latestMailRound } from './broker-reply-queue.ts';
 import {
   identifierKeys, identifierTargetEntries, identifierTargets, identifiersForBroker, selectIdentifiers, withinIdentifierScope,
@@ -53,9 +54,8 @@ export function lastSubmittedOfficeTarget(caseId: string) {
   return last?.stage === 'done' && last.mode === 'live' && last.receipt ? last.postal_target : null;
 }
 
-const coveredStatuses = new Set(['confirmed', 'no_match', 'restricted', 'suppressed', 'declined']);
 export function recordIdentifierOutcome(c: Pick<CaseRecord, 'id' | 'space'>, status: string, wake = true) {
-  if (!coveredStatuses.has(status)) return;
+  if (!terminalOutcomes.includes(status)) return;
   const round = identifierRound(c.id);
   const sent = lastSubmittedIdentifiers(c.id);
   // Only an outcome for a submitted message can establish the coverage of its identifiers.

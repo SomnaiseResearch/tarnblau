@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { SQLOutputValue } from 'node:sqlite';
 import PDFDocument from 'pdfkit';
-import { db, digest, eu, seal, unseal } from './store.ts';
+import { brokerById, db, digest, eu, seal, unseal } from './store.ts';
 import type { Broker, DeliveryMode, MailDocument, Profile } from './engine-types.ts';
 import type { PilotScope } from './pilot-types.ts';
 
@@ -11,10 +11,13 @@ const version = 2;
 const continuingVersion = 3;
 const recipientVersion = 4;
 const continuingRecipientVersion = 5;
+const directoryVersions = { 2: 6, 3: 7, 4: 8, 5: 9 } as const;
+const directoryScope = 'Für die von mir einzeln ausgewählten öffentlichen Telefonverzeichnisse darf der Dienst in meinem Namen der Veröffentlichung meines Eintrags widersprechen und seine Entfernung beantragen. Dafür darf er meinen Namen, die jeweils betroffene von mir angegebene Rufnummer und diese Vollmacht übermitteln.';
+const directoryTranslation = 'For the public telephone directories I have individually selected, the service may object to publication of my listing and request its removal on my behalf. It may send my name, the relevant telephone number I have provided and this authorisation for that purpose.';
 const localAgent = 'Vergissmich (Testbetrieb)';
 
 interface AuthorizationTerms {
-  version: typeof version | typeof continuingVersion | typeof recipientVersion | typeof continuingRecipientVersion;
+  version: typeof version | typeof continuingVersion | typeof recipientVersion | typeof continuingRecipientVersion | (typeof directoryVersions)[keyof typeof directoryVersions];
   agent: string;
   paragraphs: string[];
 }
@@ -24,6 +27,7 @@ interface AuthorizationDraft extends AuthorizationTerms {
   id: string;
   signedAt: Date;
   brokers: string[];
+  directoryBrokers?: string[];
   coverageCountry?: string;
   recipientTrackingCountry?: string;
 }
@@ -62,7 +66,7 @@ const continuingTranslation = [
 const recipientScope = 'Ich bevollmächtige den Dienst außerdem, bei Löschanfragen nach Artikel 19 DSGVO Auskunft darüber einzuholen, an welche Empfänger meine Daten weitergegeben wurden und welche Empfänger über die Löschung unterrichtet wurden.';
 const recipientTranslation = 'I also authorise the service, in connection with my erasure requests, to ask under Article 19 GDPR which recipients were given my personal data and which recipients were notified of the erasure.';
 
-export function authorizationTerms(mode: DeliveryMode, continuing = false, recipientTracking = false): AuthorizationTerms | null {
+export function authorizationTerms(mode: DeliveryMode, continuing = false, recipientTracking = false, directory = false): AuthorizationTerms | null {
   const configured = process.env.PRIVACY_MANDATE_AGENT?.trim().normalize('NFC');
   const agent =
     configured && configured.length <= 160 && !/[\p{C}\p{Zl}\p{Zp}]/u.test(configured)
@@ -72,13 +76,14 @@ export function authorizationTerms(mode: DeliveryMode, continuing = false, recip
         : localAgent;
   if (!agent) return null;
   if (mode !== 'live') return { version, agent, paragraphs: statement(agent) };
+  const generalVersion = recipientTracking ? (continuing ? continuingRecipientVersion : recipientVersion)
+    : (continuing ? continuingVersion : version);
   return {
-    version: recipientTracking
-      ? (continuing ? continuingRecipientVersion : recipientVersion)
-      : (continuing ? continuingVersion : version),
+    version: directory ? directoryVersions[generalVersion] : generalVersion,
     agent,
     paragraphs: [
       ...statement(agent),
+      ...(directory ? [directoryScope] : []),
       ...(continuing ? continuingScope : []),
       ...(recipientTracking ? [recipientScope] : []),
     ],
@@ -114,6 +119,7 @@ function documentFor(record: AuthorizationDraft) {
         .text(german ? 'Schutzauftrag  /  Deutsch' : 'Privacy request  /  English').moveDown(1.6);
       section(german ? 'Vertretungsauftrag' : 'Scope of representation', german ? record.paragraphs : [
         ...translation(record.agent),
+        ...(record.directoryBrokers?.length ? [directoryTranslation] : []),
         ...(record.coverageCountry ? continuingTranslation : []),
         ...(record.recipientTrackingCountry ? [recipientTranslation] : []),
       ]);
@@ -141,7 +147,13 @@ export async function makeAuthorization(
   continuing = false,
   recipientTracking = false,
 ): Promise<AuthorizationRecord> {
-  const terms = authorizationTerms(mode, continuing, recipientTracking);
+  const selectedIds = brokers.map(({ id }) => {
+    if (typeof id !== 'string' || !id)
+      throw Object.assign(new Error('Ein Anbieter der Vollmacht fehlt.'), { status: 409 });
+    return id;
+  }).sort();
+  const directoryBrokers = mode === 'live' ? selectedIds.filter(id => brokerById.get(id)?.removalScope === 'directory_listing') : [];
+  const terms = authorizationTerms(mode, continuing, recipientTracking, directoryBrokers.length > 0);
   if (!terms)
     throw Object.assign(
       new Error('Versand durch den Dienst ist erst nach Einrichtung der Vollmacht möglich.'),
@@ -165,11 +177,8 @@ export async function makeAuthorization(
     name,
     id: randomUUID(),
     signedAt: new Date(),
-    brokers: brokers.map(({ id }) => {
-      if (typeof id !== 'string' || !id)
-        throw Object.assign(new Error('Ein Anbieter der Vollmacht fehlt.'), { status: 409 });
-      return id;
-    }).sort(),
+    brokers: selectedIds,
+    ...(directoryBrokers.length ? { directoryBrokers } : {}),
     ...(continuing ? { coverageCountry: profile.country } : {}),
     ...(recipientTracking ? { recipientTrackingCountry: profile.country } : {}),
   };
@@ -198,11 +207,20 @@ export function storedAuthorization(space: string) {
   return typeof sealed === 'string' ? unseal<AuthorizationRecord>(sealed) : null;
 }
 
+function directoryAuthorized(record: AuthorizationRecord | null, broker: string) {
+  return !!record && Object.values<number>(directoryVersions).includes(record.version) &&
+    record.brokers.includes(broker) && record.directoryBrokers?.includes(broker) === true;
+}
+
+export function hasDirectoryMandate(space: string, broker: string) {
+  return directoryAuthorized(storedAuthorization(space), broker);
+}
+
 export function authorizationAttachment(space: string, broker: string): MailDocument | null {
   const record = storedAuthorization(space);
-  if (!record) return null;
+  if (!record || (brokerById.get(broker)?.removalScope === 'directory_listing' && !directoryAuthorized(record, broker))) return null;
   if (!record.brokers.includes(broker)) {
-    if (![continuingVersion, continuingRecipientVersion].includes(record.version) || !record.coverageCountry)
+    if (![continuingVersion, continuingRecipientVersion, directoryVersions[3], directoryVersions[5]].includes(record.version) || !record.coverageCountry)
       return null;
     const sealed = db.prepare(`
       SELECT p.scope FROM pilot_scopes p JOIN automatic_coverage a ON p.space=a.space WHERE p.space=?

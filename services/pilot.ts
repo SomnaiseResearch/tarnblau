@@ -79,6 +79,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 function routeDigest(broker: Broker) {
   const descriptor: unknown[] = [broker.email, broker.route, broker.dispatch, [...broker.identifiers].sort()];
   if (broker.dispatch === 'assisted') descriptor.push(broker.url, broker.agentPolicy, broker.regions);
+  if (broker.removalScope) descriptor.push(broker.removalScope, broker.phoneEmailMatch);
   if (broker.advertisingIdEmailMatch) descriptor.push(broker.advertisingIdEmailMatch, broker.advertisingIdPlatform === true);
   if (broker.suppression) descriptor.push(broker.suppression);
   if (broker.requestScope) descriptor.push(broker.requestScope);
@@ -184,7 +185,7 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
   const routes = publication.routes.flatMap((entry: unknown): PublishedRoute[] => {
     const {
       broker, channel, countries, evidence, acceptsOnlineMandate, autoSubmit, futureCoverage,
-      postalAddressEvidence, advertisingIdEvidence, acceptsServiceReply,
+      postalAddressEvidence, advertisingIdEvidence, phoneEmailEvidence, acceptsServiceReply,
     } = isRecord(entry) ? entry : {};
     if (
       !isStringList(countries) ||
@@ -200,11 +201,14 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
       const approval = approvedRoute(provider, country, channel);
       if (!provider || !approval)
         throw pilotError('Ein Empfänger oder Vertretungsweg passt nicht zum ausgewählten Land.');
+      if (phoneEmailEvidence !== undefined && (
+        typeof phoneEmailEvidence !== 'string' || autoSubmit !== 'email' || acceptsServiceReply !== true
+      )) throw pilotError('Für private Verzeichniseinträge sind der belegte Kontaktweg und Antworten an den Dienst erforderlich.');
       if (autoSubmit !== undefined && (
         autoSubmit !== 'email' || approval.channel !== 'office' ||
         (postalAddressEvidence !== undefined && typeof postalAddressEvidence !== 'string') ||
         (advertisingIdEvidence !== undefined && typeof advertisingIdEvidence !== 'string') ||
-        !canAutomateOfficeMail(provider, country, { postalAddressEvidence, advertisingIdEvidence, acceptsServiceReply })
+        !canAutomateOfficeMail(provider, country, { postalAddressEvidence, advertisingIdEvidence, phoneEmailEvidence, acceptsServiceReply })
       )) throw pilotError('Dieser Weg ist für die automatische E-Mail-Einreichung nicht geeignet.');
       if (postalAddressEvidence !== undefined && (
         typeof postalAddressEvidence !== 'string' || autoSubmit !== 'email' || acceptsServiceReply !== true
@@ -226,6 +230,7 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
         evidence: evidence.trim(),
         ...(autoSubmit ? { autoSubmit } : {}),
         ...(autoSubmit && acceptsServiceReply === true ? { acceptsServiceReply: true } : {}),
+        ...(typeof phoneEmailEvidence === 'string' ? { phoneEmailEvidence } : {}),
         ...(postalAddressEvidence !== undefined ? { postalAddressEvidence } : {}),
         ...(advertisingIdEvidence !== undefined ? { advertisingIdEvidence } : {}),
         ...(futureCoverage === true ? { futureCoverage: true } : {}),
@@ -255,7 +260,10 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
 export function availableAutomaticRoutes(at = Date.now()) {
   return (automaticPolicy(at)?.routes ?? [])
     .filter((route) => routeAvailable(route, route.country))
-    .map(({ id, country, channel, identifiers }) => ({ id, country, channel, identifiers }));
+    .map(({ id, country, channel, identifiers }) => {
+      const removalScope = brokerById.get(id)?.removalScope;
+      return { id, country, channel, identifiers, ...(removalScope ? { removalScope } : {}) };
+    });
 }
 
 export function automaticScopeRoute(
@@ -402,8 +410,10 @@ function routesMatchPresentation(value: unknown, offered: readonly PublishedRout
   if (!Array.isArray(value) || value.length !== offered.length) return false;
   const remaining = new Map(offered.map((route) => [route.id, route]));
   for (const shown of value as unknown[]) {
-    if (!isRecord(shown) || Object.keys(shown).length !== 3 || typeof shown.id !== 'string') return false;
+    if (!isRecord(shown) || typeof shown.id !== 'string') return false;
     const route = remaining.get(shown.id);
+    const removalScope = brokerById.get(shown.id)?.removalScope;
+    if (Object.keys(shown).length !== (removalScope ? 4 : 3) || shown.removalScope !== removalScope) return false;
     if (!route || shown.channel !== route.channel || !isStringList(shown.identifiers)) return false;
     const identifiers = new Set(shown.identifiers);
     if (identifiers.size !== shown.identifiers.length || identifiers.size !== route.identifiers.length ||
@@ -440,7 +450,7 @@ export function consumeAutomaticEnrollment(
   const agent = authorizationTerms('live')?.agent;
   if (!agent) throw pilotError('Die Vertretung durch den Dienst ist derzeit nicht eingerichtet.', 409);
   const continuing = authorization && authorization.coverageCountry === profile.country && authorization.agent === agent;
-  if (continuing && choice.presentedRoutes !== undefined && !routesMatchPresentation(choice.presentedRoutes, offeredRoutes))
+  if (choice.presentedRoutes !== undefined && !routesMatchPresentation(choice.presentedRoutes, offeredRoutes))
     throw pilotError('Die verfügbaren Anbieter oder ihre Angaben haben sich geändert. Lade die Auswahl erneut.', 409);
   if (choice.awaitingCoverage) {
     if (brokers.length || !continuing || !eu.includes(profile.country))

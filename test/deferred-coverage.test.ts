@@ -337,3 +337,35 @@ test('Laufende und wartende Aufträge melden fehlende Wege und Betreiberwechsel 
     process.env.PRIVACY_MANDATE_AGENT = agent;
   }
 });
+
+test('Die Zustimmung zur Veröffentlichungssperre bindet die angezeigte Route und die ausgewählte Vollmacht', async () => {
+  Object.assign(process.env, { PRIVACY_OFFICE_ENABLED: '1', RESEND_API_KEY: 'synthetic-provider-key',
+    PRIVACY_FROM: 'requests@example.invalid', PRIVACY_REPLY_TO: 'responses@example.invalid' });
+  const broker = 'dastelefonbuch';
+  const email = 'directory-consent@example.invalid';
+  publishAutomaticPolicy({ validUntil: '2099-01-01', routes: [{
+    broker, countries: ['DE'], channel: 'office', autoSubmit: 'email',
+    evidence: 'Synthetisch geprüfte Vertretung im Funktionstest', acceptsOnlineMandate: true, acceptsServiceReply: true,
+    phoneEmailEvidence: 'https://www.telefonbuch.de/Datenschutz',
+  }] });
+  await spawnApi(async (call) => {
+    const cookie = await signup(call, email);
+    const state = parseJson((await call('/api/state', undefined, cookie)).body, z.object({
+      automaticRoutes: z.array(z.object({ id: z.string(), channel: z.string(), identifiers: z.array(z.string()),
+        removalScope: z.literal('directory_listing') })),
+    }));
+    const route = required(state.automaticRoutes.find(r => r.id === broker));
+    const order = { ...pendingOrder(email), phone: '+493012345678', awaitingCoverage: false, futureBrokers: false,
+      brokers: [broker], signature: { name, agent, version: 6 } };
+    const previous = { id: route.id, channel: route.channel, identifiers: route.identifiers };
+    const stale = await call('/api/profile', { ...order, presentedRoutes: [previous] }, cookie);
+    assert.equal(stale.status, 409, stale.body);
+    const oldTerms = await call('/api/profile', { ...order, presentedRoutes: [route], signature: { name, agent, version: 2 } }, cookie);
+    assert.equal(oldTerms.status, 400, oldTerms.body);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM authorizations').get()?.n, 0);
+    const active = await call('/api/profile', { ...order, presentedRoutes: [route] }, cookie);
+    assert.equal(active.status, 200, active.body);
+    const record = required(storedAuthorization(sqlText(db.prepare('SELECT space FROM accounts').get(), 'space')));
+    assert.deepEqual(record.directoryBrokers, [broker]);
+  }, { PRIVACY_DEPLOYMENT: 'production' });
+});

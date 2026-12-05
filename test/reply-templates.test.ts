@@ -81,3 +81,15 @@ test('Die Prüfung vergleicht Absender, Empfänger und authentifizierten Thread 
     { attachments: [{}] }, { attachments: null }, { html: {} }, { html: ' ' }, { text: undefined }, { subject: [] },
   ]) assert.equal(verifiedReplyParts({ ...mail, ...change }, context), null);
 });
+
+test('Eine bestätigte Entfernung eines Verzeichniseintrags ist ein eigenes anbieterspezifisches Ergebnis', () => {
+  const receipt = { text: 'Der Eintrag zu dieser Rufnummer wurde aus dem Verzeichnis entfernt.', html: null, subject: null };
+  const exact = replyFingerprints(receipt, first).exact;
+  const rules = (broker: string) => replyRules(JSON.stringify({ validUntil: '2099-01-01',
+    rules: [{ broker, status: 'unlisted', ...exact }] }));
+  assert.throws(() => rules('apollo'), /Ungültige Regel/);
+  const rule = findReplyRule(rules('dastelefonbuch').get('dastelefonbuch')!, receipt, first);
+  assert.equal(rule?.status, 'unlisted');
+  assert.equal(rule?.erasureConfirmed, undefined);
+  assert.equal(rule?.suppressionScope, undefined);
+});

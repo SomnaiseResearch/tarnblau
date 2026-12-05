@@ -10,12 +10,18 @@ const california = {
   subject: 'California privacy request to delete personal information',
   text: 'The California resident identified in this request asks you to delete the corresponding personal information under California Civil Code section 1798.105, as applicable.',
 };
+const directoryPublication = {
+  subject: 'Widerspruch gegen die Veröffentlichung eines privaten Verzeichniseintrags',
+  text: 'Bitte entfernen Sie einen gegebenenfalls zu dieser Rufnummer veröffentlichten privaten Eintrag aus Das Telefonbuch und Das Örtliche. Die betroffene Person widerspricht der weiteren Veröffentlichung dieses Eintrags.',
+};
+const directoryEmailSource = 'https://www.telefonbuch.de/Datenschutz';
 const privateEmailSources = new Map<string, readonly string[]>([
   ['tagadamedia-fr', ['https://contest-fr.tagadamedia.com/about/rgpd', 'https://subscription-fr.tagadamedia.com/']],
   ['zecible-note-bleue-fr', ['https://mydata.zecible.fr/faq', 'https://mydata.zecible.fr/']],
 ]);
 
 export const privateEmailRoute = (broker: Broker) => privateEmailSources.has(broker.id);
+export const directoryPhoneRoute = (broker: Broker) => broker.id === 'dastelefonbuch';
 
 export function deviceEmailRoute(broker: Broker) {
   return broker.dispatch === 'assisted' && broker.route === 'email' && !!broker.email &&
@@ -25,6 +31,14 @@ export function deviceEmailRoute(broker: Broker) {
 
 export function officeMailRequest(broker: Broker | undefined, country: string) {
   if (!broker || broker.id === 'abis' || broker.route !== 'email' || !broker.email) return null;
+  if (directoryPhoneRoute(broker)) {
+    const documented = country === 'DE' && matches(broker, country) &&
+      broker.dispatch === 'assisted' && broker.removalScope === 'directory_listing' &&
+      broker.identifiers.length === 2 && broker.identifiers.includes('name') && broker.identifiers.includes('phone') &&
+      broker.email === 'eintragsservice@dtme.de' &&
+      broker.phoneEmailMatch === directoryEmailSource && broker.sources.includes(directoryEmailSource);
+    return documented ? directoryPublication : null;
+  }
   const privateSources = privateEmailSources.get(broker.id);
   if (privateSources && (
     !eu.includes(country) || !matches(broker, country) ||
@@ -40,13 +54,18 @@ export function officeMailRequest(broker: Broker | undefined, country: string) {
 
 export function canAutomateOfficeMail(
   broker: Broker | undefined, country: string,
-  { postalAddressEvidence, advertisingIdEvidence, acceptsServiceReply }: {
+  { postalAddressEvidence, advertisingIdEvidence, phoneEmailEvidence, acceptsServiceReply }: {
     postalAddressEvidence?: unknown;
     advertisingIdEvidence?: unknown;
+    phoneEmailEvidence?: unknown;
     acceptsServiceReply?: unknown;
   } = {},
 ) {
   if (!broker?.email || !officeMailRequest(broker, country)) return false;
+  if (directoryPhoneRoute(broker))
+    return typeof phoneEmailEvidence === 'string' && phoneEmailEvidence === broker.phoneEmailMatch &&
+      acceptsServiceReply === true && postalAddressEvidence === undefined && advertisingIdEvidence === undefined;
+  if (phoneEmailEvidence !== undefined) return false;
   if (privateEmailRoute(broker))
     return acceptsServiceReply === true && postalAddressEvidence === undefined && advertisingIdEvidence === undefined;
   if (advertisingIdEvidence !== undefined)

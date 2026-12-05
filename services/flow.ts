@@ -1,14 +1,17 @@
-import { deviceEmailRoute, privateEmailRoute } from './office-mail-policy.ts';
+import { clean, problem } from './validation.ts';
+export { problem } from './validation.ts';
+export { recordReply, recordReplyInTransaction } from './cases/replies.ts';
+import { deviceEmailRoute, directoryPhoneRoute, officeMailRequest, privateEmailRoute } from './office-mail-policy.ts';
 import { approvedDrpConfiguration, queueDrp, requestDrpCancellation } from './drp.ts';
 import { queueOffice, officeFollowup, officeIdentifiers } from './office.ts';
 import {
-  finishOfficeTarget, officeCycleEntries, officeCycleTargets, officeReplyNeedsReference, rememberOfficeCycle, stopOfficeCycle,
+  officeCycleEntries, officeCycleTargets, rememberOfficeCycle, stopOfficeCycle,
 } from './office-targets.ts';
 import { activeWorkspaceAccount } from './accounts.ts';
 import type { ActiveAccount } from './accounts.ts';
 import type { Broker, CaseRecord, DeliveryJob, DeliveryMode, MailDocument, MailDraft, Profile } from './engine-types.ts';
 import type {
-  BrokerReplyInput, CaseMailRow, CaseSqlRow, CaseSummaryRow, DocumentRow, EventRow, ExportMailRow, ReplySource, SpaceRow,
+  CaseMailRow, CaseSqlRow, CaseSummaryRow, DocumentRow, EventRow, ExportMailRow, SpaceRow,
 } from './flow-types.ts';
 import { gmailAvailable, gmailConnected, forgetGmailInTransaction } from './gmail.ts';
 import {
@@ -22,24 +25,22 @@ import {
   identifierKeys, identifierLines, identifierTargets, identifiersForBroker, setupIdentifiers, withinIdentifierScope,
 } from './identifiers.ts';
 import {
-  beginIdentifierRound, cancelUndeliveredIdentifierRound, coverageStatuses, finishIdentifierRound,
+  beginIdentifierRound, cancelUndeliveredIdentifierRound, coverageStatuses,
   identifierCoverage, identifiersForRound, lastSubmittedIdentifiers, recordIdentifierOutcome, requestProfileRetry,
 } from './identifier-rounds.ts';
 import { threadingHeaders } from './broker-mail-evidence.ts';
 import { linkedPhoneExists, profileValues, withProfileData } from './profile-data.ts';
 import {
   mayRequestRecipientNotice, recipientHistory, recipientNoticeRequest,
-  recordRecipientErasure, recordRecipientReport, trackRecipientRequest,
+  trackRecipientRequest,
 } from './recipient-notices.ts';
-import { matchesCurrentDelivery, pendingMailReply } from './broker-reply-queue.ts';
-import { awaitingReply, awaitingReplySql, initialReviewDeadline } from './followup-clock.ts';
+import { pendingMailReply } from './broker-reply-queue.ts';
+import { awaitingReply, awaitingReplySql } from './followup-clock.ts';
 import {
   applySuppressionOutcome,
-  permitsNewOutcome,
   pastSuppressions,
   suppressionDetails,
   suppressionRequest,
-  terminalOutcomes,
 } from './case-outcomes.ts';
 import {
   authorizationAttachment,
@@ -94,6 +95,7 @@ export const states = {
   reply: 'Antwort eingegangen',
   action: 'Wird geklärt',
   confirmed: 'Löschung bestätigt',
+  unlisted: 'Eintrag entfernt',
   no_match: 'Kein Treffer',
   declined: 'Abgelehnt',
   restricted: 'Werbesperre bestätigt',
@@ -112,6 +114,7 @@ const demoPattern = [
 ] as const;
 const demoNotes = {
   confirmed: 'Der Broker hat die Löschung bestätigt.',
+  unlisted: 'Der Anbieter hat die Entfernung des privaten Telefonbucheintrags bestätigt.',
   received: 'Der Eingang der Nachricht wurde bestätigt.',
   action: 'Der Dienst klärt die Anforderungen des Anbieters.',
   no_match: 'Der Broker meldet, dass kein passender Datensatz vorliegt.',
@@ -121,7 +124,9 @@ const demoSuppressionScope = 'Auskunftsdatenbank des Anbieters';
 
 function demoCase(broker: string, position: number, id: string, at: number) {
   const ago = (days: number) => new Date(at - days * dayMs).toISOString();
-  const status = demoPattern[position % demoPattern.length];
+  const example = demoPattern[position % demoPattern.length];
+  const status = brokerById.get(broker)?.removalScope === 'directory_listing' && example === 'confirmed'
+    ? 'unlisted' : example;
   const created = ago(28 - (position % 10));
   const sent = ago(16 - (position % 9));
   const updated = status === 'sent' ? sent : ago(((position * 3 + 1) % 9) + position / 30);
@@ -253,6 +258,10 @@ export function snapshot(id: string) {
       continuing: authorizationTerms('live', true),
       recipients: authorizationTerms('live', false, true),
       continuingRecipients: authorizationTerms('live', true, true),
+      directory: authorizationTerms('live', false, false, true),
+      directoryContinuing: authorizationTerms('live', true, false, true),
+      directoryRecipients: authorizationTerms('live', false, true, true),
+      directoryContinuingRecipients: authorizationTerms('live', true, true, true),
     },
     mode: s.mode,
     automatic,
@@ -280,12 +289,6 @@ export function snapshot(id: string) {
     states: s.mode === 'gmail' ? { ...states, confirmed: 'Löschbestätigung erfasst' } : states,
     countries,
   };
-}
-export function problem(message: string, status = 400): never {
-  throw Object.assign(new Error(message), { status });
-}
-function clean(s: unknown, limit: number) {
-  return typeof s === 'string' && s.length <= limit && !/[\x00-\x1f\x7f]/.test(s) ? s.trim() : '';
 }
 export async function createProfile(space: string, input: Record<string, unknown>, sample = false, account: ActiveAccount | null = null) {
   const profile: Profile = {
@@ -490,9 +493,13 @@ export function caseDetail(space: string, id: string) {
       'An ' + b.name,
       '',
       ...(deviceFollowup ? ['Bitte teilen Sie den Stand des bereits eingereichten Vorgangs mit.'] : [
-        'Bitte prüfen Sie den Antrag auf Löschung der zu meiner Person verarbeiteten Daten, soweit die gesetzlichen Voraussetzungen vorliegen.',
-        ...(eu.includes(p.country) ? ['Der Verarbeitung meiner Daten für Direktwerbung widerspreche ich.'] : []),
-        'Bitte teilen Sie mir das Ergebnis mit und benennen Sie gegebenenfalls Gründe für eine weitere Speicherung.',
+        ...(directoryPhoneRoute(b) ? [
+          officeMailRequest(b, p.country)?.text ?? 'Bitte prüfen Sie den Widerspruch gegen die Veröffentlichung des privaten Telefonbucheintrags.',
+        ] : [
+          'Bitte prüfen Sie den Antrag auf Löschung der zu meiner Person verarbeiteten Daten, soweit die gesetzlichen Voraussetzungen vorliegen.',
+          ...(eu.includes(p.country) ? ['Der Verarbeitung meiner Daten für Direktwerbung widerspreche ich.'] : []),
+          'Bitte teilen Sie mir das Ergebnis mit und benennen Sie gegebenenfalls Gründe für eine weitere Speicherung.',
+        ]),
         '',
         ...available,
       ]),
@@ -515,94 +522,8 @@ function demoIdentifierCoverage(c: Pick<CaseRecord, 'broker' | 'status'>) {
     { field: 'workEmail', value: 'lea.alt@beispiel.invalid', result: null, requestOpen: false },
   ];
 }
-const replySource = (s: SpaceRow, source: ReplySource) =>
-  s.mode === 'test'
-    ? 'Testantwort · '
-    : s.mode === 'gmail' && source === 'dashboard'
-      ? 'Von dir erfasste Brokerantwort · '
-      : 'Geprüfte Brokerantwort · ';
-export function recordReply(space: string, id: unknown, input: BrokerReplyInput, source: ReplySource) {
-  transaction(() => recordReplyInTransaction(space, id, input, source));
-}
-
-export function recordReplyInTransaction(
-  space: string,
-  id: unknown,
-  input: BrokerReplyInput,
-  source: ReplySource,
-  receivedAt = now(),
-) {
-  const allowed = ['received', 'action', ...terminalOutcomes, 'extended', 'recipients'];
-  const status = clean(input.status, 24),
-    note = clean(input.note, 400);
-  if (!allowed.includes(status) || (status !== 'recipients' && !note)) problem('Status und Nachweis werden benötigt.');
-  if (typeof id !== 'string') problem('Vorgang nicht gefunden.', 404);
-  const c = db.prepare('SELECT * FROM cases WHERE space=? AND id=?').get(space, id) as CaseRecord | undefined;
-  if (!c) problem('Vorgang nicht gefunden.', 404);
-  const s = own(space);
-  if (!s || s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
-    problem('Für diesen Vorgang ist nur eine belegte Betreiberprüfung möglich.', 403);
-  if (s.mode === 'live' && status !== 'recipients' && input.deliveryId === undefined && officeReplyNeedsReference(id))
-    problem('Für diese einzelne Anfrage wird die Versandreferenz benötigt.', 409);
-  if (s.mode === 'live' && status !== 'recipients' && input.deliveryId !== undefined &&
-      !matchesCurrentDelivery(id, input.deliveryId))
-    problem('Beleg passt nicht zum aktuellen Versand.', 409);
-  if (input.recipientReport !== undefined || status === 'recipients') {
-    if (s.mode !== 'live' || !['operator', 'verified_mail'].includes(source))
-      problem('Empfängerangaben werden aus belegten Broker-Antworten übernommen.', 403);
-    const initial = db.prepare(
-      "SELECT id FROM jobs WHERE case_id=? AND kind='initial' ORDER BY rowid DESC LIMIT 1",
-    );
-    const ref = input.deliveryId ?? (initial.get(id) as { id: string } | undefined)?.id;
-    recordRecipientReport(c, ref, input.recipientReport);
-    if (status === 'recipients') return;
-  }
-  if (!permitsNewOutcome(c.status, status) || c.status === 'queued')
-    problem('Zu diesem Status kann keine Antwort erfasst werden.', 409);
-  if (status === 'extended') {
-    const date = clean(input.dueDate, 10);
-    const due = new Date(date + 'T12:00:00Z');
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(due.getTime()) ||
-      due.toISOString().slice(0, 10) !== date ||
-      due.getTime() <= Date.now()
-    )
-      problem('Gib den künftigen, vom Broker gemeldeten Termin an.');
-    db.prepare('UPDATE cases SET due=?,status=?,updated=? WHERE id=?').run(
-      due.toISOString(),
-      'received',
-      now(),
-      id,
-    );
-    log(space, id, 'extended', replySource(s, source) + date + ' · ' + note);
-    return;
-  }
-  const detail = replySource(s, source) + note;
-  if (!applySuppressionOutcome(c, status, input, detail)) {
-    setStatus(c, status === 'action' && s.mode === 'live' ? 'review' : status, detail);
-  }
-  if (status === 'received' && !c.due)
-    db.prepare('UPDATE cases SET due=? WHERE id=?').run(initialReviewDeadline(c.space, receivedAt), id);
-  if (terminalOutcomes.includes(status)) {
-    recordIdentifierOutcome(c, status);
-    if (status === 'declined') stopOfficeCycle(c.id);
-    else finishOfficeTarget(c.id);
-    recordRecipientErasure(c, status, input);
-    finishIdentifierRound(c.id);
-    db.prepare('UPDATE cases SET due=NULL WHERE id=?').run(id);
-    if (source === 'operator')
-      db.prepare(
-        "UPDATE drp_requests SET stage='terminal',verification=NULL WHERE case_id=? AND stage='review'",
-      ).run(id);
-    db.prepare(
-      "UPDATE office_tasks SET stage='closed' WHERE case_id=? AND stage IN ('ready','waiting_person')",
-    ).run(id);
-  }
-}
-
 function singleTargetRouteReady(space: string, broker: Broker, profile: Profile, timestamp: number) {
-  if (deviceEmailRoute(broker) || privateEmailRoute(broker)) return officeScopeAllows(space, profile, broker, timestamp);
+  if (deviceEmailRoute(broker) || privateEmailRoute(broker) || directoryPhoneRoute(broker)) return officeScopeAllows(space, profile, broker, timestamp);
   return broker.identifiers.includes('address') && officeAutomationAllows(space, profile, broker, timestamp);
 }
 
@@ -832,7 +753,7 @@ export function scheduleProfileRetries(at = now()) {
       const base = unseal<Profile>(sealed);
       const cases = db.prepare(`
         SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?
-        AND c.status IN ('confirmed','no_match','restricted','suppressed')
+        AND c.status IN ('confirmed','no_match','unlisted','restricted','suppressed')
       `).all(id) as (CaseSqlRow & { replyPending: number })[];
       let held = false;
       for (const c of cases) {
@@ -895,7 +816,7 @@ export function scheduleCycles(at = now()) {
         const c = cases.get(b.id);
         // New recipients require a new explicit scope decision for the controlled live pilot.
         if (!c && s.auto_expand && mode === 'test') planCase(s.id, p, b, mode);
-        else if (c && (['confirmed', 'no_match'].includes(c.status) || (mode === 'live' && c.status === 'suppressed'))) {
+        else if (c && (['confirmed', 'no_match', 'unlisted'].includes(c.status) || (mode === 'live' && c.status === 'suppressed'))) {
           if (mode === 'live' && officeCycleTargets(c.id)) {
             requestProfileRetry(s.id, Date.parse(at));
             continue;

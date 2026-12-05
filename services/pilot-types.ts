@@ -17,6 +17,7 @@ export interface PublishedRoute extends PolicyRoute {
   country: string;
   evidence: string;
   autoSubmit?: 'email';
+  phoneEmailEvidence?: string;
   postalAddressEvidence?: string;
   advertisingIdEvidence?: string;
   futureCoverage?: true;

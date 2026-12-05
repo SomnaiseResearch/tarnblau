@@ -1,3 +1,4 @@
+import { supportsOutcome } from './case-outcomes.ts';
 import { isRecord } from './validation.ts';
 import { brokerById, digest } from './store.ts';
 import { normalizedRecipientReport } from './recipient-notices.ts';
@@ -21,7 +22,7 @@ interface RuleSet {
 }
 export type ReplyRules = Map<string, RuleSet>;
 
-const supported = new Set(['received', 'confirmed', 'no_match', 'restricted', 'suppressed', 'recipients']);
+const supported = new Set(['received', 'confirmed', 'no_match', 'restricted', 'suppressed', 'unlisted', 'recipients']);
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const normalized = (text: string) => text.replaceAll('\r\n', '\n').trim();
 export const replyFingerprint = (text: unknown) =>
@@ -44,7 +45,7 @@ export function replyRules(raw: string | undefined): ReplyRules {
     const { broker, status, textSha256, htmlSha256 = null, subjectSha256, referenceMode,
       suppressionScope, erasureConfirmed, recipientReport } = candidate;
     if (typeof broker !== 'string' || !brokerById.get(broker)?.email ||
-        typeof status !== 'string' || !supported.has(status) ||
+        typeof status !== 'string' || !supported.has(status) || !supportsOutcome(brokerById.get(broker), status) ||
         (textSha256 !== null && !isHash(textSha256)) || (htmlSha256 !== null && !isHash(htmlSha256)) ||
         (!textSha256 && !htmlSha256) || (subjectSha256 != null && !isHash(subjectSha256)) ||
         (referenceMode !== undefined && referenceMode !== 'case-v1') ||
