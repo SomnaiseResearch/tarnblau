@@ -17,7 +17,7 @@ import { familyRoutes } from './http/family.ts';
 import { workspaceRoutes } from './http/workspace.ts';
 import { accountPaths } from '../src/account/copy.ts';
 import { renderAccount } from '../src/account/render.ts';
-import { authenticate } from './http/auth.ts';
+import { authRoutes } from './http/auth.ts';
 import { errorResponse, readBody, rejectRequest as problem, setLanguage } from './http/request.ts';
 
 const pub = join(root, 'public'),
@@ -179,7 +179,7 @@ app.post('/api/partner/*', async (c) => {
   ));
 });
 
-app.all('/api/auth/*', (c) => authenticate(c, c.get('path').slice(10), identityFor(c)));
+app.route('/api/auth', authRoutes);
 
 app.route('/api/profile-data', profileDataRoutes);
 app.route('/api/family', familyRoutes);
