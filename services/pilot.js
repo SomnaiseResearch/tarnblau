@@ -170,12 +170,9 @@ export function publishAutomaticPolicy(input, at = Date.now()) {
     `,
     ).run(validUntil, seal({ agent, routes, revision: randomUUID() }));
     db.prepare(
-      'UPDATE pilot_scopes SET valid_until=? WHERE space IN (SELECT space FROM automatic_scopes)',
-    ).run(validUntil);
-    db.prepare(
       `
-      UPDATE spaces SET next_run=COALESCE(next_run,?) WHERE mandate IS NOT NULL AND id IN (
-        SELECT space FROM automatic_scopes)
+      UPDATE spaces SET next_run=? WHERE mandate IS NOT NULL AND next_run IS NULL AND EXISTS (
+        SELECT 1 FROM automatic_scopes a WHERE a.space=spaces.id)
     `,
     ).run(new Date(at).toISOString());
   });
@@ -483,7 +480,7 @@ export function makePilotInvite(input, at = Date.now()) {
   transaction(() => {
     db.prepare('DELETE FROM pilot_invites WHERE expires<=?').run(at);
     const existing = db
-      .prepare('SELECT space,scope,valid_until FROM pilot_scopes WHERE identity=?')
+      .prepare('SELECT space,scope,valid_until FROM effective_pilot_scopes WHERE identity=?')
       .get(identity);
     if (input.renew === true) {
       if (!existing || validUntil <= existing.valid_until)
@@ -693,8 +690,8 @@ export function pilotAllows(space, profile, broker, attachment, at = Date.now())
 }
 export function pilotExpiry(space, isLive) {
   if (!isLive) return null;
-  const entry = db.prepare('SELECT valid_until FROM pilot_scopes WHERE space=?').get(space);
-  return entry?.valid_until ?? (Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) || null);
+  const entry = db.prepare('SELECT valid_until FROM effective_pilot_scopes WHERE space=?').get(space);
+  return entry ? entry.valid_until : (Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) || null);
 }
 
 // Called inside the profile transaction. The new document or the already approved copy must match.
@@ -704,7 +701,7 @@ export function consumePilotRenewal(space, profile, input, getDocument, at = Dat
     throw pilotError('Ein gültiger Verlängerungscode für diesen Arbeitsbereich wird benötigt.', 403);
   const { scope, tokenHash, identity } = invitation;
   const entry = db
-    .prepare('SELECT valid_until FROM pilot_scopes WHERE space=? AND identity=?')
+    .prepare('SELECT valid_until FROM effective_pilot_scopes WHERE space=? AND identity=?')
     .get(space, identity);
   if (!entry || scope.validUntil <= entry.valid_until)
     throw pilotError('Die Gültigkeit wurde bereits aktualisiert.', 409);

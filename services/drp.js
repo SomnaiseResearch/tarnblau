@@ -14,7 +14,7 @@ import {
 } from './drp-wire.js';
 
 export function approvedDrpConfiguration(space, broker, profile, at = Date.now()) {
-  const entry = db.prepare('SELECT scope,valid_until FROM pilot_scopes WHERE space=?').get(space);
+  const entry = db.prepare('SELECT scope,valid_until FROM effective_pilot_scopes WHERE space=?').get(space);
   if (!entry || entry.valid_until <= at) return null;
   const scope = unseal(entry.scope);
   if (scope.automatic && !automaticScopeRoute(scope, broker, at, space)) return null;

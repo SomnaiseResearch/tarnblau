@@ -195,6 +195,7 @@ test(
       PRIVACY_FROM: 'broker-mail@example.invalid',
       PRIVACY_REPLY_TO: 'broker-reply@example.invalid',
       RESEND_API_KEY: 'synthetic-broker-mail-key',
+      PRIVACY_PILOT_VALID_UNTIL: '2098-01-01T00:00:00Z',
     };
     const original = Object.fromEntries(Object.keys(config).map((key) => [key, process.env[key]]));
     Object.assign(process.env, config);
@@ -317,6 +318,21 @@ test(
         assert.deepEqual(recipients.sort(), ['personal-data@getprospect.com', 'privacy@apollo.io']);
         assert.equal((await state()).cases.find((c) => c.broker === 'apollo').status, 'sent');
         assert.equal((await state()).cases.find((c) => c.broker === 'getprospect').status, 'sent');
+
+        const publishedAt = Date.now();
+        const shorter = { ...policy, validUntil: new Date(publishedAt + 600000).toISOString() };
+        const nextRun = (await state()).nextRun;
+        publishAutomaticPolicy(shorter, publishedAt);
+        assert.equal((await state()).pilotValidUntil, Date.parse(shorter.validUntil));
+        assert.equal((await state()).nextRun, nextRun);
+        assert.equal(db.prepare('SELECT valid_until FROM pilot_scopes').get().valid_until, Date.parse(policy.validUntil));
+
+        db.prepare('UPDATE spaces SET next_run=NULL WHERE id IN (SELECT space FROM automatic_scopes)').run();
+        publishAutomaticPolicy(shorter, publishedAt);
+        publishAutomaticPolicy(shorter, publishedAt + 1);
+        assert.equal((await state()).nextRun, new Date(publishedAt).toISOString());
+        db.prepare('DELETE FROM automatic_policy WHERE id=1').run();
+        assert.equal((await state()).pilotValidUntil, null);
       });
     } finally {
       for (const [key, value] of Object.entries(original))

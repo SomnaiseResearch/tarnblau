@@ -825,12 +825,12 @@ export function scheduleDueFollowups(at = now(), after = null) {
       .prepare(
         `
       SELECT c.*,s.profile FROM cases c JOIN spaces s ON s.id=c.space
-      LEFT JOIN pilot_scopes p ON p.space=s.id
+      LEFT JOIN effective_pilot_scopes p ON p.space=s.id
       WHERE c.due<=? AND (c.due,c.id)>(?,?) AND c.status IN ${awaitingReplySql}
         AND s.demo=0 AND s.paused=0 AND s.mandate IS NOT NULL
         ${production ? "AND s.mode='live'" : ''}
         AND NOT ${pendingMailReply}
-        AND (s.mode<>'live' OR (COALESCE(p.valid_until,?)>? AND EXISTS (
+        AND (s.mode<>'live' OR ((CASE WHEN p.space IS NULL THEN ? ELSE p.valid_until END)>? AND EXISTS (
           SELECT 1 FROM authorizations a WHERE a.space=s.id)))
         AND (s.mode<>'gmail' OR EXISTS (
           SELECT 1 FROM gmail_connections g WHERE g.space=s.id AND g.grant_data IS NOT NULL))

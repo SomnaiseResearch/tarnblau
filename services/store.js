@@ -141,6 +141,10 @@ CREATE TABLE IF NOT EXISTS automatic_mail_sweep (
   through_job INTEGER, next_scan INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS automatic_scopes (space TEXT PRIMARY KEY REFERENCES pilot_scopes(space) ON DELETE CASCADE);
+CREATE VIEW IF NOT EXISTS effective_pilot_scopes AS
+  SELECT p.space,p.identity,p.scope,
+    CASE WHEN a.space IS NULL THEN p.valid_until ELSE (SELECT valid_until FROM automatic_policy WHERE id=1) END AS valid_until
+  FROM pilot_scopes p LEFT JOIN automatic_scopes a ON a.space=p.space;
 CREATE TABLE IF NOT EXISTS automatic_coverage (
   space TEXT PRIMARY KEY REFERENCES automatic_scopes(space) ON DELETE CASCADE,
   enabled INTEGER NOT NULL, checked_policy TEXT
@@ -190,6 +194,8 @@ CREATE INDEX IF NOT EXISTS events_deadlines_by_case ON events(case_id,at) WHERE 
 CREATE INDEX IF NOT EXISTS cases_followup_due ON cases(due) WHERE due IS NOT NULL;
 CREATE INDEX IF NOT EXISTS active_spaces_next_run ON spaces(next_run,id)
   WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run IS NOT NULL;
+CREATE INDEX IF NOT EXISTS scoped_spaces_without_cycle ON spaces(id)
+  WHERE mandate IS NOT NULL AND next_run IS NULL;
 CREATE INDEX IF NOT EXISTS guest_demo_age ON spaces(created)
   WHERE demo=1 AND mode='test' AND profile IS NULL AND mandate IS NULL AND next_run IS NULL
     AND paused=0 AND session_hash IS NOT NULL;
