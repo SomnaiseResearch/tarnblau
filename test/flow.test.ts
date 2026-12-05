@@ -345,7 +345,7 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
   mockPilotTransport();
   const { makePilotInvite } = await import('../services/pilot.ts');
   const { providerEvent } = await import('../services/inbound.ts');
-  const { brokerReplyTick, pendingBrokerReplies, replyRules, replyFingerprint, resolveBrokerReply } =
+  const { brokerReplyTick, inspectBrokerReply, pendingBrokerReplies, replyRules, replyFingerprint, resolveBrokerReply } =
     await import('../services/broker-replies.ts');
   process.env.PRIVACY_INBOUND_DOMAIN = 'case-replies.example.invalid';
   const profile = input({ email: 'structured-reply@example.invalid' });
@@ -448,6 +448,43 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     assert.equal(result().due, due);
     assert.equal(result().replyPending, 0);
 
+    receive('reviewed-html');
+    replyBody = { ...mail('reviewed-html', null), html: '<p>Antwort an ' + address + '</p>',
+      subject: 'Bestätigung für ' + result().id };
+    const pending = pendingBrokerReplies()[0];
+    const captured = await inspectBrokerReply(pending.id, 'synthetic-inbound-key');
+    assert.equal(captured.broker, 'apollo');
+    assert.equal(captured.referenced.referenceMode, 'case-v1');
+    assert.equal(captured.referenced.textSha256, null);
+    for (const secret of [address, result().id, 'Antwort an', 'Bestätigung für'])
+      assert.equal(JSON.stringify(captured).includes(secret), false);
+    assert.deepEqual(pendingBrokerReplies()[0], pending);
+    const htmlRules = replyRules(JSON.stringify({ validUntil: '2099-01-01', rules: [
+      { broker: captured.broker, status: 'received', ...captured.referenced },
+    ] }));
+    assert.equal(await brokerReplyTick('synthetic-inbound-key', htmlRules), true);
+    assert.equal(result().replyPending, 0);
+    assert.equal(result().status, 'received');
+    await assert.rejects(inspectBrokerReply(pending.id, 'synthetic-inbound-key'), { status: 404 });
+
+    receive('closed-during-inspection');
+    replyBody = mail('closed-during-inspection', ackText);
+    const closed = pendingBrokerReplies()[0].id;
+    onRead = () => resolveBrokerReply({ id: closed, status: 'discard' });
+    await assert.rejects(inspectBrokerReply(closed, 'synthetic-inbound-key'), { status: 409 });
+    onRead = null;
+
+    receive('unsettled-job');
+    replyBody = mail('unsettled-job', resultText);
+    const job = db.prepare("SELECT id FROM jobs WHERE case_id=? AND kind='initial'").get(result().id).id;
+    db.prepare("UPDATE jobs SET stage='failed' WHERE id=?").run(job);
+    assert.equal(await processReply(), true);
+    assert.equal(result().status, 'received');
+    assert.equal(pendingBrokerReplies()[0].stage, 'manual');
+    assert.equal(caseDetail(s, result().id).suppression, null);
+    resolveBrokerReply({ id: pendingBrokerReplies()[0].id, status: 'discard' });
+    db.prepare("UPDATE jobs SET stage='done' WHERE id=?").run(job);
+
     receive('auth-suppressed');
     replyBody = mail('auth-suppressed', resultText);
     assert.equal(await processReply(), true);
@@ -466,7 +503,7 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     assert.equal(await processReply(), false);
     assert.equal(await tick(), false);
     assert.equal(outbound, 1);
-    assert.equal(reads, 7);
+    assert.equal(reads, 11);
   } finally {
     delete process.env.PRIVACY_INBOUND_DOMAIN;
     cleanup(s);
