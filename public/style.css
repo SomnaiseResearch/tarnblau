@@ -842,7 +842,7 @@ select {
   border-radius: 8px;
   background: #f7f9fd;
 }
-.case-identifier-list li {
+.case-identifier-list > li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -850,7 +850,7 @@ select {
   gap: 7px 12px;
   padding: 9px 11px;
 }
-.case-identifier-list li + li {
+.case-identifier-list > li + li {
   border-top: 1px solid var(--edge);
 }
 .case-identifier-value {
@@ -866,6 +866,35 @@ select {
 }
 .case-identifier-list .pill {
   white-space: normal;
+}
+.case-identifier-history {
+  flex: 1 0 100%;
+}
+.case-identifier-history summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+.case-evidence-list {
+  list-style: none;
+  padding: 3px 0 0;
+  margin: 0;
+}
+.case-evidence-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  padding: 7px 0;
+}
+.case-evidence-list time,
+.case-evidence-list .pills > span:not(.pill) {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+#dialog .event[tabindex="-1"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .source {
   color: var(--accent);

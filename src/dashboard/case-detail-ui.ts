@@ -1,7 +1,8 @@
 import { html, nothing } from 'lit';
 import { brokerOperation, caseStatusLabel, countryName, formatDay, labelRoute, pixelIcon, routeIcon, statusStyle } from './presentation.ts';
 import type {
-  Broker, CaseDetail, DashboardCase, DashboardEvent, DashboardState, IdentifierCoverage, RecipientReport, RecipientRound,
+  Broker, CaseDetail, DashboardCase, DashboardEvent, DashboardState, IdentifierCoverage, IdentifierOutcome,
+  RecipientReport, RecipientRound,
 } from './types.ts';
 
 type DetailContext = Pick<DashboardState, 'demo' | 'mode' | 'automatic' | 'states' | 'personalRoutes'>;
@@ -55,15 +56,58 @@ function badge(status: string, states: DetailContext['states']) {
   return html`<span class=${'pill ' + tone}>${pixelIcon(glyph, 13)}${caseStatusLabel(status, states)}</span>`;
 }
 
-function identifierStatus(coverage: readonly IdentifierCoverage[], states: DetailContext['states']) {
+function outcomeDate(at: string | null) {
+  return at && Number.isFinite(Date.parse(at)) ? formatDay(at, true) : null;
+}
+
+function showCaseEvidence(click: MouseEvent) {
+  const control = click.currentTarget;
+  if (!(control instanceof HTMLButtonElement) || !control.dataset.caseEvidence) return;
+  const dialog = control.closest('dialog');
+  const target = document.getElementById('case-event-' + control.dataset.caseEvidence);
+  if (!target || !dialog?.open || target.closest('dialog') !== dialog) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'nearest' });
+}
+
+function identifierEvidence(
+  outcomes: readonly IdentifierOutcome[], visibleEventIds: ReadonlySet<number>, states: DetailContext['states'],
+) {
+  if (!outcomes.length) return nothing;
+  return html`<details class="case-identifier-history">
+    <summary>${outcomes.length === 1 ? '1 Ergebnis im Verlauf' : outcomes.length + ' Ergebnisse im Verlauf'}</summary>
+    <ol class="case-evidence-list">
+      ${outcomes.map(({ status, at, eventId }) => {
+        const date = outcomeDate(at);
+        const label = caseStatusLabel(status, states);
+        return html`<li>
+          <div class="pills">${badge(status, states)}
+            ${date ? html`<time datetime=${at}>${date}</time>` : html`<span>Datum nicht erfasst</span>`}
+          </div>
+          ${eventId !== null && visibleEventIds.has(eventId) ? html`
+            <button type="button" class="inline-link" data-case-evidence=${eventId} @click=${showCaseEvidence}
+              aria-label=${'Beleg „' + label + '“' + (date ? ' vom ' + date : '') + ' im Fallverlauf anzeigen'}>
+              Im Fallverlauf anzeigen
+            </button>` : nothing}
+        </li>`;
+      })}
+    </ol>
+  </details>`;
+}
+
+function identifierStatus(
+  coverage: readonly IdentifierCoverage[], visibleEventIds: ReadonlySet<number>, states: DetailContext['states'],
+) {
   if (!coverage.length) return nothing;
   return html`<section aria-labelledby="case-identifiers-title">
     <h3 id="case-identifiers-title">Status deiner Angaben</h3>
-    <p class="hint">Der Stand bezieht sich auf die Angaben in der jeweiligen Anfrage.</p>
+    <p class="hint">Frühere Bestätigungen bleiben sichtbar, wenn eine neue Anfrage für dieselbe Angabe läuft.</p>
     <ul class="case-identifier-list" role="list">
-      ${coverage.map(({ field, value, result, requestOpen }) => {
-        const hasEvidence = result !== null && evidencedOutcomes.has(result);
-        const evidence = hasEvidence ? badge(result, states) : nothing;
+      ${coverage.map(({ field, value, result, requestOpen, history = [] }) => {
+        const hasResult = result !== null && evidencedOutcomes.has(result);
+        const outcomes = history.filter(({ status }) => evidencedOutcomes.has(status));
+        const hasEvidence = hasResult || outcomes.length > 0;
+        const evidence = hasResult ? badge(result, states) : nothing;
         const pending = requestOpen
           ? html`<span class="pill blue">${pixelIcon('clock', 13)}${hasEvidence ? 'Neue Anfrage läuft' : 'Anfrage läuft'}</span>`
           : nothing;
@@ -73,6 +117,7 @@ function identifierStatus(coverage: readonly IdentifierCoverage[], states: Detai
         return html`<li>
           <div class="case-identifier-value"><span class="item-sub">${displayedFields[field] ?? 'Angabe'}</span><bdi>${value}</bdi></div>
           <div class="pills">${evidence}${pending}${placeholder}</div>
+          ${identifierEvidence(outcomes, visibleEventIds, states)}
         </li>`;
       })}
     </ul>
@@ -115,23 +160,45 @@ function caseHint({ demo, mode, automatic }: DetailContext, directory: boolean) 
   return automatic ? 'Der Dienst bearbeitet deine Löschanfrage.' : 'Freigegebener Pilotvorgang.';
 }
 
-function historyEvent(event: DashboardEvent, states: DetailContext['states']) {
+function historyEvent(event: DashboardEvent, states: DetailContext['states'], evidence: boolean) {
   const [tone, glyph] = Object.hasOwn(statusStyle, event.kind) ? statusStyle[event.kind] : ['slate', 'file'];
-  return html`<div class="event">
+  const titleId = 'case-event-title-' + event.id;
+  const detailId = 'case-event-detail-' + event.id;
+  return html`<div class="event" id=${evidence ? 'case-event-' + event.id : nothing} tabindex=${evidence ? -1 : nothing}
+    role=${evidence ? 'group' : nothing} aria-labelledby=${evidence ? titleId : nothing}
+    aria-describedby=${evidence ? detailId : nothing}>
     <span class=${'item-icon ' + tone}>${pixelIcon(glyph, 15)}</span>
     <div>
-      <span class="event-title">${caseStatusLabel(event.kind, states, 'Wiedervorlage')}</span>
-      <span class="item-sub">${event.detail}</span>
+      <span class="event-title" id=${evidence ? titleId : nothing}>${caseStatusLabel(event.kind, states, 'Wiedervorlage')}</span>
+      <span class="item-sub" id=${evidence ? detailId : nothing}>${event.detail}</span>
       <span class="item-sub">${formatDay(event.at, true)}</span>
     </div>
   </div>`;
 }
 
-export function caseDetails(detail: CaseDetail, request: DashboardCase, history: readonly DashboardEvent[], context: DetailContext) {
+function caseEvidenceEvents(detail: CaseDetail, caseId: string, snapshotEvents: readonly DashboardEvent[]) {
+  const references = new Set<number>();
+  for (const { history = [] } of detail.identifierCoverage ?? [])
+    for (const { eventId, status } of history)
+      if (eventId !== null && evidencedOutcomes.has(status)) references.add(eventId);
+  const events = new Map<number, DashboardEvent>();
+  for (const event of snapshotEvents)
+    if (event.caseId === caseId) events.set(event.id, event);
+  for (const event of detail.evidenceEvents ?? [])
+    if (event.caseId === caseId && references.has(event.id)) events.set(event.id, event);
+  return {
+    events: [...events.values()].sort((first, second) => second.at.localeCompare(first.at) || second.id - first.id),
+    visibleEventIds: new Set([...references].filter((id) => events.has(id))),
+  };
+}
+
+export function caseDetails(detail: CaseDetail, snapshot: DashboardCase, history: readonly DashboardEvent[], context: DetailContext) {
   const {
     message, broker, suppression, copiesRemovedAt,
     previousSuppressions = [], recipientHistory: rounds = [], identifierCoverage = [],
   } = detail;
+  const request = { ...snapshot, ...detail.currentCase };
+  const { events, visibleEventIds } = caseEvidenceEvents(detail, request.id, history);
   const notice = request.replyPending
     ? 'Der Dienst prüft die Antwort des Anbieters.'
     : ['action', 'review'].includes(request.status)
@@ -149,7 +216,7 @@ export function caseDetails(detail: CaseDetail, request: DashboardCase, history:
         ${suppression.erasureConfirmed ? html`<dt>Löschung</dt><dd>Ebenfalls bestätigt</dd>` : nothing}
       ` : nothing}
     </dl>
-    ${identifierStatus(identifierCoverage, context.states)}
+    ${identifierStatus(identifierCoverage, visibleEventIds, context.states)}
     ${recipientHistory(rounds)}
     ${previousSuppressions.length ? html`<details>
       <summary>Frühere dauerhafte Sperren</summary>
@@ -166,6 +233,6 @@ export function caseDetails(detail: CaseDetail, request: DashboardCase, history:
         ? html`<p class="hint">Der gespeicherte Anfragetext wurde am ${formatDay(copiesRemovedAt, true)} entfernt.</p>`
         : nothing}
     <h3>Fallverlauf</h3>
-    ${history.map((event) => historyEvent(event, context.states))}
+    ${events.map((event) => historyEvent(event, context.states, visibleEventIds.has(event.id)))}
   `;
 }

@@ -171,16 +171,25 @@ export interface IdentifierCoverage {
   value: string;
   result: string | null;
   requestOpen: boolean;
+  history?: IdentifierOutcome[];
+}
+
+export interface IdentifierOutcome {
+  status: string;
+  at: string | null;
+  eventId: number | null;
 }
 
 export interface CaseDetail {
   message: { to: string; subject: string; text: string } | null;
   broker: Broker;
+  currentCase?: Pick<DashboardCase, 'status' | 'due' | 'updated' | 'replyPending'>;
   suppression: Suppression | null;
   copiesRemovedAt?: string | null;
   previousSuppressions?: Suppression[];
   recipientHistory?: RecipientRound[];
   identifierCoverage?: IdentifierCoverage[];
+  evidenceEvents?: DashboardEvent[];
 }
 
 export type ApiRequest = <Result>(url: string, body?: Readonly<Record<string, unknown>>) => Promise<Result>;
