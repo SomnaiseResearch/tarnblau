@@ -11,7 +11,7 @@ export function accountSummary(account: Account) {
   return account ? { email: account.email, ...(account.emailVerified ? { emailVerified: true } : {}) } : null;
 }
 
-export function sessionContext(c: Context, secure: boolean, production: boolean, verifyEmail: boolean) {
+export function sessionContext(c: Pick<Context, 'req'>, secure: boolean, production: boolean, verifyEmail: boolean) {
   const prefix = secure ? '__Host-vergissmich' : 'vergissmich';
   const getCookie = (key: string) => c.req.header('cookie')
     ?.split(';')

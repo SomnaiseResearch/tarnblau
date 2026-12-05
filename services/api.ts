@@ -1,11 +1,8 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { serve } from '@hono/node-server';
-import { activeAccount, issueAccountRecoveryCode, resetAccountWorkspace } from './accounts.ts';
 import { verificationAvailable, verificationSeconds } from './account-verification.ts';
-import { startGmailConnection, finishGmailConnection, disconnectGmail } from './gmail.ts';
-import { availableAutomaticRoutes, previewPilotInvite } from './pilot.ts';
-import { issueRecovery, recoverWorkspace } from './recovery.ts';
+import { finishGmailConnection } from './gmail.ts';
 import { providerEvent } from './inbound.ts';
 import { acceptPartner } from './partner.ts';
 import { marketingResponse } from './marketing.ts';
@@ -13,10 +10,9 @@ import { listenAddress } from './production-health.ts';
 import { demoAvailable } from './demo-config.ts';
 import { readFile } from 'node:fs/promises';
 import { join, extname, resolve, sep } from 'node:path';
-import { db, root, transaction } from './store.ts';
-import { storedAuthorization } from './authorization.ts';
+import { root } from './store.ts';
 import {
-  addProfileData, beginLinkedEmail, linkedProfessionalCount, profileDataState,
+  addProfileData, beginLinkedEmail, profileDataState,
   removeProfileData, resendLinkedEmail, verifyLinkedEmail,
 } from './profile-data.ts';
 import { profileDataAction } from './profile-data-contract.ts';
@@ -24,40 +20,20 @@ import {
   approveFamilyRequest, cancelFamilyRequest, createFamily, familyState, inviteFamilyMember, joinFamily, leaveFamily,
   previewFamilyInvite, removeFamilyMember, revokeFamilyInvite, setFamilySharing,
 } from './family.ts';
-import {
-  exportSpace,
-  renewPilot,
-  supplement,
-  changeInterval,
-  changeAutomaticCoverage,
-  changeRecipientTracking,
-  own,
-  publicDemoCase,
-  publicDemoState,
-  session,
-  snapshot,
-  createProfile,
-  signExistingMandate,
-  pause,
-  withdraw,
-  caseDetail,
-  recordReply,
-} from './flow.ts';
+import { publicDemoCase, publicDemoState } from './flow.ts';
+import { identityFor, production, publicOrigin, type HttpBindings } from './http/environment.ts';
+import { availableWorkspace } from './http/workspace-state.ts';
+import { workspaceRoutes } from './http/workspace.ts';
 import { accountPaths } from '../src/account/copy.ts';
 import { renderAccount } from '../src/account/render.ts';
 import { authenticate } from './http/auth.ts';
 import { errorResponse, readBody, readJson, rejectRequest as problem, setLanguage } from './http/request.ts';
-import { accountSummary, sessionContext, sessionCookie } from './http/session.ts';
+import { sessionCookie } from './http/session.ts';
 
 const pub = join(root, 'public'),
   port = Number(process.env.PORT || 4387);
 const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
-const publicOrigin = process.env.PRIVACY_PUBLIC_ORIGIN ? new URL(process.env.PRIVACY_PUBLIC_ORIGIN) : null;
-if (publicOrigin && (publicOrigin.protocol !== 'https:' || publicOrigin.href !== publicOrigin.origin + '/'))
-  throw new Error('PRIVACY_PUBLIC_ORIGIN muss eine HTTPS-Herkunft ohne Pfad sein.');
 if (publicOrigin) hosts.add(publicOrigin.host);
-const production = process.env.PRIVACY_DEPLOYMENT === 'production';
-const verifyEmail = production || !!publicOrigin || process.env.PRIVACY_ACCOUNT_VERIFY === '1';
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -79,40 +55,6 @@ const legacyAssets: Record<string, string> = {
 };
 const mediaTypes: Readonly<Record<string, string>> = types;
 
-function setWorkspaceCookie(c: Context, token: string, maxAge = 31536000, secure = false) {
-  c.header('Set-Cookie', sessionCookie('workspace', token, maxAge, secure));
-}
-
-function currentState(space: Parameters<typeof snapshot>[0], account: ReturnType<typeof activeAccount>) {
-  const current = snapshot(space);
-  const { test: _test, ...publicTerms } = current.authorizationTerms;
-  const state = production ? {
-    ...current,
-    production: true,
-    mode: 'live',
-    gmailAvailable: false,
-    gmailConnected: false,
-    personalRoutes: {},
-    authorizationTerms: publicTerms,
-    ...(current.demo ? { cases: [], events: [] } : {}),
-  } : current;
-  return account
-    ? {
-        ...state,
-        demo: false,
-        setupRequired: !state.profile,
-        account: accountSummary(account),
-        automaticRoutes: account.emailVerified && !state.profile ? availableAutomaticRoutes() : [],
-        ...(account.emailVerified ? {
-          profileDataAvailable: true,
-          emailVerificationAvailable: verificationAvailable(),
-          linkedProfessional: linkedProfessionalCount(account.space),
-          family: familyState(account),
-        } : {}),
-      }
-    : state;
-}
-type HttpBindings = { Variables: { path: string; url: URL; host: string; secure: boolean } };
 const app = new Hono<HttpBindings>({
   getPath(request) {
     const path = new URL(request.url).pathname;
@@ -157,10 +99,6 @@ app.all('/healthz', (c, next) => {
   if (c.req.method === 'GET' || c.req.method === 'HEAD') return c.body(null, 204);
   return c.body(null, 405, { Allow: 'GET, HEAD' });
 });
-
-function identityFor(c: Context<HttpBindings>) {
-  return sessionContext(c, c.get('secure'), production, verifyEmail);
-}
 
 app.use('*', async (c, next) => {
   const { path, url, secure, host } = c.var;
@@ -262,12 +200,6 @@ app.post('/api/partner/*', async (c) => {
 
 app.all('/api/auth/*', (c) => authenticate(c, c.get('path').slice(10), identityFor(c)));
 
-function availableWorkspace(account: ReturnType<typeof activeAccount>) {
-  const workspace = production && account ? own(account.space) : null;
-  const unavailable = !!(workspace && !workspace.demo && workspace.mode !== 'live');
-  return { workspace, unavailable };
-}
-
 app.all('/api/profile-data', async (c) => {
   const { getCookie, dataVerificationName, secure, account } = identityFor(c);
   const { unavailable } = availableWorkspace(account);
@@ -328,139 +260,7 @@ app.all('/api/family', async (c) => {
   return c.json(action());
 });
 
-async function workspaceRequest(c: Context<HttpBindings>) {
-  const { path, url, host, secure } = c.var;
-  const method = c.req.method;
-  const { accountCookie, guest, account } = identityFor(c);
-  const { workspace: authenticatedWorkspace, unavailable } = availableWorkspace(account);
-  if (unavailable) {
-    if (method === 'GET' && path === '/api/state') {
-      return c.json({ production: true, workspaceUnavailable: true, account: accountSummary(account), brokers: [] });
-    }
-    problem('Dieses Schutzprofil ist hier nicht verfügbar.', 409);
-  }
-  const requiresAccount = production || url.searchParams.get('account') === 'required';
-  if (!account && requiresAccount) problem('Melde dich erneut an.', 401);
-  if (!production && method === 'GET') {
-    const demoRequested = !requiresAccount && url.searchParams.get('demo') === 'public';
-    if ((secure && !account) || (demoRequested && account)) {
-      if (path === '/api/state') return c.json(publicDemoState());
-      if (path.startsWith('/api/cases/')) return c.json(publicDemoCase(path.slice(11)));
-      if (!account && ['/api/authorization', '/api/export'].includes(path))
-        problem('Melde dich zuerst an.', 401);
-      if (!account) problem('Nicht gefunden.', 404);
-    }
-  }
-  if (publicOrigin && !account && method === 'POST') problem('Bitte melde dich zuerst an.', 401);
-  if (!account && !guest && path !== '/api/state') problem('Arbeitsbereich fehlt.', 401);
-  const { space, token } = account
-    ? { space: authenticatedWorkspace ?? own(account.space) }
-    : session(guest, path === '/api/state' && method === 'GET');
-  const workspaceId = space?.id;
-  if (!space || typeof workspaceId !== 'string') problem('Arbeitsbereich fehlt.', 401);
-  if (token) setWorkspaceCookie(c, token, 31536000, secure);
-  if (method === 'GET') {
-    if (production && space.demo && (path === '/api/export' || path.startsWith('/api/cases/')))
-      problem('Nicht gefunden.', 404);
-    if (path === '/api/authorization') {
-      const signed = storedAuthorization(workspaceId);
-      if (!signed) problem('Für dieses Profil liegt keine unterschriebene Vollmacht vor.', 404);
-      c.header('Content-Type', 'application/pdf');
-      c.header('Content-Disposition', 'attachment; filename="Vollmacht.pdf"');
-      return c.body(new Uint8Array(Buffer.from(signed.pdf, 'base64')));
-    }
-    if (path === '/api/export') {
-      c.header('Content-Disposition', 'attachment; filename="datenschutz-arbeitsbereich.json"');
-      return c.body(JSON.stringify(exportSpace(workspaceId), null, 2), 200, { 'Content-Type': 'application/json; charset=utf-8' });
-    }
-    if (path === '/api/state') return c.json(currentState(workspaceId, account));
-    if (path.startsWith('/api/cases/'))
-      return c.json(caseDetail(workspaceId, path.slice(11)));
-  }
-  if (method !== 'POST') problem('Nicht gefunden.', 404);
-  const input = await readJson(
-    c,
-    ['/api/profile', '/api/supplement', '/api/pilot-renew'].includes(path) ? 730000 : 16000,
-  );
-  if (account && activeAccount(accountCookie)?.space !== workspaceId)
-    problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
-  if (path === '/api/gmail/start') {
-    const connection = startGmailConnection(
-      space,
-      host,
-      account?.sessionHash ?? space.session_hash,
-    );
-    c.header(
-      'Set-Cookie',
-      'gmail_oauth=' +
-        connection.browser +
-        '; HttpOnly; SameSite=Lax; Path=/api/gmail/callback; Max-Age=600',
-    );
-    return c.json({ url: connection.url });
-  }
-  if (path === '/api/gmail/disconnect' && space.mode === 'gmail') {
-    const result = await disconnectGmail(workspaceId);
-    return c.json({ state: currentState(workspaceId, account), ...result });
-  }
-  if (path === '/api/pilot-preview' && space.demo)
-    return c.json(previewPilotInvite(input.pilotCode));
-  if (path === '/api/pilot-renew-preview' && space.mode === 'live' && space.mandate)
-    return c.json(previewPilotInvite(input.pilotCode, workspaceId));
-  if (path === '/api/recovery-code') {
-    const code = account ? await issueAccountRecoveryCode(account, input) : issueRecovery(workspaceId);
-    return c.json({ code });
-  }
-  if (path === '/api/recover') {
-    if (account) problem('Nutze die Wiederherstellung auf der Anmeldeseite.', 409);
-    const recovered = recoverWorkspace(workspaceId, input.code);
-    setWorkspaceCookie(c, recovered.token, 31536000, secure);
-    return c.json({ state: snapshot(recovered.space), code: recovered.nextCode });
-  }
-  if (path === '/api/sample') {
-    await createProfile(
-      workspaceId,
-      {
-        name: 'Mika Beispiel',
-        email: 'probelauf@example.invalid',
-        country: 'DE',
-        workEmail: true,
-        consent: true,
-        intervalMonths: 3,
-        brokers: ['apollo', 'vatengi', 'achivix', 'hunter'],
-      },
-      true,
-    );
-  } else if (path === '/api/profile') {
-    if (production && input.mode !== 'live') problem('Nur Versand durch Vergissmich ist verfügbar.', 400);
-    if ((secure || production) && (typeof input.email !== 'string' || account?.email !== input.email.trim().toLowerCase()))
-      problem('Nutze die bestätigte E-Mail-Adresse deines Kontos.', 403);
-    await createProfile(workspaceId, input, false, account);
-  } else if (path === '/api/authorization') await signExistingMandate(workspaceId, input.signature, account);
-  else if (path === '/api/supplement') supplement(workspaceId, input);
-  else if (path === '/api/pilot-renew') renewPilot(workspaceId, input);
-  else if (path === '/api/interval') changeInterval(workspaceId, input.months);
-  else if (path === '/api/coverage') changeAutomaticCoverage(workspaceId, input.enabled);
-  else if (path === '/api/recipient-tracking') changeRecipientTracking(workspaceId, input.enabled);
-  else if (path === '/api/pause') {
-    if (typeof input.paused !== 'boolean') problem('Status fehlt.');
-    pause(workspaceId, input.paused);
-  } else if (path === '/api/withdraw') withdraw(workspaceId);
-  else if (path === '/api/reply') recordReply(workspaceId, input.id, input, 'dashboard');
-  else if (path === '/api/reset') {
-    if (account) {
-      const freshSpace = resetAccountWorkspace(account);
-      const refreshedAccount = activeAccount(accountCookie);
-      if (refreshedAccount?.space !== freshSpace) problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
-      return c.json(currentState(freshSpace, refreshedAccount));
-    }
-    transaction(() => db.prepare('DELETE FROM spaces WHERE id=?').run(workspaceId));
-    setWorkspaceCookie(c, '', 0, secure);
-    return c.json({});
-  } else problem('Nicht gefunden.', 404);
-  return c.json(currentState(workspaceId, account));
-}
-
-app.all('/api/*', workspaceRequest);
+app.route('/api', workspaceRoutes);
 app.all('*', publicPage);
 
 serve({ fetch: app.fetch, port, hostname: listenAddress(), overrideGlobalObjects: false }, () => {
