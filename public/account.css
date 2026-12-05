@@ -156,7 +156,8 @@
   min-width: 0;
   container-type: inline-size;
   padding: clamp(18px, 4dvh, 38px) clamp(22px, 4vw, 56px);
-  align-self: center;
+  align-self: stretch;
+  align-content: center;
 }
 .access-panel::after {
   content: '';

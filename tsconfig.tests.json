@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.services.json",
   "include": [
+    "test/account-render.test.ts",
     "test/backup.test.ts",
     "test/broker-catalog-contract.test.ts",
     "test/broker-inbox.test.ts",

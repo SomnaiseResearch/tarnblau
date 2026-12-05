@@ -1,4 +1,3 @@
-import { icon } from '../shared/icons.ts';
 import { familyInvitationFromFragment, rememberFamilyInvitation } from '../shared/family-invitation.ts';
 import { accountCopy, accountMode } from './copy.ts';
 import { callAuth } from './contract.ts';
@@ -40,46 +39,13 @@ function destination(path: string, language?: string): string {
 const currentUrl = new URL(location.href);
 const manualLanguage = currentUrl.searchParams.get('lang') ?? undefined;
 const form = find<HTMLFormElement>('#access-form');
-const email = find<HTMLInputElement>('#account-email');
 const password = find<HTMLInputElement>('#account-password');
 const reveal = find<HTMLButtonElement>('#toggle-password');
 const accessError = find<HTMLElement>('#access-error');
 const submit = find<HTMLButtonElement>('#access-submit');
 const switchLink = find<HTMLAnchorElement>('#access-switch');
-const signupTab = find<HTMLAnchorElement>('#signup-tab');
-const loginTab = find<HTMLAnchorElement>('#login-tab');
-const passwordHelp = find<HTMLElement>('#password-help');
-
-for (const element of document.querySelectorAll<HTMLElement>('[data-icon]')) {
-  if (element.dataset.icon) element.innerHTML = icon(element.dataset.icon, 18);
-}
-find<HTMLElement>('#verification-panel').hidden = !verifying;
-form.hidden = verifying;
-if (signup) signupTab.setAttribute('aria-current', 'page');
-if (mode === 'login') loginTab.setAttribute('aria-current', 'page');
-find<HTMLElement>('#email-field').hidden = recovering || verifying;
-email.required = !recovering && !verifying;
-find<HTMLElement>('#code-field').hidden = !recovering;
-find<HTMLInputElement>('#restore-code').required = recovering;
-signupTab.href = destination('/registrieren', manualLanguage);
-loginTab.href = destination('/anmelden', manualLanguage);
-
-if (mode === 'login') {
-  password.autocomplete = 'current-password';
-  password.removeAttribute('minlength');
-  passwordHelp.hidden = true;
-  switchLink.href = destination('/konto-wiederherstellen', manualLanguage);
-  switchLink.textContent = copy.recoverLink;
-} else if (verifying) {
-  switchLink.href = signupTab.href;
-  switchLink.textContent = copy.otherEmail;
-} else {
-  password.setAttribute('aria-describedby', 'password-help');
-  if (recovering) {
-    switchLink.href = loginTab.href;
-    find('label[for="account-password"]').textContent = copy.newPassword;
-  } else switchLink.hidden = true;
-}
+for (const link of [switchLink, find<HTMLAnchorElement>('#signup-tab'), find<HTMLAnchorElement>('#login-tab')])
+  link.href = destination(link.pathname, manualLanguage);
 
 for (const language of ['de', 'en']) {
   find<HTMLAnchorElement>('#language-' + language).href = destination(location.href, language);

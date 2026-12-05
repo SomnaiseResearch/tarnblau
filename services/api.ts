@@ -144,24 +144,15 @@ async function publicPage(c: Context<HttpBindings>) {
     });
   }
   if (path === '/app' && !identityFor(c).account) return c.redirect('/anmelden', 303);
-  const page =
-    path === '/app' || path === '/demo'
-      ? '/index.html'
-      : gmailReturn || accountPages.has(path)
-        ? '/account.html'
-        : legacyAssets[path] ?? path;
+  if (gmailReturn || accountPages.has(path) || path === '/account.html')
+    return c.html(await renderAccount(path, setLanguage(c), { production, demo: !production || demoAvailable }));
+  const page = path === '/app' || path === '/demo' ? '/index.html' : legacyAssets[path] ?? path;
   const file = resolve(pub, '.' + page);
   if (!file.startsWith(pub + sep) || !mediaTypes[extname(file)]) problem('Nicht gefunden.', 404);
   if (production && path !== '/app' && path !== '/demo' && file === join(pub, 'index.html'))
     problem('Nicht gefunden.', 404);
   const fileData = await readFile(file).catch(() => problem('Nicht gefunden.', 404));
   const contentType = { 'Content-Type': mediaTypes[extname(file)] };
-  if (file === join(pub, 'account.html')) {
-    return c.body(renderAccount(fileData.toString('utf8'), path, setLanguage(c), {
-      production,
-      demo: !production || demoAvailable,
-    }), 200, contentType);
-  }
   if (production && path === '/demo') {
     return c.body(fileData.toString('utf8').replace('<html lang="de">', '<html lang="de" data-public-demo="true">'), 200, contentType);
   }
