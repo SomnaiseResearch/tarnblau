@@ -3401,5 +3401,140 @@
       "https://careers.yellow.com.mt/privacy-policy-recruitment"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "north-data-de",
+    "name": "North Data GmbH",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "DE"
+    ],
+    "route": "email",
+    "email": "info@northdata.de",
+    "url": "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+    "identifiers": [],
+    "agentPolicy": "Für einen Sperrantrag verlangt North Data die konkreten Eintrags-URLs, eine Begründung, die Berechtigung und eine Legitimation oder Darstellung der Vollmacht. Bei direkter Anfrage reicht dafür laut Anbieter meist die E-Mail-Adresse. Der Dienst klärt die Voraussetzungen und den Vertretungsnachweis im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "North Data bereitet Registerinformationen mit Personenbezug auf, etwa frühere und aktuelle Vertretungsfunktionen. Der Anbieter beschreibt Sperrungen auf Antrag bei veralteten Einträgen oder besonderer Schutzbedürftigkeit. Als Beispiele nennt er für frühere Geschäftsführungen fünf Jahre und für frühere Prokuren ein Jahr nach Ausscheiden. Die Sperrung betrifft die Anzeige bei North Data.",
+    "sources": [
+      "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+      "https://help.northdata.com/de/center/warum-sind-registerdaten-%C3%B6ffentlich-und-wie-wirkt-der-datenschutz",
+      "https://www.northdata.de/_data"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "implisense-de",
+    "name": "Implisense GmbH",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "DE"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://app.implisense.com/de/datenschutz",
+    "identifiers": [
+      "email"
+    ],
+    "agentPolicy": "Abschnitt 16 der Plattform-Datenschutzerklärung verweist für Löschung, Widerspruch, Profilsperrung und Deindexierung auf das Datenschutzportal mit E-Mail-Bestätigungslink. Bei bestimmten nicht zuordenbaren Personen, etwa Gesellschaftern ohne Leitungsfunktion, nennt Abschnitt 7 alternativ info@implisense.com. Der Dienst klärt die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Implisense verarbeitet im deutschen Datenbestand unter anderem öffentlich zugängliche Angaben zu Organmitgliedern und Gesellschaftern. Für dokumentierte Funktionen wie die Suche nach Verbindungen über Leitungspersonen beschreibt der Anbieter nach Widerspruch eine Ausgabesperre, für die er eine minimale Kennung speichert. Welche Bereitstellungen betroffen sind, hängt vom konkreten Datenbestand ab.",
+    "sources": [
+      "https://app.implisense.com/de/datenschutz",
+      "https://implisense.com/de/faq"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "ellisphere-fr",
+    "name": "Ellisphere · Ellibox",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "hotline@ellisphere.com",
+    "url": "https://www.ellisphere.com/uploads/documents/rgpd/Politique_RGPD_Ellisphere.pdf?f=ellibox.fr#page=8",
+    "identifiers": [],
+    "agentPolicy": "Abschnitt 12 der Richtlinie nimmt Anträge auf Löschung, Einschränkung oder Widerspruch per E-Mail oder Post entgegen. Die Richtlinie nennt keine allgemeine Liste von Pflichtkennungen. Der Dienst klärt Zuordnung und Vertretung für den konkreten Datensatz.",
+    "dispatch": "assisted",
+    "notes": "Die französische B2B-Datenbank umfasst Identität, Funktion und Kontaktdaten von gesetzlichen und operativen Leitungsmitgliedern sowie Informationen zu Beteiligungen und wirtschaftlich Berechtigten. Die Angaben aus öffentlichen und privaten Quellen dienen unter anderem Wirtschaftsauskunft, Marketing und Compliance.",
+    "sources": [
+      "https://www.ellisphere.com/uploads/documents/rgpd/Politique_RGPD_Ellisphere.pdf?f=ellibox.fr#page=8",
+      "https://www.ellisphere.com/uploads/documents/rgpd/Politique_RGPD_Ellisphere.pdf?f=ellibox.fr#page=6",
+      "https://ellisphere.com/mentions-legales"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "mediaposte-fr",
+    "name": "MEDIAPOSTE",
+    "category": "Adresshandel",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "exercicedesdroits@mediaposte.fr",
+    "url": "https://www.mediaposte.fr/charte-dinformation/",
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "agentPolicy": "Die Datenschutzhinweise zur Datenvermietung nennen ein Formular sowie E-Mail mit Vorname, Nachname und Anschrift. Bei einem direkt eingehenden Löschantrag vermerkt MEDIAPOSTE als Auftragsverarbeiter einen Widerspruch und meldet den Löschwunsch an die zuständige Datenquelle. Auch ausdrückliche Werbewidersprüche werden weitergeleitet. Der Dienst klärt die Vertretung pro Fall.",
+    "dispatch": "assisted",
+    "notes": "MEDIAPOSTE verarbeitet für Werbekampagnen Namen, Postanschriften, E-Mails und Telefonnummern aus Partnerquellen. Für den langfristigen Ausschluss von weiterer Werbung nach Widerspruch führt MEDIAPOSTE als Verantwortlicher eine Sperrliste. Die erforderlichen Abgleichdaten werden laut Charta mindestens drei Jahre gespeichert.",
+    "sources": [
+      "https://www.mediaposte.fr/charte-dinformation/",
+      "https://www.mediaposte.fr/donnees-personnelles/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "fcr-media-be",
+    "name": "FCR Media Belgium · Pages d’Or und Pages Blanches",
+    "category": "Telefon- und Berufsverzeichnis",
+    "regions": [
+      "BE"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://fcrmedia.be/fr/aide-et-contact/",
+    "identifiers": [
+      "name",
+      "address",
+      "phone",
+      "email"
+    ],
+    "agentPolicy": "Abschnitt 10 der Datenschutzrichtlinie verweist für Betroffenenrechte an das Kontaktformular. FCR fragt Vor- und Nachname, Anschrift, Telefon, E-Mail, das ausgeübte Recht und Angaben zum Anliegen ab. Bei geschäftlicher Inanspruchnahme können Unternehmens- und Umsatzsteuerangaben hinzukommen. Der Dienst klärt die Vertretung.",
+    "dispatch": "assisted",
+    "notes": "FCR veröffentlicht in Belgien private und berufliche Kontaktdaten in getrennten Verzeichnissen. Die Richtlinie sieht vor, private Verzeichniseinträge und kostenlose Brancheneinträge auf Wunsch aus der Veröffentlichung zu nehmen. Für die Berichtigung von privaten Telefonanschlussdaten kann zusätzlich der ursprüngliche Telefonanbieter zuständig sein.",
+    "sources": [
+      "https://fcrmedia.be/fr/aide-et-contact/",
+      "https://fcrmedia.be/fr/politique-de-confidentialite-fcr-media/",
+      "https://fcrmedia.be/fr/faq/modifier-vos-coordonnees-en-tant-que-particulier-sur-pagesblanches-be/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "focum-nl",
+    "name": "Focum Groep B.V.",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "NL"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.focum.nl/consumenten/inzageverzoeken/",
+    "identifiers": [],
+    "agentPolicy": "Die Datenschutzrichtlinie verweist für Löschung, Einschränkung und Widerspruch auf das Rechteverfahren. Die ausführliche Erklärung nennt iDIN oder eine Kopie des Identitätsnachweises mit verdecktem Foto und verdeckter Bürgernummer. Außerdem nennt Focum Videoidentifikation und inzage@focum.nl für Einwände. Der Dienst klärt, wie sich Vertretung und Identifikation im konkreten Fall verbinden lassen.",
+    "dispatch": "assisted",
+    "notes": "Focum sammelt in den Niederlanden Identitäts- und Kontaktdaten sowie Angaben zu Zahlungen und Verbindlichkeiten. Auftraggeber erhalten unter anderem angereicherte Kontaktdaten und Bonitätsprüfungen. Löschung ist nach den Voraussetzungen des konkreten Falls möglich.",
+    "sources": [
+      "https://www.focum.nl/consumenten/inzageverzoeken/",
+      "https://www.focum.nl/over-ons/privacy-statement-focum/",
+      "https://www.focum.nl/privacyverklaring-focum-uitgebreid/",
+      "https://www.focum.nl/consumenten/wat-doet-focum-/"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
