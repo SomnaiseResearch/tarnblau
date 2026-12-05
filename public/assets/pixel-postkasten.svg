@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 24" shape-rendering="crispEdges">
+  <!-- A garden mailbox with a yellow flag and a sprig by the post. -->
+  <path fill="#a2bcda" d="M2 22h23v1H2z"/>
+  <path fill="#526f84" d="M12 12h4v10h-4z"/>
+  <path fill="#8fa9ac" d="M13 14h1v8h-1z"/>
+  <path fill="#335887" d="M3 8h1V6h2V5h15v1h2v2h1v7H3z"/>
+  <path fill="#7fa7ec" d="M8 6h12v1h2v2h1v4H10V9H9V7H8z"/>
+  <path fill="#5c86c8" d="M11 12h12v2H11zM4 9h1V7h2v1h2v2h1v4H4z"/>
+  <path fill="#c6dafa" d="M9 6h11v1h-9v1h-1V7H9zM5 8h2v1H5z"/>
+  <path fill="#395b8c" d="M14 3h1v8h-1zM13 10h3v2h-3z"/>
+  <path fill="#eac37c" d="M15 2h5v3h-5zM14 2h1v5h-1z"/>
+  <path fill="#668376" d="M20 22v-4h1v4zM19 18h1v2h-1zM21 18h1v2h-1zM22 17h2v1h-2z"/>
+  <path fill="#8ca995" d="M17 16h2v1h1v1h-2v-1h-1zM22 16h2v1h-2z"/>
+</svg>

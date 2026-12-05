@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="195" height="70" viewBox="0 0 195 70" shape-rendering="crispEdges">
+  <!-- Small verge, trailing into a single loose blade on the right. -->
+  <defs>
+    <linearGradient id="earth" x1="0" x2="0" y1="39" y2="67" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b9d1c2" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#b9d1c2" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#earth)" d="M0 39h9v3h8v4h14v4h12v5h19v2h23v3h17v2h25v2h17v2h16v1H0z"/>
+  <g fill="#99b1a3"><path d="M6 48V35H4v-8H1v-9h2v8h3v7h2v15zM9 49V38h3v-8h3v-6h2v7h-3v8h-3v10zM23 51V40h-2v-7h-3v-5h2v4h3v7h2v12zM56 59v-8h3v-5h2v7h-3v6z"/><path d="M32 54v-9h3v-7h2v-6h3v-5h2v7h-3v5h-2v7h-3v8zM73 61v-5h-3v-4h-2v5h3v4zM94 64v-5h2v-4h2v5h-2v4z"/></g>
+  <path fill="#a8bea5" d="M10 40h-3v-3H4v-4h3v2h2v2h3zM14 35h3v-2h4v-3h-3v1h-3zM32 46h-3v-3h-3v-3h3v1h2v2h2zM43 56v-7h2v-3h2v4h-2v6zM132 64v-3h2v-3h2v2h-1v4zM175 65h3v-3h2v-2h1v3h-2v3h-4z"/>
+  <g fill="#94afd6"><path d="M0 12h3v1h2v3h1v2H4v1H2v-1H0zM14 19h3v1h1v2h2v2h-3v2h-3v-2h-2v-2h1v-2h1z"/><path d="M39 22h3v2h3v2h-2v2h-1v1h-3v-2h-2v-2h2zM16 24h3v1h2v2h-1v2h-3v-1h-2v-2h1z"/></g>
+  <path fill="#dec38c" d="M1 15h2v2H1zM15 22h2v2h-2zM40 25h2v2h-2zM17 26h2v1h-2z"/>
+</svg>

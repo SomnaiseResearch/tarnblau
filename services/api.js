@@ -1,0 +1,428 @@
+import {
+  accountSessionSeconds,
+  activeAccount,
+  loginAccount,
+  recoverAccount,
+  registerAccount,
+  removeAccount,
+  resetAccountWorkspace,
+  signOutAccount,
+  verifyAccountEmail,
+} from './accounts.js';
+import { resendVerification, verificationSeconds, verificationSender, verificationState } from './account-verification.js';
+import { startGmailConnection, finishGmailConnection, disconnectGmail } from './gmail.js';
+import { availableAutomaticRoutes, previewPilotInvite } from './pilot.js';
+import { issueRecovery, recoverWorkspace } from './recovery.js';
+import { providerEvent } from './inbound.js';
+import { acceptPartner } from './partner.js';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, extname, resolve, sep } from 'node:path';
+import { db, root, transaction } from './store.js';
+import { storedAuthorization } from './authorization.js';
+import {
+  addProfileData, beginLinkedEmail, linkedProfessionalCount, profileDataState,
+  removeProfileData, resendLinkedEmail, verifyLinkedEmail,
+} from './profile-data.js';
+import {
+  createFamily, familyState, inviteFamilyMember, joinFamily, leaveFamily,
+  previewFamilyInvite, removeFamilyMember, revokeFamilyInvite, setFamilySharing,
+} from './family.js';
+import {
+  exportSpace,
+  renewPilot,
+  supplement,
+  changeInterval,
+  changeAutomaticCoverage,
+  changeRecipientTracking,
+  own,
+  session,
+  snapshot,
+  createProfile,
+  signExistingMandate,
+  pause,
+  withdraw,
+  caseDetail,
+  recordReply,
+  problem,
+} from './flow.js';
+const pub = join(root, 'public'),
+  port = Number(process.env.PORT || 4387);
+const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
+const publicOrigin = process.env.PRIVACY_PUBLIC_ORIGIN ? new URL(process.env.PRIVACY_PUBLIC_ORIGIN) : null;
+if (publicOrigin && (publicOrigin.protocol !== 'https:' || publicOrigin.href !== publicOrigin.origin + '/'))
+  throw new Error('PRIVACY_PUBLIC_ORIGIN muss eine HTTPS-Herkunft ohne Pfad sein.');
+if (publicOrigin) hosts.add(publicOrigin.host);
+const verifyEmail = !!publicOrigin || process.env.PRIVACY_ACCOUNT_VERIFY === '1';
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.txt': 'text/plain; charset=utf-8',
+};
+function sessionCookie(name, token, maxAge, secure) {
+  return (
+    name + '=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + maxAge + (secure ? '; Secure' : '')
+  );
+}
+function setWorkspaceCookie(res, token, maxAge = 31536000, secure = false) {
+  res.setHeader('Set-Cookie', sessionCookie('workspace', token, maxAge, secure));
+}
+async function readJson(req, limit = 16000) {
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > limit) problem('Eingabe zu groß.', 413);
+    chunks.push(chunk);
+  }
+  let input;
+  try {
+    input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    problem('Ungültige Eingabe.');
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) problem('Ungültige Eingabe.');
+  return input;
+}
+function currentState(space, account) {
+  const state = snapshot(space);
+  return account
+    ? {
+        ...state,
+        demo: false,
+        setupRequired: !state.profile,
+        account: accountSummary(account),
+        automaticRoutes: account.emailVerified && !state.profile ? availableAutomaticRoutes() : [],
+        ...(account.emailVerified ? {
+          profileDataAvailable: true,
+          emailVerificationAvailable: !!verificationSender(),
+          linkedProfessional: linkedProfessionalCount(account.space),
+          family: familyState(account),
+        } : {}),
+      }
+    : state;
+}
+function accountSummary(account) {
+  return account ? { email: account.email, ...(account.emailVerified ? { emailVerified: true } : {}) } : null;
+}
+const authActions = new Set(['signup', 'login', 'logout', 'recover', 'delete', 'verify', 'resend']);
+async function authenticate(req, res, action, context) {
+  const { account, accountCookie, name, guest, secure, verificationName, browser } = context;
+  if (req.method === 'GET' && action === 'session')
+    return res.end(JSON.stringify({ account: accountSummary(account) }));
+  if (req.method === 'GET' && action === 'verification')
+    return res.end(JSON.stringify({ verification: verificationState(browser) }));
+  if (req.method !== 'POST' || !authActions.has(action)) problem('Nicht gefunden.', 404);
+  const input = await readJson(req);
+  if (action === 'resend') return res.end(JSON.stringify({ verification: resendVerification(browser) }));
+  if (['signup', 'login', 'recover', 'verify'].includes(action)) {
+    if (account && action === 'signup') problem('Du bist bereits angemeldet.', 409);
+    const options = { guest, oldSession: accountCookie, verifyEmail, browser };
+    const result =
+      action === 'signup'
+        ? await registerAccount(input, options)
+        : action === 'login'
+          ? await loginAccount(input, options)
+          : action === 'verify'
+            ? { token: verifyAccountEmail(browser, input.code, accountCookie) }
+            : { token: await recoverAccount(input, accountCookie) };
+    if (result.verification) {
+      res.setHeader(
+        'Set-Cookie',
+        sessionCookie(verificationName, result.browser, verificationSeconds, secure),
+      );
+      res.statusCode = 202;
+      return res.end(JSON.stringify({ verification: result.verification }));
+    }
+    const activated = activeAccount(result.token);
+    if (!activated) problem('Deine Sitzung wurde beendet. Melde dich erneut an.', 401);
+    if (verifyEmail && !activated.emailVerified) {
+      signOutAccount(activated);
+      res.setHeader('Set-Cookie', sessionCookie(name, '', 0, secure));
+      return res.end(JSON.stringify({ signInRequired: true }));
+    }
+    res.setHeader('Set-Cookie', [
+      sessionCookie(name, result.token, accountSessionSeconds, secure),
+      sessionCookie('workspace', '', 0, secure),
+      sessionCookie(verificationName, '', 0, secure),
+    ]);
+    return res.end(JSON.stringify({ account: accountSummary(activated) }));
+  }
+  if (action === 'delete') {
+    if (!account) problem('Melde dich zuerst an.', 401);
+    await removeAccount(account, input);
+  } else signOutAccount(account);
+  res.setHeader('Set-Cookie', sessionCookie(name, '', 0, secure));
+  return res.end('{}');
+}
+const server = createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  );
+  try {
+    if (!hosts.has(req.headers.host)) problem('Lokaler Host erforderlich.', 403);
+    const url = new URL(req.url, 'http://localhost'),
+      path = decodeURIComponent(url.pathname);
+    const secure = req.headers.host === publicOrigin?.host;
+    const expectedOrigin = secure ? publicOrigin.origin : 'http://' + req.headers.host;
+    const name = secure ? '__Host-vergissmich' : 'vergissmich';
+    const verificationName = secure ? '__Host-vergissmich-verification' : 'vergissmich-verification';
+    const dataVerificationName = secure ? '__Host-vergissmich-linked-email' : 'vergissmich-linked-email';
+    const getCookie = (key) =>
+      req.headers.cookie
+        ?.split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(key + '='))
+        ?.slice(key.length + 1);
+    const accountCookie = getCookie(name);
+    const guest = getCookie('workspace');
+    const sessionAccount = activeAccount(accountCookie);
+    const account = verifyEmail && !sessionAccount?.emailVerified ? null : sessionAccount;
+    if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    if (path === '/api/catalog' && req.method === 'GET') {
+      res
+        .writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+        .end(await readFile(join(root, 'data/candidates.json')));
+      return;
+    }
+    if (!path.startsWith('/api/')) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') problem('Methode nicht verfügbar.', 405);
+      if (path === '/app' && !account) {
+        res.writeHead(303, { Location: '/anmelden' }).end();
+        return;
+      }
+      const page =
+        path === '/app' || path === '/demo'
+          ? '/index.html'
+          : ['/', '/anmelden', '/registrieren', '/konto-wiederherstellen', '/email-bestaetigen'].includes(
+                path,
+              )
+            ? '/account.html'
+            : path;
+      const file = resolve(pub, '.' + page);
+      if (!file.startsWith(pub + sep) || !types[extname(file)]) problem('Nicht gefunden.', 404);
+      const data = await readFile(file).catch(() => problem('Nicht gefunden.', 404));
+      res
+        .writeHead(200, { 'Content-Type': types[extname(file)] })
+        .end(req.method === 'HEAD' ? undefined : data);
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    if (path === '/api/gmail/callback' && req.method === 'GET') {
+      const browser = req.headers.cookie?.match(/(?:^|;\s*)gmail_oauth=([A-Za-z0-9_-]+)/)?.[1];
+      try {
+        await finishGmailConnection(url.searchParams, browser, req.headers.host);
+        res
+          .writeHead(303, {
+            Location: '/?gmail=connected#profile',
+            'Set-Cookie': 'gmail_oauth=; HttpOnly; SameSite=Lax; Path=/api/gmail/callback; Max-Age=0',
+          })
+          .end();
+      } catch (error) {
+        const result = error.status === 403 ? 'not-connected' : 'retry';
+        res
+          .writeHead(303, {
+            Location: '/?gmail=' + result + '#profile',
+            'Set-Cookie': 'gmail_oauth=; HttpOnly; SameSite=Lax; Path=/api/gmail/callback; Max-Age=0',
+          })
+          .end();
+      }
+      return;
+    }
+    if (path === '/api/mail-events' && req.method === 'POST') {
+      const parts = [];
+      let size = 0;
+      for await (const part of req) {
+        size += part.length;
+        if (size > 64000) problem('Beleg zu groß.', 413);
+        parts.push(part);
+      }
+      return res.end(JSON.stringify(providerEvent(Buffer.concat(parts).toString('utf8'), req.headers)));
+    }
+    if (path.startsWith('/api/partner/') && req.method === 'POST') {
+      let raw = '';
+      for await (const chunk of req) {
+        raw += chunk;
+        if (Buffer.byteLength(raw) > 3000) problem('Beleg zu groß.', 413);
+      }
+      const result = acceptPartner(
+        path.slice(13),
+        raw,
+        req.headers['x-event-time'],
+        req.headers['x-event-signature'],
+        JSON.parse(process.env.PRIVACY_PARTNER_KEYS || '{}'),
+      );
+      return res.end(JSON.stringify(result));
+    }
+    if (
+      req.method !== 'GET' &&
+      (req.headers.origin !== expectedOrigin ||
+        req.headers['content-type']?.split(';')[0] !== 'application/json')
+    )
+      problem('Ungültiger Anfrageursprung.', 403);
+    if (path.startsWith('/api/auth/'))
+      return await authenticate(req, res, path.slice(10), {
+        account,
+        accountCookie,
+        name,
+        guest,
+        secure,
+        verificationName,
+        browser: getCookie(verificationName),
+      });
+    if (path === '/api/profile-data') {
+      const browser = getCookie(dataVerificationName);
+      if (req.method === 'GET') return res.end(JSON.stringify({
+        ...profileDataState(account, browser), emailVerificationAvailable: !!verificationSender(),
+      }));
+      if (req.method !== 'POST') problem('Methode nicht verfügbar.', 405);
+      const { action, email, code, id, kind, value, professional } = await readJson(req, 2048);
+      if (action === 'add') return res.end(JSON.stringify(addProfileData(account, kind, value)));
+      if (action === 'remove') return res.end(JSON.stringify(removeProfileData(account, id)));
+      if (action === 'resend') return res.end(JSON.stringify(resendLinkedEmail(account, browser)));
+      if (action === 'verify') {
+        const result = verifyLinkedEmail(account, browser, code);
+        res.setHeader('Set-Cookie', sessionCookie(dataVerificationName, '', 0, secure));
+        return res.end(JSON.stringify(result));
+      }
+      if (action !== 'start') problem('Unbekannte Aktion.', 400);
+      const { browser: token, ...result } = beginLinkedEmail(account, email, professional);
+      if (result.verification) {
+        res.setHeader('Set-Cookie', sessionCookie(dataVerificationName, token, verificationSeconds, secure));
+        res.statusCode = 202;
+      }
+      return res.end(JSON.stringify(result));
+    }
+    if (path === '/api/family') {
+      if (req.method === 'GET') return res.end(JSON.stringify(familyState(account)));
+      if (req.method !== 'POST') problem('Methode nicht verfügbar.', 405);
+      const input = await readJson(req, 2048);
+      const actions = new Map([
+        ['create', () => createFamily(account)],
+        ['invite', () => inviteFamilyMember(account, input)],
+        ['preview', () => previewFamilyInvite(account, input)],
+        ['join', () => joinFamily(account, input)],
+        ['share', () => setFamilySharing(account, input)],
+        ['remove', () => removeFamilyMember(account, input)],
+        ['revoke', () => revokeFamilyInvite(account, input)],
+        ['leave', () => leaveFamily(account)],
+      ]);
+      const action = actions.get(input.action);
+      if (!action) problem('Unbekannte Aktion.', 400);
+      return res.end(JSON.stringify(action()));
+    }
+    if (!account && url.searchParams.get('account') === 'required') problem('Melde dich erneut an.', 401);
+    if (publicOrigin && !account && req.method === 'POST') problem('Bitte melde dich zuerst an.', 401);
+    if (!account && !guest && path !== '/api/state') problem('Arbeitsbereich fehlt.', 401);
+    const { space, token } = account
+      ? { space: own(account.space) }
+      : session(guest, path === '/api/state' && req.method === 'GET');
+    if (token) setWorkspaceCookie(res, token, 31536000, secure);
+    if (req.method === 'GET') {
+      if (path === '/api/authorization') {
+        const signed = storedAuthorization(space.id);
+        if (!signed) problem('Für dieses Profil liegt keine unterschriebene Vollmacht vor.', 404);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename="Vollmacht.pdf"');
+        return res.end(Buffer.from(signed.pdf, 'base64'));
+      }
+      if (path === '/api/export') {
+        res.setHeader('Content-Disposition', 'attachment; filename="datenschutz-arbeitsbereich.json"');
+        return res.end(JSON.stringify(exportSpace(space.id), null, 2));
+      }
+      if (path === '/api/state') {
+        const state = currentState(space.id, account);
+        if (secure && !account) state.readOnlyDemo = true;
+        return res.end(JSON.stringify(state));
+      }
+      if (path.startsWith('/api/cases/'))
+        return res.end(JSON.stringify(caseDetail(space.id, path.slice(11))));
+    }
+    if (req.method !== 'POST') problem('Nicht gefunden.', 404);
+    const input = await readJson(
+      req,
+      ['/api/profile', '/api/supplement', '/api/pilot-renew'].includes(path) ? 730000 : 16000,
+    );
+    if (account && activeAccount(accountCookie)?.space !== space.id)
+      problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
+    if (path === '/api/gmail/start') {
+      const connection = startGmailConnection(
+        space,
+        req.headers.host,
+        account?.sessionHash ?? space.session_hash,
+      );
+      res.setHeader(
+        'Set-Cookie',
+        'gmail_oauth=' +
+          connection.browser +
+          '; HttpOnly; SameSite=Lax; Path=/api/gmail/callback; Max-Age=600',
+      );
+      return res.end(JSON.stringify({ url: connection.url }));
+    }
+    if (path === '/api/gmail/disconnect' && space.mode === 'gmail') {
+      const result = await disconnectGmail(space.id);
+      return res.end(JSON.stringify({ state: currentState(space.id, account), ...result }));
+    }
+    if (path === '/api/pilot-preview' && space.demo)
+      return res.end(JSON.stringify(previewPilotInvite(input.pilotCode)));
+    if (path === '/api/pilot-renew-preview' && space.mode === 'live' && space.mandate)
+      return res.end(JSON.stringify(previewPilotInvite(input.pilotCode, space.id)));
+    if (path === '/api/recovery-code') return res.end(JSON.stringify({ code: issueRecovery(space.id) }));
+    if (path === '/api/recover') {
+      if (account) problem('Nutze die Wiederherstellung auf der Anmeldeseite.', 409);
+      const recovered = recoverWorkspace(space.id, input.code);
+      setWorkspaceCookie(res, recovered.token, 31536000, secure);
+      return res.end(JSON.stringify({ state: snapshot(recovered.space), code: recovered.nextCode }));
+    }
+    if (path === '/api/sample') {
+      await createProfile(
+        space.id,
+        {
+          name: 'Mika Beispiel',
+          email: 'probelauf@example.invalid',
+          country: 'DE',
+          workEmail: true,
+          consent: true,
+          intervalMonths: 3,
+          brokers: ['apollo', 'vatengi', 'achivix', 'hunter'],
+        },
+        true,
+      );
+    } else if (path === '/api/profile') {
+      if (secure && (typeof input.email !== 'string' || account.email !== input.email.trim().toLowerCase()))
+        problem('Nutze die bestätigte E-Mail-Adresse deines Kontos.', 403);
+      await createProfile(space.id, input, false, account);
+    } else if (path === '/api/authorization') await signExistingMandate(space.id, input.signature);
+    else if (path === '/api/supplement') supplement(space.id, input);
+    else if (path === '/api/pilot-renew') renewPilot(space.id, input);
+    else if (path === '/api/interval') changeInterval(space.id, input.months);
+    else if (path === '/api/coverage') changeAutomaticCoverage(space.id, input.enabled);
+    else if (path === '/api/recipient-tracking') changeRecipientTracking(space.id, input.enabled);
+    else if (path === '/api/pause') {
+      if (typeof input.paused !== 'boolean') problem('Status fehlt.');
+      pause(space.id, input.paused);
+    } else if (path === '/api/withdraw') withdraw(space.id);
+    else if (path === '/api/reply') recordReply(space.id, input.id, input, 'dashboard');
+    else if (path === '/api/reset') {
+      if (account) return res.end(JSON.stringify(currentState(resetAccountWorkspace(account), account)));
+      transaction(() => db.prepare('DELETE FROM spaces WHERE id=?').run(space.id));
+      setWorkspaceCookie(res, '', 0, secure);
+      return res.end('{}');
+    } else problem('Nicht gefunden.', 404);
+    res.end(JSON.stringify(currentState(space.id, account)));
+  } catch (e) {
+    res
+      .writeHead(e.status || 500, { 'Content-Type': 'application/json; charset=utf-8' })
+      .end(JSON.stringify({ error: e.status ? e.message : 'Anfrage fehlgeschlagen.' }));
+  }
+});
+server.listen(port, '127.0.0.1', () => console.log('Dashboard auf http://127.0.0.1:' + port));

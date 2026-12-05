@@ -1,0 +1,200 @@
+import { randomUUID } from 'node:crypto';
+import { approvedOfficeEmail, recordOfficeEmail } from './office.js';
+import { pilotAllows, pilotExpiry } from './pilot.js';
+import { brokerSender } from './dispatch-config.js';
+import { isReceiptId } from './resend-delivery.js';
+import { authorizationAttachment } from './authorization.js';
+import { advanceAfterFollowup, awaitingReply, awaitingReplySql } from './followup-clock.js';
+import { terminalOutcomes } from './case-outcomes.js';
+import { pendingMailReply } from './broker-reply-queue.js';
+import { withProfileData } from './profile-data.js';
+import { identifierKeys, identifiersForBroker } from './identifiers.js';
+import { mayRequestRecipientNotice, openRecipientFollowup, recipientFollowupOpen } from './recipient-notices.js';
+import { brokerById, db, log, seal, setStatus, unseal } from './store.js';
+
+const claimSql = `SELECT j.*,c.space,c.broker,c.status FROM jobs j JOIN cases c ON c.id=j.case_id
+  JOIN spaces s ON s.id=c.space WHERE j.stage IN ('waiting','leased') AND j.next_at<=?
+  AND j.mode IN (?,?,?) AND s.paused=0 AND s.mandate IS NOT NULL
+  AND (j.mode<>'live' OR EXISTS (SELECT 1 FROM authorizations a WHERE a.space=s.id))
+  AND (j.mode<>'gmail' OR EXISTS (SELECT 1 FROM gmail_connections g WHERE g.space=c.space AND g.grant_data IS NOT NULL))
+  AND ((j.kind='initial' AND c.status='queued') OR
+    (j.kind='followup' AND c.status IN ${awaitingReplySql} AND (c.due IS NULL OR c.due<=?)
+      AND NOT ${pendingMailReply}) OR
+    (j.kind='recipient-followup' AND ${openRecipientFollowup}))
+  ORDER BY j.next_at,j.rowid LIMIT 1`;
+
+// Reserve under the same write lock that verifies the job and its scope.
+export function reserveDelivery(modes, at = Date.now()) {
+  const [first, second = first, third = second] = modes;
+  const job = db.prepare(claimSql).get(at, first, second, third, new Date(at).toISOString());
+  if (!job) return null;
+  const lease = randomUUID();
+  const leaseUntil = at + 60000;
+  db.prepare(
+    "UPDATE jobs SET stage='leased',lease=?,next_at=?,tries=tries+1,first_attempt=COALESCE(first_attempt,?) WHERE id=?",
+  ).run(lease, leaseUntil, at, job.id);
+  return { ...job, lease, leaseUntil };
+}
+export function leasedDelivery(id, lease) {
+  return db
+    .prepare(
+      "SELECT j.*,c.space,c.broker,c.status FROM jobs j JOIN cases c ON c.id=j.case_id WHERE j.id=? AND j.lease=? AND j.stage='leased'",
+    )
+    .get(id, lease);
+}
+export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remote = false) {
+  const space = db
+    .prepare(
+      `
+    SELECT s.profile,s.mandate,s.paused,c.status,c.due,${pendingMailReply} AS replyPending FROM spaces s
+    JOIN cases c ON c.space=s.id WHERE s.id=? AND c.id=?
+  `,
+    )
+    .get(job.space, job.case_id);
+  if (!space?.mandate || space.paused) return null;
+  if (job.kind === 'recipient-followup' && !recipientFollowupOpen(job.id)) return null;
+  if (job.kind === 'initial' && space.status !== 'queued') return null;
+  if (job.kind === 'followup' &&
+    (space.replyPending || !awaitingReply.includes(space.status) || (space.due && Date.parse(space.due) > at)))
+    return null;
+  const broker = brokerById.get(job.broker);
+  const sender = brokerSender();
+  const { identifierKeys: previous, targetedIdentifierKeys, recipientNoticeRequested, ...body } = unseal(job.payload);
+  const profile = withProfileData(job.space, unseal(space.profile));
+  const signed = authorizationAttachment(job.space, job.broker);
+  if (recipientNoticeRequested && !mayRequestRecipientNotice(job.space, profile.country, job.broker))
+    throw Object.assign(new Error('Die Empfängerauskunft ist ausgeschaltet.'), {
+      permanent: true, dataChanged: job.tries === 0 && job.kind === 'initial',
+    });
+  if (broker && previous) {
+    const { values } = identifiersForBroker(broker, profile);
+    const current = new Set(identifierKeys(values));
+    if (previous.some((value) => !current.has(value))
+      || (!targetedIdentifierKeys && job.tries === 0 && job.kind === 'initial' && previous.length !== current.size))
+      throw Object.assign(new Error('Profilangaben haben sich vor dem Versand geändert.'), {
+        permanent: true, dataChanged: job.tries === 0 && job.kind === 'initial',
+      });
+  }
+  if (
+    !broker ||
+    !sender ||
+    !providerKey ||
+    !signed ||
+    body.to !== broker.email ||
+    !(
+      pilotAllows(job.space, profile, broker, body.attachments?.[0]?.content ?? signed?.content, at) ||
+      approvedOfficeEmail(job, profile, broker)
+    )
+  )
+    throw Object.assign(new Error('Versandfreigabe prüfen.'), {
+      permanent: true,
+      scopeBlocked: job.tries === 0,
+    });
+  if (job.first_attempt && at - job.first_attempt > 23 * 3600000)
+    throw Object.assign(new Error('Wiederholungsfenster prüfen.'), { permanent: true });
+  const sendBefore = Math.min(at + 12000, pilotExpiry(job.space, true), job.leaseUntil - 20000);
+  if (sendBefore <= at)
+    throw Object.assign(new Error('Versandfreigabe abgelaufen.'), {
+      permanent: true,
+      scopeBlocked: job.tries === 0,
+    });
+  const replyTo = sender.inboundDomain ? job.id + '@' + sender.inboundDomain : sender.replyTo;
+  const stored = db
+    .prepare('SELECT payload,provider_key FROM broker_delivery_envelopes WHERE job=?')
+    .get(job.id);
+  const attachments = job.kind === 'recipient-followup' ? [] : body.attachments ?? [signed];
+  if (stored) {
+    const payload = unseal(stored.payload);
+    if (
+      stored.provider_key !== providerKey ||
+      payload.from !== sender.from ||
+      payload.reply_to !== replyTo ||
+      JSON.stringify(payload.attachments) !== JSON.stringify(attachments)
+    )
+      throw Object.assign(new Error('Versandkonfiguration hat sich geändert.'), { permanent: true });
+    return { payload, sendBefore };
+  }
+  if (remote && job.tries > 0)
+    throw Object.assign(new Error('Früherer Versandversuch vor der Trennung der Dienste.'), {
+      permanent: true,
+    });
+  const payload = { ...body, attachments, from: sender.from, reply_to: replyTo };
+  db.prepare('INSERT INTO broker_delivery_envelopes VALUES(?,?,?)').run(job.id, seal(payload), providerKey);
+  return { payload, sendBefore };
+}
+
+// Called inside the same transaction that records the outcome of an attempt.
+export function acceptDelivery(job, receiptId) {
+  const c = { id: job.case_id, space: job.space };
+  const external = job.mode !== 'test';
+  if (!isReceiptId(receiptId)) throw new Error('Zustellbeleg fehlt.');
+  if (job.mode === 'live') {
+    const prior = db.prepare('SELECT job FROM provider_receipts WHERE receipt=?').get(receiptId);
+    if (prior && prior.job !== job.id)
+      throw Object.assign(new Error('Versandbeleg passt nicht zum Auftrag.'), { permanent: true });
+  }
+  const change = db
+    .prepare("UPDATE jobs SET stage='done',lease=NULL WHERE id=? AND lease=?")
+    .run(job.id, job.lease);
+  if (!change.changes) return false;
+  if (job.mode === 'live') {
+    recordOfficeEmail(job.id, 'submitted');
+    db.prepare('INSERT OR IGNORE INTO provider_receipts(receipt,job) VALUES(?,?)').run(receiptId, job.id);
+  }
+  if (job.kind === 'recipient-followup') {
+    log(c.space, c.id, 'recipient-followup', 'Der Versanddienst hat die Nachfrage zur Empfängerauskunft angenommen.');
+  } else if (job.kind === 'followup') {
+    advanceAfterFollowup(c.id);
+    log(
+      c.space,
+      c.id,
+      'followup',
+      external
+        ? 'Versanddienst hat die Nachfrage angenommen.'
+        : 'Nachfrage im lokalen Testpostfach angenommen.',
+    );
+  } else {
+    const note = external
+      ? 'Versanddienst hat die Nachricht angenommen. Beleg ' + receiptId
+      : 'Im lokalen Testpostfach angenommen. Es wurde keine externe E-Mail verschickt.';
+    if (db.prepare('SELECT status FROM cases WHERE id=?').get(c.id)?.status === 'queued')
+      setStatus(c, external ? 'sent' : 'testing', note);
+    else log(c.space, c.id, 'dispatch_accepted', note);
+  }
+  return true;
+}
+export function rejectDelivery(job, error, at = Date.now()) {
+  if (error.waitForConnection) {
+    db.prepare(
+      `UPDATE jobs SET stage='waiting',lease=NULL,next_at=?,tries=MAX(0,tries-1),
+        first_attempt=CASE WHEN tries<=1 THEN NULL ELSE first_attempt END WHERE id=? AND lease=?`,
+    ).run(at + 5000, job.id, job.lease);
+    return;
+  }
+  const done = error.permanent || job.tries >= 4;
+  const change = db
+    .prepare('UPDATE jobs SET stage=?,lease=NULL,next_at=? WHERE id=? AND lease=?')
+    .run(
+      error.dataChanged ? 'data_changed' : error.scopeBlocked ? 'scope_blocked' : done ? 'failed' : 'waiting',
+      at + Math.min(600000, 1500 * 2 ** job.tries),
+      job.id,
+      job.lease,
+    );
+  if (!change.changes || !done) return;
+  if (job.kind === 'recipient-followup') {
+    log(job.space, job.case_id, 'recipient-followup-review', 'Die Zustellung der Nachfrage zur Empfängerauskunft ist ungeklärt.');
+    return;
+  }
+  if (job.mode === 'live') recordOfficeEmail(job.id, 'unclear');
+  if (terminalOutcomes.includes(db.prepare('SELECT status FROM cases WHERE id=?').get(job.case_id)?.status))
+    return;
+  setStatus(
+    { id: job.case_id, space: job.space },
+    'review',
+    error.dataChanged
+      ? 'Die Anfrage wird mit den aktualisierten Angaben neu vorbereitet.'
+      : error.scopeBlocked
+      ? 'Freigabe vor Versand prüfen. Diese Nachricht wurde noch nicht zugestellt.'
+      : 'Zustellung ungeklärt. Versandbeleg und Konfiguration prüfen.',
+  );
+}

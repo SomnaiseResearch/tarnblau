@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+.runtime/
+node_modules/
+__pycache__/
+*.sqlite*
+*.db*
+*.key
+*.pem
+*.p12
+*.vmb

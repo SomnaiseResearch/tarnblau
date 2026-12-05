@@ -1,0 +1,28 @@
+{
+  "name": "privacy-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node services/start.js",
+    "api": "node services/api.js",
+    "worker": "node services/worker.js",
+    "mailbox": "node services/mailbox.js",
+    "test": "node --test test/*.test.js",
+    "scheduler": "node services/scheduler.js",
+    "drp": "node services/drp.js",
+    "account-mail": "node services/account-mail.js",
+    "dispatch-api": "node services/dispatch-api.js",
+    "broker-worker": "node services/broker-worker.js",
+    "broker-replies": "node services/broker-replies.js",
+    "broker-inbox": "node services/broker-inbox.js",
+    "backup": "node services/backup.js",
+    "production-check": "node services/production-check.js"
+  },
+  "dependencies": {
+    "pdfkit": "0.21.0"
+  }
+}

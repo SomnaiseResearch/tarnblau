@@ -1,0 +1,146 @@
+import { randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { db, digest, privateIndex, seal, transaction, unseal } from './store.js';
+
+const minute = 60000;
+const maxAttempts = 5;
+const maxSends = 3;
+export const verificationSeconds = 15 * 60;
+const browserFormat = /^[A-Za-z0-9_-]{43}$/;
+const codeFormat = /^\d{8}$/;
+const senderFormat = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const hashCode = (browserHash, code) => privateIndex('account verification code ' + browserHash, code);
+const newCode = () => String(randomInt(100000000)).padStart(8, '0');
+
+function verificationError(message, status) {
+  return Object.assign(new Error(message), { status });
+}
+const invalid = () => verificationError('Der Bestätigungscode ist ungültig oder abgelaufen.', 403);
+
+export function verificationSender() {
+  const from = process.env.PRIVACY_ACCOUNT_FROM;
+  const key = process.env.PRIVACY_ACCOUNT_RESEND_KEY;
+  return from && from.length <= 200 && senderFormat.test(from) && /^[\x21-\x7e]{8,512}$/.test(key ?? '')
+    ? { from, key }
+    : null;
+}
+export function requireVerificationSender() {
+  const config = verificationSender();
+  if (!config) throw verificationError('Die E-Mail-Bestätigung ist derzeit nicht verfügbar.', 503);
+  return config;
+}
+export function discardExpiredVerifications(at = Date.now()) {
+  db.prepare('DELETE FROM account_verification_intents WHERE expires<=?').run(at);
+}
+function browserKey(browser) {
+  return typeof browser === 'string' && browserFormat.test(browser) ? digest(browser) : null;
+}
+function currentIntent(browser, at, owner) {
+  const key = browserKey(browser);
+  return key
+    ? db.prepare(`
+      SELECT * FROM account_verification_intents WHERE browser_hash=? AND expires>?
+      AND owner_session IS ? AND owner_space IS ?
+    `).get(key, at, owner?.sessionHash ?? null, owner?.space ?? null)
+    : null;
+}
+function publicState(row, at) {
+  if (!row) return null;
+  const { email } = unseal(row.intent);
+  const separator = email.lastIndexOf('@');
+  return {
+    email: email.slice(0, 1) + '•••' + email.slice(separator),
+    expiresAt: row.expires,
+    resendAt: row.resend_at,
+    canResend:
+      row.sends < maxSends && row.expires - at > minute && ['accepted', 'failed'].includes(row.stage),
+    delivery: row.stage === 'accepted' ? 'accepted' : row.stage === 'failed' ? 'failed' : 'queued',
+  };
+}
+export function verificationState(browser, at = Date.now(), owner) {
+  return publicState(currentIntent(browser, at, owner), at);
+}
+function nextMail(email, from, browserHash, previousHash = null, workEmail = false) {
+  let code, hash;
+  do {
+    code = newCode();
+    hash = hashCode(browserHash, code);
+  } while (hash === previousHash);
+  return {
+    hash,
+    id: randomUUID(),
+    contents: seal({ from, email, code, ...(workEmail ? { workEmail: true } : {}) }),
+  };
+}
+export function beginVerification(intent, previous, at = Date.now(), owner) {
+  const { from } = requireVerificationSender();
+  const browser = randomBytes(32).toString('base64url');
+  const key = digest(browser);
+  const next = nextMail(intent.email, from, key, null, !!owner);
+  transaction(() => {
+    discardExpiredVerifications(at);
+    const prior = browserKey(previous);
+    if (owner)
+      db.prepare('DELETE FROM account_verification_intents WHERE owner_session=?').run(owner.sessionHash);
+    else if (prior)
+      db.prepare('DELETE FROM account_verification_intents WHERE browser_hash=? AND owner_session IS NULL').run(prior);
+    db.prepare(
+      `INSERT INTO account_verification_intents
+       (browser_hash,intent,code_hash,expires,resend_at,delivery_id,stage,mail,next_at,owner_session,owner_space)
+       VALUES (?,?,?,?,?,?,'queued',?,?,?,?)`,
+    ).run(
+      key,
+      seal(intent),
+      next.hash,
+      at + verificationSeconds * 1000,
+      at + minute,
+      next.id,
+      next.contents,
+      at,
+      owner?.sessionHash ?? null,
+      owner?.space ?? null,
+    );
+  });
+  return { browser, verification: verificationState(browser, at, owner) };
+}
+export function resendVerification(browser, at = Date.now(), owner) {
+  const { from } = requireVerificationSender();
+  return transaction(() => {
+    const row = currentIntent(browser, at, owner);
+    if (!row) throw invalid();
+    if (row.resend_at > at || !publicState(row, at).canResend)
+      throw verificationError('Warte auf die aktuelle E-Mail oder starte eine neue Bestätigung.', 429);
+    const { email } = unseal(row.intent);
+    const next = nextMail(email, from, row.browser_hash, row.code_hash, !!owner);
+    db.prepare(
+      `UPDATE account_verification_intents SET code_hash=?,resend_at=?,sends=sends+1,delivery_id=?,
+       stage='queued',mail=?,next_at=?,tries=0,lease=NULL,lease_until=0 WHERE browser_hash=?`,
+    ).run(next.hash, at + minute, next.id, next.contents, at, row.browser_hash);
+    return verificationState(browser, at, owner);
+  });
+}
+export function completeVerification(browser, code, activate, at = Date.now(), owner) {
+  if (typeof code !== 'string' || !codeFormat.test(code)) throw invalid();
+  const result = transaction(() => {
+    const row = currentIntent(browser, at, owner);
+    if (!row) return { error: invalid() };
+    const supplied = Buffer.from(hashCode(row.browser_hash, code), 'hex');
+    if (!timingSafeEqual(supplied, Buffer.from(row.code_hash, 'hex'))) {
+      if (row.attempts + 1 >= maxAttempts)
+        db.prepare('DELETE FROM account_verification_intents WHERE browser_hash=?').run(row.browser_hash);
+      else
+        db.prepare('UPDATE account_verification_intents SET attempts=attempts+1 WHERE browser_hash=?').run(
+          row.browser_hash,
+        );
+      return { error: invalid() };
+    }
+    db.prepare('DELETE FROM account_verification_intents WHERE browser_hash=?').run(row.browser_hash);
+    try {
+      return { token: activate(unseal(row.intent)) };
+    } catch (error) {
+      if (error.status === 409 || error.status === 401) return { error };
+      throw error;
+    }
+  });
+  if (result.error) throw result.error;
+  return result.token;
+}

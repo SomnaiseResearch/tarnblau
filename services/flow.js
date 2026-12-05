@@ -1,0 +1,994 @@
+import { approvedDrpConfiguration, queueDrp, requestDrpCancellation } from './drp.js';
+import { queueOffice, officeFollowup } from './office.js';
+import { gmailAvailable, gmailConnected, forgetGmailInTransaction } from './gmail.js';
+import {
+  savePersonalSelection,
+  authorizedPersonalRoute,
+  personalRoutes,
+  personalMessage,
+} from './personal.js';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { identifierKeys, identifierLines, identifierTargets, identifiersForBroker, setupIdentifiers } from './identifiers.js';
+import {
+  beginIdentifierRound, cancelUndeliveredIdentifierRound, coverageStatuses, finishIdentifierRound,
+  identifiersForRound, lastSubmittedIdentifiers, recordIdentifierOutcome,
+} from './identifier-rounds.js';
+import { threadingHeaders } from './broker-mail-evidence.js';
+import { profileValues, withProfileData } from './profile-data.js';
+import {
+  mayRequestRecipientNotice, recipientHistory, recipientNoticeRequest,
+  recordRecipientErasure, recordRecipientReport, trackRecipientRequest,
+} from './recipient-notices.js';
+import { pendingMailReply } from './broker-reply-queue.js';
+import { awaitingReply, awaitingReplySql, initialReviewDeadline } from './followup-clock.js';
+import {
+  applySuppressionOutcome,
+  permitsNewOutcome,
+  pastSuppressions,
+  suppressionDetails,
+  suppressionRequest,
+  terminalOutcomes,
+} from './case-outcomes.js';
+import {
+  authorizationAttachment,
+  authorizationTerms,
+  isAuthorizationPdf,
+  makeAuthorization,
+  saveAuthorization,
+  storedAuthorization,
+} from './authorization.js';
+import {
+  consumePilotInvite,
+  consumeAutomaticEnrollment,
+  expandAutomaticCoverage,
+  consumePilotRenewal,
+  legacyPilotBrokers,
+  pilotExpiry,
+  pilotAllows,
+  pilotEnrollmentReady,
+  pilotRenewalSpace,
+  officeScopeAllows,
+} from './pilot.js';
+import {
+  db,
+  digest,
+  transaction,
+  brokers,
+  brokerById,
+  eu,
+  countries,
+  matches,
+  now,
+  nextMonth,
+  log,
+  seal,
+  unseal,
+  setStatus,
+} from './store.js';
+
+export const states = {
+  queued: 'Vorbereitet',
+  testing: 'Testpost zugestellt',
+  sent: 'Versandt',
+  delivered: 'Mailserver erreicht',
+  received: 'Eingang bestätigt',
+  'recipient-report': 'Empfänger gemeldet',
+  'recipient-followup-planned': 'Empfängerauskunft zur Nachfrage vorgemerkt',
+  'recipient-followup': 'Empfängerauskunft nachgefasst',
+  'recipient-followup-review': 'Nachfrage zur Empfängerauskunft wird geprüft',
+  reply: 'Antwort eingegangen',
+  action: 'Wird geklärt',
+  confirmed: 'Löschung bestätigt',
+  no_match: 'Kein Treffer',
+  declined: 'Abgelehnt',
+  restricted: 'Werbesperre bestätigt',
+  suppressed: 'Dauerhafte Sperre bestätigt',
+  extended: 'Fristverlängerung gemeldet',
+  review: 'Dienst prüft',
+  remote_revoked: 'Beim Partner zurückgezogen',
+};
+export const own = (id) => db.prepare('SELECT * FROM spaces WHERE id=?').get(id);
+const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+export function session(cookie, canCreate = true) {
+  if (/^[A-Za-z0-9_-]{43}$/.test(cookie || '')) {
+    const found = db.prepare('SELECT * FROM spaces WHERE session_hash=?').get(digest(cookie));
+    if (found) {
+      if (
+        !found.demo ||
+        !canCreate ||
+        db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(found.id).n === brokers.length
+      )
+        return { space: found };
+      db.prepare('DELETE FROM spaces WHERE id=? AND demo=1').run(found.id);
+    }
+  }
+  if (!canCreate) problem('Arbeitsbereich abgelaufen.', 401);
+  const token = randomBytes(32).toString('base64url'),
+    id = randomUUID();
+  transaction(() => {
+    db.prepare('INSERT INTO spaces(id,session_hash,demo,created) VALUES(?,?,1,?)').run(
+      id,
+      digest(token),
+      now(),
+    );
+    const pattern = [
+      'confirmed',
+      'received',
+      'confirmed',
+      'action',
+      'confirmed',
+      'sent',
+      'confirmed',
+      'no_match',
+      'suppressed',
+      'received',
+      'confirmed',
+      'action',
+    ];
+    brokers.forEach((b, i) => {
+      const cid = randomUUID(),
+        start = ago(28 - (i % 10)),
+        status = pattern[i % pattern.length];
+      db.prepare('INSERT INTO cases(id,space,broker,status,created,updated) VALUES(?,?,?,?,?,?)').run(
+        cid,
+        id,
+        b.id,
+        'queued',
+        start,
+        start,
+      );
+      const c = { id: cid, space: id };
+      log(id, cid, 'queued', 'Anfrage vorbereitet.', start);
+      setStatus(c, 'sent', 'Anfrage an den Datenschutzkontakt versandt.', ago(16 - (i % 9)));
+      const end = ago(((i * 3 + 1) % 9) + i / 30);
+      if (status === 'suppressed')
+        applySuppressionOutcome(
+          c,
+          status,
+          { suppressionScope: 'Auskunftsdatenbank des Anbieters' },
+          'Der Broker hat den dauerhaften Ausschluss aus seinem Verzeichnis bestätigt.',
+          end,
+        );
+      else if (status !== 'sent')
+        setStatus(
+          c,
+          status,
+          {
+            confirmed: 'Der Broker hat die Löschung bestätigt.',
+            received: 'Der Eingang der Nachricht wurde bestätigt.',
+            action: 'Der Dienst klärt die Anforderungen des Anbieters.',
+            no_match: 'Der Broker meldet, dass kein passender Datensatz vorliegt.',
+          }[status],
+          end,
+        );
+      if (['action', 'received'].includes(status))
+        db.prepare('UPDATE cases SET due=? WHERE id=?').run(nextMonth(end), cid);
+    });
+  });
+  return { space: own(id), token };
+}
+export function snapshot(id) {
+  const s = own(id);
+  const cases = db
+    .prepare(
+      `
+      SELECT c.id,c.broker,c.status,c.created,c.updated,c.due,COALESCE(x.erased,0) AS erasureConfirmed,
+        ${pendingMailReply} AS replyPending
+      FROM cases c LEFT JOIN case_suppressions x ON x.case_id=c.id WHERE c.space=? ORDER BY c.updated DESC
+    `,
+    )
+    .all(id);
+  const events = db
+    .prepare('SELECT id,case_id AS caseId,kind,detail,at FROM events WHERE space=? ORDER BY at DESC,id DESC')
+    .all(id)
+    .map((v) => ({ ...v, detail: unseal(v.detail) }));
+  const profile = s.profile ? unseal(s.profile) : null;
+  const signed = db.prepare('SELECT signed_at,revision FROM authorizations WHERE space=?').get(s.id);
+  const validUntil = pilotExpiry(s.id, s.mode === 'live');
+  const automatic = !!db.prepare('SELECT 1 FROM automatic_scopes WHERE space=?').get(s.id);
+  const coverage = db.prepare('SELECT enabled FROM automatic_coverage WHERE space=?').get(s.id);
+  const recipientTracking = db.prepare('SELECT enabled FROM recipient_tracking WHERE space=?').get(s.id);
+  return {
+    demo: !!s.demo,
+    profile,
+    paused: !!s.paused,
+    mandate: s.mandate,
+    signedAt: signed?.signed_at ?? null,
+    signatureRequired: s.mode === 'live' && !!s.mandate && !signed,
+    authorizationTerms: {
+      test: authorizationTerms('test'),
+      live: authorizationTerms('live'),
+      continuing: authorizationTerms('live', true),
+      recipients: authorizationTerms('live', false, true),
+      continuingRecipients: authorizationTerms('live', true, true),
+    },
+    mode: s.mode,
+    automatic,
+    futureCoverage: coverage && s.mandate ? !!coverage.enabled : null,
+    recipientTracking: recipientTracking && s.mandate ? !!recipientTracking.enabled : null,
+    intervalMonths: s.interval_months,
+    nextRun: s.next_run,
+    pilotAvailable: pilotEnrollmentReady(),
+    gmailAvailable: gmailAvailable(),
+    gmailConnected: gmailConnected(s.id),
+    personalRoutes,
+    pilotBrokers: legacyPilotBrokers(),
+    pilotValidUntil: validUntil,
+    pilotCanRenew:
+      s.mode === 'live' &&
+      !!s.mandate &&
+      !!db.prepare('SELECT 1 FROM pilot_scopes WHERE space=?').get(s.id) &&
+      (signed?.revision ?? 0) < 2,
+    recoveryConfigured: !!db.prepare('SELECT 1 FROM recovery_credentials WHERE space=?').get(s.id),
+    cases,
+    events,
+    brokers,
+    states: s.mode === 'gmail' ? { ...states, confirmed: 'Löschbestätigung erfasst' } : states,
+    countries,
+  };
+}
+export function problem(message, status = 400) {
+  const e = new Error(message);
+  e.status = status;
+  throw e;
+}
+function clean(s, limit) {
+  return typeof s === 'string' && s.length <= limit && !/[\x00-\x1f\x7f]/.test(s) ? s.trim() : '';
+}
+export async function createProfile(space, input, sample = false, account = null) {
+  const profile = {
+    name: clean(input.name, 120),
+    email: clean(input.email, 200).toLowerCase(),
+    country: clean(input.country, 8),
+    sample: sample === true,
+  };
+  if (
+    !profile.name ||
+    !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(profile.email) ||
+    !countries.includes(profile.country)
+  )
+    problem('Bitte prüfe Name, E-Mail und Wohnsitz.');
+  if (input.consent !== true) problem('Bitte bestätige den Auftrag für die ausgewählten Broker.');
+  const selected = new Set(Array.isArray(input.brokers) ? input.brokers : []);
+  const eligible = brokers.filter((b) => matches(b, profile.country) && selected.has(b.id));
+  if (!eligible.length || selected.size !== eligible.length)
+    problem('Bitte wähle mindestens einen passenden Broker.');
+  const months = input.intervalMonths === 2 ? 2 : 3;
+  const mode = ['live', 'gmail'].includes(input.mode) ? input.mode : 'test';
+  const automatic = mode === 'live' && input.enrollment === 'automatic';
+  const continuing = input.futureBrokers === true;
+  const trackRecipients = input.trackRecipients === true;
+  if (continuing && (!automatic || !eu.includes(profile.country)))
+    problem('Die Aufnahme weiterer Anbieter ist für verifizierte Konten mit EU-Wohnsitz verfügbar.');
+  if (trackRecipients && (!automatic || !eu.includes(profile.country)))
+    problem('Die Empfängerauskunft ist für verifizierte Konten mit EU-Wohnsitz verfügbar.');
+  Object.assign(profile, setupIdentifiers(input, eligible, mode));
+  if (!own(space)?.demo) problem('Dieser Arbeitsbereich besitzt bereits ein Profil.', 409);
+  const proof = input.proof;
+  if (automatic && (proof || input.pilotCode))
+    problem('Für diesen Start sind die Angaben im Schutzprofil ausreichend.');
+  validateProof(proof, eligible);
+  const authorization = sample
+    ? null
+    : await makeAuthorization(profile, mode, input.signature, eligible, continuing, trackRecipients);
+  transaction(() => {
+    const s = own(space);
+    if (!s?.demo) problem('Dieser Arbeitsbereich besitzt bereits ein Profil.', 409);
+    if (mode === 'gmail' && (!gmailAvailable() || proof || !savePersonalSelection(space, profile, eligible)))
+      problem('Für diesen Auftrag stehen die ausgewählten Gmail-Verfahren nicht zur Verfügung.');
+    if (authorization) saveAuthorization(space, authorization);
+    if (automatic) consumeAutomaticEnrollment(space, withProfileData(space, profile), eligible, account, authorization);
+    else if (mode === 'live') consumePilotInvite(space, profile, input.pilotCode, eligible, proof);
+    if (proof)
+      db.prepare('INSERT INTO documents(space,broker,pdf) VALUES(?,?,?)').run(
+        space,
+        proof.broker,
+        seal(proof.content),
+      );
+    db.prepare('DELETE FROM cases WHERE space=?').run(space);
+    db.prepare('DELETE FROM account_verification_intents WHERE owner_space=?').run(space);
+    db.prepare(
+      'UPDATE spaces SET demo=0,profile=?,mandate=?,mode=?,interval_months=?,next_run=?,auto_expand=? WHERE id=?',
+    ).run(
+      seal(profile),
+      Date.now(),
+      mode,
+      months,
+      nextMonth(now(), months),
+      +(mode === 'test' && input.autoExpand === true),
+      space,
+    );
+    log(
+      space,
+      null,
+      'profile',
+      {
+        live: automatic
+          ? 'Schutzauftrag für die freigegebenen Versandwege eingerichtet.'
+          : 'Versandauftrag für den Pilotbetrieb erteilt.',
+        gmail: 'Versand aus dem eigenen Postfach für die gewählten Empfänger beauftragt.',
+        test: 'Testprofil mit lokalem Auftrag angelegt.',
+      }[mode],
+    );
+    for (const b of eligible) planCase(space, profile, b, mode);
+  });
+}
+export async function signExistingMandate(space, signature) {
+  const s = own(space);
+  if (!s?.mandate || s.mode !== 'live' || storedAuthorization(space))
+    problem('Für dieses Profil liegt kein offener Auftrag zur Unterschrift vor.', 409);
+  const eligible = db.prepare('SELECT broker AS id FROM cases WHERE space=?').all(space);
+  const authorization = await makeAuthorization(unseal(s.profile), s.mode, signature, eligible);
+  transaction(() => {
+    const current = own(space);
+    if (!current?.mandate || current.mandate !== s.mandate || storedAuthorization(space))
+      problem('Der Auftrag wurde zwischenzeitlich geändert.', 409);
+    saveAuthorization(space, authorization);
+    log(space, null, 'profile', 'Vollmacht unterschrieben. Der Dienst übernimmt die beauftragten Anfragen.');
+  });
+}
+export function pause(space, paused) {
+  transaction(() => {
+    const s = own(space);
+    if (!s || s.demo) problem('Lege zuerst dein eigenes Profil an.');
+    if (!paused && !s.mandate) problem('Der Versandauftrag wurde widerrufen.');
+    if (!paused && s.mode === 'live' && pilotExpiry(space, true) <= Date.now())
+      problem('Das Mandat für den Pilotversand ist abgelaufen.');
+    if (!!s.paused === paused) return;
+    db.prepare('UPDATE spaces SET paused=? WHERE id=?').run(+paused, space);
+    log(space, null, 'profile', paused ? 'Neue Versandaufträge pausiert.' : 'Verarbeitung fortgesetzt.');
+  });
+}
+export function withdraw(space) {
+  transaction(() => {
+    if (own(space).demo) problem('In der Demo liegt kein eigener Auftrag vor.');
+    db.prepare('UPDATE spaces SET paused=1,mandate=NULL WHERE id=?').run(space);
+    forgetGmailInTransaction(space);
+    requestDrpCancellation(space);
+    db.prepare(
+      "DELETE FROM jobs WHERE stage='waiting' AND case_id IN (SELECT id FROM cases WHERE space=?)",
+    ).run(space);
+    for (const c of db.prepare("SELECT * FROM cases WHERE space=? AND status='queued'").all(space))
+      setStatus(c, 'review', 'Auftrag widerrufen. Bereits begonnene Zustellungen können noch eintreffen.');
+    log(space, null, 'profile', 'Auftrag widerrufen. Neue Sendungen sind gesperrt.');
+  });
+}
+export function caseDetail(space, id) {
+  const c = db.prepare('SELECT * FROM cases WHERE id=? AND space=?').get(id, space);
+  if (!c) problem('Vorgang nicht gefunden.', 404);
+  const job = db.prepare(
+    "SELECT payload FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1",
+  ).get(id);
+  const message = job ? visibleMail(job.payload) : null;
+  if (message?.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
+  const b = brokerById.get(c.broker),
+    s = own(space);
+  const partnerRequest = !!db.prepare('SELECT 1 FROM drp_requests WHERE case_id=? LIMIT 1').get(id);
+  let preparation = null;
+  if (!s.demo && !message && !partnerRequest && b) {
+    const p = withProfileData(space, unseal(s.profile));
+    const { values, missing } = identifiersForRound(c.id, b, p);
+    const labels = {
+      name: 'Name',
+      email: 'E-Mail-Adresse',
+      workEmail: 'Berufliche E-Mail-Adresse',
+      address: 'Postanschrift',
+      birthDate: 'Geburtsdatum',
+      profileUrl: 'Profiladresse',
+      phone: 'Telefonnummer',
+    };
+    const available = identifierLines(values, labels);
+    const text = [
+      'An ' + b.name,
+      '',
+      'Bitte prüfen Sie den Antrag auf Löschung der zu meiner Person verarbeiteten Daten, soweit die gesetzlichen Voraussetzungen vorliegen.',
+      ...(eu.includes(p.country)
+        ? ['Der Verarbeitung meiner Daten für Direktwerbung widerspreche ich.']
+        : []),
+      'Bitte teilen Sie mir das Ergebnis mit und benennen Sie gegebenenfalls Gründe für eine weitere Speicherung.',
+      '',
+      ...available,
+      '',
+      'Vorgang: ' + c.id,
+    ].join('\n');
+    preparation = { missing: missing.map((k) => labels[k] || k), text, channel: b.route };
+  }
+  return { message, broker: b, preparation, partnerRequest, suppression: suppressionDetails(c.id),
+    previousSuppressions: pastSuppressions(c.id), recipientHistory: recipientHistory(c.id) };
+}
+const replySource = (s, source) =>
+  s.mode === 'test'
+    ? 'Testantwort · '
+    : s.mode === 'gmail' && source === 'dashboard'
+      ? 'Von dir erfasste Brokerantwort · '
+      : 'Geprüfte Brokerantwort · ';
+export function recordReply(space, id, input, source) {
+  transaction(() => recordReplyInTransaction(space, id, input, source));
+}
+
+export function recordReplyInTransaction(space, id, input, source, receivedAt = now()) {
+  const allowed = ['received', 'action', ...terminalOutcomes, 'extended', 'recipients'];
+  const status = clean(input.status, 24),
+    note = clean(input.note, 400);
+  if (!allowed.includes(status) || (status !== 'recipients' && !note)) problem('Status und Nachweis werden benötigt.');
+  const c = db.prepare('SELECT * FROM cases WHERE space=? AND id=?').get(space, id);
+  if (!c) problem('Vorgang nicht gefunden.', 404);
+  const s = own(space);
+  if (s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
+    problem('Für diesen Vorgang ist nur eine belegte Betreiberprüfung möglich.', 403);
+  if (input.recipientReport !== undefined || status === 'recipients') {
+    if (s.mode !== 'live' || !['operator', 'verified_mail'].includes(source))
+      problem('Empfängerangaben werden aus belegten Broker-Antworten übernommen.', 403);
+    const ref = input.deliveryId ?? db.prepare(
+      "SELECT id FROM jobs WHERE case_id=? AND kind='initial' ORDER BY rowid DESC LIMIT 1",
+    ).get(id)?.id;
+    recordRecipientReport(c, ref, input.recipientReport);
+    if (status === 'recipients') return;
+  }
+  if (!permitsNewOutcome(c.status, status) || c.status === 'queued')
+    problem('Zu diesem Status kann keine Antwort erfasst werden.', 409);
+  if (status === 'extended') {
+    const date = clean(input.dueDate, 10);
+    const due = new Date(date + 'T12:00:00Z');
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(due.getTime()) ||
+      due.toISOString().slice(0, 10) !== date ||
+      due.getTime() <= Date.now()
+    )
+      problem('Gib den künftigen, vom Broker gemeldeten Termin an.');
+    db.prepare('UPDATE cases SET due=?,status=?,updated=? WHERE id=?').run(
+      due.toISOString(),
+      'received',
+      now(),
+      id,
+    );
+    log(space, id, 'extended', replySource(s, source) + date + ' · ' + note);
+    return;
+  }
+  const detail = replySource(s, source) + note;
+  if (!applySuppressionOutcome(c, status, input, detail)) {
+    setStatus(c, status === 'action' && s.mode === 'live' ? 'review' : status, detail);
+  }
+  if (status === 'received' && !c.due)
+    db.prepare('UPDATE cases SET due=? WHERE id=?').run(initialReviewDeadline(c.space, receivedAt), id);
+  if (terminalOutcomes.includes(status)) {
+    recordIdentifierOutcome(c, status);
+    recordRecipientErasure(c, status, input);
+    finishIdentifierRound(c.id);
+    db.prepare('UPDATE cases SET due=NULL WHERE id=?').run(id);
+    if (source === 'operator')
+      db.prepare(
+        "UPDATE drp_requests SET stage='terminal',verification=NULL WHERE case_id=? AND stage='review'",
+      ).run(id);
+    db.prepare(
+      "UPDATE office_tasks SET stage='closed' WHERE case_id=? AND stage IN ('ready','waiting_person')",
+    ).run(id);
+  }
+}
+
+function planCase(space, profile, b, mode, existing = null) {
+  const id = existing?.id || randomUUID(),
+    at = now();
+  const submittedProfile = mode === 'gmail' ? profile : withProfileData(space, profile);
+  const { values, missing, targeted, targets } = identifiersForRound(id, b, submittedProfile);
+  if (existing && targeted && !targets.length) {
+    cancelUndeliveredIdentifierRound(existing, at);
+    return;
+  }
+  const canIdentify = !missing.length;
+  const proof =
+    mode !== 'gmail' && b.dispatch === 'signed_mandate'
+      ? db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(space, b.id)
+      : null;
+  const standardAuthorization = mode === 'gmail' ? null : authorizationAttachment(space, b.id);
+  const signedForTest = mode === 'test' && profile.sample;
+  const requestRecipients = mode === 'live' && !proof && mayRequestRecipientNotice(space, profile.country, b.id);
+  const personal = mode === 'gmail' ? authorizedPersonalRoute(space, profile, b.id) : null;
+  const drp = mode === 'live' ? approvedDrpConfiguration(space, b, profile) : null;
+  const auto = drp
+    ? true
+    : mode === 'gmail'
+      ? !!personal
+      : (b.dispatch === 'mandate' ||
+          !!proof ||
+          (b.dispatch === 'signed_mandate' && (!!standardAuthorization || signedForTest))) &&
+        eu.includes(profile.country) &&
+        b.route === 'email' &&
+        !!b.email &&
+        canIdentify;
+  const office = mode === 'live' && officeScopeAllows(space, profile, b);
+  const status = auto ? 'queued' : 'review';
+  if (existing) db.prepare('UPDATE cases SET status=?,updated=?,due=NULL WHERE id=?').run(status, at, id);
+  else
+    db.prepare('INSERT INTO cases(id,space,broker,status,created,updated) VALUES(?,?,?,?,?,?)').run(
+      id,
+      space,
+      b.id,
+      status,
+      at,
+      at,
+    );
+  const info = auto
+    ? mode === 'gmail'
+      ? 'Anfrage an den Datenschutzkontakt für den Versand aus deinem Postfach vorbereitet.'
+      : 'Löschanfrage zur Verarbeitung eingeplant.'
+    : !canIdentify
+      ? 'Benötigte Angaben für diesen Kontaktweg fehlen.'
+      : b.agentPolicy;
+  log(space, id, status, info, at);
+  if (drp) {
+    if (!queueDrp({ id, space }, drp))
+      setStatus({ id, space }, 'review', 'Der vorhandene Partnerantrag benötigt eine Prüfung.');
+    return;
+  }
+  if (office) queueOffice({ id, space }, 'initial', at);
+  if (!auto) return;
+  const { name: individual, ...contactValues } = values;
+  const identifiers = identifierLines(contactValues);
+  const deliveryId = randomUUID();
+  const payload = personal
+    ? personalMessage(personal, profile, id)
+    : {
+        to: b.email,
+        ...(mode === 'live' ? { identifierKeys: identifierKeys(values) } : {}),
+        ...(targeted ? { targetedIdentifierKeys: targets } : {}),
+        ...(requestRecipients ? { recipientNoticeRequested: true } : {}),
+        subject: 'Request for erasure and objection to direct marketing [' + id + ']',
+        text: [
+          'Dear Privacy Team,',
+          '',
+          individual
+            ? 'I am contacting you as the authorised representative of ' + individual + '.'
+            : 'I am contacting you as the authorised representative of the data subject identified below.',
+          ...identifiers,
+          'The data subject objects to the processing of their personal data for direct marketing and requests erasure where applicable under Articles 21 and 17 GDPR, subject to statutory exceptions.',
+          suppressionRequest(b),
+          ...(requestRecipients ? [recipientNoticeRequest] : []),
+          'Please confirm the outcome, or specify any necessary verification or grounds for retaining data.',
+          '',
+          'Case reference: ' + id,
+          'Transmission reference: ' + deliveryId,
+        ].join('\n'),
+      };
+  if (proof) payload.attachments = [{ filename: 'Authorization.pdf', content: unseal(proof.pdf) }];
+  else if (standardAuthorization) payload.attachments = [standardAuthorization];
+  db.prepare('INSERT INTO jobs(id,case_id,mode,payload) VALUES(?,?,?,?)').run(
+    deliveryId,
+    id,
+    mode,
+    seal(payload),
+  );
+  if (requestRecipients) trackRecipientRequest(deliveryId);
+}
+export function changeInterval(space, months) {
+  if (![2, 3].includes(months)) problem('Wähle zwei oder drei Monate.');
+  transaction(() => {
+    const s = own(space);
+    if (s.demo || !s.mandate || (s.mode === 'live' && pilotExpiry(space, true) <= Date.now()))
+      problem('Ein aktiver Auftrag wird benötigt.');
+    if (s.interval_months === months) return;
+    const next = nextMonth(now(), months);
+    db.prepare('UPDATE spaces SET interval_months=?,next_run=? WHERE id=?').run(months, next, space);
+    log(space, null, 'cycle', 'Neuer Prüfrhythmus: alle ' + months + ' Monate ab heute.');
+  });
+}
+export function changeAutomaticCoverage(space, enabled) {
+  if (typeof enabled !== 'boolean') problem('Gib an, ob weitere Anbieter aufgenommen werden sollen.');
+  transaction(() => {
+    if (!own(space)?.mandate || !storedAuthorization(space)?.coverageCountry)
+      problem('Dafür ist eine aktive Vollmacht mit Aufnahme weiterer Anbieter nötig.', 409);
+    const updated = db.prepare(`
+      UPDATE automatic_coverage SET enabled=?,checked_policy=NULL WHERE space=? AND enabled<>?
+    `).run(+enabled, space, +enabled);
+    if (updated.changes) log(space, null, 'profile', enabled
+      ? 'Weitere freigegebene Anbieter können wieder aufgenommen werden.'
+      : 'Die Aufnahme weiterer Anbieter wurde ausgeschaltet.');
+  });
+}
+export function changeRecipientTracking(space, enabled) {
+  if (typeof enabled !== 'boolean') problem('Gib an, ob nach Empfängern gefragt werden soll.');
+  transaction(() => {
+    const signed = storedAuthorization(space);
+    if (!signed?.recipientTrackingCountry || !own(space)?.mandate)
+      problem('Dafür ist eine aktive Vollmacht mit Empfängerauskunft nötig.', 409);
+    const updated = db.prepare(`
+      UPDATE recipient_tracking SET enabled=? WHERE space=? AND authorization_id=? AND enabled<>?
+    `).run(+enabled, space, signed.id, +enabled);
+    if (updated.changes) log(space, null, 'profile', enabled
+      ? 'Der Dienst fragt wieder nach Empfängerbenachrichtigungen.'
+      : 'Künftige Anfragen nach Empfängerbenachrichtigungen wurden ausgeschaltet.');
+  });
+}
+
+export function scheduleCoverage(at = now()) {
+  transaction(() => {
+    for (const { space, profile, additions } of expandAutomaticCoverage(Date.parse(at))) {
+      for (const broker of additions) {
+        planCase(space, profile, broker, 'live');
+        log(space, null, 'profile', broker.name + ' wurde deinem Schutzauftrag hinzugefügt.', at);
+      }
+    }
+  });
+}
+
+export function scheduleChangedMail() {
+  transaction(() => {
+    const cases = db.prepare(`
+      SELECT c.*,s.profile,j.id AS draft,t.id AS task,o.automatic FROM cases c
+      JOIN spaces s ON s.id=c.space
+      JOIN jobs j ON j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
+        AND x.kind<>'recipient-followup' ORDER BY x.rowid DESC LIMIT 1)
+      LEFT JOIN office_outbox o ON o.job=j.id LEFT JOIN office_tasks t ON t.id=o.task
+      WHERE s.mandate IS NOT NULL AND s.paused=0 AND c.status='review' AND j.stage='data_changed'
+        AND (o.job IS NULL OR t.stage='unclear')
+      ORDER BY j.rowid
+    `).all();
+    for (const c of cases) {
+      const broker = brokerById.get(c.broker);
+      if (!broker) continue;
+      const profile = unseal(c.profile);
+      const current = identifiersForRound(c.id, broker, withProfileData(c.space, profile));
+      if (current.targeted && !current.targets.length) {
+        db.prepare('DELETE FROM jobs WHERE id=?').run(c.draft);
+        if (c.task) db.prepare("UPDATE office_tasks SET stage='closed' WHERE id=?").run(c.task);
+        cancelUndeliveredIdentifierRound(c);
+        continue;
+      }
+      if (current.missing.length || (c.task && !c.automatic)) continue;
+      db.prepare('DELETE FROM jobs WHERE id=?').run(c.draft);
+      if (c.task) db.prepare("UPDATE office_tasks SET stage='ready' WHERE id=?").run(c.task);
+      else planCase(c.space, profile, broker, 'live', c);
+    }
+  });
+}
+
+function mayPlanMailRound(c, broker, profile, timestamp) {
+  const signed = authorizationAttachment(c.space, broker.id);
+  if (broker.route !== 'email' || !broker.email || !signed) return false;
+  if (officeScopeAllows(c.space, profile, broker, timestamp)) return true;
+  if (!eu.includes(profile.country)) return false;
+  const reviewed = db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(c.space, broker.id);
+  const proof = reviewed ? unseal(reviewed.pdf) : signed.content;
+  return pilotAllows(c.space, profile, broker, proof, timestamp);
+}
+
+export function scheduleProfileRetries(at = now()) {
+  const timestamp = Date.parse(at);
+  transaction(() => {
+    const requests = db.prepare(`
+      SELECT s.id,s.profile FROM profile_retry q JOIN spaces s ON s.id=q.space
+      WHERE q.next_at<=? AND s.mode='live' AND s.mandate IS NOT NULL AND s.paused=0
+      ORDER BY q.next_at,s.id LIMIT 30
+    `).all(timestamp);
+    for (const { id, profile: sealed } of requests) {
+      const profile = withProfileData(id, unseal(sealed));
+      const cases = db.prepare(`
+        SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?
+        AND c.status IN ('confirmed','no_match','restricted','suppressed')
+      `).all(id);
+      let held = false;
+      for (const c of cases) {
+        const broker = brokerById.get(c.broker);
+        if (!broker || !lastSubmittedIdentifiers(c.id)) continue;
+        if (!coverageStatuses(c.id).size) recordIdentifierOutcome(c, c.status, false);
+        const covered = coverageStatuses(c.id);
+        const { values, missing } = identifiersForBroker(broker, profile);
+        const targets = identifierTargets(values).filter((key) => !covered.has(key));
+        if (!targets.length || missing.length) continue;
+        if (c.replyPending || !mayPlanMailRound(c, broker, profile, timestamp)) {
+          held = true;
+          continue;
+        }
+        beginIdentifierRound(c, targets);
+        planCase(id, profile, broker, 'live', c);
+        log(id, c.id, 'profile', 'Der Dienst beantragt Löschung für die neu hinzugekommenen Angaben.', at);
+      }
+      if (held) db.prepare('UPDATE profile_retry SET next_at=? WHERE space=?').run(timestamp + 300000, id);
+      else db.prepare('DELETE FROM profile_retry WHERE space=?').run(id);
+    }
+  });
+}
+
+export function scheduleCycles(at = now()) {
+  // Select and advance each due workspace under one write lock, even with multiple workers.
+  transaction(() => {
+    const due = db
+      .prepare(
+        `SELECT * FROM spaces WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run<=?
+         AND (mode<>'live' OR EXISTS (SELECT 1 FROM authorizations a WHERE a.space=spaces.id))
+         AND (mode<>'gmail' OR EXISTS (SELECT 1 FROM gmail_connections g WHERE g.space=spaces.id AND g.grant_data IS NOT NULL))
+         ORDER BY next_run LIMIT 20`,
+      )
+      .all(at);
+    for (const s of due) {
+      const p = unseal(s.profile),
+        mode = s.mode;
+      if (mode === 'live' && pilotExpiry(s.id, true) <= Date.parse(at)) {
+        db.prepare('UPDATE spaces SET next_run=NULL WHERE id=?').run(s.id);
+        log(s.id, null, 'profile', 'Mandat abgelaufen. Der nächste Versandlauf wurde ausgesetzt.', at);
+        continue;
+      }
+      const cases = db.prepare(`SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?`).all(s.id);
+      for (const b of brokers.filter((b) => matches(b, p.country))) {
+        const c = cases.find((v) => v.broker === b.id);
+        // New recipients require a new explicit scope decision for the controlled live pilot.
+        if (!c && s.auto_expand && mode === 'test') planCase(s.id, p, b, mode);
+        else if (c && (['confirmed', 'no_match'].includes(c.status) || (mode === 'live' && c.status === 'suppressed'))) {
+          const suppressed = mode === 'live' ? coverageStatuses(c.id) : new Map();
+          const hasProtectedIdentifiers = [...suppressed.values()].includes('suppressed');
+          if (c.status === 'suppressed' && !hasProtectedIdentifiers) continue;
+          if (hasProtectedIdentifiers) {
+            const profile = withProfileData(s.id, p);
+            const { values, missing } = identifiersForBroker(b, profile);
+            const targets = identifierTargets(values).filter((key) => suppressed.get(key) !== 'suppressed');
+            if (!targets.length || missing.length || c.replyPending ||
+              !mayPlanMailRound(c, b, profile, Date.parse(at))) continue;
+            beginIdentifierRound(c, targets);
+          }
+          planCase(s.id, p, b, mode, c);
+        }
+        else if (c && !c.replyPending && awaitingReply.includes(c.status)) followUp(c, b, at, p);
+      }
+      db.prepare('UPDATE spaces SET next_run=? WHERE id=?').run(nextMonth(at, s.interval_months), s.id);
+      log(s.id, null, 'cycle', 'Schutzlauf ausgeführt. Rückfragen und aktive Vorgänge wurden geprüft.', at);
+    }
+  });
+}
+
+export function scheduleDueFollowups(at = now()) {
+  const timestamp = Date.parse(at);
+  const legacyExpiry = Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) || 0;
+  transaction(() => {
+    const cases = db
+      .prepare(
+        `
+      SELECT c.*,s.profile FROM cases c JOIN spaces s ON s.id=c.space
+      LEFT JOIN pilot_scopes p ON p.space=s.id
+      WHERE c.due<=? AND c.status IN ${awaitingReplySql}
+        AND s.demo=0 AND s.paused=0 AND s.mandate IS NOT NULL
+        AND NOT ${pendingMailReply}
+        AND (s.mode<>'live' OR (COALESCE(p.valid_until,?)>? AND EXISTS (
+          SELECT 1 FROM authorizations a WHERE a.space=s.id)))
+        AND (s.mode<>'gmail' OR EXISTS (
+          SELECT 1 FROM gmail_connections g WHERE g.space=s.id AND g.grant_data IS NOT NULL))
+        AND COALESCE(
+          (SELECT o.stage='submitted' FROM office_tasks o WHERE o.case_id=c.id ORDER BY o.rowid DESC LIMIT 1),
+          (SELECT j.stage='done' FROM jobs j WHERE j.case_id=c.id AND j.kind<>'recipient-followup' ORDER BY j.rowid DESC LIMIT 1),
+          0
+        )
+      ORDER BY c.due,c.id LIMIT 50
+    `,
+      )
+      .all(at, legacyExpiry, timestamp);
+    for (const c of cases) {
+      const broker = brokerById.get(c.broker);
+      if (broker) followUp(c, broker, at, unseal(c.profile));
+    }
+  });
+}
+
+function followUp(c, b, at, profile) {
+  if (c.due && c.due > at) return;
+  if (b.dispatch === 'assisted' && db.prepare('SELECT 1 FROM office_tasks WHERE case_id=?').get(c.id)) {
+    officeFollowup(c, at);
+    return;
+  }
+  const last = db.prepare("SELECT rowid,* FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1").get(c.id);
+  if (!last) {
+    officeFollowup(c, at);
+    return;
+  }
+  if (last.stage !== 'done') return;
+  if (last.kind === 'followup') {
+    const recent = db
+      .prepare("SELECT at FROM events WHERE case_id=? AND kind='followup' ORDER BY id DESC LIMIT 1")
+      .get(c.id);
+    const reviewAt = recent ? nextMonth(recent.at) : null;
+    if (reviewAt && reviewAt > at) {
+      db.prepare('UPDATE cases SET due=? WHERE id=?').run(reviewAt, c.id);
+      return;
+    }
+    setStatus(
+      c,
+      'review',
+      'Nach der Nachfrage liegt kein abschließender Beleg vor. Der Dienst übernimmt die Prüfung.',
+    );
+    return;
+  }
+  const id = randomUUID(),
+    payload = unseal(last.payload);
+  const personal = last.mode === 'gmail' ? authorizedPersonalRoute(c.space, profile, b.id) : null;
+  if (last.mode === 'gmail' && !personal) {
+    setStatus(c, 'review', 'Der offizielle Kontaktweg hat sich seit deinem Auftrag geändert.');
+    return;
+  }
+  const reminder = personal
+    ? personalMessage(personal, profile, c.id, last.id)
+    : {
+        to: b.email,
+        subject: 'Follow-up regarding privacy request [' + c.id + ']',
+        text: [
+          'Dear Privacy Team,',
+          '',
+          'Please advise on the status of our existing request.',
+          'Case reference: ' + c.id,
+          'Original transmission: ' + last.id,
+          'Transmission reference: ' + id,
+          '',
+          'Thank you.',
+        ].join('\n'),
+      };
+  if (payload.attachments) reminder.attachments = payload.attachments;
+  if (payload.identifierKeys) reminder.identifierKeys = payload.identifierKeys;
+  if (payload.targetedIdentifierKeys) reminder.targetedIdentifierKeys = payload.targetedIdentifierKeys;
+  if (last.mode === 'live') {
+    const headers = threadingHeaders(last.id);
+    if (headers) {
+      reminder.headers = headers;
+      reminder.subject = 'Re: ' + payload.subject;
+    }
+  }
+  db.prepare("INSERT INTO jobs(id,case_id,mode,payload,kind) VALUES(?,?,?,?,'followup')").run(
+    id,
+    c.id,
+    last.mode,
+    seal(reminder),
+  );
+  log(c.space, c.id, 'followup', 'Nachfrage zum offenen Vorgang eingeplant.', at);
+}
+
+function validateProof(proof, eligible) {
+  if (!proof) return;
+  if (
+    !eligible.some((b) => b.id === proof.broker && b.dispatch === 'signed_mandate') ||
+    !isAuthorizationPdf(proof.content)
+  )
+    problem('Bitte eine unterschriebene PDF bis 512 KB für den ausgewählten Anbieter wählen.');
+}
+export function supplement(space, input) {
+  transaction(() => {
+    const s = own(space);
+    if (!s || s.demo || !s.mandate || s.mode !== 'test')
+      problem('Ergänzungen sind für aktive lokale Testprofile möglich.');
+    const p = unseal(s.profile),
+      address = clean(input.address || '', 240);
+    const cases = db.prepare('SELECT * FROM cases WHERE space=?').all(space);
+    validateProof(
+      input.proof,
+      cases.map((c) => brokerById.get(c.broker)),
+    );
+    if (!address && !input.proof && !(input.workEmail === true && !p.workEmail))
+      problem('Bitte eine zusätzliche Angabe auswählen.');
+    if (address) p.address = address;
+    if (input.workEmail === true) p.workEmail = true;
+    db.prepare('UPDATE spaces SET profile=? WHERE id=?').run(seal(p), space);
+    if (input.proof)
+      db.prepare('INSERT OR REPLACE INTO documents(space,broker,pdf) VALUES(?,?,?)').run(
+        space,
+        input.proof.broker,
+        seal(input.proof.content),
+      );
+    for (const c of cases.filter((c) => ['action', 'review'].includes(c.status))) {
+      const b = brokerById.get(c.broker);
+      if (!['mandate', 'signed_mandate'].includes(b.dispatch) || !p.workEmail || !eu.includes(p.country))
+        continue;
+      if (
+        b.dispatch === 'signed_mandate' &&
+        !db.prepare('SELECT 1 FROM documents WHERE space=? AND broker=?').get(space, b.id)
+      )
+        continue;
+      if (!db.prepare('SELECT 1 FROM jobs WHERE case_id=?').get(c.id)) planCase(space, p, b, 'test', c);
+    }
+    log(space, null, 'profile', 'Profilangaben ergänzt und offene E-Mail-Verfahren erneut geprüft.');
+  });
+}
+
+function visibleMail(payload) {
+  const { identifierKeys, targetedIdentifierKeys, recipientNoticeRequested, ...message } = unseal(payload);
+  return message;
+}
+
+export function exportSpace(space) {
+  const { demo, mode, profile, mandate, nextRun, intervalMonths, paused, cases, events } = snapshot(space);
+  const jobs = db
+    .prepare(
+      `SELECT j.id,j.case_id,j.kind,j.stage,j.payload FROM jobs j JOIN cases c ON c.id=j.case_id
+    WHERE c.space=? ORDER BY j.rowid`,
+    )
+    .all(space);
+  const messages = jobs.map(({ payload, ...job }) => {
+    const message = visibleMail(payload);
+    if (message.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
+    return { ...job, message };
+  });
+  const documents = db
+    .prepare('SELECT broker,pdf FROM documents WHERE space=?')
+    .all(space)
+    .map((d) => ({ broker: d.broker, mime: 'application/pdf', encoding: 'base64', content: unseal(d.pdf) }));
+  const authorization = storedAuthorization(space);
+  return {
+    exportedAt: now(),
+    demo,
+    mode,
+    profile,
+    mandate,
+    authorization,
+    profileData: profileValues(space),
+    nextRun,
+    intervalMonths,
+    paused,
+    cases: cases.map((c) => ({
+      ...c,
+      brokerName: brokerById.get(c.broker)?.name || c.broker,
+      ...(c.status === 'suppressed' ? { suppression: suppressionDetails(c.id) } : {}),
+      previousSuppressions: pastSuppressions(c.id),
+      recipientHistory: recipientHistory(c.id),
+    })),
+    events,
+    messages,
+    documents,
+  };
+}
+
+export function renewPilot(space, input, actor = 'account') {
+  const fromService = actor === 'service';
+  if (!fromService && input.consent !== true) problem('Bitte bestätige die Verlängerung des Schutzauftrags.');
+  transaction(() => {
+    const s = own(space);
+    if (s?.mode !== 'live' || !s.mandate)
+      problem('Verlängerung ist für einen bestehenden Pilotauftrag möglich.', 409);
+    const cases = db.prepare('SELECT * FROM cases WHERE space=?').all(space);
+    if (fromService) {
+      const signed = storedAuthorization(space);
+      if (
+        (signed?.version ?? 0) < 2 ||
+        signed.agent !== authorizationTerms('live')?.agent ||
+        signed.brokers.length !== cases.length ||
+        cases.some(({ broker }) => !signed.brokers.includes(broker))
+      )
+        problem(
+          'Für die Verlängerung durch den Dienst wird eine passende fortlaufende Vollmacht benötigt.',
+          409,
+        );
+    }
+    const proof = input.proof;
+    validateProof(proof, cases.map((c) => brokerById.get(c.broker)).filter(Boolean));
+    const profile = unseal(s.profile);
+    consumePilotRenewal(space, profile, input, (broker) => {
+      if (proof?.broker === broker) return proof.content;
+      const doc = db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(space, broker);
+      return doc ? unseal(doc.pdf) : null;
+    });
+    if (proof)
+      db.prepare('INSERT OR REPLACE INTO documents(space,broker,pdf) VALUES(?,?,?)').run(
+        space,
+        proof.broker,
+        seal(proof.content),
+      );
+    db.prepare('UPDATE spaces SET mandate=?,next_run=COALESCE(next_run,?) WHERE id=?').run(
+      Date.now(),
+      now(),
+      space,
+    );
+    for (const c of cases) {
+      const last = db
+        .prepare("SELECT kind,stage FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1")
+        .get(c.id);
+      if (last?.stage === 'scope_blocked' && c.status === 'review' && last.kind === 'initial')
+        planCase(space, profile, brokerById.get(c.broker), 'live', c);
+    }
+    log(
+      space,
+      null,
+      'profile',
+      'Pilotmandat verlängert. Empfänger und bisherige Vorgänge bleiben dem Arbeitsbereich zugeordnet.',
+    );
+  });
+}
+
+export function renewPilotByService(pilotCode) {
+  const space = pilotRenewalSpace(pilotCode);
+  if (!space) problem('Ein gültiger Verlängerungscode wird benötigt.', 403);
+  renewPilot(space, { pilotCode }, 'service');
+}

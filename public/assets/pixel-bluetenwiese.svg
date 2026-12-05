@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="144" viewBox="0 0 1200 144" shape-rendering="crispEdges">
+  <!-- One continuous meadow with three open clearings and a bank at each end. -->
+  <defs>
+    <g id="flower">
+      <path fill="#799dce" d="M-2-5h3v1h1v3h1v-1h2v1h1v3H4v1H2v1h1v2H0V4h-1v1h-3V3h1V2h-3v-3h1v-1h3z"/>
+      <path fill="#a5bedc" d="M-2-4h3v1h-3zM-5-1h2v1h-2zM3-1h2v1H3z"/>
+      <path fill="#e9c585" d="M-1-1h2v1h1v1H1v1h-2z"/>
+    </g>
+    <g id="bud"><path fill="#91b2d8" d="M-2-3h3v1h2v3H1v1h-3V1h-1v-3h1z"/><path fill="#dec28c" d="M-1-1h2v2h-2z"/></g>
+    <g id="spray">
+      <path fill="#87a497" d="M0 0v-13h-2v-9h-3v-11h-2v-7h2v6h2v10h2v7h2V0zM-1-13h3v-6h3v-5h3v-4h2v5H7v5H4v6H1z"/>
+      <path fill="#9fb9a4" d="M-1-7h-3v-2h-3v-2h-2v-4h3v2h2v2h2v2h1zM2-8h2v-3h3v-2h4v-2h2v4h-3v2H7v2H2z"/>
+      <use href="#flower" x="-6" y="-41"/><use href="#bud" x="10" y="-28"/>
+    </g>
+    <g id="lean">
+      <path fill="#8ba89b" d="M0 0v-10h2v-6h3v-7h3v-7h2v8H7v7H4v6H2v9zM3-12H0v-2h-3v-2h-2v-3h3v2h3v2h2z"/>
+      <use href="#flower" x="9" y="-31"/>
+    </g>
+    <g id="grass" fill="#b2c7af"><path d="M0 0v-7h-2v-4h-2v-4h2v3h2v4h2v6h1v-10h2v-7h2v8H5v9h1v-5h3v-4h2v4H9v4H7v2z"/></g>
+    <g id="sprout" fill="#abc0aa"><path d="M0 0v-4h-2v-2h-3v-3h3v1h2v3h2v-4h2v-3h3v3H5v3H3v6z"/></g>
+  </defs>
+  <path fill="#e2eae2" d="M0 90h19v3h27v4h35v7h35v1h24v4h70v4h17v-2h22v-3h33v-2h47v3h28v6h73v6h68v-2h48v-3h73v4h48v4h92v-4h35v-4h28v-5h43v-5h51v2h26v3h64v2h70v-4h28v-5h41v-5h26v-5h39v-8h25v-2h28v58H0z"/>
+  <g opacity=".55">
+    <use href="#grass" transform="translate(31 99) scale(.8)"/><use href="#lean" transform="translate(62 99) scale(.75)"/><use href="#sprout" x="85" y="105"/><use href="#grass" x="103" y="104"/>
+    <use href="#lean" transform="translate(306 109) scale(-.65 .65)"/><use href="#sprout" x="323" y="109"/><use href="#grass" transform="translate(370 116) scale(.6)"/>
+    <use href="#grass" x="775" y="124"/><use href="#sprout" x="796" y="119"/><use href="#lean" transform="translate(855 110) scale(.8)"/><use href="#grass" x="906" y="111"/>
+    <use href="#grass" x="1105" y="102"/><use href="#spray" transform="translate(1147 95) scale(.73)"/><use href="#grass" x="1192" y="89"/>
+  </g>
+  <path fill="#d5e3d9" d="M0 113h35v4h13v-2h26v4h29v2h38v3h22v3h55v4h48v-4h37v-2h59v3h58v6h68v2h51v-2h49v-3h24v2h60v4h62v-2h82v-6h48v-3h32v1h35v4h70v2h44v-4h53v-5h31v-4h41v-7h23v-5h53v-5h45v40H0z"/>
+  <g opacity=".84">
+    <use href="#spray" transform="translate(4 127) scale(-1.5 1.5)"/><use href="#lean" transform="translate(29 126) scale(1.13)"/><use href="#grass" x="43" y="128"/><use href="#sprout" x="74" y="131"/>
+    <use href="#grass" transform="translate(144 135) scale(.7)"/><use href="#lean" transform="translate(216 135) scale(.8)"/><use href="#spray" transform="translate(233 138) scale(.9)"/><use href="#grass" x="241" y="138"/>
+    <use href="#sprout" x="402" y="139"/><use href="#grass" transform="translate(466 138) scale(-.85 .85)"/>
+    <use href="#grass" x="589" y="137"/><use href="#lean" transform="translate(605 138) scale(-.74 .74)"/><use href="#grass" transform="translate(631 139) scale(.55)"/>
+    <use href="#spray" transform="translate(804 135) scale(1.04)"/><use href="#lean" transform="translate(815 133) scale(.76)"/><use href="#sprout" x="822" y="135"/><use href="#grass" x="857" y="136"/>
+    <use href="#sprout" x="996" y="130"/><use href="#lean" transform="translate(1096 126) scale(-.9 .9)"/><use href="#grass" x="1102" y="126"/><use href="#grass" transform="translate(1115 124) scale(.65)"/>
+    <use href="#spray" transform="translate(1174 123) scale(1.34)"/><use href="#lean" transform="translate(1188 120) scale(.8)"/>
+  </g>
+</svg>

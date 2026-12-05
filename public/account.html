@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111f34" />
+    <meta
+      name="description"
+      content="Beauftrage Vergissmich, Löschanfragen bei Datenbrokern einzureichen und den Verlauf für dich im Blick zu behalten."
+    />
+    <title>Vergissmich · Konto</title>
+    <link rel="icon" href="/assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/account.css" />
+  </head>
+  <body class="account-site">
+    <a class="skip" href="#access-title">Zum Formular</a>
+    <header class="access-header">
+      <a class="brand" href="/" aria-label="Vergissmich – Start">
+        <img class="brand-mark" src="/assets/mark.svg" width="38" height="38" alt="" />
+        <span>Vergissmich</span>
+      </a>
+      <a href="/demo" class="btn demo-link"><span data-icon="grid"></span> Demo ansehen</a>
+    </header>
+    <main class="access-layout">
+      <section class="access-story" aria-labelledby="story-title">
+        <div class="story-art" aria-hidden="true"></div>
+        <div class="story-copy">
+          <h1 id="story-title">Lass deine Daten bei Brokern löschen.</h1>
+          <p>
+            Du erteilst den Auftrag. Vergissmich übernimmt die Anfragen und hält dich über den Stand auf dem
+            Laufenden.
+          </p>
+        </div>
+        <ol class="story-steps" aria-label="So funktioniert dein Schutzauftrag">
+          <li><span class="story-icon" data-icon="user"></span><span>Profil anlegen</span></li>
+          <li><span class="story-icon" data-icon="send"></span><span>Dienst beauftragen</span></li>
+          <li><span class="story-icon" data-icon="activity"></span><span>Fortschritt verfolgen</span></li>
+        </ol>
+      </section>
+      <section class="access-panel" aria-labelledby="access-title">
+        <nav class="access-tabs" aria-label="Kontozugang">
+          <a href="/registrieren" id="signup-tab">Registrieren</a>
+          <a href="/anmelden" id="login-tab">Anmelden</a>
+        </nav>
+        <h2 id="access-title">Konto erstellen</h2>
+        <p id="access-intro">Richte deinen persönlichen Arbeitsbereich ein.</p>
+        <form id="access-form" method="post">
+          <label class="field" id="email-field"
+            >E-Mail-Adresse
+            <input
+              id="account-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              maxlength="200"
+              placeholder="name@beispiel.de"
+              required
+            />
+          </label>
+          <label class="field" id="code-field" hidden
+            >Wiederherstellungscode
+            <input
+              id="restore-code"
+              name="code"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="51"
+            />
+          </label>
+          <div class="password-field">
+            <label class="field" for="account-password">Passwort</label>
+            <div class="password-control">
+              <input
+                id="account-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="15"
+                maxlength="256"
+                required
+              />
+              <button
+                type="button"
+                class="iconbtn"
+                id="toggle-password"
+                aria-label="Passwort anzeigen"
+                aria-pressed="false"
+                data-icon="eye"
+              ></button>
+            </div>
+          </div>
+          <p class="password-help" id="password-help">Mindestens 15 Zeichen.</p>
+          <p class="access-error" id="access-error" role="alert" hidden></p>
+          <button type="submit" id="access-submit" class="btn primary">
+            <span data-icon="lock"></span> <span id="submit-label">Konto erstellen</span>
+          </button>
+        </form>
+        <div id="verification-panel" hidden>
+          <p class="verification-status" id="verification-status" role="status"></p>
+          <form id="verification-form" method="post">
+            <label class="field" for="email-code">Achtstelliger Bestätigungscode</label>
+            <input
+              id="email-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{8}"
+              maxlength="8"
+              autocomplete="one-time-code"
+              required
+            />
+            <p class="access-error" id="verification-error" role="alert" hidden></p>
+            <button type="submit" class="btn primary">
+              <span data-icon="shield"></span> E-Mail bestätigen
+            </button>
+            <button type="button" class="inline-link" id="resend-code" disabled>Neuen Code senden</button>
+          </form>
+        </div>
+        <a id="access-switch" class="access-switch" href="/anmelden">Schon ein Konto? Anmelden</a>
+        <p id="local-note" class="local-note"><span data-icon="flask"></span> Lokale Vorschau</p>
+      </section>
+    </main>
+    <script type="module" src="/account.js"></script>
+  </body>
+</html>

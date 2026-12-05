@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="113" viewBox="0 0 34 113" shape-rendering="crispEdges">
+  <defs>
+    <g id="floret">
+      <path fill="#648ac3" d="M-2-5h3v1h1v3h1v-1h2v1h1v3H4v1H2v1h1v2H0V4h-1v1h-3V3h1V2h-3v-3h1v-1h3z"/>
+      <path fill="#9cbee9" d="M-2-4h3v1h-3zM-5-1h2v1h-2zM3-1h2v1H3z"/>
+      <path fill="#efce88" d="M-1-1h2v1h1v1H1v1h-2z"/>
+    </g>
+  </defs>
+  <path fill="#83a597" d="M19 112v-8h-2v-7h-3v-6h-3V78h1v-6h3v-8h3v-8h2v-7h-1v-5h-3v-6h-3v-5h-2V20h2v12h2v5h3v6h3v5h1v9h-2v8h-3v8h-3v7h-1v10h3v6h3v7h2v9z"/>
+  <path fill="#95b2a1" d="M12 80H9v-6H6v-8H4v-8h2v7h2v8h3v5h2zM17 66h3v-4h3v-5h3v-6h2v7h-3v5h-3v5h-5zM11 30H8v-5H5v-6h2v5h3v4h2zM12 25h3v-5h3v-5h2v6h-3v5h-4z"/>
+  <path fill="#7da39a" d="M14 88h4v-4h2v-3h4v-2h3v6h-2v3h-5v2h-6zM18 45h-5v-3h-3v-2H8v-4h4v2h3v3h3z"/>
+  <path fill="#aac1aa" d="M16 87h3v-3h2v-2h3v2h-2v2h-3v2h-3zM13 100h-3v-3H7v-2H5v-4h5v2h2v3h2zM22 61h3v-2h3v-2h3v3h-2v2h-4v1h-3z"/>
+  <use href="#floret" x="11" y="17"/><use href="#floret" x="26" y="49" transform="translate(5 8) scale(.83)"/>
+  <path fill="#91b2d8" d="M18 10h3v1h1v2h1v2h-2v1h-3v-2h-2v-2h2zM2 54h3v1h2v3H5v1H2v-2H1v-2h1zM4 13h2v1h2v3H7v1H4v-1H3v-2h1z"/>
+  <path fill="#e9c585" d="M18 12h2v2h-2zM3 55h2v2H3zM5 15h1v1H5z"/>
+</svg>

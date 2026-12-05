@@ -1,0 +1,479 @@
+[
+  {
+    "sourceId": "dade-abis",
+    "id": "abis",
+    "decision": "verified",
+    "reason": "Kommerzielle Adressaktualisierung und eigene Betroffenenstelle sind belegt. Der Dienst beruht auf einer bereits bekannten alten Anschrift.",
+    "source": "https://www.abis-online.de/betroffenenanfrage/",
+    "sourceBlob": "6d10faf60c87ca5857ee557425e6e832becf5757",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-activeleads-se",
+    "id": "activeleads-se",
+    "decision": "verified",
+    "reason": "Das schwedische Unternehmen beschreibt seinen Lead- und Telefonlistenvertrieb und bietet ein Formular zur Entfernung eigener Daten.",
+    "source": "https://www.activeleads.se/copy-of-om-oss?lang=en",
+    "sourceBlob": "7acb8177ebde23cd1d263df7ec365a19d2ea7ad1",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-addconti",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Der Schweizer EDÖB ordnete die Beendigung der Werbedatenbearbeitung ohne gültige Einwilligung und umfangreiche Löschungen an. Ein aktueller aktiver Händler mit bestätigtem Betroffenenweg ließ sich nicht belegen.",
+    "source": "https://www.edoeb.admin.ch/de/edoeb-verbietet-add-conti-gmbh-die-datenbearbeitung-zu-werbezwecken-und-ordnet-umfassende-loeschung-an",
+    "sourceBlob": "b425ca84d7aae6c2687d618571dee62b74a7d487",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-adressbar",
+    "id": "adressbar",
+    "decision": "verified",
+    "reason": "Eigene Verkaufs-FAQ und eigener mehrstufiger Datenschutzprozess belegen B2B-Adresshandel sowie Widerspruch und Löschung.",
+    "source": "https://adressbar.de/datenschutz-anfrage/",
+    "sourceBlob": "860f6bdc25f59ec5ccd87f233da4e68c95f041f5",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-adressmonster",
+    "id": "adressmonster",
+    "decision": "verified",
+    "reason": "Offizieller Vertrieb von Firmenadressen und DSGVO-Formular zur Auskunft, Löschung und Sperrung sind belegt.",
+    "source": "https://adressmonster.de/dsgvo",
+    "sourceBlob": "7ae5d2acdc794eccf290973d04b8c329ae7806ad",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-amazinghiring",
+    "id": "amazinghiring",
+    "decision": "verified",
+    "reason": "Die Anbietererklärung beschreibt die Zusammenstellung und Überlassung beruflicher Profile sowie den eigenen Betroffenenweg.",
+    "source": "https://amazinghiring.com/gdpr-form",
+    "sourceBlob": "7097ab55f2508d675319bdc7f023d05aa39c98e4",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-arnold-demmerer",
+    "id": "arnold-demmerer",
+    "decision": "verified",
+    "reason": "Aktiver Adressenvermittler mit eigener Verbraucherinformation. Die richtige Anlaufstelle hängt von der konkreten Werbesendung ab.",
+    "source": "https://www.zielgruppenmarketing.de/portfolio/datenschutz/verbraucher.html",
+    "sourceBlob": "68b8008cb5605ba3271fffed4f1efd1a0cb77536",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-aspirantic",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Die Website bewirbt Kandidatenprofile. Ihre ältere Datenschutzseite behandelt vor allem Websitebesucher und Konten. Ein aktueller Primärbeleg für einen Löschweg der erfassten Kandidaten fehlt.",
+    "source": "https://www.aspirantic.com/de/datenschutz/",
+    "sourceBlob": "140df6d7cf39c17672d9a321b8f123673310a246",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-az-direct-at",
+    "id": "az-direct-at",
+    "decision": "verified",
+    "reason": "Die österreichische Gesellschaft veröffentlicht eigene Hinweise für den Adressverlag und einen gesonderten Kontakt zur Rechtsausübung.",
+    "source": "https://at.az-direct.com/links/betroffenenrechte",
+    "sourceBlob": "f32a496d380ab49378163e03f8a5efe2a4c2c2b7",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-b2b-datenbank-de",
+    "id": "b2b-datenbank-de",
+    "decision": "verified",
+    "reason": "Aktives Firmenadressangebot und Datenschutzkontakt für das Recht auf Löschung sind beim Betreiber dokumentiert.",
+    "source": "https://b2b-datenbank.de/datenschutz",
+    "sourceBlob": "d00002b7e9c55bf17ef3049b0812b0b9d7728e7f",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-bedirect",
+    "id": "bedirect",
+    "decision": "verified",
+    "reason": "Vertrieb eigener Firmenadressen und direkter Datenschutzkontakt sind auf den Unternehmensseiten belegt.",
+    "source": "https://www.bedirect-online.de/datenschutz/",
+    "sourceBlob": "02b3bb38b9fa06faac72ae2ec11290fce8dc470b",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-bisnode-be",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Der heutige Anbieter Black Tiger Belgium beschreibt seinen aktuellen Datenbestand als passive Referenz. Er schließt den Verkauf, die Vermittlung und die Anreicherung von Personenprofilen in seiner aktuellen Datenschutzerklärung ausdrücklich aus.",
+    "source": "https://www.blacktiger.tech/privacy-notice",
+    "sourceBlob": "7614b1f110af6719066d19aa42b88b4d996863a9",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-branchenflat",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Die aus dem öffentlichen Verzeichnis bekannte Unternehmenswebsite und aktuelle Betroffeneninformationen konnten nicht als funktionierende Primärquellen bestätigt werden.",
+    "source": "https://github.com/datenanfragen/data/blob/19bf3b550709a05e4199e3ab8b6cac59449dd7e8/companies/branchenflat.json",
+    "sourceBlob": "0c67b6ba37a2eb553b19630f592d8d859ee60b82",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-clearview-ai",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Der Anbieter betreibt biometrische Gesichtssuche für Behörden und erklärt, seinen Dienst in der EU nicht anzubieten. Der Spezialfall liegt außerhalb dieses Adress- und Geschäftskontaktkatalogs.",
+    "source": "https://www.clearview.ai/faq",
+    "sourceBlob": "fdd6e56be567f6ad3ad071b4c4c9f5a0f0d8300d",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-contactout",
+    "id": "contactout",
+    "decision": "verified",
+    "reason": "Der Anbieter beschreibt die eigenen Kontaktdatenprofile sowie das Opt-out für erfasste Personen.",
+    "source": "https://contactout.com/optout",
+    "sourceBlob": "71b00eaf0b7a3cec2697327c44bda429b108edf2",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-crifbuergel",
+    "id": "crifbuergel",
+    "decision": "verified",
+    "reason": "Die Geschäftsbedingungen belegen als eigenen Leistungsbereich die entgeltliche Überlassung von Adressen für Marketing. Die Datenschutzstelle nennt die Rechte der Betroffenen.",
+    "source": "https://www.crif.de/datenschutz",
+    "sourceBlob": "fca021a9a53b5a63b43b1a553a3e8f84447d294f",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-dastelefonbuch",
+    "id": "dastelefonbuch",
+    "decision": "verified",
+    "reason": "Vertrieb von Teilnehmerdaten und ein eigener funktionsfähiger Online-Weg für die Entfernung von Privat-Einträgen sind belegt.",
+    "source": "https://www.dtme.de/ihr-eintrag/privat-eintrag-loeschen/",
+    "sourceBlob": "1d8ef5ca6400ff4692cc96c961b4bd5ff56086ec",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-dealfront-group-gmbh",
+    "id": "dealfront-group-gmbh",
+    "decision": "verified",
+    "reason": "Die Drittdaten-Datenschutzhinweise beschreiben die geschäftliche Kontaktdatenbank. Das Privacy Center veröffentlicht einen direkten Kontakt.",
+    "source": "https://www.leadfeeder.com/privacy/privacy-center/",
+    "sourceBlob": "15762924724560b0cbb0ca1cce2ebf47c4429b8f",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-deutsche-post-adress",
+    "id": "deutsche-post-adress",
+    "decision": "verified",
+    "reason": "Anbieterbedingungen belegen die kostenpflichtige Adressanreicherung und die Post benennt den Datenabgleich im Nachsende- und Umzugsservice.",
+    "source": "https://service.postdirekt.de/portal/download/AGB_Deutsche_Post_Adress.pdf",
+    "sourceBlob": "8b350be0b3c20f9312bb2bf1e872605e0c986773",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-dud-de",
+    "id": "dud-de",
+    "decision": "verified",
+    "reason": "Der Anbieter beschreibt die Weitergabe personenbezogener Daten zur Direktwerbung, den geschäftlichen Bezug und den Weg zum Werbewiderspruch.",
+    "source": "https://www.dnb.com/de-de/warum-dnb/datenschutz/ihre-rechte-als-betroffener/selbstauskunft-widerspruch/werbewiderspruch-fuer-privatpersonen-und-unternehmen.html",
+    "sourceBlob": "f9d63f54f9dae8fa6cf03228d47c813922ca8f4b",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-e2ma-de",
+    "id": "e2ma-de",
+    "decision": "verified",
+    "reason": "Die Primärquelle nennt die Weitergabe bestätigter Werbekontakte. Der Anbieter veröffentlicht den DPO-Kontakt und die Rechte auf Löschung und Widerspruch.",
+    "source": "https://e2ma.de/home/datenschutz/",
+    "sourceBlob": "ca5a38a611ee75e5811359c388cb225467904bc1",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-egentic",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Der Vertrieb von Leads ist belegt. Die Produkt-AGB unterscheiden eGENTIC und den Datenlieferanten Naturvel. Der erreichbare eGENTIC-Datenschutzhinweis richtet sich an Webseitenbesucher. Der zutreffende Betroffenenkanal für einen konkreten Teilnehmerbestand bleibt zu klären.",
+    "source": "https://www.egentic.com/wp-content/uploads/2023/08/allGePdSmlt.pdf",
+    "sourceBlob": "b90938112f547229a78827e7addf73b606c122b8",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-europro",
+    "id": "europro",
+    "decision": "verified",
+    "reason": "Die Information für Personen im Auskunftsdatenbestand beschreibt empfangsberechtigte Dritte, Betroffenenrechte und den Datenschutzkontakt.",
+    "source": "https://www.europro.de/wp-content/uploads/2024/08/Information-nach-Art.-14-EU-DSGVO.pdf",
+    "sourceBlob": "b5d80fe3214446c411305f88af7957c19eb56bf8",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-evocate-inkasso",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Die AGB beschreiben den Forderungseinzug für Auftraggeber und den Bezug von SCHUFA-Auskünften. Ein eigener vertriebener Adress- oder Auskunftsdatenbestand ist für dieses Angebot nicht belegt.",
+    "source": "https://www.evocate-inkasso.de/agb",
+    "sourceBlob": "7edaf2080a3cbf1f4c60ec5b660429e6d3640236",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-firmenhai",
+    "id": "firmenhai",
+    "decision": "verified",
+    "reason": "Originalangebot mit kaufbaren Adresslisten für Österreich und eigenen Datenschutzinformationen belegt.",
+    "source": "https://firmenhai.at/",
+    "sourceBlob": "b002c0bea48a7750690df25c8cefd3823302bed5",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-firmenliste",
+    "id": "firmenliste",
+    "decision": "verified",
+    "reason": "Die Art.-14-Information nennt Unternehmensdaten, namentliche Vertreter, Geschäftskunden und Löschungs-/Widerspruchsrechte.",
+    "source": "https://www.firmenliste.net/datenschutz.php",
+    "sourceBlob": "f060aac10cf41c21ba6715dd470c17f474089c21",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-geno-media-circle",
+    "id": "geno-media-circle",
+    "decision": "verified",
+    "reason": "Zweck 3 beschreibt die Vermittlung von Teilnehmerdaten. Abschnitt 5 benennt Löschrecht, E-Mail und erforderliche Angaben.",
+    "source": "https://www.geno-media-circle.de/datenschutz.php",
+    "sourceBlob": "fc531e382b63cf8e980ae10e35ffd97fc9935551",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-global-group-de",
+    "id": "global-group-de",
+    "decision": "verified",
+    "reason": "Die Primärquelle verlinkt Datenschutzhinweise speziell für den Marketing- und Auskunftsdatenbestand sowie die zugehörigen Betroffenenverfahren.",
+    "source": "https://www.global-group.de/datenschutz",
+    "sourceBlob": "ba48b6f7ddeff938babf0409bde4c2ea96726f3c",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-growbots",
+    "id": "growbots",
+    "decision": "verified",
+    "reason": "Die produktbezogene GDPR-Information beschreibt die durchsuchbare Kontaktdatenbank, den Opt-out-Weg und die Prüfung der E-Mail-Adresse.",
+    "source": "https://www.growbots.com/privacy/",
+    "sourceBlob": "3c64d1f145dcfbf4dc244003d296a05d3c484385",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-italiaonline",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Italiaonline publiziert Telefonverzeichnisse aus der italienischen Teilnehmerdatenbank. Die Löschung an der Quelle muss beim jeweiligen Telefonanbieter beantragt werden. Das importierte Formular ist laut Betreiber für andere Portale vorgesehen und schließt PagineBianche/PagineGialle ausdrücklich aus.",
+    "source": "https://privacy.italiaonline.it/common/cookie/privacy_paginebianche.html",
+    "sourceBlob": "d9f48ddf7705bc7635efa1c8d3ade81fc6c40e41",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-meapp",
+    "id": "meapp",
+    "decision": "verified",
+    "reason": "Das Unternehmen beschreibt die Auskunft über Drittpersonen und ein eigenes Änderungs-/Entfernungsformular auch für Nichtnutzer.",
+    "source": "https://me.app/privacy-policy/",
+    "sourceBlob": "e5da975fc6e0c317e2c19392867adc9d9a45cc46",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-mediainformationsystems",
+    "id": "mediainformationsystems",
+    "decision": "verified",
+    "reason": "Die Verbraucherinfo erläutert Listennutzung, Auskunft und die Unterschiede zwischen Marketinglöschung mit Sperrvermerk und vollständiger Löschung.",
+    "source": "https://www.mediainformationsystems.de/",
+    "sourceBlob": "6d722fc3d49c1f616c53fb0e6a4fce0e897007bf",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-meinestadt-de",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Ein deutsches Branchenbuch ist belegt. Unklar bleibt, welche eigenverantwortlich aus Drittquellen bezogenen personenbezogenen Daten meinestadt.de konkret vermarktet und welche Einträge lediglich beauftragte Veröffentlichungen sind.",
+    "source": "https://www.meinestadt.de/datenschutzerklaerung",
+    "sourceBlob": "5db4b8dd8180df4396c1ebf903e0f5b034880ae0",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-mmf-ug",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Das Originalangebot beschreibt auftragsbezogene Markt- und Meinungsforschung. Ein Erwerb oder Vertrieb personenbezogener Adresslisten durch die MMF UG ist darin nicht belegt.",
+    "source": "https://mmf-ug.de/",
+    "sourceBlob": "267cc8131238bb949f50529e73cf2bc7379eabcf",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-mylife",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Der Import verweist auf eine historische Datenschutzerklärung. Aktuelles Anbieterformular und aktuelle Richtlinie konnten inhaltlich nicht geprüft werden (Zugriffsschutz/HTTP 403). Ein Drittanbieterbericht reicht für die Freigabe nicht aus.",
+    "source": "https://www.mylife.com/privacyrequest",
+    "sourceBlob": "50350babcfc4fb1c22a8c3856829f6190cbae375",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-nexiga",
+    "id": "nexiga",
+    "decision": "verified",
+    "reason": "Das Produktdatenblatt weist Ansprechpartner und Kontaktdaten auf Anfrage aus. Die Betreiberseite nennt Betroffenenrechte und einen Datenschutzkontakt.",
+    "source": "https://nexiga.com/datensuche/spezialdaten-firmen/",
+    "sourceBlob": "8a5ff986a044b9b80c724fee3e128c507d0b905c",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-optilyz",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Direct-Mail-Software für die Marketingprozesse der Kunden. Ein eigenverantwortlich vertriebener personenbezogener Adressbestand ist im Leistungsangebot nicht belegt.",
+    "source": "https://about.optilyz.com/uber-uns",
+    "sourceBlob": "1909d44e5143fd0c28c53524fb08f2e7676ce847",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-panadress",
+    "id": "panadress",
+    "decision": "verified",
+    "reason": "Die Information nach Art. 14 beschreibt eigene Zielgruppendaten, die Übermittlung an Werbekunden und den Kontakt für Löschung und Widerspruch.",
+    "source": "https://www.panadress.de/datenschutz/",
+    "sourceBlob": "10a0628649a9df4097bf02e515c8cffb77c75058",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-profileaddress",
+    "id": "profileaddress",
+    "decision": "verified",
+    "reason": "Der Adressverlag beschreibt seine eigene Marketingdatei, die Weitergabe an Dritte und die dafür zuständige Auskunftsstelle.",
+    "source": "https://dp-it.at/",
+    "sourceBlob": "4518d56246a89aabb5c4e2ab65baa349445f6117",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-quadress",
+    "id": "quadress",
+    "decision": "verified",
+    "reason": "Das Unternehmen vertreibt Privat- und Firmenadressen und kennzeichnet eigene Sperrliste und Betroffenenrechte.",
+    "source": "https://quadress.de/leistungen/daten.html",
+    "sourceBlob": "ccc1942ca8734665204c9f2747907dc94500deff",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-rb-information-services",
+    "id": "rb-information-services",
+    "decision": "verified",
+    "reason": "Der Anbieter benennt die Weitergabe geschäftlicher Adresslisten und erklärt Auskunft, Löschung sowie Werbewiderspruch.",
+    "source": "https://rbinformationservices.de/Das-Unternehmen/Mietadressen",
+    "sourceBlob": "3e47a53af123f62ab471efc92537c89b9114804b",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-regis24",
+    "id": "regis24",
+    "decision": "verified",
+    "reason": "Als eigenständige Auskunftei erhebt und speichert Regis24 Daten zur Weitergabe an berechtigte Vertragspartner. Die Information nach Art. 14 nennt den Datenschutzkontakt.",
+    "source": "https://be.m.mail.regis24.de/asset/32%3Ainformationen-nach-art-14-dsgvo",
+    "sourceBlob": "154f870c39e16a3f70786b03073b00b0ce70484d",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-rocketreach",
+    "id": "rocketreach",
+    "decision": "verified",
+    "reason": "Die aktuelle Datenschutzerklärung beschreibt Datensammlung, B2B-Auskunft und das Remove-Profile-Verfahren.",
+    "source": "https://rocketreach.co/privacy",
+    "sourceBlob": "aaa17a015d2050fd06f4645ffc3c5d47aeffec4d",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-sales-rocks-bv",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Der Anbieter meldet auf seiner offiziellen Startseite, dass Sales.Rocks den Geschäftsbetrieb eingestellt hat.",
+    "source": "https://sales.rocks/",
+    "sourceBlob": "c72b3dcc7e55a9429d629d57c00c9e0e8e96d2b4",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-saz",
+    "id": "saz",
+    "decision": "verified",
+    "reason": "Die Schweizer AG vermittelt laut eigenem Hinweis Adressen aus Consumer-Datenbanken und stellt das Opt-out selbst bereit. Die deutsche GmbH ist ein anderer Rechtsträger.",
+    "source": "https://www.saz.com/de",
+    "sourceBlob": "fefbdddd0551c5a113c5a584f40ab95e67aa06ae",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-schober",
+    "id": "schober",
+    "decision": "verified",
+    "reason": "Leistungsbezogene Datenschutzhinweise beschreiben Zielgruppendaten, Adressanreicherung, Datenempfänger und den Datenschutzkontakt.",
+    "source": "https://capaneo.de/datenschutz/",
+    "sourceBlob": "7781bc4b6ef9c0536461ed68f7ee4bd334db0019",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-skyhire",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Die Agentur gewinnt Bewerbungen durch individuelle Recruiting-Kampagnen und qualifiziert eingehende Bewerbungen. Eigenständiger Vertrieb eines bestehenden Adressbestands ist nicht belegt.",
+    "source": "https://skyhire.de/",
+    "sourceBlob": "2952122bc8ec100aba8ea43fa68c61ef67e46d96",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-trulioo-information-services-inc",
+    "id": "trulioo-information-services-inc",
+    "decision": "verified",
+    "reason": "Die Services Privacy Policy beschreibt den eigenen Bestand an beruflichen Personendaten für Unternehmensprüfungen sowie die Ausübung von Betroffenenrechten.",
+    "source": "https://www.trulioo.com/services-privacy-policy",
+    "sourceBlob": "d274f175c301bc1233d49872bcd879279131ebf7",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-uniserv",
+    "id": null,
+    "decision": "excluded",
+    "reason": "Die dokumentierte Umzugsprüfung gleicht Kundendaten gegen Umzugsinformationen der Deutschen Post Adress ab. Eine von Uniserv selbst verantwortete Personendatenbank ist dafür nicht belegt.",
+    "source": "https://www.uniserv.com/software/umzugsdatenabgleich/",
+    "sourceBlob": "6a205ea7c7fe91be3e061f868dd649e79eb0e3c9",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-useartemis",
+    "id": null,
+    "decision": "unresolved",
+    "reason": "Die Plattform vermittelt Kontaktanreicherungen. Für die personenbezogenen Lead-Listen benennt sie den Kunden als Verantwortlichen und sich als Auftragsverarbeiter. Ein eigenverantwortlicher Profilbestand mit separatem Löschweg bleibt ungeklärt.",
+    "source": "https://useartemis.co/privacy",
+    "sourceBlob": "765cfb3508dcd6f8701dc9de6f0b3c5c928a3ba2",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-windaten",
+    "id": "windaten",
+    "decision": "verified",
+    "reason": "WINDATEN erklärt den eigenen Datenbestand und die Lieferung deutscher Firmen- und Managerinformationen. Die Datenschutzerklärung benennt Löschung und Widerspruch.",
+    "source": "https://win-daten.de/",
+    "sourceBlob": "41f8bbfa1f9324b8c3643ac348cd28e908bb955c",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-yourdata-de",
+    "id": null,
+    "decision": "excluded",
+    "reason": "yourdata beschreibt die Aufbereitung von Kundendaten mit externen Referenzquellen und die Bearbeitung fremder Betroffenenanfragen. Ein eigenverantwortlich vertriebener Personendatenbestand ist nicht belegt.",
+    "source": "https://www.yourdata.de/",
+    "sourceBlob": "6d9329301182cfbb4e6e5f5a7a8be1e2923a6d55",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-zoominfo",
+    "id": "zoominfo",
+    "decision": "verified",
+    "reason": "ZoomInfo beschreibt die Erstellung und Veröffentlichung beruflicher Profile sowie den persönlichen Entfernungsantrag im Trust Center.",
+    "source": "https://www.zoominfo.com/legal/privacy-policy",
+    "sourceBlob": "02981d66961ecc9af7a1a7d44f78dc42cd6ebe5c",
+    "checkedAt": "2026-12-05"
+  }
+]
