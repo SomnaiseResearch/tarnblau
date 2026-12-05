@@ -1,5 +1,7 @@
 import { db, now, seal, setStatus, unseal } from './store.js';
-import { identifierTargets, identifiersForBroker, selectIdentifiers } from './identifiers.js';
+import {
+  identifierKeys, identifierTargetEntries, identifierTargets, identifiersForBroker, selectIdentifiers, withinIdentifierScope,
+} from './identifiers.js';
 
 export function requestProfileRetry(space, at = Date.now()) {
   db.prepare(`
@@ -22,14 +24,23 @@ export function identifiersForRound(caseId, broker, profile) {
   return { values: selectIdentifiers(values, targets), missing, targeted: true, targets };
 }
 
-export function lastSubmittedIdentifiers(caseId) {
-  const last = db.prepare(`
-    SELECT j.payload,j.stage,j.mode,p.receipt FROM jobs j LEFT JOIN provider_receipts p ON p.job=j.id
+function latestIdentifierRequest(caseId) {
+  return db.prepare(`
+    SELECT j.id,j.payload,j.stage,j.mode,p.receipt,e.failed_at FROM jobs j
+    LEFT JOIN provider_receipts p ON p.job=j.id LEFT JOIN broker_mail_evidence e ON e.job=j.id
     WHERE j.case_id=? AND j.kind='initial' ORDER BY j.rowid DESC LIMIT 1
   `).get(caseId);
+}
+
+function requestedKeys({ identifierKeys: keysInMail, targetedIdentifierKeys }) {
+  const keys = targetedIdentifierKeys ?? keysInMail;
+  return Array.isArray(keys) ? keys : null;
+}
+
+export function lastSubmittedIdentifiers(caseId) {
+  const last = latestIdentifierRequest(caseId);
   if (last?.stage !== 'done' || last.mode !== 'live' || !last.receipt) return null;
-  const { identifierKeys, targetedIdentifierKeys } = unseal(last.payload);
-  return targetedIdentifierKeys ?? identifierKeys ?? null;
+  return requestedKeys(unseal(last.payload));
 }
 
 const coveredStatuses = new Set(['confirmed', 'no_match', 'restricted', 'suppressed', 'declined']);
@@ -53,6 +64,29 @@ export function recordIdentifierOutcome(c, status, wake = true) {
 export function coverageStatuses(caseId) {
   return new Map(db.prepare('SELECT identifier_key,status FROM case_identifier_results WHERE case_id=?')
     .all(caseId).map(({ identifier_key, status }) => [identifier_key, status]));
+}
+
+// Match only current profile values against the case's stored evidence and latest explicit targets.
+export function identifierCoverage(c, broker, profile, canQueue) {
+  const last = latestIdentifierRequest(c.id);
+  const payload = last?.mode === 'live' ? unseal(last.payload) : {};
+  const targets = requestedKeys(payload);
+  const results = coverageStatuses(c.id);
+  if (!targets?.length && !results.size) return [];
+  const { values, missing } = identifiersForBroker(broker, profile);
+  const currentOfficeJob = broker.dispatch === 'assisted' && db.prepare(`
+    SELECT o.job FROM office_tasks t LEFT JOIN office_outbox o ON o.task=t.id
+    WHERE t.case_id=? AND t.kind='initial' ORDER BY t.rowid DESC LIMIT 1
+  `).get(c.id)?.job;
+  const queued = canQueue && !missing.length && c.status === 'queued' && ['waiting', 'leased'].includes(last?.stage) &&
+    withinIdentifierScope(payload.identifierKeys, new Set(identifierKeys(values)), !payload.targetedIdentifierKeys);
+  const awaiting = ['sent', 'delivered', 'received'].includes(c.status) && last?.stage === 'done' &&
+    !!last.receipt && !last.failed_at;
+  const correspondsToCurrentRoute = broker.dispatch !== 'assisted' || (!!last && currentOfficeJob === last.id);
+  const open = new Set(correspondsToCurrentRoute && (queued || awaiting) ? targets : null);
+  return identifierTargetEntries(values).map(({ field, value, key }) => ({
+    field, value, result: results.get(key) ?? null, requestOpen: open.has(key),
+  }));
 }
 
 export function beginIdentifierRound(c, targets) {

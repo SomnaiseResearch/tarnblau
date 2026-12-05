@@ -5,6 +5,7 @@ import { problem } from './flow.js';
 import { applySuppressionOutcome, permitsNewOutcome, terminalOutcomes } from './case-outcomes.js';
 import { finishIdentifierRound, recordIdentifierOutcome } from './identifier-rounds.js';
 import { recordRecipientErasure, recordRecipientReport } from './recipient-notices.js';
+import { matchesCurrentDelivery } from './broker-reply-queue.js';
 const outcomes = new Set(['received', 'action', 'recipients', ...terminalOutcomes]);
 export function acceptPartner(broker, raw, timestamp, signature, keys) {
   const secret = keys[broker],
@@ -59,14 +60,8 @@ export function acceptPartner(broker, raw, timestamp, signature, keys) {
       return report;
     }
     // Correlate with the current transmission so a late reply cannot confirm a later cycle.
-    const job = db
-      .prepare(
-        "SELECT stage FROM jobs WHERE id=? AND case_id=? AND kind IN ('initial','followup') AND rowid >= (SELECT MAX(rowid) FROM jobs WHERE case_id=? AND kind='initial')",
-      )
-      .get(body.deliveryId, c.id, c.id);
     if (
-      !job ||
-      job.stage !== 'done' ||
+      !matchesCurrentDelivery(c.id, body.deliveryId) ||
       !['sent', 'delivered', 'received', 'action', 'review', ...terminalOutcomes].includes(c.status) ||
       !permitsNewOutcome(c.status, body.status)
     )

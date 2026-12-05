@@ -809,6 +809,39 @@ select {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.case-identifier-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: #f7f9fd;
+}
+.case-identifier-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 12px;
+  padding: 9px 11px;
+}
+.case-identifier-list li + li {
+  border-top: 1px solid var(--edge);
+}
+.case-identifier-value {
+  flex: 1 1 165px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+.case-identifier-value .item-sub {
+  margin: 0 0 2px;
+  font-weight: 450;
+}
+.case-identifier-list .pill {
+  white-space: normal;
+}
 .source {
   color: var(--accent);
   text-underline-offset: 3px;

@@ -403,6 +403,8 @@ test(
         const prepared = await call('/api/cases/' + state.cases.find(({ broker }) => broker === 'apollo').id, undefined, cookie);
         const text = JSON.parse(prepared.body).message.text;
         assert.ok(text.includes(workA) && text.includes(workB) && !text.includes(testCredential.email));
+        assert.deepEqual(JSON.parse(prepared.body).identifierCoverage.map(({ value, result, requestOpen }) => [value, result, requestOpen]),
+          [[workA, null, true], [workB, null, true]]);
         const office = claimOfficeTask(state.cases.find(({ broker }) => broker === 'az-direct').id);
         assert.deepEqual([...office.identifiers.address].sort(), [...locations].sort());
 
@@ -426,11 +428,16 @@ test(
 
         const caseId = state.cases.find(({ broker }) => broker === 'apollo').id;
         const space = db.prepare('SELECT space FROM accounts').get().space;
+        const firstDelivery = db.prepare("SELECT id FROM jobs WHERE case_id=? AND stage='done'").get(caseId).id;
         const scopedProof = { status: 'suppressed', suppressionScope: 'Fiktives Kontaktverzeichnis',
           note: 'Dauerhafte Sperre vom fiktiven Broker bestätigt.' };
         recordReply(space, caseId, scopedProof, 'operator');
         const caseDetails = async () => JSON.parse((await call('/api/cases/' + caseId, undefined, cookie)).body);
         assert.equal((await caseDetails()).suppression.scope, scopedProof.suppressionScope);
+        const coverage = ({ identifierCoverage }) => Object.fromEntries(identifierCoverage.map(
+          ({ value, result, requestOpen }) => [value, [result, requestOpen]],
+        ));
+        assert.deepEqual(coverage(await caseDetails()), { [workB]: ['suppressed', false] });
         const addLater = async (email) => {
           const confirmations = fakeSender();
           const response = await data({ action: 'start', email, professional: true });
@@ -448,12 +455,14 @@ test(
         assert.equal(scopedDraft.suppression, null);
         assert.equal(scopedDraft.previousSuppressions[0].scope, scopedProof.suppressionScope);
         assert.ok(scopedDraft.message.text.includes(draftEmail) && !scopedDraft.message.text.includes(workB));
+        assert.deepEqual(coverage(scopedDraft), { [workB]: ['suppressed', false], [draftEmail]: [null, true] });
         await data({ action: 'remove', id: draft.id });
         globalThis.fetch = () => assert.fail('Ein entfernter Entwurf darf keinen Versandversuch auslösen.');
         assert.equal(await tick(), true);
         scheduleChangedMail();
         assert.equal((await caseDetails()).suppression.scope, scopedProof.suppressionScope);
         assert.equal((await caseDetails()).previousSuppressions.length, 0);
+        assert.deepEqual(coverage(await caseDetails()), { [workB]: ['suppressed', false] });
 
         const newWork = 'work-three@example.invalid';
         await addLater(newWork);
@@ -469,14 +478,24 @@ test(
         };
         assert.equal(await tick(), true);
         assert.equal(sends, 2);
+        assert.throws(() => recordReply(space, caseId, {
+          status: 'confirmed', note: 'Späte Antwort zur früheren Arbeitsmail.', deliveryId: firstDelivery,
+          recipientReport: { kind: 'none' },
+        }, 'operator'), /aktuellen Versand/);
+        assert.deepEqual(coverage(await caseDetails()), { [workB]: ['suppressed', false], [newWork]: [null, true] });
+        assert.deepEqual((await caseDetails()).recipientHistory, []);
         recordReply(space, caseId, { status: 'confirmed', note: 'Neu verknüpfte Arbeitsmail gelöscht.' }, 'operator');
         scheduleProfileRetries();
         const details = await caseDetails();
         assert.equal(details.previousSuppressions.length, 1);
         assert.equal(details.suppression, null);
+        assert.deepEqual(coverage(details), { [workB]: ['suppressed', false], [newWork]: ['confirmed', false] });
+        const exported = JSON.parse((await call('/api/export', undefined, cookie)).body);
+        assert.deepEqual(exported.cases.find(({ id }) => id === caseId).identifierCoverage, details.identifierCoverage);
         assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE case_id=? AND stage='waiting'")
           .get(caseId).n, 0);
         scheduleCycles(db.prepare('SELECT next_run FROM spaces WHERE id=?').get(space).next_run);
+        assert.deepEqual(coverage(await caseDetails()), { [workB]: ['suppressed', false], [newWork]: ['confirmed', true] });
         assert.equal(await tick(), true);
         assert.equal(sends, 3);
       });

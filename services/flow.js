@@ -13,7 +13,7 @@ import {
 } from './identifiers.js';
 import {
   beginIdentifierRound, cancelUndeliveredIdentifierRound, coverageStatuses, finishIdentifierRound,
-  identifiersForRound, lastSubmittedIdentifiers, recordIdentifierOutcome,
+  identifierCoverage, identifiersForRound, lastSubmittedIdentifiers, recordIdentifierOutcome,
 } from './identifier-rounds.js';
 import { threadingHeaders } from './broker-mail-evidence.js';
 import { profileValues, withProfileData } from './profile-data.js';
@@ -21,7 +21,7 @@ import {
   mayRequestRecipientNotice, recipientHistory, recipientNoticeRequest,
   recordRecipientErasure, recordRecipientReport, trackRecipientRequest,
 } from './recipient-notices.js';
-import { pendingMailReply } from './broker-reply-queue.js';
+import { matchesCurrentDelivery, pendingMailReply } from './broker-reply-queue.js';
 import { awaitingReply, awaitingReplySql, initialReviewDeadline } from './followup-clock.js';
 import {
   applySuppressionOutcome,
@@ -407,7 +407,17 @@ export function caseDetail(space, id) {
     preparation = { missing: missing.map((k) => labels[k] || k), text, channel: b.route };
   }
   return { message, broker: b, preparation, partnerRequest, suppression: suppressionDetails(c.id),
-    previousSuppressions: pastSuppressions(c.id), recipientHistory: recipientHistory(c.id) };
+    previousSuppressions: pastSuppressions(c.id), recipientHistory: recipientHistory(c.id),
+    identifierCoverage: scope ? identifierCoverage(c, b, scope.profile, !!s.mandate && !s.paused && !!message)
+      : s.demo ? demoIdentifierCoverage(c) : [] };
+}
+
+function demoIdentifierCoverage(c) {
+  if (c.broker !== 'apollo') return [];
+  return [
+    { field: 'workEmail', value: 'lea.muster@beispiel.invalid', result: c.status === 'confirmed' ? 'confirmed' : null, requestOpen: false },
+    { field: 'workEmail', value: 'lea.alt@beispiel.invalid', result: null, requestOpen: false },
+  ];
 }
 const replySource = (s, source) =>
   s.mode === 'test'
@@ -429,6 +439,9 @@ export function recordReplyInTransaction(space, id, input, source, receivedAt = 
   const s = own(space);
   if (s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
     problem('Für diesen Vorgang ist nur eine belegte Betreiberprüfung möglich.', 403);
+  if (s.mode === 'live' && status !== 'recipients' && input.deliveryId !== undefined &&
+      !matchesCurrentDelivery(id, input.deliveryId))
+    problem('Beleg passt nicht zum aktuellen Versand.', 409);
   if (input.recipientReport !== undefined || status === 'recipients') {
     if (s.mode !== 'live' || !['operator', 'verified_mail'].includes(source))
       problem('Empfängerangaben werden aus belegten Broker-Antworten übernommen.', 403);
@@ -952,13 +965,19 @@ export function exportSpace(space) {
     nextRun,
     intervalMonths,
     paused,
-    cases: cases.map((c) => ({
-      ...c,
-      brokerName: brokerById.get(c.broker)?.name || c.broker,
-      ...(c.status === 'suppressed' ? { suppression: suppressionDetails(c.id) } : {}),
-      previousSuppressions: pastSuppressions(c.id),
-      recipientHistory: recipientHistory(c.id),
-    })),
+    cases: cases.map((c) => {
+      const broker = brokerById.get(c.broker);
+      const scope = mode === 'live' && profile && broker ? brokerRequestProfile(space, broker.id, profile) : null;
+      return {
+        ...c,
+        brokerName: broker?.name || c.broker,
+        ...(c.status === 'suppressed' ? { suppression: suppressionDetails(c.id) } : {}),
+        previousSuppressions: pastSuppressions(c.id),
+        recipientHistory: recipientHistory(c.id),
+        identifierCoverage: scope ? identifierCoverage(c, broker, scope.profile, !!mandate && !paused)
+          : demo ? demoIdentifierCoverage(c) : [],
+      };
+    }),
     events,
     messages,
     documents,

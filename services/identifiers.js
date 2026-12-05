@@ -101,8 +101,10 @@ export const identifierLines = (values, labels = englishIdentifierLabels) =>
   entries(values).map(([field, value]) => (labels[field] || field) + ': ' + value);
 const keyFor = (field, value) => privateIndex('delivery identifier ' + field, value);
 export const identifierKeys = (values) => entries(values).map(([field, value]) => keyFor(field, value));
-export const identifierTargets = (values) =>
-  entries(values).filter(([field]) => !['name', 'birthDate'].includes(field)).map(([field, value]) => keyFor(field, value));
+export const identifierTargetEntries = (values) => entries(values)
+  .filter(([field]) => !['name', 'birthDate'].includes(field))
+  .map(([field, value]) => ({ field, value, key: keyFor(field, value) }));
+export const identifierTargets = (values) => identifierTargetEntries(values).map(({ key }) => key);
 
 export function withinIdentifierScope(previous, current, exact = false) {
   return Array.isArray(previous) && previous.every((key) => current.has(key)) &&

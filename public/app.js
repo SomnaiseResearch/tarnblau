@@ -1137,11 +1137,42 @@ function recipientNoticeHistory(rounds) {
     }).join('') +
     '<p class="hint">Für eine Löschung beim Empfänger braucht es dessen eigene Bestätigung.</p></details>';
 }
+function caseIdentifierStatus(coverage) {
+  if (!coverage.length) return '';
+  const fields = {
+    email: 'E-Mail-Adresse',
+    workEmail: 'Berufliche E-Mail-Adresse',
+    address: 'Anschrift',
+    phone: 'Telefonnummer',
+    profileUrl: 'Online-Profil',
+  };
+  const outcomes = ['confirmed', 'no_match', 'restricted', 'suppressed', 'declined'];
+  return `<section aria-labelledby="case-identifiers-title">
+    <h3 id="case-identifiers-title">Status deiner Angaben</h3>
+    <p class="hint">Der Stand bezieht sich auf die Angaben in der jeweiligen Anfrage.</p>
+    <ul class="case-identifier-list" role="list">
+      ${coverage.map(({ field, value, result, requestOpen }) => {
+        const hasResult = outcomes.includes(result);
+        const pending = requestOpen
+          ? `<span class="pill blue">${icon('clock', 13)}${hasResult ? 'Neue Anfrage läuft' : 'Anfrage läuft'}</span>`
+          : '';
+        const evidence = hasResult
+          ? badge(result)
+          : pending ? '' : `<span class="pill neutral">${icon('file', 13)}Noch kein Beleg</span>`;
+        return `<li>
+          <div class="case-identifier-value"><span class="item-sub">${e(fields[field] ?? 'Angabe')}</span><bdi>${e(value)}</bdi></div>
+          <div class="pills">${evidence}${pending}</div>
+        </li>`;
+      }).join('')}
+    </ul>
+  </section>`;
+}
 async function inspectCase(id) {
   const c = row(id);
   if (!c) return;
-  const { message, broker: b, suppression, previousSuppressions = [], recipientHistory = [] } =
-    await api('/api/cases/' + encodeURIComponent(id));
+  const {
+    message, broker: b, suppression, previousSuppressions = [], recipientHistory = [], identifierCoverage = [],
+  } = await api('/api/cases/' + encodeURIComponent(id));
   const history = S.events.filter((ev) => ev.caseId === id);
   const sample = S.demo
     ? 'Die Angaben in diesem Beispiel veranschaulichen den Ablauf.'
@@ -1169,6 +1200,7 @@ async function inspectCase(id) {
           (suppression.erasureConfirmed ? '</dd><dt>Löschung</dt><dd>Ebenfalls bestätigt' : '')
         : '') +
       '</dd></dl>' +
+      caseIdentifierStatus(identifierCoverage) +
       recipientNoticeHistory(recipientHistory) +
       (previousSuppressions.length
         ? '<details><summary>Frühere dauerhafte Sperren</summary><ul>' +
