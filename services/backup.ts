@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
 import { link, lstat, mkdir, mkdtemp, open, realpath, rename, rm, rmdir } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,41 +14,51 @@ const tagLength = 16;
 const chunkSize = 64 * 1024;
 const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
 const invalidArchive = 'Archiv beschädigt oder Sicherungsschlüssel falsch.';
+const invalidSnapshot = 'Integritätsprüfung der gesicherten Datenbank fehlgeschlagen.';
+
+interface BackupOptions {
+  runtime?: string;
+  keyFile?: string;
+}
+
+function isMissingPath(error: unknown) {
+  return error !== null && typeof error === 'object' && 'code' in error && error.code === 'ENOENT';
+}
 
 function dataDirectory() {
   return resolve(process.env.PRIVACY_DATA || fileURLToPath(new URL('../.runtime', import.meta.url)));
 }
 
-function inside(directory, path) {
+function inside(directory: string, path: string) {
   const suffix = relative(directory, path);
   return !isAbsolute(suffix) && suffix !== '..' && !suffix.startsWith('..' + sep);
 }
 
-async function destinationPath(path) {
+async function destinationPath(path: string) {
   const absolute = resolve(path);
   return join(await realpath(dirname(absolute)), basename(absolute));
 }
 
-async function requireNewPath(path) {
+async function requireNewPath(path: string) {
   try {
     await lstat(path);
   } catch (error) {
-    if (error.code === 'ENOENT') return;
+    if (isMissingPath(error)) return;
     throw error;
   }
   throw new Error('Das Ziel existiert bereits.');
 }
 
-async function runtimePath(runtime) {
+async function runtimePath(runtime: string): Promise<string> {
   try {
     return await realpath(runtime);
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (!isMissingPath(error)) throw error;
     return join(await runtimePath(dirname(runtime)), basename(runtime));
   }
 }
 
-async function readKey(path, maxSize) {
+async function readKey(path: string, maxSize: number) {
   const handle = await open(path, readFlags);
   const bytes = Buffer.alloc(maxSize + 1);
   try {
@@ -62,7 +73,7 @@ async function readKey(path, maxSize) {
   }
 }
 
-async function masterKey(keyFile, runtime) {
+async function masterKey(keyFile: string | undefined, runtime: string) {
   if (!keyFile) throw new Error('PRIVACY_BACKUP_KEY_FILE muss auf eine Sicherungsschlüsseldatei zeigen.');
   const path = await realpath(keyFile);
   if (inside(runtime, path)) throw new Error('Die Sicherungsschlüsseldatei muss außerhalb des Laufzeitordners liegen.');
@@ -80,17 +91,17 @@ async function masterKey(keyFile, runtime) {
   }
 }
 
-function archiveKey(master, header) {
+function archiveKey(master: Buffer, header: Buffer) {
   return Buffer.from(hkdfSync('sha256', master, header.subarray(magic.length), 'Vergissmich backup v1', keyLength));
 }
 
-function nonce(index) {
+function nonce(index: bigint) {
   const result = Buffer.alloc(12);
   result.writeBigUInt64BE(index, 4);
   return result;
 }
 
-async function readUpTo(handle, buffer) {
+async function readUpTo(handle: FileHandle, buffer: Buffer) {
   let offset = 0;
   while (offset < buffer.length) {
     const { bytesRead } = await handle.read(buffer, offset, buffer.length - offset, null);
@@ -100,14 +111,14 @@ async function readUpTo(handle, buffer) {
   return buffer.subarray(0, offset);
 }
 
-async function readExact(handle, size) {
+async function readExact(handle: FileHandle, size: number) {
   const bytes = await readUpTo(handle, Buffer.alloc(size));
   if (bytes.length !== size) throw new Error(invalidArchive);
   return bytes;
 }
 
 // Each record authenticates its length and the archive header. The sequence nonce binds the order.
-async function writeFrame(handle, header, key, index, plain) {
+async function writeFrame(handle: FileHandle, header: Buffer, key: Buffer, index: bigint, plain: Buffer) {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(plain.length);
   const cipher = createCipheriv('aes-256-gcm', key, nonce(index));
@@ -115,7 +126,7 @@ async function writeFrame(handle, header, key, index, plain) {
   await handle.writeFile(Buffer.concat([length, cipher.update(plain), cipher.final(), cipher.getAuthTag()]));
 }
 
-async function readFrame(handle, header, key, index, limit) {
+async function readFrame(handle: FileHandle, header: Buffer, key: Buffer, index: bigint, limit: number) {
   const length = await readExact(handle, 4);
   const size = length.readUInt32BE();
   if (size > limit) throw new Error(invalidArchive);
@@ -130,7 +141,7 @@ async function readFrame(handle, header, key, index, limit) {
   }
 }
 
-async function writeArchive(path, databasePath, master, workspaceKey) {
+async function writeArchive(path: string, databasePath: string, master: Buffer, workspaceKey: Buffer) {
   const handle = await open(path, 'wx', 0o600);
   const header = Buffer.concat([magic, randomBytes(saltLength)]);
   const key = archiveKey(master, header);
@@ -139,6 +150,7 @@ async function writeArchive(path, databasePath, master, workspaceKey) {
     await writeFrame(handle, header, key, 0n, workspaceKey);
     let index = 1n;
     for await (const chunk of createReadStream(databasePath, { highWaterMark: chunkSize })) {
+      if (!Buffer.isBuffer(chunk)) throw new Error(invalidSnapshot);
       await writeFrame(handle, header, key, index++, chunk);
     }
     await writeFrame(handle, header, key, index, Buffer.alloc(0));
@@ -149,14 +161,14 @@ async function writeArchive(path, databasePath, master, workspaceKey) {
   }
 }
 
-async function writeRestoredDatabase(archive, directory, master) {
+async function writeRestoredDatabase(archive: string, directory: string, master: Buffer) {
   const input = await open(archive, readFlags);
   try {
     if (!(await input.stat()).isFile()) throw new Error(invalidArchive);
     const header = await readExact(input, magic.length + saltLength);
     if (!header.subarray(0, magic.length).equals(magic)) throw new Error(invalidArchive);
     const key = archiveKey(master, header);
-    let workspaceKey;
+    let workspaceKey: Buffer | undefined;
     try {
       workspaceKey = await readFrame(input, header, key, 0n, keyLength);
       if (workspaceKey.length !== keyLength || timingSafeEqual(workspaceKey, master)) {
@@ -191,22 +203,25 @@ async function writeRestoredDatabase(archive, directory, master) {
   }
 }
 
-function validateDatabase(path, key) {
+function validateDatabase(path: string, key: Buffer) {
   const db = new DatabaseSync(path, { readOnly: true });
   try {
     db.exec('PRAGMA trusted_schema = OFF');
-    if (db.prepare('PRAGMA journal_mode').get().journal_mode !== 'delete' ||
-        db.prepare('PRAGMA integrity_check(1)').get().integrity_check !== 'ok' ||
+    if (db.prepare('PRAGMA journal_mode').get()?.journal_mode !== 'delete' ||
+        db.prepare('PRAGMA integrity_check(1)').get()?.integrity_check !== 'ok' ||
         db.prepare('PRAGMA foreign_key_check').get()) {
-      throw new Error('Integritätsprüfung der gesicherten Datenbank fehlgeschlagen.');
+      throw new Error(invalidSnapshot);
     }
     const record = db.prepare(`
       SELECT (SELECT email FROM accounts LIMIT 1) AS email,
              (SELECT profile FROM spaces WHERE profile IS NOT NULL LIMIT 1) AS profile,
              (SELECT detail FROM events LIMIT 1) AS detail
     `).get();
-    for (const sealed of Object.values(record).filter(value => value !== null)) {
+    if (!record) throw new Error(invalidSnapshot);
+    for (const sealed of Object.values(record)) {
+      if (sealed === null) continue;
       try {
+        if (typeof sealed !== 'string') throw new Error();
         const bytes = Buffer.from(sealed, 'base64');
         const cipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
         cipher.setAuthTag(bytes.subarray(12, 28));
@@ -222,7 +237,7 @@ function validateDatabase(path, key) {
   }
 }
 
-async function onlineSnapshot(runtime, snapshot) {
+async function onlineSnapshot(runtime: string, snapshot: string) {
   const source = new DatabaseSync(join(runtime, 'workspace.sqlite'), { readOnly: true });
   try {
     source.exec('PRAGMA busy_timeout = 10000');
@@ -254,7 +269,7 @@ const restoredClaims = {
   drp_requests: 'lease=NULL,verification=NULL',
 };
 
-function quarantineRestore(path) {
+function quarantineRestore(path: string) {
   const db = new DatabaseSync(path);
   try {
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA synchronous=FULL');
@@ -280,7 +295,7 @@ function quarantineRestore(path) {
   }
 }
 
-export async function inspectRestore(directory) {
+export async function inspectRestore(directory: string) {
   directory = await realpath(directory);
   const path = join(directory, 'workspace.sqlite');
   if (!(await lstat(path)).isFile()) throw new Error('Die Wiederherstellung braucht eine reguläre SQLite-Datei.');
@@ -288,26 +303,30 @@ export async function inspectRestore(directory) {
   try {
     db.exec('PRAGMA trusted_schema=OFF');
     if (!isRestoreQuarantined(db)) throw new Error('Nur Bestände in Wiederherstellungsquarantäne können geprüft werden.');
-    if (db.prepare('PRAGMA integrity_check(1)').get().integrity_check !== 'ok' ||
+    if (db.prepare('PRAGMA integrity_check(1)').get()?.integrity_check !== 'ok' ||
         db.prepare('PRAGMA foreign_key_check').get())
       throw new Error('Integritätsprüfung der Wiederherstellung fehlgeschlagen.');
     const restored = db.prepare(`SELECT restored_at FROM ${restoreQuarantineTable} WHERE id=1`).get();
-    if (!restored?.restored_at) throw new Error('Der Quarantäne-Nachweis ist unvollständig.');
+    if (typeof restored?.restored_at !== 'string' || !restored.restored_at)
+      throw new Error('Der Quarantäne-Nachweis ist unvollständig.');
     const existing = db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?");
-    const entries = {
-      workspaces: 'spaces', accounts: 'accounts', cases: 'cases', jobs: 'jobs',
-      providerReceipts: 'provider_receipts', partnerRequests: 'drp_requests',
+    const countRows = (table: string) => {
+      if (!existing.get(table)) return 0;
+      const count = db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()?.count;
+      if (typeof count !== 'number') throw new Error('Integritätsprüfung der Wiederherstellung fehlgeschlagen.');
+      return count;
     };
-    const counts = Object.fromEntries(Object.entries(entries).map(([label, table]) => [
-      label, existing.get(table) ? db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get().count : 0,
-    ]));
-    return { status: 'quarantined', restoredAt: restored.restored_at, counts };
+    const counts = {
+      workspaces: countRows('spaces'), accounts: countRows('accounts'), cases: countRows('cases'), jobs: countRows('jobs'),
+      providerReceipts: countRows('provider_receipts'), partnerRequests: countRows('drp_requests'),
+    };
+    return { status: 'quarantined' as const, restoredAt: restored.restored_at, counts };
   } finally {
     db.close();
   }
 }
 
-async function syncDirectory(directory) {
+async function syncDirectory(directory: string) {
   const handle = await open(directory, constants.O_RDONLY);
   try {
     await handle.sync();
@@ -316,7 +335,7 @@ async function syncDirectory(directory) {
   }
 }
 
-async function publishRestore(staged, output) {
+async function publishRestore(staged: string, output: string) {
   await syncDirectory(staged);
   // Reserve the name exclusively. Rename then replaces only our own empty reservation.
   await mkdir(output, { mode: 0o700 });
@@ -329,15 +348,17 @@ async function publishRestore(staged, output) {
   await syncDirectory(dirname(output));
 }
 
-export async function createBackup({ output, runtime = dataDirectory(), keyFile = process.env.PRIVACY_BACKUP_KEY_FILE }) {
+export async function createBackup({
+  output, runtime = dataDirectory(), keyFile = process.env.PRIVACY_BACKUP_KEY_FILE,
+}: BackupOptions & { output: string }) {
   runtime = await realpath(runtime);
   output = await destinationPath(output);
   if (inside(runtime, output)) throw new Error('Das Archivziel muss außerhalb des Laufzeitordners liegen.');
   await requireNewPath(output);
   const master = await masterKey(keyFile, runtime);
-  let work;
-  let staging;
-  let workspaceKey;
+  let work: string | undefined;
+  let staging: string | undefined;
+  let workspaceKey: Buffer | undefined;
   try {
     const keyPath = join(runtime, 'workspace.key');
     workspaceKey = await readKey(keyPath, keyLength);
@@ -364,19 +385,19 @@ export async function createBackup({ output, runtime = dataDirectory(), keyFile 
   } finally {
     master.fill(0);
     workspaceKey?.fill(0);
-    await Promise.all([staging, work].filter(Boolean).map(path => rm(path, { recursive: true, force: true })));
+    await Promise.all([staging, work].flatMap((path) => path ? [rm(path, { recursive: true, force: true })] : []));
   }
 }
 
 export async function restoreBackup({
   archive, destination, runtime = dataDirectory(), keyFile = process.env.PRIVACY_BACKUP_KEY_FILE,
-}) {
+}: BackupOptions & { archive: string; destination: string }) {
   runtime = await runtimePath(resolve(runtime));
   destination = await destinationPath(destination);
   if (inside(runtime, destination)) throw new Error('Das Wiederherstellungsziel muss außerhalb des Laufzeitordners liegen.');
   await requireNewPath(destination);
   const master = await masterKey(keyFile, runtime);
-  let staged;
+  let staged: string | undefined;
   try {
     staged = await mkdtemp(join(dirname(destination), '.restore-'));
     await writeRestoredDatabase(await realpath(archive), staged, master);
@@ -403,7 +424,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new Error('Aufruf\n  node services/backup.ts create <backup.vmb>\n  node services/backup.ts restore <backup.vmb> <neues-Verzeichnis>\n  node services/backup.ts inspect <wiederhergestelltes-Verzeichnis>');
     }
   } catch (error) {
-    console.error(error.message);
+    console.error(error instanceof Error ? error.message : 'Sicherungsvorgang fehlgeschlagen.');
     process.exitCode = 1;
   }
 }
