@@ -18,6 +18,8 @@ const broker = z.strictObject({
   notes: text,
   sources: z.array(source).min(1),
   checkedAt: z.iso.date(),
+  removalScope: z.literal('directory_listing').optional(),
+  phoneEmailMatch: source.optional(),
   postalEmailMatch: source.optional(),
   advertisingIdEmailMatch: source.optional(),
   advertisingIdPlatform: z.boolean().optional(),
@@ -41,6 +43,11 @@ const broker = z.strictObject({
     invalid('advertisingIdPlatform', 'Die Plattform ist nur bei einem Geräteverfahren zulässig.');
   if (entry.advertisingIdEmailMatch && (!device || entry.route !== 'email' || !entry.sources.includes(entry.advertisingIdEmailMatch)))
     invalid('advertisingIdEmailMatch', 'Für den Geräteabgleich fehlt ein belegter E-Mail-Weg.');
+  if (entry.phoneEmailMatch && (
+    entry.removalScope !== 'directory_listing' || entry.route !== 'email' || entry.dispatch !== 'assisted' ||
+    entry.identifiers.length !== 2 || !entry.identifiers.includes('name') || !entry.identifiers.includes('phone') ||
+    !entry.sources.includes(entry.phoneEmailMatch)
+  )) invalid('phoneEmailMatch', 'Für diesen Weg sind Name, Rufnummer und ein Beleg zum öffentlichen Verzeichniseintrag erforderlich.');
   if (entry.postalEmailMatch && (entry.route !== 'email' || !entry.identifiers.includes('address') || !entry.sources.includes(entry.postalEmailMatch)))
     invalid('postalEmailMatch', 'Für den Adressabgleich fehlt ein belegter E-Mail-Weg.');
 });

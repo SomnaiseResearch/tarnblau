@@ -608,13 +608,17 @@
     ],
     "route": "portal",
     "email": null,
-    "url": "https://www.eniro.se/kontakt",
+    "url": "https://uppdatera.eniro.se/person",
     "identifiers": [],
-    "agentPolicy": "Privatpersonen verwalten ihre Sichtbarkeit mit BankID. Ohne BankID oder Änderungsfunktion auf dem Profil nennt Eniro ein Kontaktformular.",
+    "agentPolicy": "Privatpersonen können die sichtbaren Angaben zum eigenen Eintrag per BankID ändern oder entfernen. Die Bedingungen nennen auch die Bestätigung über eine bereits eingetragene Nummer. Das separate Art.-17-Formular kann an privacy.se@eniro.com geschickt werden. Es verlangt Vor- und Nachname, Anschrift, mindestens eine zugehörige Rufnummer, Datum, eigene Unterschrift und Fotoausweiskopie. Weitere Nummern und die Antwort-E-Mail sind optional. Eniro beschreibt diesen Löschweg nur für die betroffene Person selbst.",
     "dispatch": "assisted",
-    "notes": "Im Self-Service können Betroffene veröffentlichte Daten ändern oder verbergen. Der belegte Vorgang betrifft die Sichtbarkeit im Verzeichnis.",
+    "notes": "Die Selbstbedienung betrifft die Sichtbarkeit in der Personensuche. Die gesonderte Löschanfrage betrifft Eniros Datenbestände. Angaben früherer oder bestehender Kundinnen und Kunden können aufgrund anderer Vorschriften gespeichert bleiben.",
     "sources": [
-      "https://www.eniro.se/kontakt"
+      "https://uppdatera.eniro.se/person",
+      "https://www.eniro.se/kontakt",
+      "https://www.eniro.se/hjalp/villkor/lankpolicy",
+      "https://www.eniro.se/hjalp/villkor/integritetspolicy",
+      "https://static5.eniro.com/rfi/RTBF_SE.pdf"
     ],
     "checkedAt": "2026-12-05"
   },
@@ -1041,25 +1045,31 @@
   {
     "id": "dastelefonbuch",
     "name": "DTM Deutsche Tele Medien · Verzeichniseinträge",
-    "category": "Personen- und Firmenverzeichnisse",
+    "category": "Telefonverzeichnis",
     "regions": [
       "DE"
     ],
-    "route": "form",
-    "email": null,
-    "url": "https://www.dtme.de/ihr-eintrag/privat-eintrag-loeschen/",
+    "route": "email",
+    "email": "eintragsservice@dtme.de",
+    "url": "https://www.telefonbuch.de/Datenschutz",
     "identifiers": [
       "name",
       "phone"
     ],
-    "agentPolicy": "DTM erlaubt nach Ziffer 2.2 der AGB ausdrücklich, einen privaten Eintrag im Namen der betroffenen Person mit Vollmacht löschen zu lassen. DTM kann den Vollmachtsnachweis nachfordern. Der Antragstellende gibt eine E-Mail-Adresse für Rückfragen und den Bestätigungslink an. Die E-Mail-Adresse dient der Kommunikation. Zur Zuordnung benötigt das Formular Nachname und vollständige Rufnummer des Eintrags.",
+    "agentPolicy": "Beide Verzeichnisse nennen den DTM-Eintragsservice per E-Mail für den Widerspruch gegen die Veröffentlichung. Beim Löschformular erlaubt DTM ausdrücklich eine Vertretung mit Vollmacht und kann Nachweise anfordern. Dort sind Nachname, eine vollständige Rufnummer und die E-Mail-Adresse für Rückfragen und Bestätigungslink Pflicht. Bis zu zwei weitere Rufnummern sind optional. Die Anforderungen an eine digitale Vollmacht und ein Antwortpostfach des Dienstes im direkten Mailverfahren sind im Einzelfall zu prüfen.",
     "dispatch": "assisted",
-    "notes": "Das Privat-Löschformular gilt für Das Telefonbuch und Das Örtliche. DTM bestätigt die Umsetzung per E-Mail. Der gesonderte Widerspruch gegen Rückwärtssuche lässt einen Eintrag in der normalen Namenssuche bestehen. DTM kann weitere Unterlagen zur Prüfung nachfordern.",
+    "phoneEmailMatch": "https://www.telefonbuch.de/Datenschutz",
+    "removalScope": "directory_listing",
+    "requestScope": "public telephone-directory entries (Das Telefonbuch and Das Örtliche)",
+    "notes": "Der Auftrag betrifft den Widerspruch gegen die Veröffentlichung privater Verzeichniseinträge bei Das Telefonbuch und Das Örtliche. Beim Löschformular bestätigt DTM die Umsetzung per E-Mail und kann weitere Identitätsunterlagen nachfordern. Ein gesonderter Widerspruch gegen Rückwärtssuche lässt den Eintrag in der normalen Namenssuche bestehen.",
     "sources": [
+      "https://www.telefonbuch.de/Datenschutz",
+      "https://www.dasoertliche.de/?cmd=cmd_nav_privacy",
       "https://www.dtme.de/ihr-eintrag/privat-eintrag-loeschen/",
       "https://www.dtme.de/datenschutz-ihr-eintrag/",
       "https://www.dtme.de/dataservice/",
-      "https://www.dtme.de/agb/"
+      "https://www.dtme.de/agb/",
+      "https://www.dtme.de/unser-pressebereich/"
     ],
     "checkedAt": "2026-12-05"
   },
@@ -4095,9 +4105,9 @@
       "name",
       "phone"
     ],
-    "agentPolicy": "Die Datenschutzhinweise von 11888 nennen für die Ausübung von Betroffenenrechten den vollständigen Namen, die Anschlussnummer des Mobil- oder Festnetzanschlusses und eine Kopie des Ausweisdokuments. Die veröffentlichten Hinweise nennen keinen Standard für die Vertretung durch Dritte. Der Dienst klärt Vertretung und einen geeigneten Weg für einen erforderlichen Identitätsnachweis im Einzelfall.",
+    "agentPolicy": "Abschnitt 11 der Datenschutzhinweise nennt E-Mail, Fax oder Brief für Datenschutzrechte. Er verlangt den vollständigen Namen, die Nummer des eigenen Mobil- oder Festnetzanschlusses und eine Ausweiskopie. Für mehrere Leitungen nennt OTE kein gemeinsames Verfahren. Vertretung, ein Antwortpostfach des Dienstes und ein datensparsamerer Nachweis sind öffentlich nicht bestätigt.",
     "dispatch": "assisted",
-    "notes": "OTE betreibt das griechische Telefonverzeichnis 11888. Zu veröffentlichten Anschlüssen lassen sich Name, Telefonnummer und Anschrift finden. In seinen aktuellen Festnetzbedingungen beschreibt OTE die Berichtigung oder Löschung eines Eintrags im einheitlichen Telefonverzeichnis auf Antrag des betroffenen Anschlussnutzers.",
+    "notes": "OTE betreibt das griechische Telefonverzeichnis 11888. Zu veröffentlichten Anschlüssen lassen sich Name, Telefonnummer und Anschrift finden. Ziffer 20.10 der gesonderten Festnetzbedingungen beschreibt die Berichtigung oder Löschung im einheitlichen Verzeichnis auf Antrag der Person, die den Anschluss nutzt.",
     "sources": [
       "https://www.11888.gr/terms_of_use/privacy/",
       "https://www.11888.gr/white-pages/",
@@ -4443,6 +4453,57 @@
       "https://contest-fr.tagadamedia.com/about/rgpd",
       "https://subscription-fr.tagadamedia.com/",
       "https://contest-fr.tagadamedia.com/partners"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "ecometrie-annuaires-fr",
+    "name": "Ecométrie · Tel.fr und Annuaire Inversé France",
+    "category": "Telefonverzeichnis",
+    "regions": [
+      "FR"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.tel.fr/opposition",
+    "identifiers": [
+      "name",
+      "address",
+      "phone"
+    ],
+    "agentPolicy": "Das gemeinsame Widerspruchsformular nimmt die betroffene Person oder eine von ihr bevollmächtigte Person an. Es verlangt Vor- und Nachname des Anschlussinhabers, Anschrift mit Postleitzahl und Ort, eine Rufnummer, eine E-Mail-Adresse für die Kommunikation, eine Bestätigung der Berechtigung und eine CAPTCHA-Prüfung. Das Formular nennt keine Ausweiskopie als Pflichtfeld. Ob und in welcher Form Ecométrie eine Vollmacht nachfordert oder an ein Dienstpostfach antwortet, ist offen.",
+    "dispatch": "assisted",
+    "notes": "Das gemeinsame Formular betrifft das Entfernen privater Festnetz- oder Mobilnummern aus der Rückwärtssuche von Tel.fr und Annuaire Inversé France. Für Annuaire Inversé France allein ist zusätzlich eine E-Mail an contact@annuaire-inverse-france.com dokumentiert. Sie kann mehrere betroffene Rufnummern nennen und verlangt vollständige Kontaktdaten. Eine Sperre beim Telefonanbieter ist ein getrenntes Verfahren.",
+    "sources": [
+      "https://www.tel.fr/opposition",
+      "https://www.tel.fr/corporate/mentions-legales",
+      "https://www.annuaire-inverse-france.com/opposition",
+      "https://www.annuaire-inverse-france.com/aide/cgu_cgs"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "truecaller-eu",
+    "name": "Truecaller · Anruferkennung",
+    "category": "Telefonverzeichnis",
+    "regions": [
+      "EU",
+      "GB",
+      "CH"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.truecaller.com/unlisting",
+    "identifiers": [
+      "phone"
+    ],
+    "agentPolicy": "Das Unlisting-Formular fragt nach einer einzelnen eigenen Rufnummer im internationalen Format und verlangt eine Bestätigung. Wer ein Truecaller-Konto hat, soll es laut Hilfe zuerst selbst in der App deaktivieren. Die europäischen Datenschutzhinweise nennen dpo.eu@truecaller.com für Betroffenenrechte. Die öffentliche Anleitung belegt weder einen Vertreterweg für das Unlisting noch eine Dienstantwortadresse.",
+    "dispatch": "assisted",
+    "notes": "Die europäische Erklärung gilt auch für Menschen ohne Truecaller-Konto. Das Unlisting entfernt die Auffindbarkeit der Rufnummer in der Truecaller-Suche. Für Konto und andere Verarbeitungen gelten eigene Löschwege und Aufbewahrungsregeln.",
+    "sources": [
+      "https://www.truecaller.com/unlisting",
+      "https://www.truecaller.com/privacy-policy-eu",
+      "https://support.truecaller.com/support/solutions/articles/81000392559-how-do-i-deactivate-and-delete-my-truecaller-account-"
     ],
     "checkedAt": "2026-12-05"
   }
