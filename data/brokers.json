@@ -3537,5 +3537,113 @@
       "https://www.focum.nl/consumenten/wat-doet-focum-/"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "edr-credit-services-nl",
+    "name": "EDR Credit Services",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "NL"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://formulieren.edrcreditservices.nl/verwijderverzoek",
+    "identifiers": [],
+    "agentPolicy": "Das Löschformular verlangt die Referenznummer eines vorherigen Auskunftsantrags und den konkreten Löschgrund. EDR akzeptiert Vertretung mit unterschriebener Vollmacht und verlangt zusätzlich zu den im Verfahren erforderlichen Unterlagen eine Kopie des Identitätsnachweises der Vertretung. EDR bittet darum, für die Identifikation unnötige Angaben auf den Nachweisen zu verdecken. Die Identitätsprüfung und der Löschgrund werden im Einzelfall geklärt.",
+    "dispatch": "assisted",
+    "notes": "EDR verarbeitet unter anderem Daten zu Zahlungsverhalten und Zahlungsrückständen für Bonitätsauskünfte in den Niederlanden. Ob personenbezogene Einträge gelöscht werden, hängt vom konkreten Grund und der Verarbeitung des jeweiligen Datensatzes ab.",
+    "sources": [
+      "https://formulieren.edrcreditservices.nl/verwijderverzoek",
+      "https://www.edrcreditservices.nl/particulier/",
+      "https://www.edrcreditservices.nl/privacy-statement/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "jaarrekening-be",
+    "name": "Velosofy BV · Jaarrekening.be",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "BE"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://jaarrekening.be/nl/data-removal",
+    "identifiers": [
+      "name",
+      "email",
+      "profileUrl"
+    ],
+    "agentPolicy": "Für die Löschung fragt das Formular den vollständigen Namen, eine E-Mail-Adresse, den Link zur betreffenden Unternehmens- oder Personenseite und die Art der betroffenen Daten ab. Welche Vertretungsnachweise akzeptiert werden, geht aus dem Formular nicht hervor.",
+    "dispatch": "assisted",
+    "notes": "Jaarrekening.be führt belgische Unternehmensinformationen aus öffentlichen Quellen zusammen. Die Oberfläche zeigt unter anderem Personenprofile, Leitungsmandate, Beteiligungen und Adressen. Der Löschantrag betrifft die Veröffentlichung bei Jaarrekening.be.",
+    "sources": [
+      "https://jaarrekening.be/nl/data-removal",
+      "https://jaarrekening.be/nl/privacy",
+      "https://jaarrekening.be/nl/terms",
+      "https://jaarrekening.be/nl/contact"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "experian-rki-dk",
+    "name": "Experian A/S · RKI und KOB",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "DK"
+    ],
+    "route": "email",
+    "email": "dpodenmark@experian.com",
+    "url": "https://www.experian.dk/gyldige/forretningsvilkaar/brug-af-personlige-oplysninger",
+    "identifiers": [],
+    "agentPolicy": "Die dänische Datenschutzrichtlinie nennt den Datenschutzbeauftragten als Anlaufstelle für Rechteanfragen und den Verbraucherservice als Ansprechpartner für eingetragene Daten. Sie führt keine allgemein verpflichtenden Kennungen für die Rechteanfrage auf. Experian bittet beim regulären RKI-Verbraucherkontakt darum, vertrauliche Identifikationsdaten nicht mitzuschicken. Der Dienst klärt Zuordnung und Vertretung bei Bedarf über einen geeigneten Kanal.",
+    "dispatch": "assisted",
+    "notes": "Experian A/S betreibt in Dänemark das Register für Zahlungsstörungen RKI sowie die Datenbank KOB für Unternehmensinformationen. Die örtliche Richtlinie beschreibt Rechte auf Löschung, Einschränkung und Widerspruch. Ob und wann eine Löschung erfolgt, hängt unter anderem von der Datenart und dem Stand der Forderung ab.",
+    "sources": [
+      "https://www.experian.dk/gyldige/forretningsvilkaar/brug-af-personlige-oplysninger",
+      "https://www.experian.dk/erhverv/forbrugerinformation/kreditvurdering/registreret-i-rki"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "creditreform-at-kubicki",
+    "name": "Creditreform Wirtschaftsauskunftei Kubicki KG",
+    "category": "Wirtschaftsauskunft",
+    "regions": [
+      "AT"
+    ],
+    "route": "email",
+    "email": "creditreform@dataprotect.at",
+    "url": "https://www.creditreform.at/wien/eu-dsgvo",
+    "identifiers": [],
+    "agentPolicy": "Der österreichische Verantwortliche nennt einen Datenschutzbeauftragten und beschreibt Löschung, Einschränkung und Widerspruch in seinen Informationen für Betroffene. Eine allgemeine Pflichtliste von Kennungen geht daraus nicht hervor. Der Dienst klärt Zuordnung, Voraussetzungen und Vertretung pro Fall.",
+    "dispatch": "assisted",
+    "notes": "Die Wiener Wirtschaftsauskunftei verarbeitet unter anderem Namen, Adressen, Angaben zur wirtschaftlichen Tätigkeit und zum Zahlungsverhalten. Das Impressum weist neben der Auskunftei den Adressverlag und das Direktmarketing als Gewerbe aus. Während einer Prüfung der Datenrichtigkeit kann die Verarbeitung eingeschränkt werden.",
+    "sources": [
+      "https://www.creditreform.at/wien/eu-dsgvo",
+      "https://www.creditreform.at/fileadmin/user_upload/1-114-2407_NEU-Info_fuer_Betroffene_Art_14_Betroffene_Wirtschaftsauskunftei.pdf#page=5",
+      "https://www.creditreform.at/wien/impressum"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "who-in-ireland-ie",
+    "name": "Who in Ireland",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "IE"
+    ],
+    "route": "email",
+    "email": "hello@whoinireland.com",
+    "url": "https://whoinireland.com/privacy/",
+    "identifiers": [],
+    "agentPolicy": "Die Datenschutzerklärung nennt diese E-Mail-Adresse für Löschung, Berichtigung und Auskunft und gibt für personenbezogene Anfragen keine allgemeinen Pflichtkennungen vor. Bei Änderungen eines Firmeneintrags durch Unternehmensvertretungen bittet die Betreiberseite um die irische Registernummer und die gewünschte Änderung. Für personenbezogene Löschanträge klärt der Dienst die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Das unabhängige Verzeichnis ergänzt irische Registerangaben wie den eingetragenen Geschäftssitz um veröffentlichte geschäftliche Telefonnummern und E-Mail-Adressen. Identifiziert ein Geschäftssitz oder Kontakt eine natürliche Person, beschreibt die Datenschutzerklärung eine Entfernung oder Anonymisierung auf Anfrage. Der Rechtekanal betrifft die Darstellung im Verzeichnis. Die Datenschutzerklärung benennt als Verantwortlichen den Betreiber der Domain ohne gesonderten Unternehmensnamen.",
+    "sources": [
+      "https://whoinireland.com/privacy/",
+      "https://whoinireland.com/about/"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
