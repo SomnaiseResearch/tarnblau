@@ -4150,5 +4150,133 @@
       "https://www.pol.ie/en/terms"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "liveramp-eu",
+    "name": "LiveRamp · Verbraucher-Werbedaten",
+    "category": "Werbedaten",
+    "regions": [
+      "EU"
+    ],
+    "route": "email",
+    "email": "cil@liveramp.com",
+    "url": "https://liveramp.com/privacy/service-privacy-policy",
+    "identifiers": [],
+    "agentPolicy": "LiveRamp benennt das Datenschutzpostfach für Anfragen aus der EU und veröffentlicht zusätzlich Länderkanäle. Die technische Dokumentation bestätigt, dass LiveRamp schriftliche Lösch- und Widerspruchsanträge von Datenschutzdiensten im Namen von Verbrauchern bearbeitet. Die veröffentlichten konkreten Vollmachtsanforderungen im Abschnitt zu US-Bundesstaaten und die dort beschriebene Kunden-API gelten für den jeweiligen US-Weg. Pflichtangaben und die erforderliche Form der Vollmacht für eine schriftliche EU-Anfrage sind vor Versand fallbezogen zu klären.",
+    "dispatch": "assisted",
+    "notes": "LiveRamp ordnet Kennungen aus verschiedenen Quellen für Werbedienste und den Abgleich von Zielgruppen zu. Die französische Auskunft für Verbraucher unterscheidet Löschung vorhandener Daten und Widerspruch gegen künftige Nutzung für LiveRamp-Marketingdienste. Bei reiner Löschung kann laut Anbieter die bisherige Widerspruchsinformation ebenfalls entfallen und ein späterer Dateneingang erneut verarbeitet werden.",
+    "sources": [
+      "https://liveramp.com/privacy/service-privacy-policy",
+      "https://liveramp.fr/vos-donnees-personnelles-vos-droits/",
+      "https://docs.liveramp.com/connect/en/consumer-requests-for-opt-outs,-data-access,-or-data-deletions.html"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "adsquare-eu",
+    "name": "Adsquare GmbH",
+    "category": "Werbedaten",
+    "regions": [
+      "EU"
+    ],
+    "route": "email",
+    "email": "privacy@adsquare.com",
+    "url": "https://adsquare.com/privacy/platform-privacy-policy",
+    "identifiers": [],
+    "agentPolicy": "Adsquare verlangt bei Plattform-Löschungen und Widersprüchen die Werbe-ID des jeweiligen Mobilgeräts (MAID) sowie eine E-Mail-Adresse zum Antworten. Adsquare bittet ausdrücklich darum, keine Anschrift, Telefonnummer oder Ausweisdaten mitzuschicken. Die veröffentlichte EWR-Plattformrichtlinie beschreibt keine Form für die Vertretung durch Dritte.",
+    "dispatch": "assisted",
+    "notes": "Adsquare verarbeitet pseudonyme Gerätekennungen und nach Plattformrichtlinie unter anderem Standortdaten zur Analyse und Bildung von Werbezielgruppen. E-Mail und Formular sind offizielle Rechtekanäle. Der Widerspruch über die Werbe-ID bezieht sich auf Adsquares Plattform und die zugeordnete Kennung.",
+    "sources": [
+      "https://adsquare.com/privacy/platform-privacy-policy",
+      "https://adsquare.com/privacy"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "weborama-fr",
+    "name": "Weborama SAS",
+    "category": "Werbedaten",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "privacy@weborama.com",
+    "url": "https://www.weborama.com/privacy-fr",
+    "identifiers": [],
+    "agentPolicy": "Weborama verlangt für die Bearbeitung einer Rechteanfrage die eigenen Werbekennungen der betroffenen Person und verlinkt auf die Ausleseseiten cookie-info.weborama.fr und cookie-info.weborama.com. Als Adressat ist der Datenschutzbeauftragte genannt. Die französische Richtlinie veröffentlicht keine Form für eine Vollmacht.",
+    "dispatch": "assisted",
+    "notes": "Weborama erstellt pseudonyme Interessenprofile aus dem Nutzungsverhalten auf Websites und bietet Lösch- und Widerspruchsanfragen an. Der gesonderte Cookie-Widerspruch entfernt die Werbekennung im jeweils verwendeten Browser und stoppt die weitere Profilbildung dort. Weborama gibt für das Opt-out-Cookie eine Lebensdauer von fünf Jahren an.",
+    "sources": [
+      "https://www.weborama.com/privacy-fr",
+      "https://www.weborama.com/privacy"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "id5-eu",
+    "name": "ID5 Technology Limited · ID5-Plattform",
+    "category": "Werbedaten",
+    "regions": [
+      "EU"
+    ],
+    "route": "email",
+    "email": "privacy@id5.io",
+    "url": "https://id5.io/legal/agreements/v4.4%20ID5%20Platform%20Privacy%20Policy%2020261019.pdf",
+    "identifiers": [],
+    "agentPolicy": "Für Betroffene in Europa nennt ID5 das Datenschutzpostfach und das Präferenzcenter. ID5 orientiert sich an einer zugehörigen Kennung wie dem Browser-Cookie oder einem E-Mail-Hash. Die konkret beschriebene schriftliche Vollmacht für vertretene Löschanfragen steht im Abschnitt zu US-Bundesstaaten. Veröffentlichung und Umfang eines EU-Vertretungsablaufs bleiben offen.",
+    "dispatch": "assisted",
+    "notes": "ID5 führt pseudonyme Kennungen zur Wiedererkennung von Online-Nutzern und Geräten in der Werbebranche zusammen. Für europäische Betroffene dokumentiert ID5 bedingte Löschung und Widerspruch. Das zusätzlich beschriebene E-Mail-Opt-out bildet aus der eingegebenen Adresse einen Hash und nimmt diesen in die Sperrliste auf.",
+    "sources": [
+      "https://id5.io/legal/agreements/v4.4%20ID5%20Platform%20Privacy%20Policy%2020261019.pdf"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "criteo-eu",
+    "name": "Criteo · Werbeplattform",
+    "category": "Werbedaten",
+    "regions": [
+      "EU"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.criteo.com/privacy/your-rights/",
+    "identifiers": [],
+    "agentPolicy": "Criteo verweist für Löschung und Widerspruch nach DSGVO auf sein verlinktes Kontaktformular und bittet um Angabe des auszuübenden Rechts. Zu den veröffentlichten Werbekennungen zählen die Criteo-Cookie-ID und gerätebezogene Werbe-IDs. Pflichtfelder und ein EU-Vertretungsnachweis sind in den öffentlich einsehbaren Hinweisen zum Formular nicht spezifiziert. Die Regeln für bevollmächtigte Personen in der Werberichtlinie stehen im US-Abschnitt.",
+    "dispatch": "assisted",
+    "notes": "Criteo verarbeitet pseudonyme Kennungen und Ereignisse wie angesehene oder gekaufte Produkte für Werbung und Erfolgsmessung. Der Anbieter beschreibt die Löschung im Einzelfall und einen gesonderten Weg zum Abschalten seiner Dienste im jeweiligen Browser oder auf Mobilgeräten.",
+    "sources": [
+      "https://www.criteo.com/privacy/your-rights/",
+      "https://www.criteo.com/privacy/",
+      "https://www.criteo.com/privacy/disable-criteo-services-on-mobile-applications/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "bkr-cki-nl",
+    "name": "Stichting BKR · Centraal Krediet Informatiesysteem",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "NL"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.mijnkredietregistratie.nl/nl/verzoek-tot-verwijdering-van-registratie",
+    "identifiers": [
+      "name",
+      "birthDate",
+      "address",
+      "email",
+      "phone"
+    ],
+    "agentPolicy": "Das offizielle CKI-Löschformular verlangt Namen, Geburtsdatum, Geschlechtsangabe, Anschrift, E-Mail, Telefon und Verbraucher- oder Auskunftsnummer. Hinzu kommen Kreditgeber, Vertragsnummer, Löschgrund, Begründung und Belege. Je nach Fall fragt BKR weitere Angaben zur Finanzierung, Zahlung oder Schuldnerhilfe ab. BKR bittet, keine nationale Personenkennzahl oder irrelevante Gesundheitsdaten auf Belegen zu übermitteln. Das Formular veröffentlicht keinen Standard für die Vertretung durch Dritte.",
+    "dispatch": "assisted",
+    "notes": "Stichting BKR betreibt das niederländische Kreditregister CKI. Betroffene können die Löschung einer konkreten Meldung, beispielsweise eines unrichtigen Eintrags, beantragen. BKR zieht zur Prüfung den meldenden Kreditgeber hinzu und entscheidet über den einzelnen Antrag.",
+    "sources": [
+      "https://www.mijnkredietregistratie.nl/nl/verzoek-tot-verwijdering-van-registratie",
+      "https://communicatie.bkr.nl/nl/privacy",
+      "https://communicatie.bkr.nl/nl/voor-wie/kredietaanbieders"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
