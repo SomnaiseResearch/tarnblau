@@ -193,6 +193,23 @@ a svg,
   padding: 30px clamp(20px, 3.2vw, 52px) 48px;
   outline: none;
 }
+.legal-footer {
+  display: flex;
+  justify-content: center;
+  padding: 0 20px 28px;
+}
+.legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.legal-footer a {
+  color: #435674;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 6px 0;
+}
 .heading {
   display: flex;
   align-items: center;

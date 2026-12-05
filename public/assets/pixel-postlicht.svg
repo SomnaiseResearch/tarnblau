@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 128 112" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#0d1934"/>
+      <stop offset=".74" stop-color="#253f65"/>
+      <stop offset="1" stop-color="#557c87"/>
+    </linearGradient>
+    <g id="flower">
+      <path fill="#416dca" d="M-1-5h3v1h1v3h3v1h1v3H4v1H2v3h-3V5h-2V4h-3V1h1v-1h3v-4h1z"/>
+      <path fill="#78a8f4" d="M-1-5h3v3h-1v2h-2zM3 0h3v2H3zM-5 0h3v2h-3zM2 3h2v3H2zM-2 3h2v3h-2z"/>
+      <path fill="#adc8fc" d="M-1-5h2v1h-2zM-5 0h2v1h-2zM4 0h2v1H4z"/>
+      <path fill="#f3ce88" d="M-1 0h3v3h-3z"/>
+    </g>
+    <g id="sprout">
+      <path fill="#59948b" d="M0 5h1v9h1v7h-1v-7H0zM1 12h2v-2h1v-2h2v4H4v1H2zM0 17h1v2h-2v-1h-2v-1h-1v-3h2v2h2z"/>
+      <use href="#flower"/>
+    </g>
+    <g id="sheaf">
+      <path d="M0 7h1v6h1v7h-1v-7H0zM5 5h1v6H5v3H4v3H3v3H2v-3h1v-4h1v-3h1zM-5 9h1v3h1v2h1v6h-1v-6h-1v-2h-1zM8 13h1v2H8v2H6v3H5v-3h1v-1h2z"/>
+    </g>
+    <g id="star">
+      <path d="M1 0h1v1h1v1H2v1H1V2H0V1h1z"/>
+    </g>
+  </defs>
+  <rect width="128" height="112" fill="url(#sky)"/>
+  <path fill="#a2c2e9" opacity=".22" d="M3 28h20v2h9v2H8v-2H3zM87 19h26v1h9v2H95v-1h-8zM73 33h12v1h14v1H74zM8 46h15v1H8z"/>
+  <path fill="#9baec7" opacity=".12" d="M0 55h37v1H0zM90 47h38v1H90zM2 52h18v1H2zM28 45h11v1H28z"/>
+  <g fill="#8bb2e6" opacity=".72">
+    <use href="#star" x="14" y="13"/>
+    <use href="#star" x="99" y="9"/>
+    <use href="#star" x="118" y="31"/>
+    <use href="#star" x="52" y="12"/>
+    <path d="M5 21h1v1H5zM29 15h1v1h-1zM43 23h1v1h-1zM81 12h1v1h-1zM112 14h1v1h-1zM122 9h1v1h-1zM65 19h1v1h-1z"/>
+  </g>
+  <path fill="#355b65" d="M0 63h7v-2h8v-3h9v-1h9v1h8v2h11v3h13v-2h12v-2h9v-3h13v-1h12v1h9v2h8v54H0z"/>
+  <path fill="#284c55" d="M0 66h11v-2h13v2h12v2h10v2h12v2h16v-1h10v-4h11v-2h15v-1h18v48H0z"/>
+  <path fill="#204249" d="M0 76h18v-3h14v1h14v4h13v1h14v-2h13v-1h9v-4h20v-1h13v41H0z"/>
+  <path fill="#4a666a" d="M64 68h16v2H69v3h-8v4h6v3h11v3h6v4h-2v5H71v4H52v4H35v4H20v5H8v3h43v-4h15v-4h14v-4h9v-2h12v-5h6v-8h-7v-4H86v-3H75v-3h-4v-3h9v-3H64z"/>
+  <path fill="#6a8484" opacity=".58" d="M71 74h4v1h-4zM81 81h4v1h-4zM92 88h7v1h-7zM77 98h6v1h-6zM52 106h11v1H52zM28 110h12v1H28z"/>
+  <path fill="#182f39" d="M0 88h10v3h7v3h7v3h9v4h9v4h6v7H0zM128 85h-9v3h-6v3h-7v4h-8v3h-7v4h-8v3h-8v7h53z"/>
+  <g fill="#305b60">
+    <use href="#sheaf" x="7" y="81"/>
+    <use href="#sheaf" x="22" y="87"/>
+    <use href="#sheaf" x="116" y="80"/>
+    <use href="#sheaf" x="104" y="85"/>
+    <use href="#sheaf" x="92" y="91"/>
+    <use href="#sheaf" x="40" y="95"/>
+  </g>
+  <g>
+    <use href="#sprout" x="13" y="85"/>
+    <use href="#sprout" x="28" y="96"/>
+    <use href="#sprout" x="110" y="90"/>
+    <use href="#sprout" x="119" y="82"/>
+    <use href="#sprout" x="94" y="98"/>
+  </g>
+  <path fill="#769da3" opacity=".64" d="M3 77h4v1H3zM17 81h4v1h-4zM25 86h5v1h-5zM115 73h6v1h-6zM99 81h5v1h-5zM33 72h4v1h-4zM96 68h3v1h-3zM49 85h4v1h-4z"/>
+</svg>

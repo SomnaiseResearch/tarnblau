@@ -15,6 +15,7 @@ import { availableAutomaticRoutes, previewPilotInvite } from './pilot.js';
 import { issueRecovery, recoverWorkspace } from './recovery.js';
 import { providerEvent } from './inbound.js';
 import { acceptPartner } from './partner.js';
+import { marketingResponse } from './marketing.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, resolve, sep } from 'node:path';
@@ -64,6 +65,8 @@ const types = {
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
 };
+const accountPages = new Set(['/anmelden', '/registrieren', '/konto-wiederherstellen', '/email-bestaetigen']);
+const gmailReturnStates = new Set(['connected', 'not-connected', 'retry']);
 function sessionCookie(name, token, maxAge, secure) {
   return (
     name + '=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + maxAge + (secure ? '; Secure' : '')
@@ -164,6 +167,7 @@ const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -173,6 +177,22 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost'),
       path = decodeURIComponent(url.pathname);
     const secure = req.headers.host === publicOrigin?.host;
+    if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    const apiRequest = path.startsWith('/api/');
+    // Let the browser settle on an account page before checking its Strict session after OAuth.
+    const gmailReturn = path === '/' && gmailReturnStates.has(url.searchParams.get('gmail'));
+    if (!apiRequest) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') problem('Methode nicht verfügbar.', 405);
+      const marketing = gmailReturn ? null : marketingResponse(path, secure ? publicOrigin.origin : null);
+      if (marketing) {
+        if (secure && marketing.indexable !== false) res.removeHeader('X-Robots-Tag');
+        res.writeHead(200, {
+          'Content-Type': marketing.type,
+          'Content-Length': Buffer.byteLength(marketing.body),
+        }).end(req.method === 'HEAD' ? undefined : marketing.body);
+        return;
+      }
+    }
     const expectedOrigin = secure ? publicOrigin.origin : 'http://' + req.headers.host;
     const name = secure ? '__Host-vergissmich' : 'vergissmich';
     const verificationName = secure ? '__Host-vergissmich-verification' : 'vergissmich-verification';
@@ -185,17 +205,15 @@ const server = createServer(async (req, res) => {
         ?.slice(key.length + 1);
     const accountCookie = getCookie(name);
     const guest = getCookie('workspace');
-    const sessionAccount = activeAccount(accountCookie);
+    const sessionAccount = apiRequest || path === '/app' ? activeAccount(accountCookie) : null;
     const account = verifyEmail && !sessionAccount?.emailVerified ? null : sessionAccount;
-    if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     if (path === '/api/catalog' && req.method === 'GET') {
       res
         .writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
         .end(await readFile(join(root, 'data/candidates.json')));
       return;
     }
-    if (!path.startsWith('/api/')) {
-      if (req.method !== 'GET' && req.method !== 'HEAD') problem('Methode nicht verfügbar.', 405);
+    if (!apiRequest) {
       if (path === '/app' && !account) {
         res.writeHead(303, { Location: '/anmelden' }).end();
         return;
@@ -203,9 +221,7 @@ const server = createServer(async (req, res) => {
       const page =
         path === '/app' || path === '/demo'
           ? '/index.html'
-          : ['/', '/anmelden', '/registrieren', '/konto-wiederherstellen', '/email-bestaetigen'].includes(
-                path,
-              )
+          : gmailReturn || accountPages.has(path)
             ? '/account.html'
             : path;
       const file = resolve(pub, '.' + page);

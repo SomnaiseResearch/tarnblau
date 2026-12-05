@@ -19,6 +19,12 @@ npm test
 
 Die Regressionstests verwenden ein eigenes temporäres Verzeichnis und einen isolierten Versandadapter. Im geschlossenen Browser arbeiten API und Worker weiter, solange der Prozess läuft. Nach einem Neustart holt der Worker fällige Durchläufe einmal nach. Der Rechner muss für eine pünktliche Ausführung eingeschaltet sein.
 
+## Website und Suchmaschinen
+
+Die Startseite und die deutschsprachigen Ratgeber stehen als vollständiges HTML bereit. Jede Seite hat einen eigenen Titel, eine eigene Beschreibung und von anderen Seiten erreichbare Links. Sobald `PRIVACY_PUBLIC_ORIGIN` auf die öffentliche HTTPS-Adresse zeigt, enthält die Website kanonische URLs und liefert für diesen Host `/sitemap.xml` sowie den Verweis in `/robots.txt` aus. Die lokale Vorschau, die Anmeldung, die Demo und das Dashboard erhalten einen `noindex`-Header. [Google Search Central zur Sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Google Search Central zu noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
+
+Impressum und Datenschutzhinweise zur Produktvorschau sind auf der Website, beim Kontozugang und im Dashboard erreichbar. Vor der Freischaltung echter Konten und Löschanfragen müssen die Hinweise auf das tatsächliche Hosting, die Versandwege und die Aufbewahrung abgestimmt werden. [Rechtliche Angaben vor der Freischaltung](docs/launch-legal.md)
+
 ## Konto und Schutzauftrag
 
 `/registrieren` und `/anmelden` öffnen die Kontoansichten. Ein neues Konto führt direkt zur Eingabe des Schutzprofils. Die Anmeldung und ein vom Dienst aktivierter Versandauftrag sind getrennte Schritte. Die Konto-E-Mail allein gilt gegenüber Brokern noch nicht als überprüfter Identitätsnachweis. Ein bereits lokal angelegtes Profil kann beim Registrieren im selben Browser ins Konto übernommen werden, wenn beide E-Mail-Adressen übereinstimmen.
