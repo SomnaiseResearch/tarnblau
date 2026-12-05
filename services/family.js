@@ -24,6 +24,9 @@ db.exec(`
 `);
 
 const invitationLifetime = 7 * 86400000;
+const openInvitationLimit = 12;
+const invitationWindow = 60 * 60000;
+const invitationWindowLimit = 24;
 const tokenFormat = /^[A-Za-z0-9_-]{43}$/;
 const familyEmailKey = (email) => privateIndex('family invitation email', email);
 const terminal = [...terminalOutcomes, 'remote_revoked'].map((status) => "'" + status + "'").join(',');
@@ -139,6 +142,19 @@ export function discardExpiredFamilyInvites(at = Date.now()) {
   return removed.changes === limit;
 }
 
+function countInvitationCreation(manager, at) {
+  const bucket = privateIndex('account attempt family invitations', manager);
+  const changed = db.prepare(`
+    INSERT INTO account_limits(key,count,expires) VALUES(@bucket,1,@until)
+    ON CONFLICT(key) DO UPDATE SET
+      count=CASE WHEN account_limits.expires<=@at THEN 1 ELSE account_limits.count+1 END,
+      expires=CASE WHEN account_limits.expires<=@at THEN excluded.expires ELSE account_limits.expires END
+    WHERE account_limits.expires<=@at OR account_limits.count<@limit
+  `).run({ bucket, at, until: at + invitationWindow, limit: invitationWindowLimit });
+  if (!changed.changes)
+    problem('Du hast in kurzer Zeit zu viele Einladungen erstellt. Versuche es später erneut.', 429);
+}
+
 export function inviteFamilyMember(account, { email: input }, at = Date.now()) {
   return actingFor(account, (identity) => {
     const current = managerMembership(identity.id);
@@ -147,6 +163,14 @@ export function inviteFamilyMember(account, { email: input }, at = Date.now()) {
       SELECT a.email FROM family_members m JOIN accounts a ON a.id=m.account WHERE m.family=?
     `).all(current.family).some((row) => unseal(row.email) === email);
     if (alreadyMember) problem('Diese E-Mail-Adresse gehört bereits zur Familiengruppe.', 409);
+    const emailKey = familyEmailKey(email);
+    const { pending, replacing } = db.prepare(`
+      SELECT COUNT(*) AS pending, COUNT(*) FILTER (WHERE email_key=?) AS replacing
+      FROM family_invites WHERE family=? AND expires>?
+    `).get(emailKey, current.family, at);
+    if (pending >= openInvitationLimit && !replacing)
+      problem(`Es sind bereits ${openInvitationLimit} Einladungen offen. Warte, bis eine angenommen wird oder abläuft. Du kannst auch eine offene Einladung widerrufen.`, 409);
+    countInvitationCreation(identity.id, at);
     discardExpiredFamilyInvites(at);
     const token = randomBytes(32).toString('base64url');
     const id = randomUUID();
@@ -155,7 +179,7 @@ export function inviteFamilyMember(account, { email: input }, at = Date.now()) {
       INSERT INTO family_invites(id,family,email_key,email,token_hash,expires) VALUES(?,?,?,?,?,?)
       ON CONFLICT(family,email_key) DO UPDATE SET id=excluded.id,email=excluded.email,
         token_hash=excluded.token_hash,expires=excluded.expires
-    `).run(id, current.family, familyEmailKey(email), seal(email), digest(token), expiresAt);
+    `).run(id, current.family, emailKey, seal(email), digest(token), expiresAt);
     return { invitation: { id, email, expiresAt, token }, family: readState(identity, at) };
   }, at);
 }

@@ -89,6 +89,78 @@ test('Familieneinladungen binden den Einmalcode an das verifizierte Zielkonto un
   assert.throws(() => familyState(outsider.user), { status: 401 });
 });
 
+test('Zwölf offene Einladungen lassen Platz für gültiges Ersetzen, Einlösen und Widerrufen', async () => {
+  const owner = (await account('family-open-limit@example.invalid')).user;
+  const member = (await account('family-open-limit-member@example.invalid')).user;
+  const at = Date.now();
+  createFamily(owner, at);
+  const original = inviteFamilyMember(owner, { email: member.email }, at).invitation;
+  const others = Array.from({ length: 11 }, (_, i) =>
+    inviteFamilyMember(owner, { email: `family-open-${i}@example.invalid` }, at).invitation,
+  );
+  assert.throws(() => inviteFamilyMember(owner, { email: 'family-over-limit@example.invalid' }, at), {
+    status: 409,
+    message: /12 Einladungen offen/,
+  });
+
+  const replacement = inviteFamilyMember(owner, { email: member.email.toUpperCase() }, at);
+  assert.equal(replacement.family.invites.length, 12);
+  assert.notEqual(replacement.invitation.token, original.token);
+  assert.throws(() => previewFamilyInvite(member, { token: original.token }, at), { status: 403 });
+  assert.equal(joinFamily(member, { token: replacement.invitation.token }, at).role, 'member');
+  assert.equal(familyState(owner, at).invites.length, 11);
+
+  const refilled = inviteFamilyMember(owner, { email: 'family-slot-reused@example.invalid' }, at);
+  assert.equal(refilled.family.invites.length, 12);
+  assert.equal(revokeFamilyInvite(owner, { inviteId: others[0].id }, at).invites.length, 11);
+  assert.equal(inviteFamilyMember(owner, { email: 'family-after-revoking@example.invalid' }, at).family.invites.length, 12);
+
+  db.prepare('UPDATE family_invites SET expires=? WHERE id=?').run(at, others[1].id);
+  const state = inviteFamilyMember(owner, { email: 'family-after-expiry@example.invalid' }, at).family;
+  assert.equal(state.invites.length, 12);
+  assert.equal(state.invites.some(({ id }) => id === others[1].id), false);
+  assert.deepEqual(state.members.map(({ email }) => email), [member.email]);
+  leaveFamily(owner, at);
+});
+
+test('Einladungsfenster gilt pro Verwaltungskonto und überlebt Widerruf und Auflösen der Gruppe', async () => {
+  const owner = (await account('family-issuance-limit@example.invalid')).user;
+  const member = (await account('family-issuance-member@example.invalid')).user;
+  const otherOwner = (await account('family-other-quota@example.invalid')).user;
+  const at = Date.now();
+  const oneHour = 60 * 60000;
+  const beforeRenewal = at + oneHour - 1;
+  createFamily(owner, at);
+  createFamily(otherOwner, at);
+  const separate = inviteFamilyMember(owner, { email: 'family-revoke-at-quota@example.invalid' }, at).invitation;
+  let latest;
+  for (let i = 0; i < 23; i++)
+    latest = inviteFamilyMember(owner, { email: member.email }, at).invitation;
+
+  assert.throws(() => inviteFamilyMember(owner, { email: member.email }, beforeRenewal), {
+    status: 429,
+    message: /zu viele Einladungen/,
+  });
+  assert.equal(previewFamilyInvite(member, { token: latest.token }, beforeRenewal).email, owner.email);
+  revokeFamilyInvite(owner, { inviteId: separate.id }, beforeRenewal);
+  assert.throws(
+    () => inviteFamilyMember(owner, { email: 'family-still-throttled@example.invalid' }, beforeRenewal),
+    { status: 429 },
+  );
+  assert.equal(joinFamily(member, { token: latest.token }, beforeRenewal).role, 'member');
+  assert.equal(inviteFamilyMember(otherOwner, { email: 'family-independent@example.invalid' }, beforeRenewal).family.invites.length, 1);
+
+  leaveFamily(owner, beforeRenewal);
+  createFamily(owner, beforeRenewal);
+  assert.throws(
+    () => inviteFamilyMember(owner, { email: 'family-new-group@example.invalid' }, beforeRenewal),
+    { status: 429 },
+  );
+  assert.equal(inviteFamilyMember(owner, { email: 'family-new-group@example.invalid' }, at + oneHour).family.invites.length, 1);
+  leaveFamily(owner, at + oneHour);
+  leaveFamily(otherOwner, at + oneHour);
+});
+
 test('Familienstatus enthält nur freigegebene Zahlen und Austritte wirken sich nicht auf Schutzaufträge aus', async () => {
   const owner = (await account('other-family-manager@example.invalid')).user;
   const member = (await account('other-family-member@example.invalid')).user;
