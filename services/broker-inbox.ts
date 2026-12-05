@@ -1,10 +1,6 @@
-type Fingerprints = {
-  textSha256: string | null;
-  htmlSha256: string | null;
-  subjectSha256?: string;
-};
+import type { ReplyFingerprints } from './reply-templates.ts';
 
-function outputFingerprints({ textSha256, htmlSha256, subjectSha256 }: Fingerprints): Fingerprints {
+function outputFingerprints({ textSha256, htmlSha256, subjectSha256 }: ReplyFingerprints): ReplyFingerprints {
   return { textSha256, htmlSha256, subjectSha256 };
 }
 

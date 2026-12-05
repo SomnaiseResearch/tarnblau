@@ -7,7 +7,7 @@ export interface ReplyReference { caseId: string; job: string; address: string }
 export interface ReplyFingerprints {
   textSha256: string | null;
   htmlSha256: string | null;
-  subjectSha256?: string;
+  subjectSha256: string | null;
 }
 interface Rule {
   status: string;
@@ -27,8 +27,8 @@ const normalized = (text: string) => text.replaceAll('\r\n', '\n').trim();
 export const replyFingerprint = (text: unknown) =>
   typeof text === 'string' && text.trim() ? digest(normalized(text)) : null;
 
-function templateKey(mode: 'exact' | 'case-v1', text: string | null, html: string | null, subject?: string) {
-  return [mode, text, html, subject].join(':');
+function templateKey(mode: 'exact' | 'case-v1', text: string | null, html: string | null, subject?: string | null) {
+  return [mode, text, html, subject === undefined ? '*' : subject].join(':');
 }
 
 export function replyRules(raw: string | undefined): ReplyRules {
@@ -46,7 +46,7 @@ export function replyRules(raw: string | undefined): ReplyRules {
     if (typeof broker !== 'string' || !brokerById.get(broker)?.email ||
         typeof status !== 'string' || !supported.has(status) ||
         (textSha256 !== null && !isHash(textSha256)) || (htmlSha256 !== null && !isHash(htmlSha256)) ||
-        (!textSha256 && !htmlSha256) || (subjectSha256 !== undefined && !isHash(subjectSha256)) ||
+        (!textSha256 && !htmlSha256) || (subjectSha256 != null && !isHash(subjectSha256)) ||
         (referenceMode !== undefined && referenceMode !== 'case-v1') ||
         (status === 'suppressed' && (typeof suppressionScope !== 'string' || !suppressionScope.trim() ||
           suppressionScope.length > 200 || /[\x00-\x1f\x7f]/.test(suppressionScope))) ||
@@ -68,9 +68,8 @@ export function replyRules(raw: string | undefined): ReplyRules {
 }
 
 function exactHashes(parts: ReplyParts): ReplyFingerprints {
-  const subject = replyFingerprint(parts.subject);
   return { textSha256: replyFingerprint(parts.text), htmlSha256: replyFingerprint(parts.html),
-    ...(subject ? { subjectSha256: subject } : {}) };
+    subjectSha256: replyFingerprint(parts.subject) };
 }
 
 export function replyFingerprints(parts: ReplyParts, reference: ReplyReference) {
@@ -94,10 +93,10 @@ export function replyFingerprints(parts: ReplyParts, reference: ReplyReference) 
   };
   const textSha256 = hashPart(parts.text, exact.textSha256);
   const htmlSha256 = hashPart(parts.html, exact.htmlSha256);
-  const subjectSha256 = hashPart(parts.subject, exact.subjectSha256 ?? null) ?? undefined;
+  const subjectSha256 = hashPart(parts.subject, exact.subjectSha256);
   const bodyReferenced = textSha256 !== exact.textSha256 || htmlSha256 !== exact.htmlSha256;
   const referenced = bodyReferenced || subjectSha256 !== exact.subjectSha256 ? {
-    referenceMode: 'case-v1' as const, textSha256, htmlSha256, ...(subjectSha256 ? { subjectSha256 } : {}),
+    referenceMode: 'case-v1' as const, textSha256, htmlSha256, subjectSha256,
   } : undefined;
   return { exact, referenced, bodyReferenced };
 }
@@ -107,7 +106,7 @@ export function findReplyRule(group: RuleSet, parts: ReplyParts, reference: Repl
   const matches: Rule[] = [];
   function match(mode: 'exact' | 'case-v1', hash: ReplyFingerprints, matchWithoutSubject: boolean) {
     const keys = matchWithoutSubject ? [templateKey(mode, hash.textSha256, hash.htmlSha256)] : [];
-    if (hash.subjectSha256) keys.push(templateKey(mode, hash.textSha256, hash.htmlSha256, hash.subjectSha256));
+    keys.push(templateKey(mode, hash.textSha256, hash.htmlSha256, hash.subjectSha256));
     for (const key of keys) {
       const rule = group.templates.get(key);
       if (rule) matches.push(rule);

@@ -55,6 +55,16 @@ test('Mehrere passende Regeln lassen das Ergebnis offen', () => {
   assert.throws(() => group(exact, exact));
 });
 
+test('Eine aus einer Nachricht ohne Betreff gewonnene Regel verlangt weiterhin einen leeren Betreff', () => {
+  const message = { ...htmlParts(first), subject: null };
+  const captured = replyFingerprints(message, first);
+  for (const template of [captured.exact, captured.referenced!]) {
+    assert.equal(template.subjectSha256, null);
+    assert.equal(findReplyRule(group(template), message, first)?.status, 'confirmed');
+    assert.equal(findReplyRule(group(template), { ...message, subject: 'Antrag abgelehnt' }, first), null);
+  }
+});
+
 test('Die Prüfung vergleicht Absender, Empfänger und authentifizierten Thread vor jeder Vorlagenauswertung', () => {
   const context = { receipt: 'receipt-1', address: first.address, sender: 'privacy@example.invalid',
     original: '<initial@relay.example.invalid>' };
