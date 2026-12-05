@@ -53,7 +53,7 @@ jobs:
               test -O /var/lib/vergissmich/workspace
               test "$(stat -c %a /var/lib/vergissmich/workspace)" = 700
               test -r data/candidates.json
-              for dependency in typescript esbuild lit tar; do
+              for dependency in typescript esbuild lit tar @biomejs/biome; do
                 test ! -e "node_modules/$dependency"
               done
               for entry in account app landing-motion icons; do
