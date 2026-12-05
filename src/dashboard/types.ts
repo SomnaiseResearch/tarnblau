@@ -29,14 +29,16 @@ export interface FamilyInvitation {
   token: string;
 }
 
-export type ProfileDataKind = 'address' | 'email' | 'phone';
+export type ProfileDataKind = 'address' | 'advertisingId' | 'email' | 'phone';
 
-export interface ProfileItem {
+export type ProfileItem = {
   id: string;
-  kind: ProfileDataKind;
   value: string;
-  professional: boolean;
-}
+  professional?: boolean;
+} & (
+  | { kind: 'advertisingId'; platform: 'ios' | 'android' }
+  | { kind: Exclude<ProfileDataKind, 'advertisingId'> }
+);
 
 export interface ProfileDataState {
   items?: ProfileItem[];

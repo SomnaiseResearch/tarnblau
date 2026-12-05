@@ -1357,6 +1357,17 @@ details[open] > summary::before {
   display: block;
   color: var(--muted);
 }
+.profile-advertising {
+  margin-block-start: 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--edge);
+}
+.profile-advertising h3 {
+  margin: 0 0 4px;
+}
+.profile-advertising .twocol {
+  align-items: end;
+}
 .history-round + .history-round {
   margin-top: 16px;
 }

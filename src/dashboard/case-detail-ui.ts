@@ -10,6 +10,7 @@ const brokerFields: Readonly<Record<string, string>> = {
   email: 'E-Mail-Adresse',
   workEmail: 'Berufliche E-Mail-Adresse',
   address: 'Postanschrift',
+  advertisingId: 'Mobile Werbe-ID',
   name: 'Name',
   birthDate: 'Geburtsdatum',
   phone: 'Telefonnummer',
@@ -20,6 +21,7 @@ const displayedFields: Readonly<Record<string, string>> = {
   email: brokerFields.email,
   workEmail: brokerFields.workEmail,
   address: 'Anschrift',
+  advertisingId: brokerFields.advertisingId,
   phone: brokerFields.phone,
   profileUrl: 'Online-Profil',
 };

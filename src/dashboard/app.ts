@@ -4,7 +4,7 @@ import { icon } from '../shared/icons.ts';
 import { familyInvitationFromFragment, takeFamilyInvitation } from '../shared/family-invitation.ts';
 import { brokerDetails, caseDetails } from './case-detail-ui.ts';
 import { createFamilyUi, renderFamily } from './family-ui.ts';
-import { createProfileDataUi, linkedEmailForm, profileDataCard } from './profile-data-ui.ts';
+import { advertisingIdForm, createProfileDataUi, linkedEmailForm, profileDataCard } from './profile-data-ui.ts';
 import { errorMessage } from './types.ts';
 import { createHistoryChart } from './history-chart.ts';
 import { dashboardViews, renderNavigation, viewFromHash } from './navigation.ts';
@@ -780,6 +780,9 @@ function onboarding() {
       '" autocomplete="bday"></label>' +
       '<label class="field" data-identifier="phone">Telefonnummer mit Ländervorwahl<input type="tel" name="phone" maxlength="36" placeholder="+49 …" autocomplete="tel"></label>' +
       '<label class="field" data-identifier="profileUrl">Link zu deinem Eintrag beim Anbieter<input type="url" name="profileUrl" maxlength="512" placeholder="https://…"></label>' +
+      (S.account?.emailVerified && S.profileDataAvailable
+        ? '<div data-identifier="advertisingId" data-profile-data-editor hidden>' + advertisingIdForm() + '</div>'
+        : '') +
       '</fieldset>' +
       '<details id="on-work" hidden><summary>Berufliche Kontaktdaten · freiwillig</summary>' +
       '<p class="hint">Diese Anbieter ordnen Anfragen einer beruflichen E-Mail-Adresse zu.</p>' +
@@ -793,14 +796,15 @@ function onboarding() {
       '<div id="on-signature"></div><p class="error" role="alert"></p><div class="actions"><button class="btn primary" type="submit">' +
       icon('shield', 16) +
       'Unterschreiben und starten</button>' +
-      '</div></form><form id="onboarding-email-confirmation"></form>',
+      '</div></form><form id="onboarding-profile-entries"></form>',
   );
   const form = $<HTMLFormElement>('#onboard-form');
-  const emailForm = $<HTMLFormElement>('#onboarding-email-confirmation');
+  const entriesForm = $<HTMLFormElement>('#onboarding-profile-entries');
   const linkedSetup = $('#linked-profile-setup', form);
-  // Verification fields belong to the separate confirmation action, outside profile validation.
-  for (const input of linkedSetup.querySelectorAll('input')) input.setAttribute('form', emailForm.id);
-  emailForm.addEventListener('submit', (event) => event.preventDefault());
+  // Extra entries are saved independently and never get included in the signed profile payload.
+  for (const entry of form.querySelectorAll('[data-profile-data-editor] :is(input, select)'))
+    entry.setAttribute('form', entriesForm.id);
+  entriesForm.addEventListener('submit', (event) => event.preventDefault());
   $('input[name="workEmail"]', form).addEventListener('change', () => updateSetupFields(form));
   updateTargets();
   if (S.profileDataAvailable && S.emailVerificationAvailable) profileDataUi.load(linkedSetup).catch(() => {});
@@ -837,9 +841,18 @@ function updateSetupFields(form: HTMLFormElement) {
   const choices = setupChoices(mode, $<HTMLSelectElement>('#on-country', form).value).filter(({ broker }) => selected.has(broker.id));
   const needed = new Set(choices.flatMap(({ identifiers }) => identifiers));
   const fields = $('#setup-identifiers', form);
-  for (const label of fields.querySelectorAll<HTMLElement>('[data-identifier]')) {
-    label.hidden = !needed.has(label.dataset.identifier ?? '');
-    $<HTMLInputElement>('input', label).disabled = label.hidden;
+  for (const field of fields.querySelectorAll<HTMLElement>('[data-identifier]')) {
+    const kind = field.dataset.identifier ?? '';
+    const advertising = kind === 'advertisingId';
+    field.hidden = !needed.has(kind) || (advertising && mode !== 'automatic' && mode !== 'live');
+    for (const control of field.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'))
+      control.disabled = field.hidden;
+    if (advertising && !field.hidden && !field.dataset.loading && !field.dataset.loaded) {
+      field.dataset.loading = 'true';
+      void profileDataUi.load(field)
+        .then(() => { field.dataset.loaded = 'true'; }, () => {})
+        .finally(() => { delete field.dataset.loading; });
+    }
   }
   fields.hidden = !fields.querySelector('[data-identifier]:not([hidden])');
   const linkedSetup = $('#linked-profile-setup', form);
@@ -854,7 +867,7 @@ function updateSetupFields(form: HTMLFormElement) {
   $('summary', work).textContent = workCount
     ? 'Berufliche Kontaktdaten · ' + workCount + ' ausgewählt'
     : 'Berufliche Kontaktdaten · freiwillig';
-  $<HTMLButtonElement>('button[type=submit]', form).disabled = selected.size === 0;
+  $<HTMLButtonElement>('button[type=submit]', form).disabled = selected.size === 0 || form.dataset.submitting === 'true';
 }
 function updateTargets() {
   const f = document.querySelector<HTMLFormElement>('#onboard-form');
@@ -1045,6 +1058,7 @@ document.addEventListener('submit', async (ev) => {
   for (const [field, value] of form) if (typeof value === 'string') data[field] = value;
   const button = $<HTMLButtonElement>('button[type=submit]', f);
   button.disabled = true;
+  f.dataset.submitting = 'true';
   suppressRefresh = true;
   try {
     if (f.id === 'sign-existing-form') {
@@ -1120,6 +1134,8 @@ document.addEventListener('submit', async (ev) => {
       const { version, agent } = terms;
       const signature = { name: data.signatureName, version, agent };
       delete data.signatureName;
+      const advertising = f.querySelector('[data-identifier="advertisingId"]:not([hidden])');
+      if (advertising) await profileDataUi.saveAdvertisingId(advertising);
       S = await api<DashboardState>('/api/profile', {
         ...data,
         proof,
@@ -1147,7 +1163,9 @@ document.addEventListener('submit', async (ev) => {
     if (el) el.textContent = errorMessage(err);
     else showToast(errorMessage(err));
   } finally {
-    button.disabled = false;
+    delete f.dataset.submitting;
+    if (f.id === 'onboard-form' && f.isConnected) updateSetupFields(f);
+    else button.disabled = false;
     suppressRefresh = false;
   }
 });

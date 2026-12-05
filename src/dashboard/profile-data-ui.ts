@@ -12,7 +12,7 @@ const button = (action: string, label: string, id = '') =>
 
 export function profileDataCard() {
   return '<section class="card connected-mail"><div class="card-head"><div><h2>Daten zur Löschung</h2>' +
-    '<p>Verwalte bestätigte E-Mails, Anschriften und Telefonnummern für deine Anfragen.</p></div>' +
+    '<p>Verwalte die Angaben, mit denen Anbieter deine Daten zuordnen können.</p></div>' +
     button('open', 'Daten verwalten') + '</div></section>';
 }
 
@@ -25,6 +25,30 @@ export function linkedEmailForm() {
     '<input type="text" data-linked-code inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>' +
     '<div class="actions">' + button('verify', 'Adresse bestätigen') + button('resend', 'Code erneut senden') + '</div></div>' +
     '<p class="hint" role="status" data-link-status></p></div>';
+}
+
+export function advertisingIdForm() {
+  return '<section class="profile-advertising" aria-labelledby="profile-advertising-title">' +
+    '<h3 id="profile-advertising-title">Mobile Werbe-IDs</h3>' +
+    '<p class="hint" id="profile-advertising-hint">Eine Werbe-ID ist eine Kennung deines Smartphones oder Tablets. ' +
+    'Wir verwenden sie nur für Anfragen an Anbieter, die damit deine Werbedaten finden. Die Angabe ist freiwillig.</p>' +
+    '<div data-advertising-list></div><div class="twocol"><label class="field">Gerät' +
+    '<select data-profile-advertising-platform aria-describedby="profile-advertising-hint">' +
+    '<option value="">Gerät auswählen</option><option value="ios">iPhone oder iPad</option><option value="android">Android</option>' +
+    '</select></label><label class="field">Werbe-ID' +
+    '<input type="text" data-profile-advertising-id maxlength="64" autocomplete="off" spellcheck="false" ' +
+    'autocapitalize="none" aria-describedby="profile-advertising-hint"></label></div>' +
+    '<div class="actions">' + button('advertisingId', 'Werbe-ID speichern') + '</div>' +
+    '<p class="hint" role="status" data-advertising-status></p></section>';
+}
+
+function advertisingIdList(items: ProfileItem[]) {
+  const rows = items.flatMap((item) => item.kind === 'advertisingId'
+    ? ['<li><span>' + escape(item.value) + ' <small>' +
+      (item.platform === 'ios' ? 'iPhone oder iPad' : 'Android') + '</small></span>' +
+      button('advertising-remove', 'Werbe-ID entfernen', item.id) + '</li>']
+    : []);
+  return rows.length ? '<ul class="profile-data-list" aria-label="Gespeicherte Werbe-IDs">' + rows.join('') + '</ul>' : '';
 }
 
 function itemList(state: ProfileDataState) {
@@ -52,10 +76,10 @@ interface ProfileDataUiOptions {
 }
 
 export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptions) {
-  function showState(editor: Element, state: ProfileDataState, message?: string) {
+  function showState(editor: Element, state: ProfileDataState, message?: string, updateVerification = true) {
     const pending = editor.querySelector<HTMLElement>('[data-link-pending]');
     const pendingStatus = editor.querySelector('[data-link-status]');
-    if (pending && pendingStatus) {
+    if (updateVerification && pending && pendingStatus) {
       pending.hidden = !state.verification;
       pendingStatus.textContent = message || (state.verification
         ? 'Bestätigungscode für ' + state.verification.email + '.'
@@ -63,12 +87,32 @@ export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptio
     }
     const list = editor.querySelector('[data-profile-data-list]');
     if (list && state.items) list.innerHTML = itemList(state);
+    const advertising = editor.querySelector('[data-advertising-list]');
+    if (advertising && state.items) advertising.innerHTML = advertisingIdList(state.items);
     if (state.items) onChange(state.items);
   }
   async function load(editor: Element | null) {
     if (!editor) return;
     const state = await api<ProfileDataState>('/api/profile-data');
     if (editor.isConnected) showState(editor, state);
+  }
+  async function saveAdvertisingId(editor: Element) {
+    const input = editor.querySelector<HTMLInputElement>('[data-profile-advertising-id]');
+    const select = editor.querySelector<HTMLSelectElement>('[data-profile-advertising-platform]');
+    const value = input?.value.trim();
+    if (!input || input.disabled || !value) return false;
+    const platform = select?.value;
+    if (platform !== 'ios' && platform !== 'android')
+      throw Error('Wähle iPhone oder iPad beziehungsweise Android für diese Kennung.');
+    const result = await api<ProfileDataState>('/api/profile-data', {
+      action: 'add', kind: 'advertisingId', value: { value, platform },
+    });
+    if (input.value.trim() === value) input.value = '';
+    if (select?.value === platform) select.value = '';
+    showState(editor, result, undefined, false);
+    const status = editor.querySelector('[data-advertising-status]');
+    if (status) status.textContent = 'Werbe-ID gespeichert.';
+    return true;
   }
   async function click(action: string, element: HTMLButtonElement) {
     if (action === 'profile-data-open') {
@@ -82,6 +126,7 @@ export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptio
         '<div class="actions">' + button('address', 'Anschrift hinzufügen') + '</div>' +
         '<label class="field">Weitere Telefonnummer<input type="tel" data-profile-phone maxlength="36" autocomplete="tel" placeholder="+49 …"></label>' +
         '<div class="actions">' + button('phone', 'Telefonnummer hinzufügen') + '</div>' +
+        advertisingIdForm() +
         '<p class="hint" role="status" data-profile-status></p></div>');
       const editor = document.querySelector('#dialog [data-profile-data-editor]');
       if (editor) showState(editor, state);
@@ -108,22 +153,32 @@ export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptio
         if (code) code.value = '';
         if (email && !result.verification) email.value = '';
         showState(editor, result, operation === 'verify' ? 'E-Mail-Adresse bestätigt.' : 'Ein neuer Code wurde angefordert.');
-      } else {
-        const input = ['address', 'phone'].includes(operation) ? selector<HTMLInputElement>('profile-' + operation) : null;
-        const result = await api<ProfileDataState>('/api/profile-data', input
-          ? { action: 'add', kind: operation, value: input.value }
-          : { action: 'remove', id: element.dataset.id });
-        if (input) input.value = '';
+      } else if (operation === 'advertisingId') {
+        if (!(await saveAdvertisingId(editor))) throw Error('Gib die Werbe-ID ein, die du speichern möchtest.');
+      } else if (operation === 'advertising-remove' || operation === 'remove') {
+        const result = await api<ProfileDataState>('/api/profile-data', { action: 'remove', id: element.dataset.id });
+        showState(editor, result, undefined, false);
+        const status = selector(operation === 'advertising-remove' ? 'advertising-status' : 'profile-status');
+        if (status) status.textContent = operation === 'advertising-remove' ? 'Werbe-ID entfernt.' : 'Angabe entfernt.';
+      } else if (operation === 'address' || operation === 'phone') {
+        const input = selector<HTMLInputElement>('profile-' + operation);
+        if (!input) return;
+        const result = await api<ProfileDataState>('/api/profile-data', {
+          action: 'add', kind: operation, value: input.value,
+        });
+        input.value = '';
         showState(editor, result);
         const status = selector('profile-status');
-        if (status) status.textContent = input ? 'Angabe gespeichert.' : 'Angabe entfernt.';
+        if (status) status.textContent = 'Angabe gespeichert.';
       }
     } catch (error) {
-      const status = ['start','verify','resend'].includes(operation) ? selector('link-status') : selector('profile-status');
+      const status = ['start', 'verify', 'resend'].includes(operation) ? selector('link-status')
+        : operation === 'advertisingId' || operation === 'advertising-remove' ? selector('advertising-status')
+        : selector('profile-status');
       if (status) status.textContent = errorMessage(error);
     } finally {
       element.disabled = false;
     }
   }
-  return { click, load };
+  return { click, load, saveAdvertisingId };
 }
