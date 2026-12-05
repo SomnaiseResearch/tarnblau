@@ -1,6 +1,7 @@
+import { createPrivateKey } from 'node:crypto';
 import { accessSync, constants, lstatSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   brokerSender,
@@ -15,6 +16,7 @@ const project = fileURLToPath(new URL('../', import.meta.url));
 const apiKey = /^[\x21-\x7e]{8,512}$/;
 const emailAddress = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const emailDomain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+export const containerRoles = ['api', 'scheduler', 'account-mail', 'dispatch-api', 'drp', 'broker-replies', 'broker-worker'];
 
 function httpsOrigin(value) {
   try {
@@ -87,10 +89,10 @@ function checkPorts(error) {
   }
 }
 
-function checkInbound({ error, warning }) {
+function checkInbound({ error, warning, requireWebhook = true }) {
   if (env.PRIVACY_INBOUND_DOMAIN && !emailDomain.test(env.PRIVACY_INBOUND_DOMAIN))
     error('inbound-domain', 'PRIVACY_INBOUND_DOMAIN muss ein Domainname für die Antwortadressen sein.');
-  if (env.PRIVACY_INBOUND_DOMAIN || env.RESEND_WEBHOOK_SECRET !== undefined) {
+  if ((requireWebhook && env.PRIVACY_INBOUND_DOMAIN) || env.RESEND_WEBHOOK_SECRET !== undefined) {
     const secret = env.RESEND_WEBHOOK_SECRET ?? '';
     if (!/^whsec_[A-Za-z0-9+/_-]+={0,2}$/.test(secret) || Buffer.from(secret.slice(6), 'base64').length < 16)
       error('webhook-key', 'RESEND_WEBHOOK_SECRET braucht einen gültigen Signaturschlüssel des Webhooks.');
@@ -110,14 +112,25 @@ function checkInbound({ error, warning }) {
   }
 }
 
+function accountMailSenderConfigured() {
+  return (env.PRIVACY_ACCOUNT_FROM?.length ?? 0) <= 200 && emailAddress.test(env.PRIVACY_ACCOUNT_FROM ?? '');
+}
+
+function checkBrokerSender(error) {
+  const sender = brokerSender();
+  if (!sender || !sender.from.trim() || /[\r\n]/.test(sender.from) ||
+      (sender.replyTo !== undefined && !emailAddress.test(sender.replyTo)) ||
+      (sender.inboundDomain !== undefined && !emailDomain.test(sender.inboundDomain)))
+    error('broker-sender', 'Broker-E-Mails brauchen PRIVACY_FROM und einen gültigen Rückkanal.');
+}
+
 function checkCentral(issues) {
   const { error, warning } = issues;
   checkRuntime(issues);
   checkPorts(error);
   if (!httpsOrigin(env.PRIVACY_PUBLIC_ORIGIN))
     error('public-origin', 'PRIVACY_PUBLIC_ORIGIN muss eine HTTPS-Herkunft ohne Pfad sein.');
-  if ((env.PRIVACY_ACCOUNT_FROM?.length ?? 0) > 200 || !emailAddress.test(env.PRIVACY_ACCOUNT_FROM ?? '') ||
-      !apiKey.test(env.PRIVACY_ACCOUNT_RESEND_KEY ?? ''))
+  if (!accountMailSenderConfigured() || !apiKey.test(env.PRIVACY_ACCOUNT_RESEND_KEY ?? ''))
     error('account-mail', 'Die Konto-Verifizierung braucht PRIVACY_ACCOUNT_FROM und PRIVACY_ACCOUNT_RESEND_KEY.');
 
   const gateway = remoteBrokerDelivery();
@@ -131,10 +144,7 @@ function checkCentral(issues) {
   }
   if (gateway || ['RESEND_API_KEY', 'PRIVACY_FROM', 'PRIVACY_REPLY_TO', 'PRIVACY_INBOUND_DOMAIN']
     .some((name) => env[name] !== undefined)) {
-    const sender = brokerSender();
-    if (!sender || !sender.from.trim() || /[\r\n]/.test(sender.from) ||
-        (sender.replyTo !== undefined && !emailAddress.test(sender.replyTo)))
-      error('broker-sender', 'Broker-E-Mails brauchen PRIVACY_FROM und einen gültigen Rückkanal.');
+    checkBrokerSender(error);
     if (!gateway && !apiKey.test(env.RESEND_API_KEY ?? ''))
       error('broker-key', 'Der direkte Broker-Versand braucht RESEND_API_KEY.');
   } else {
@@ -162,6 +172,77 @@ function checkWorker(error) {
   }
 }
 
+function checkContainerRole(role, issues) {
+  const { error } = issues;
+  if (env.PRIVACY_DEPLOYMENT !== 'production')
+    error('deployment-mode', 'Container-Dienstrollen brauchen PRIVACY_DEPLOYMENT=production.');
+  if (env.PRIVACY_CONTAINER_BIND !== undefined &&
+      (!['api', 'dispatch-api'].includes(role) || env.PRIVACY_CONTAINER_BIND !== '0.0.0.0'))
+    error('container-bind', 'Die Container-Bind-Adresse ist nur für die HTTP-Dienste vorgesehen.');
+  if (role === 'broker-worker') return checkWorker(error);
+  checkRuntime(issues);
+  const secretOwners = {
+    PRIVACY_ACCOUNT_RESEND_KEY: 'account-mail',
+    PRIVACY_DISPATCH_KEYS: 'dispatch-api',
+    PRIVACY_DISPATCH_WORKER_TOKEN: 'broker-worker',
+    RESEND_API_KEY: 'broker-worker',
+    RESEND_WEBHOOK_SECRET: 'api',
+    PRIVACY_PARTNER_KEYS: 'api',
+    PRIVACY_RESEND_INBOUND_KEY: 'broker-replies',
+  };
+  for (const [name, owner] of Object.entries(secretOwners)) {
+    if (role !== owner && env[name] !== undefined)
+      error('role-secret-boundary', `${name} gehört ausschließlich in die Dienstrolle ${owner}.`);
+  }
+  if (role === 'api' || role === 'dispatch-api') {
+    const port = Number(role === 'api' ? env.PORT || 4387 : env.PRIVACY_DISPATCH_PORT || 4389);
+    if (!Number.isInteger(port) || port < 1 || port > 65535)
+      error('invalid-port', 'Der HTTP-Dienst braucht eine feste Portnummer zwischen 1 und 65535.');
+  }
+  if (role === 'api') {
+    if (!httpsOrigin(env.PRIVACY_PUBLIC_ORIGIN))
+      error('public-origin', 'PRIVACY_PUBLIC_ORIGIN muss eine HTTPS-Herkunft ohne Pfad sein.');
+    if (env.PRIVACY_ACCOUNT_MAIL_WORKER !== '1' || !accountMailSenderConfigured())
+      error('account-mail-queue', 'Die API braucht den Absender und eine separat betriebene Konto-Mail-Warteschlange.');
+    checkInbound(issues);
+  }
+  if (role === 'account-mail' && (!accountMailSenderConfigured() || !apiKey.test(env.PRIVACY_ACCOUNT_RESEND_KEY ?? '')))
+    error('account-mail', 'Kontomails brauchen einen gültigen Absender und ihren eigenen Resend-Schlüssel.');
+  if (role === 'dispatch-api') {
+    if (!dispatchGatewayConfig()) error('dispatch-gateway', 'Dispatch braucht eigene Worker-Token und den Versand-Schlüsselfingerabdruck.');
+    checkBrokerSender(error);
+  }
+  if (['api', 'scheduler'].includes(role) && env.PRIVACY_DISPATCH_ENABLED === '1') checkBrokerSender(error);
+  if (role === 'broker-replies') {
+    if (!env.PRIVACY_RESEND_INBOUND_KEY || !env.PRIVACY_INBOUND_RULES)
+      error('inbound-worker', 'Der Antwortworker braucht eigene Zugangsdaten und gültige Antwortregeln.');
+    checkInbound({ ...issues, requireWebhook: false });
+  }
+  if (role === 'drp') {
+    try {
+      const { type } = createPrivateKey(env.PRIVACY_DRP_PRIVATE_KEY);
+      if (type !== 'private' || !env.PRIVACY_DRP_AGENT_ID || !env.PRIVACY_DRP_PARTNERS) throw new Error();
+    } catch {
+      error('partner-credentials', 'Der DRP-Dienst braucht eigene Partnerdaten und einen privaten Signaturschlüssel.');
+    }
+  }
+}
+
+export function productionConfiguration(role, container = false) {
+  const errors = [], warnings = [];
+  const error = (code, message) => errors.push({ code, message });
+  const warning = (code, message) => warnings.push({ code, message });
+  if (Number(process.versions.node.split('.')[0]) < 24)
+    error('node-version', 'Für den Betrieb ist Node.js ab Version 24 erforderlich.');
+  if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0')
+    error('tls-disabled', 'Die TLS-Zertifikatsprüfung muss aktiv sein.');
+  if (container && containerRoles.includes(role)) checkContainerRole(role, { error, warning });
+  else if (!container && role === 'central') checkCentral({ error, warning });
+  else if (!container && role === 'broker-worker') checkWorker(error);
+  else error('role', 'Unbekannte Dienstrolle.');
+  return { role, ok: errors.length === 0, errors, warnings };
+}
+
 function main() {
   let role, json;
   try {
@@ -175,18 +256,9 @@ function main() {
     return 2;
   }
 
-  const errors = [], warnings = [];
-  const error = (code, message) => errors.push({ code, message });
-  const warning = (code, message) => warnings.push({ code, message });
-  if (Number(process.versions.node.split('.')[0]) < 24)
-    error('node-version', 'Für den Betrieb ist Node.js ab Version 24 erforderlich.');
-  if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0')
-    error('tls-disabled', 'Die TLS-Zertifikatsprüfung muss aktiv sein.');
-  if (role === 'central') checkCentral({ error, warning });
-  else checkWorker(error);
-
-  const ok = errors.length === 0;
-  if (json) console.log(JSON.stringify({ role, ok, errors, warnings }, null, 2));
+  const summary = productionConfiguration(role);
+  const { ok, errors, warnings } = summary;
+  if (json) console.log(JSON.stringify(summary, null, 2));
   else {
     for (const { message } of warnings) console.warn(`Hinweis · ${message}`);
     for (const { message } of errors) console.error(`Fehler · ${message}`);
@@ -195,4 +267,4 @@ function main() {
   return ok ? 0 : 1;
 }
 
-process.exitCode = main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();

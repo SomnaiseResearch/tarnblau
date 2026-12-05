@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { threadingHeaders } from './broker-mail-evidence.js';
-import { latestMailRound } from './broker-reply-queue.js';
+import { isBrokerReplyId, latestMailRound } from './broker-reply-queue.js';
 import { permitsNewOutcome } from './case-outcomes.js';
 import { normalizedRecipientReport } from './recipient-notices.js';
 import { problem, recordReplyInTransaction } from './flow.js';
@@ -49,6 +49,7 @@ export function replyRules(raw) {
 }
 
 async function retrieveReply(receipt, key) {
+  if (!isBrokerReplyId(receipt)) return null;
   const response = await fetch('https://api.resend.com/emails/receiving/' + receipt + '?html_format=cid', {
     headers: { Authorization: 'Bearer ' + key },
     redirect: 'error',

@@ -1,6 +1,7 @@
 import {
   accountSessionSeconds,
   activeAccount,
+  issueAccountRecoveryCode,
   loginAccount,
   recoverAccount,
   registerAccount,
@@ -9,13 +10,14 @@ import {
   signOutAccount,
   verifyAccountEmail,
 } from './accounts.js';
-import { resendVerification, verificationSeconds, verificationSender, verificationState } from './account-verification.js';
+import { resendVerification, verificationAvailable, verificationSeconds, verificationState } from './account-verification.js';
 import { startGmailConnection, finishGmailConnection, disconnectGmail } from './gmail.js';
 import { availableAutomaticRoutes, previewPilotInvite } from './pilot.js';
 import { issueRecovery, recoverWorkspace } from './recovery.js';
 import { providerEvent } from './inbound.js';
 import { acceptPartner } from './partner.js';
 import { marketingResponse } from './marketing.js';
+import { listenAddress, serveHealth } from './production-health.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, resolve, sep } from 'node:path';
@@ -56,7 +58,8 @@ const publicOrigin = process.env.PRIVACY_PUBLIC_ORIGIN ? new URL(process.env.PRI
 if (publicOrigin && (publicOrigin.protocol !== 'https:' || publicOrigin.href !== publicOrigin.origin + '/'))
   throw new Error('PRIVACY_PUBLIC_ORIGIN muss eine HTTPS-Herkunft ohne Pfad sein.');
 if (publicOrigin) hosts.add(publicOrigin.host);
-const verifyEmail = !!publicOrigin || process.env.PRIVACY_ACCOUNT_VERIFY === '1';
+const production = process.env.PRIVACY_DEPLOYMENT === 'production';
+const verifyEmail = production || !!publicOrigin || process.env.PRIVACY_ACCOUNT_VERIFY === '1';
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -96,6 +99,18 @@ async function readJson(req, limit = 16000) {
 }
 function currentState(space, account) {
   const state = snapshot(space);
+  if (production) {
+    state.production = true;
+    state.mode = 'live';
+    state.gmailAvailable = false;
+    state.gmailConnected = false;
+    state.personalRoutes = {};
+    delete state.authorizationTerms.test;
+    if (state.demo) {
+      state.cases = [];
+      state.events = [];
+    }
+  }
   return account
     ? {
         ...state,
@@ -105,7 +120,7 @@ function currentState(space, account) {
         automaticRoutes: account.emailVerified && !state.profile ? availableAutomaticRoutes() : [],
         ...(account.emailVerified ? {
           profileDataAvailable: true,
-          emailVerificationAvailable: !!verificationSender(),
+          emailVerificationAvailable: verificationAvailable(),
           linkedProfessional: linkedProfessionalCount(account.space),
           family: familyState(account),
         } : {}),
@@ -153,7 +168,7 @@ async function authenticate(req, res, action, context) {
     }
     res.setHeader('Set-Cookie', [
       sessionCookie(name, result.token, accountSessionSeconds, secure),
-      sessionCookie('workspace', '', 0, secure),
+      ...(production ? [] : [sessionCookie('workspace', '', 0, secure)]),
       sessionCookie(verificationName, '', 0, secure),
     ]);
     return res.end(JSON.stringify({ account: accountSummary(activated) }));
@@ -176,13 +191,18 @@ const server = createServer(async (req, res) => {
   );
   try {
     if (!hosts.has(req.headers.host)) problem('Lokaler Host erforderlich.', 403);
+    if (serveHealth(req, res)) return;
     const url = new URL(req.url, 'http://localhost'),
       path = decodeURIComponent(url.pathname);
     const secure = req.headers.host === publicOrigin?.host;
     if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     const apiRequest = path.startsWith('/api/');
+    if (production && (
+      path === '/demo' || path === '/api/sample' || path.startsWith('/api/gmail/') ||
+      ((path === '/api/state' || path.startsWith('/api/cases/')) && url.searchParams.get('demo') === 'public')
+    )) problem('Nicht gefunden.', 404);
     // Let the browser settle on an account page before checking its Strict session after OAuth.
-    const gmailReturn = path === '/' && gmailReturnStates.has(url.searchParams.get('gmail'));
+    const gmailReturn = !production && path === '/' && gmailReturnStates.has(url.searchParams.get('gmail'));
     if (!apiRequest) {
       if (req.method !== 'GET' && req.method !== 'HEAD') problem('Methode nicht verfügbar.', 405);
       const marketing = gmailReturn ? null : marketingResponse(path, secure ? publicOrigin.origin : null);
@@ -206,7 +226,7 @@ const server = createServer(async (req, res) => {
         .find((part) => part.startsWith(key + '='))
         ?.slice(key.length + 1);
     const accountCookie = getCookie(name);
-    const guest = getCookie('workspace');
+    const guest = production ? undefined : getCookie('workspace');
     const sessionAccount = apiRequest || path === '/app' ? activeAccount(accountCookie) : null;
     const account = verifyEmail && !sessionAccount?.emailVerified ? null : sessionAccount;
     if (path === '/api/catalog' && req.method === 'GET') {
@@ -228,7 +248,13 @@ const server = createServer(async (req, res) => {
             : path;
       const file = resolve(pub, '.' + page);
       if (!file.startsWith(pub + sep) || !types[extname(file)]) problem('Nicht gefunden.', 404);
-      const data = await readFile(file).catch(() => problem('Nicht gefunden.', 404));
+      if (production && path !== '/app' && file === join(pub, 'index.html')) problem('Nicht gefunden.', 404);
+      let data = await readFile(file).catch(() => problem('Nicht gefunden.', 404));
+      if (production && file === join(pub, 'account.html')) {
+        data = data.toString('utf8')
+          .replace('<html lang="de">', '<html lang="de" data-production="true">')
+          .replace(/<!-- preview-navigation -->[\s\S]*?<!-- \/preview-navigation -->/, '');
+      }
       res
         .writeHead(200, { 'Content-Type': types[extname(file)] })
         .end(req.method === 'HEAD' ? undefined : data);
@@ -297,10 +323,18 @@ const server = createServer(async (req, res) => {
         verificationName,
         browser: getCookie(verificationName),
       });
+    const authenticatedWorkspace = production && account ? own(account.space) : null;
+    if (authenticatedWorkspace && !authenticatedWorkspace.demo && authenticatedWorkspace.mode !== 'live') {
+      if (req.method === 'GET' && path === '/api/state')
+        return res.end(JSON.stringify({
+          production: true, workspaceUnavailable: true, account: accountSummary(account), brokers: [],
+        }));
+      problem('Dieses Schutzprofil ist hier nicht verfügbar.', 409);
+    }
     if (path === '/api/profile-data') {
       const browser = getCookie(dataVerificationName);
       if (req.method === 'GET') return res.end(JSON.stringify({
-        ...profileDataState(account, browser), emailVerificationAvailable: !!verificationSender(),
+        ...profileDataState(account, browser), emailVerificationAvailable: verificationAvailable(),
       }));
       if (req.method !== 'POST') problem('Methode nicht verfügbar.', 405);
       const { action, email, code, id, kind, value, professional } = await readJson(req, 2048);
@@ -338,9 +372,9 @@ const server = createServer(async (req, res) => {
       if (!action) problem('Unbekannte Aktion.', 400);
       return res.end(JSON.stringify(action()));
     }
-    const requiresAccount = url.searchParams.get('account') === 'required';
+    const requiresAccount = production || url.searchParams.get('account') === 'required';
     if (!account && requiresAccount) problem('Melde dich erneut an.', 401);
-    if (req.method === 'GET') {
+    if (!production && req.method === 'GET') {
       const demoRequested = !requiresAccount && url.searchParams.get('demo') === 'public';
       if ((secure && !account) || (demoRequested && account)) {
         if (path === '/api/state') return res.end(JSON.stringify(publicDemoState()));
@@ -353,10 +387,12 @@ const server = createServer(async (req, res) => {
     if (publicOrigin && !account && req.method === 'POST') problem('Bitte melde dich zuerst an.', 401);
     if (!account && !guest && path !== '/api/state') problem('Arbeitsbereich fehlt.', 401);
     const { space, token } = account
-      ? { space: own(account.space) }
+      ? { space: authenticatedWorkspace ?? own(account.space) }
       : session(guest, path === '/api/state' && req.method === 'GET');
     if (token) setWorkspaceCookie(res, token, 31536000, secure);
     if (req.method === 'GET') {
+      if (production && space.demo && (path === '/api/export' || path.startsWith('/api/cases/')))
+        problem('Nicht gefunden.', 404);
       if (path === '/api/authorization') {
         const signed = storedAuthorization(space.id);
         if (!signed) problem('Für dieses Profil liegt keine unterschriebene Vollmacht vor.', 404);
@@ -401,7 +437,10 @@ const server = createServer(async (req, res) => {
       return res.end(JSON.stringify(previewPilotInvite(input.pilotCode)));
     if (path === '/api/pilot-renew-preview' && space.mode === 'live' && space.mandate)
       return res.end(JSON.stringify(previewPilotInvite(input.pilotCode, space.id)));
-    if (path === '/api/recovery-code') return res.end(JSON.stringify({ code: issueRecovery(space.id) }));
+    if (path === '/api/recovery-code') {
+      const code = account ? await issueAccountRecoveryCode(account, input) : issueRecovery(space.id);
+      return res.end(JSON.stringify({ code }));
+    }
     if (path === '/api/recover') {
       if (account) problem('Nutze die Wiederherstellung auf der Anmeldeseite.', 409);
       const recovered = recoverWorkspace(space.id, input.code);
@@ -423,10 +462,11 @@ const server = createServer(async (req, res) => {
         true,
       );
     } else if (path === '/api/profile') {
-      if (secure && (typeof input.email !== 'string' || account.email !== input.email.trim().toLowerCase()))
+      if (production && input.mode !== 'live') problem('Nur Versand durch Vergissmich ist verfügbar.', 400);
+      if ((secure || production) && (typeof input.email !== 'string' || account.email !== input.email.trim().toLowerCase()))
         problem('Nutze die bestätigte E-Mail-Adresse deines Kontos.', 403);
       await createProfile(space.id, input, false, account);
-    } else if (path === '/api/authorization') await signExistingMandate(space.id, input.signature);
+    } else if (path === '/api/authorization') await signExistingMandate(space.id, input.signature, account);
     else if (path === '/api/supplement') supplement(space.id, input);
     else if (path === '/api/pilot-renew') renewPilot(space.id, input);
     else if (path === '/api/interval') changeInterval(space.id, input.months);
@@ -438,7 +478,12 @@ const server = createServer(async (req, res) => {
     } else if (path === '/api/withdraw') withdraw(space.id);
     else if (path === '/api/reply') recordReply(space.id, input.id, input, 'dashboard');
     else if (path === '/api/reset') {
-      if (account) return res.end(JSON.stringify(currentState(resetAccountWorkspace(account), account)));
+      if (account) {
+        const freshSpace = resetAccountWorkspace(account);
+        const refreshedAccount = activeAccount(accountCookie);
+        if (refreshedAccount?.space !== freshSpace) problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
+        return res.end(JSON.stringify(currentState(freshSpace, refreshedAccount)));
+      }
       transaction(() => db.prepare('DELETE FROM spaces WHERE id=?').run(space.id));
       setWorkspaceCookie(res, '', 0, secure);
       return res.end('{}');
@@ -450,4 +495,4 @@ const server = createServer(async (req, res) => {
       .end(JSON.stringify({ error: e.status ? e.message : 'Anfrage fehlgeschlagen.' }));
   }
 });
-server.listen(port, '127.0.0.1', () => console.log('Dashboard auf http://127.0.0.1:' + port));
+server.listen(port, listenAddress(), () => console.log('Dashboard auf http://127.0.0.1:' + port));

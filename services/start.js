@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { remoteBrokerDelivery } from './dispatch-config.js';
-import './store.js';
+if (process.env.PRIVACY_DEPLOYMENT === 'production')
+  throw new Error('Für den Produktionsmodus die Docker-Dienstrollen aus deploy/PRODUCTION.md starten.');
+await import('./store.js');
 const services = ['api', 'mailbox', 'worker', 'scheduler', 'drp', 'account-mail'];
 if (remoteBrokerDelivery()) services.push('dispatch-api');
 const children = services.map((name) =>

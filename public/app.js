@@ -851,6 +851,12 @@ function accountSettings() {
 function render() {
   shell();
   $('#content').setAttribute('aria-label', titles[view]);
+  if (S.workspaceUnavailable) {
+    $('#content').innerHTML =
+      '<section class="card"><h1>Schutzprofil nicht verfügbar</h1><p>Für dieses bestehende Profil kannst du hier keinen Schutzauftrag verwalten.</p></section>' +
+      accountSettings();
+    return;
+  }
   $('#content').innerHTML =
     view === 'overview'
       ? overview()
@@ -938,13 +944,30 @@ function signaturePanel(terms) {
 }
 function onboarding() {
   invitePreview = null;
+  const automaticAvailable = !!S.automaticRoutes?.length;
+  const modes = [
+    ...(automaticAvailable ? [['automatic', 'Vergissmich übernimmt den Versand']] : []),
+    ...(S.pilotAvailable ? [['live', 'Mit Einladungscode starten']] : []),
+    ...(S.production ? [] : [['test', 'Mit Testanfragen ausprobieren']]),
+  ];
+  if (!modes.length)
+    return modal('Dein Schutzprofil', '<p>Der Versand ist derzeit noch nicht verfügbar. Sobald er freigegeben ist, kannst du dein Schutzprofil einrichten.</p>');
+  const options = S.production && modes.length === 1
+    ? '<input type="hidden" name="sendMode" value="' + modes[0][0] + '">'
+    : automaticAvailable || S.pilotAvailable
+      ? '<label class="field">Wie möchtest du starten?<select name="sendMode">' +
+        modes.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('') +
+        '</select></label>'
+      : '';
   modal(
     'Dein Schutzprofil',
     '<form id="onboard-form"><p class="notice">' +
-      icon('flask', 15) +
-      ' Testanfragen gehen nur an das Testpostfach von Vergissmich.</p>' +
+      icon(S.production ? 'shield' : 'flask', 15) +
+      (S.production
+        ? ' Mit deiner Vollmacht bearbeitet Vergissmich die Löschanfragen für dich.</p>'
+        : ' Testanfragen gehen nur an das Testpostfach von Vergissmich.</p>') +
       '<p class="hint">Die <a class="source" href="/datenschutz" target="_blank" rel="noopener noreferrer" aria-label="Datenschutzhinweise (neuer Tab)">Datenschutzhinweise</a> erklären, wie wir deine Angaben verwenden.</p>' +
-      (S.account
+      (S.account || S.production
         ? ''
         : '<div class="sample-choice"><div><strong>Erst ausprobieren?</strong><small>Vier Fälle mit automatischen Testantworten.</small></div><button type="button" class="btn tiny" data-act="sample">Probelauf starten</button></div>') +
       '<label class="field">Vor- und Nachname<input name="name" autocomplete="name" maxlength="120" required></label><label class="field">E-Mail-Adresse<input type="email" name="email" autocomplete="email" maxlength="200" value="' +
@@ -965,13 +988,7 @@ function onboarding() {
         )
         .join('') +
       '</select></label><label class="field">Wie oft sollen wir prüfen?<select name="intervalMonths"><option value="3">Alle 3 Monate</option><option value="2">Alle 2 Monate</option></select></label></div>' +
-      (S.pilotAvailable || S.automaticRoutes?.length
-        ? '<label class="field">Wie möchtest du starten?<select name="sendMode">' +
-          (S.automaticRoutes?.length ? '<option value="automatic">Vergissmich übernimmt den Versand</option>' : '') +
-          (S.pilotAvailable ? '<option value="live">Mit Einladungscode starten</option>' : '') +
-          '<option value="test">Mit Testanfragen ausprobieren</option>' +
-          '</select></label>'
-        : '') +
+      options +
       '<div id="on-targets"></div>' +
       '<div id="future-coverage" hidden><label class="check"><input type="checkbox" name="futureBrokers" disabled>Weitere freigegebene Anbieter automatisch aufnehmen</label><p class="hint">Gilt für Anbieter beruflicher Kontaktdaten und Adresshändler mit geprüftem E-Mail-Weg für deinen EU-Wohnsitz. Deine abgewählten Anbieter bleiben ausgenommen.</p></div>' +
       '<div id="recipient-consent" hidden><label class="check"><input type="checkbox" name="trackRecipients" disabled>Nach der Weitergabe meiner Daten fragen</label><p class="hint">Bei E-Mail-Löschanfragen fragen wir mit, wen der Anbieter über die Löschung informiert hat.</p></div>' +
@@ -1030,7 +1047,7 @@ function updateSetupFields(form) {
 function updateTargets() {
   const f = $('#onboard-form');
   if (!f) return;
-  const mode = f.elements.sendMode?.value || 'test';
+  const mode = f.elements.sendMode?.value || (S.production ? 'automatic' : 'test');
   const pilot = mode === 'live';
   const automatic = mode === 'automatic';
   const live = pilot || automatic;
@@ -1295,7 +1312,11 @@ function recoveryModal() {
 function showRecoveryCode(code) {
   modal(
     'Dein Wiederherstellungscode',
-    '<p>Speichere den Code an einem privaten Ort. Er ermöglicht den Zugriff auf deinen Arbeitsbereich und wird bei der nächsten Nutzung ersetzt.</p><label class="field">Wiederherstellungscode<input readonly value="' +
+    '<p>Speichere den Code an einem privaten Ort. ' +
+      (S.account
+        ? 'Mit ihm kannst du einmal ein neues Passwort für dein Konto setzen.'
+        : 'Er öffnet deinen Arbeitsbereich und wird bei der nächsten Nutzung ersetzt.') +
+      '</p><label class="field">Wiederherstellungscode<input readonly value="' +
       e(code) +
       '"></label><div class="actions">' +
       toolBtn('download-recovery', 'Code als Text speichern', 'download') +
@@ -1320,6 +1341,7 @@ document.addEventListener('submit', async (ev) => {
       'onboard-form',
       'interval-form',
       'recover-form',
+      'issue-recovery-form',
       'sign-existing-form',
       'delete-account-form',
       'renew-form',
@@ -1353,6 +1375,13 @@ document.addEventListener('submit', async (ev) => {
       showRecoveryCode(recovered.code);
       return;
     }
+    if (f.id === 'issue-recovery-form') {
+      f.reset();
+      const { code } = await api('/api/recovery-code', { password: data.password });
+      S.recoveryConfigured = true;
+      if (f.isConnected && $('#dialog').open) showRecoveryCode(code);
+      return;
+    }
     if (['onboard-form', 'renew-form'].includes(f.id)) {
       let proof;
       const file = f.elements.proofFile?.files?.[0];
@@ -1380,7 +1409,7 @@ document.addEventListener('submit', async (ev) => {
         showToast('Pilotmandat verlängert.');
         return;
       }
-      const selection = data.sendMode || 'test';
+      const selection = data.sendMode || (S.production ? 'automatic' : 'test');
       const mode = selection === 'automatic' ? 'live' : selection;
       if (selection === 'live' && !invitePreview && !S.pilotBrokers.length)
         throw Error('Zeige die Empfänger für deinen Pilotcode an.');
@@ -1543,6 +1572,17 @@ document.addEventListener('click', async (ev) => {
     }
     if (act === 'recover') return recoveryModal();
     if (act === 'recovery-code') {
+      if (S.account) {
+        return modal(
+          S.recoveryConfigured ? 'Wiederherstellungscode erneuern' : 'Wiederherstellungscode erstellen',
+          '<form id="issue-recovery-form">' +
+            (S.recoveryConfigured ? '<p>Der neue Code ersetzt den bisherigen.</p>' : '') +
+            '<label class="field">Aktuelles Passwort<input name="password" type="password" autocomplete="current-password" maxlength="1024" required></label>' +
+            '<p class="error" role="alert"></p><div class="actions"><button type="submit" class="btn primary">Code erstellen</button>' +
+            toolBtn('close', 'Abbrechen') +
+            '</div></form>',
+        );
+      }
       if (S.recoveryConfigured)
         return modal(
           'Wiederherstellungscode erneuern?',
@@ -1672,7 +1712,7 @@ document.addEventListener('click', async (ev) => {
         act === 'reset' ? 'Arbeitsbereich löschen?' : 'Auftrag widerrufen?',
         '<p>' +
           (act === 'reset'
-            ? 'Profil, lokale Testpost, Vorgänge und Verlauf werden gelöscht. ' +
+            ? (S.production ? 'Profil, Vorgänge und Verlauf werden gelöscht. ' : 'Profil, lokale Testpost, Vorgänge und Verlauf werden gelöscht. ') +
               (S.account
                 ? 'Dein Konto bleibt für einen neuen Schutzauftrag verfügbar.'
                 : 'Danach öffnet sich die Demoansicht.')
@@ -1732,7 +1772,7 @@ async function start() {
     S = state;
     catalog = collection;
     let familyInvitation;
-    if (S.account?.emailVerified) {
+    if (S.account?.emailVerified && !S.workspaceUnavailable) {
       try {
         familyInvitation = takeFamilyInvitation(location.hash, sessionStorage);
       } catch {
@@ -1745,7 +1785,7 @@ async function start() {
     route();
     if (familyInvitation) familyUi.openInvitation(familyInvitation);
     if (newAccount) onboarding();
-    const gmailResult = new URLSearchParams(location.search).get('gmail');
+    const gmailResult = !S.production && new URLSearchParams(location.search).get('gmail');
     if (gmailResult) {
       history.replaceState(null, '', location.pathname + location.hash);
       showToast(
@@ -1757,7 +1797,7 @@ async function start() {
       );
     }
     setInterval(async () => {
-      if (!S || S.demo || suppressRefresh || document.hidden || $('#dialog').open) return;
+      if (!S || S.demo || S.workspaceUnavailable || suppressRefresh || document.hidden || $('#dialog').open) return;
       try {
         const fresh = await api('/api/state');
         if (

@@ -5,11 +5,12 @@ const contact = '<a href="mailto:hello@sixsentences.com">hello@sixsentences.com<
 const phone = '<a href="tel:+4915141332569">+49 1514 1332569</a>';
 const gdpr = 'https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu';
 const authority = 'https://www.baden-wuerttemberg.datenschutz.de/beschwerde/';
+const production = process.env.PRIVACY_DEPLOYMENT === 'production';
 
 export const legalPages = {
   '/impressum': {
     title: 'Impressum',
-    description: 'Anbieter und Kontakt für die Website und Produktvorschau von Vergissmich.',
+    description: production ? 'Anbieter und Kontakt für Vergissmich.' : 'Anbieter und Kontakt für die Website und Produktvorschau von Vergissmich.',
     intro: 'Anbieterkennzeichnung für Vergissmich.',
     art: 'mailbox',
     sections: [
@@ -27,8 +28,8 @@ export const legalPages = {
   },
   '/datenschutz': {
     title: 'Datenschutz',
-    description: 'Welche Daten Vergissmich in der Produktvorschau verarbeitet, welche Speicherungen die Anwendung nutzt und wie du deine Rechte ausübst.',
-    intro: 'Diese Hinweise gelten für die Website und die Produktvorschau von Vergissmich.',
+    description: 'Welche Daten Vergissmich verarbeitet, welche Speicherungen die Anwendung nutzt und wie du deine Rechte ausübst.',
+    intro: `Diese Hinweise gelten für ${production ? 'die Website und den Dienst' : 'die Website und die Produktvorschau'} von Vergissmich.`,
     art: 'key',
     sections: [
       {
@@ -37,19 +38,21 @@ export const legalPages = {
           <p>Wenn du uns kontaktierst, verarbeiten wir deine Kontaktdaten, den Inhalt deiner Nachricht und die für die Bearbeitung nötige Korrespondenz. Bei Anfragen zu einem von dir gewünschten Dienst erfolgt das zur Durchführung des Vertrags oder zur Vorbereitung auf deine Anfrage hin. Bei sonstigen Nachrichten haben wir ein berechtigtes Interesse daran, dein Anliegen zu beantworten. Wir speichern die Korrespondenz so lange, wie sie für das Anliegen oder eine anwendbare Aufbewahrungspflicht erforderlich ist. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. b, c und f DSGVO</a></p>`,
       },
       {
-        heading: 'Website, Vorschau und technischer Zugriff',
+        heading: production ? 'Website und technischer Zugriff' : 'Website, Vorschau und technischer Zugriff',
         html: `<p>Beim Abruf werden technisch notwendige Verbindungsdaten wie die IP-Adresse und die angeforderte Seite verarbeitet, um die Seite auszuliefern und den Betrieb gegen Fehler und Missbrauch zu sichern. Technische Betriebsmeldungen und etwaige Zugriffsprotokolle der vorgeschalteten Infrastruktur hängen von deren Konfiguration ab.</p>
-          <p>Schriften und Bilder werden von Vergissmich ausgeliefert. Die Infoseiten und die öffentliche Demo verwenden für ihren Abruf keine Cookies. Die Demo zeigt gemeinsame Beispieldaten. Der bearbeitbare lokale Probelauf verarbeitet vorbereitete Nachrichten im Testpostfach. Bereitstellung und Schutz der Website und des Probelaufs beruhen auf unserem berechtigten Interesse an einem sicheren, funktionsfähigen Angebot. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. f DSGVO</a></p>`,
+          <p>Schriften und Bilder werden von Vergissmich ausgeliefert. ${production
+            ? 'Die Infoseiten verwenden für ihren Abruf keine Cookies. Bereitstellung und Schutz der Website beruhen'
+            : 'Die Infoseiten und die öffentliche Demo verwenden für ihren Abruf keine Cookies. Die Demo zeigt gemeinsame Beispieldaten. Der bearbeitbare lokale Probelauf verarbeitet vorbereitete Nachrichten im Testpostfach. Bereitstellung und Schutz der Website und des Probelaufs beruhen'} auf unserem berechtigten Interesse an einem sicheren, funktionsfähigen Angebot. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. f DSGVO</a></p>`,
       },
       {
         heading: 'Cookies und Browserspeicher',
-        html: `<p>Die Anwendung verwendet Speicherungen, die für die jeweils ausdrücklich aufgerufene Funktion notwendig sind. Sie dienen der Zuordnung des Probelaufs, deiner Anmeldung, der Bestätigung von E-Mail-Adressen oder dem Aufruf eines Familieneinladungslinks. Dafür ist keine Einwilligung in die Speicherung auf deinem Gerät erforderlich. <a href="https://www.gesetze-im-internet.de/ttdsg/__25.html">§ 25 Abs. 2 Nr. 2 TDDDG</a></p>
+        html: `<p>Die Anwendung verwendet Speicherungen, die für die jeweils ausdrücklich aufgerufene Funktion notwendig sind. Sie dienen ${production ? '' : 'der Zuordnung des Probelaufs, '}deiner Anmeldung, der Bestätigung von E-Mail-Adressen oder dem Aufruf eines Familieneinladungslinks. Dafür ist keine Einwilligung in die Speicherung auf deinem Gerät erforderlich. <a href="https://www.gesetze-im-internet.de/ttdsg/__25.html">§ 25 Abs. 2 Nr. 2 TDDDG</a></p>
           <ul>
-            <li>Das Cookie <code>workspace</code> ordnet den bearbeitbaren lokalen Arbeitsbereich deinem Browser zu. Es ist bis zu 365 Tage gültig. Reine Gast-Demos bereinigt der Kalenderdienst nach 366 Tagen.</li>
+            ${production ? '' : '<li>Das Cookie <code>workspace</code> ordnet den bearbeitbaren lokalen Arbeitsbereich deinem Browser zu. Es ist bis zu 365 Tage gültig. Reine Gast-Demos bereinigt der Kalenderdienst nach 366 Tagen.</li>'}
             <li>Das Cookie <code>vergissmich</code> hält deine Anmeldung bis zu sieben Tage aufrecht. Die Abmeldung beendet die Sitzung. Der Kalenderdienst entfernt abgelaufene Sitzungen.</li>
             <li><code>vergissmich-verification</code> und <code>vergissmich-linked-email</code> verbinden eine E-Mail-Bestätigung mit deinem Browser. Das Bestätigungsfenster dauert 15 Minuten.</li>
             <li>Eine Familieneinladung kann zum Weiterführen des Beitritts im gleichen Tab im Sitzungsspeicher liegen. Die Anwendung verwendet den zwischengespeicherten Link höchstens 30 Minuten lang und entfernt ihn beim Abruf.</li>
-            <li><code>gmail_oauth</code> ist eine Zuordnung für bis zu zehn Minuten, wenn eine bestehende lokale Gmail-Verbindung eingerichtet wird.</li>
+            ${production ? '' : '<li><code>gmail_oauth</code> ist eine Zuordnung für bis zu zehn Minuten, wenn eine bestehende lokale Gmail-Verbindung eingerichtet wird.</li>'}
           </ul>
           <p>Die App setzt Kontocookies über die konfigurierte HTTPS-Adresse mit dem Präfix <code>__Host-</code>. Die Verarbeitung personenbezogener Sitzungsdaten dient der von dir angeforderten Kontofunktion und der Sicherheit des Zugangs. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. b und f DSGVO</a></p>`,
       },
@@ -62,8 +65,8 @@ export const legalPages = {
       {
         heading: 'Angaben im Schutzprofil und Löschanfragen',
         html: `<p>Je nach gewähltem Verfahren verarbeitet das Schutzprofil deinen Namen, Wohnsitz, E-Mail-Adressen und ergänzend etwa Anschriften, Telefonnummern, Geburtsdatum oder den Link zu einem Eintrag. Dazu kommen die ausgewählten Anbieter, Einstellungen, die unterschriebene Vollmacht und die Vorgänge mit Nachrichten und belegten Rückmeldungen. Die Verarbeitung dient der Bereitstellung des von dir angeforderten Schutzauftrags. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. b DSGVO</a></p>
-          <p>Die Vorschau führt Löschanfragen im lokalen Testverfahren vor. Bei einem gesondert aktivierten realen Schutzauftrag sind mögliche Empfänger die zur Bearbeitung freigegebenen Anbieter und die für den zugelassenen Übermittlungsweg eingesetzten Dienste. Belegte Angaben zu einem Fall können aus der Antwort des angefragten Anbieters stammen. Wenn du im Auftrag optional Empfängerauskunft wählst, können dazu auch die vom Anbieter genannten Empfänger und Angaben zu deren Benachrichtigung gehören.</p>
-          <p>Für bestehende Verbindungen im lokalen Gmail-Verfahren prüft Google beim Verbinden das Postfach und erteilt ein Zugriffsrecht zum Versand. Der Dienst verarbeitet dabei die bestätigte Adresse und verschlüsselt gespeicherte Zugangstoken. Die Berechtigungen umfassen die Identitätsfeststellung und den beauftragten Versand. Du kannst die Verbindung im Profil trennen.</p>`,
+          <p>${production ? '' : 'Die Vorschau führt Löschanfragen im lokalen Testverfahren vor. '}Für deinen Schutzauftrag sind mögliche Empfänger die zur Bearbeitung freigegebenen Anbieter und die für den zugelassenen Übermittlungsweg eingesetzten Dienste. Belegte Angaben zu einem Fall können aus der Antwort des angefragten Anbieters stammen. Wenn du im Auftrag optional Empfängerauskunft wählst, können dazu auch die vom Anbieter genannten Empfänger und Angaben zu deren Benachrichtigung gehören.</p>
+          ${production ? '' : '<p>Für bestehende Verbindungen im lokalen Gmail-Verfahren prüft Google beim Verbinden das Postfach und erteilt ein Zugriffsrecht zum Versand. Der Dienst verarbeitet dabei die bestätigte Adresse und verschlüsselt gespeicherte Zugangstoken. Die Berechtigungen umfassen die Identitätsfeststellung und den beauftragten Versand. Du kannst die Verbindung im Profil trennen.</p>'}`,
       },
       {
         heading: 'Familiengruppen und Einladungen',

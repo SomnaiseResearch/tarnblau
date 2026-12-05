@@ -2,6 +2,7 @@ import { icon } from '../public/icons.js';
 import { extraPages } from './marketing-extra.js';
 import { legalPages } from './marketing-legal.js';
 
+const production = process.env.PRIVACY_DEPLOYMENT === 'production';
 const gdpr = 'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679';
 const directoriesLaw = 'https://www.gesetze-im-internet.de/ttdsg/__17.html';
 const googleResults = 'https://support.google.com/websearch/answer/11080680?hl=de';
@@ -23,7 +24,8 @@ const art = {
 const pages = {
   '/': {
     title: 'Daten bei Brokern löschen lassen',
-    description: 'Produktvorschau von Vergissmich. Erfahre, wie freigegebene Löschanfragen bei Datenbrokern ablaufen und welche Rückmeldungen du siehst.',
+    description: (production ? '' : 'Produktvorschau von Vergissmich. ') +
+      'Erfahre, wie freigegebene Löschanfragen bei Datenbrokern ablaufen und welche Rückmeldungen du siehst.',
   },
   '/so-funktionierts': {
     title: 'So funktioniert dein Schutzauftrag',
@@ -31,7 +33,7 @@ const pages = {
     intro: 'Du gibst an, welche Daten geprüft werden sollen, und unterschreibst deinen Auftrag. Der Dienst übernimmt die freigegebenen Schritte und hält die Rückmeldungen in deiner Fallakte fest.',
     art: 'swallow',
     sections: [
-      { heading: 'Angaben hinterlegen und Auftrag unterschreiben', html: `<p>Du legst ein eigenes Konto an und bestätigst die E-Mail-Adresse. Anschriften, Telefonnummern und weitere bestätigte E-Mails lassen sich bei Bedarf ergänzen. Für den Schutzauftrag siehst du die verfügbaren Anbieter und unterschreibst die Vollmacht für den freigegebenen Umfang.</p><p>Die Vorschau zeigt den Ablauf mit Beispieldaten. Im Produktivbetrieb setzt jede Übermittlung einen geprüften Kontakt- und Vertretungsweg für den jeweiligen Anbieter voraus.</p>` },
+      { heading: 'Angaben hinterlegen und Auftrag unterschreiben', html: `<p>Du legst ein eigenes Konto an und bestätigst die E-Mail-Adresse. Anschriften, Telefonnummern und weitere bestätigte E-Mails lassen sich bei Bedarf ergänzen. Für den Schutzauftrag siehst du die verfügbaren Anbieter und unterschreibst die Vollmacht für den freigegebenen Umfang.</p><p>${production ? '' : 'Die Vorschau zeigt den Ablauf mit Beispieldaten. '}Jede Übermittlung setzt einen geprüften Kontakt- und Vertretungsweg für den jeweiligen Anbieter voraus.</p>` },
       { heading: 'Anfragen vorbereiten und absenden', html: `<p>Für jeden ausgewählten Anbieter prüft Vergissmich, welche Angaben er zur Zuordnung braucht. Ein Adressverzeichnis kann andere Angaben brauchen als ein Verzeichnis beruflicher Kontaktdaten. Der Dienst verwendet die dazu passenden Daten und fügt die unterschriebene Vollmacht bei, wenn der freigegebene Weg sie verlangt.</p><p>Bei einem noch zu klärenden Formular oder einer besonderen Identitätsanforderung bleibt der Vorgang beim Dienst. Den Stand siehst du in der Fallakte.</p>` },
       { heading: 'Rückmeldungen zuordnen und Schutz fortsetzen', html: `<p>Die Fallakte unterscheidet Versand, Antwort und bestätigtes Ergebnis. Wenn eine belegte Antwort bestimmten Angaben zugeordnet werden kann, erscheint das Ergebnis für diese Angaben. Eine neu verknüpfte Angabe kann eine eigene Anfragerunde auslösen.</p><p>Du wählst einen Rhythmus von zwei oder drei Monaten. Fällige Fälle werden im Rahmen des Auftrags erneut geprüft. Eine nachweislich dauerhaft gesperrte Angabe wird bei späteren turnusmäßigen Anfragen als Ziel ausgenommen.</p>` },
     ],
@@ -45,7 +47,7 @@ const pages = {
     sections: [
       { heading: 'Berufliche Kontaktdaten', html: `<p>In beruflichen Datenbanken finden sich zum Beispiel Namen, Positionen, Arbeitgeber oder Kontaktangaben. Ob eine bestimmte E-Mail-Adresse in einem Verzeichnis liegt, stellt sich durch die Antwort auf eine geeignete Anfrage heraus. Eine privat genutzte E-Mail-Adresse eignet sich nicht zwangsläufig zur Suche nach einem beruflichen Datensatz.</p><p>Im <a href="/wissen/berufliche-kontaktdaten">Ratgeber für berufliche Kontaktdaten</a> findest du Beispiele zur Zuordnung nach einem Arbeitgeberwechsel.</p>` },
       { heading: 'Adresshändler und Telefonverzeichnisse', html: `<p>Adresshändler und Telefonverzeichnisse können jeweils andere Angaben zur Zuordnung verlangen. Ein öffentlich sichtbarer Telefonbucheintrag kann außerdem vom Anbieter deines Anschlusses an mehrere Verzeichnisse übermittelt worden sein. Deshalb lohnt sich bei einem Treffer ein Blick auf das veröffentlichende Verzeichnis und auf die Eintragsoptionen des Anschlusses.</p><p>Für Auskunfts- und Verzeichnismedien in Deutschland gelten besondere Regeln. ${sources.directories}</p>` },
-      { heading: 'Welche Anbieter ein Schutzauftrag umfasst', html: `<p>Vergissmich richtet die Auswahl nach Wohnsitz, dokumentiertem Kontaktweg und der Freigabe zur Vertretung. Der Schwerpunkt liegt auf der EU. Recherchierte Einträge und geprüfte, für Versand freigegebene Verfahren haben unterschiedliche Stände. Du siehst in der <a href="/demo#brokers">Demo der Anbieterübersicht</a>, wie der Dienst die Wege unterscheidet.</p><p>Ein Katalogeintrag zeigt, dass ein Verfahren betrachtet wird. Ob der Anbieter Daten zu dir führt und welches Ergebnis er bestätigt, ergibt sich aus dem einzelnen Vorgang.</p>` },
+      { heading: 'Welche Anbieter ein Schutzauftrag umfasst', html: `<p>Vergissmich richtet die Auswahl nach Wohnsitz, dokumentiertem Kontaktweg und der Freigabe zur Vertretung. Der Schwerpunkt liegt auf der EU. Recherchierte Einträge und geprüfte, für Versand freigegebene Verfahren haben unterschiedliche Stände.${production ? '' : ' Du siehst in der <a href="/demo#brokers">Demo der Anbieterübersicht</a>, wie der Dienst die Wege unterscheidet.'}</p><p>Ein Katalogeintrag zeigt, dass ein Verfahren betrachtet wird. Ob der Anbieter Daten zu dir führt und welches Ergebnis er bestätigt, ergibt sich aus dem einzelnen Vorgang.</p>` },
     ],
     related: ['/wissen/datenbroker-loeschen', '/wissen/telefonbuch-eintrag-loeschen', '/so-funktionierts'],
   },
@@ -57,7 +59,7 @@ const pages = {
     sections: [
       { heading: 'Geprüfter Empfänger und passende Angaben', html: `<p>Der Dienst prüft den hinterlegten Kontaktweg und die Freigabe erneut, bevor er eine Broker-Nachricht absendet. Eine Anfrage enthält die Angaben, die das konkrete Verfahren zur Zuordnung benötigt. Hast du Angaben vor einem sicher noch nicht begonnenen Versand geändert, kann der Dienst den Entwurf mit den aktuellen Daten neu vorbereiten.</p><p>Die E-Mail-Adresse für deinen Kontozugang und die Adressen, die du zusätzlich zur Löschung hinterlegst, werden getrennt verwaltet. Eine zusätzliche E-Mail wird mit einem Einmalcode bestätigt.</p>` },
       { heading: 'Verschlüsselte Ablage und begrenzte Zugriffe', html: `<p>Vergissmich legt sensible Inhalte wie Profile, Nachrichten und Vollmachten verschlüsselt ab. Passwörter werden als Hash gespeichert. Der ausgelagerte Broker-Worker bekommt nach der zentralen Freigabe den Versandinhalt für den einzelnen Auftrag. Er braucht keinen Zugriff auf die zentrale Datenbank.</p><p>Du kannst den Stand deines eigenen Auftrags im Konto sehen. In der Familiengruppe bleiben Profile, Nachrichten und Vollmachten bei der jeweiligen Person.</p>` },
-      { heading: 'Auftrag pausieren oder widerrufen', html: `<p>Im Profil kannst du den Schutzauftrag pausieren oder widerrufen. Neue Übermittlungen werden an den aktuellen Auftrag gebunden. Bereits versandte Nachrichten bleiben Teil des dokumentierten Verlaufs.</p><p>Die Demo verwendet Beispieldaten und ein lokales Testpostfach. Für einen Einblick in den Ablauf brauchst du dort keine persönlichen Daten.</p>` },
+      { heading: 'Auftrag pausieren oder widerrufen', html: `<p>Im Profil kannst du den Schutzauftrag pausieren oder widerrufen. Neue Übermittlungen werden an den aktuellen Auftrag gebunden. Bereits versandte Nachrichten bleiben Teil des dokumentierten Verlaufs.</p>${production ? '' : '<p>Die Demo verwendet Beispieldaten und ein lokales Testpostfach. Für einen Einblick in den Ablauf brauchst du dort keine persönlichen Daten.</p>'}` },
     ],
     related: ['/so-funktionierts', '/familie', '/wissen/loeschrecht-dsgvo'],
   },
@@ -69,7 +71,7 @@ const pages = {
     sections: [
       { heading: 'Mitglieder gezielt einladen', html: `<p>Der Familienmanager legt die Gruppe an und erstellt eine Einladung für die E-Mail-Adresse der Person. Der Einmallink ist sieben Tage gültig und an das verifizierte Zielkonto gebunden. Die eingeladene Person tritt mit ihrem eigenen Konto bei.</p><p>Der persönliche Schutzauftrag bleibt bei der jeweiligen Person. Sie trägt ihre Angaben ein und unterschreibt die Vollmacht für ihre eigenen Anfragen.</p>` },
       { heading: 'Selbst entscheiden, was sichtbar ist', html: `<p>Ein Mitglied kann seinen zusammengefassten Schutzstatus freigeben. Geteilt werden dann der aktive Schutz und die Anzahlen offener und abgeschlossener Fälle. Profile, Falltexte und Vollmachten bleiben privat. Die Freigabe lässt sich später ändern.</p><p>Die Familienansicht hilft dabei, gemeinsam den Überblick zu behalten. Für eine Frage zu einem konkreten Anbieter öffnet die betroffene Person ihre eigene Fallakte.</p>` },
-      { heading: 'Die eigene Entscheidung bleibt bestehen', html: `<p>Wer die Gruppe verlässt, behält den persönlichen Schutzauftrag. Auch wenn die Gruppe aufgelöst wird, läuft der Schutz beauftragter Mitglieder im jeweiligen Konto weiter.</p><p>In der lokalen Produktvorschau kannst du den Schutzablauf mit Beispielen ansehen. Die Familienfunktionen gehören zum Bereich für verifizierte Konten.</p>` },
+      { heading: 'Die eigene Entscheidung bleibt bestehen', html: `<p>Wer die Gruppe verlässt, behält den persönlichen Schutzauftrag. Auch wenn die Gruppe aufgelöst wird, läuft der Schutz beauftragter Mitglieder im jeweiligen Konto weiter.</p><p>${production ? '' : 'In der lokalen Produktvorschau kannst du den Schutzablauf mit Beispielen ansehen. '}Die Familienfunktionen gehören zum Bereich für verifizierte Konten.</p>` },
     ],
     related: ['/sicherheit', '/wissen/familie-datenschutz', '/so-funktionierts'],
   },
@@ -171,10 +173,10 @@ function menuLinks(path) {
   }).join('');
 }
 
-function buttons(demoFirst = true) {
-  const demo = `<a class="action ${demoFirst ? 'primary' : 'secondary'}" href="/demo">Demo ansehen</a>`;
-  const account = `<a class="action ${demoFirst ? 'secondary' : 'primary'}" href="/registrieren">Konto erstellen</a>`;
-  return `<div class="actions">${demoFirst ? demo + account : account + demo}</div>`;
+function buttons() {
+  const demo = production ? '' : '<a class="action primary" href="/demo">Demo ansehen</a>';
+  const account = `<a class="action ${production ? 'primary' : 'secondary'}" href="/registrieren">Konto erstellen</a>`;
+  return `<div class="actions">${demo}${account}</div>`;
 }
 
 function featureLink(path, label) {
@@ -194,9 +196,28 @@ function protectionPreview() {
   </div>`;
 }
 
+function protectionDetails() {
+  const signals = [
+    ['shield', 'Bestätigte Löschung', 'Eine Rückmeldung ist der Anfrage nachvollziehbar zugeordnet.'],
+    ['lock', 'Dauerhafte Sperre', 'Der Anbieter benennt, wo eine Angabe dauerhaft ausgeschlossen ist.'],
+    ['clock', 'Offene Anfrage', 'Du siehst, welche Rückmeldung noch aussteht.'],
+  ];
+  return `<div class="case-preview">
+    <div class="case-preview-head"><h3>In deiner Fallakte</h3>${icon('file', 27)}</div>
+    ${signals.map(([glyph, title, copy]) =>
+      `<div class="case-preview-row"><div><strong>${title}</strong><span>${copy}</span></div>${icon(glyph, 16)}</div>`,
+    ).join('')}
+    ${sprite('ranke', 'preview-stem')}
+  </div>`;
+}
+
 function closing() {
+  const title = production ? 'Starte mit deinem Schutzprofil.' : 'Sieh dir einen Schutzlauf an.';
+  const description = production
+    ? 'Lege dein Konto an und sieh, welche freigegebenen Anfragen für dich möglich sind.'
+    : 'Die Demo zeigt den Ablauf mit Beispieldaten.';
   return `<section class="next-step" aria-labelledby="next-step-title">
-    <div class="width next-step-inner"><div><h2 id="next-step-title">Sieh dir einen Schutzlauf an.</h2><p>Die Demo zeigt den Ablauf mit Beispieldaten.</p>${buttons()}</div>
+    <div class="width next-step-inner"><div><h2 id="next-step-title">${title}</h2><p>${description}</p>${buttons()}</div>
     ${sprite('mailbox', 'next-mailbox')}${sprite('swallow', 'next-swallow')}</div>
   </section>`;
 }
@@ -215,7 +236,7 @@ function home() {
   return `<section class="home-hero">
     <div class="width hero-grid">
       <div class="hero-copy">
-        <p class="preview-label">${icon('flask', 16)} Produktvorschau</p>
+        ${production ? '' : `<p class="preview-label">${icon('flask', 16)} Produktvorschau</p>`}
         <h1>Daten bei Brokern <em>löschen lassen.</em></h1>
         <p>Du hinterlegst deine Angaben und unterschreibst einmal. Vergissmich übernimmt freigegebene Löschanfragen und zeigt dir, was Anbieter bestätigen.</p>
         ${buttons()}
@@ -240,7 +261,7 @@ function home() {
       <div><h2>Sieh, was für deine Angaben bestätigt ist.</h2>
         <p>Eine Rückmeldung gilt für die Angaben, die der Anbieter geprüft hat. Deshalb bleiben eine frühere bestätigte Sperre und eine neue offene Anfrage getrennt sichtbar.</p>
         ${featureLink('/wissen/dauerhafte-sperre', 'Dauerhafte Sperren verstehen')}</div>
-      ${protectionPreview()}
+      ${production ? protectionDetails() : protectionPreview()}
     </div>
   </section>
   <section class="width section scope-section" aria-labelledby="scope-title">
@@ -267,7 +288,7 @@ function home() {
       <details><summary>Muss ich die Anfragen selbst verschicken?</summary><p>Für freigegebene Wege übernimmt der Dienst den Versand im Rahmen deiner Vollmacht. Wenn ein Anbieter besondere Anforderungen stellt, erscheint der Vorgang in deiner Fallakte zur weiteren Bearbeitung durch den Dienst.</p></details>
       <details><summary>Wann gilt eine Löschung als bestätigt?</summary><p>Eine Löschung erscheint als bestätigt, sobald eine belegte Rückmeldung ihr zugeordnet werden kann. Eine Versand- oder Eingangsbestätigung hat einen eigenen Status.</p></details>
       <details><summary>Kann ich später weitere Angaben ergänzen?</summary><p>Ja. Weitere erreichbare E-Mail-Adressen bestätigst du mit einem Einmalcode. Anschriften und Telefonnummern kannst du im Profil ergänzen. Für passende Anbieter können daraus neue Anfragen entstehen.</p></details>
-      <details><summary>Übermittelt die Demo persönliche Daten an Anbieter?</summary><p>Die Demo arbeitet mit Beispieldaten und einem lokalen Testpostfach. Für den Probelauf brauchst du keine persönlichen Angaben.</p></details>
+      ${production ? '' : '<details><summary>Übermittelt die Demo persönliche Daten an Anbieter?</summary><p>Die Demo arbeitet mit Beispieldaten und einem lokalen Testpostfach. Für den Probelauf brauchst du keine persönlichen Angaben.</p></details>'}
     </div>
   </section>
   ${closing()}`;
@@ -327,14 +348,14 @@ function renderPage(path, origin) {
   </header>
   <main id="inhalt" tabindex="-1">${path === '/' ? home() : documentPage(path, page)}</main>
   <footer class="footer"><div class="width footer-inner">
-    <div>${logo()}<p>Produktvorschau</p>
+    <div>${logo()}${production ? '' : '<p>Produktvorschau</p>'}
       <nav class="footer-legal" aria-label="Rechtliche Hinweise">
         <a href="/impressum"${path === '/impressum' ? ' aria-current="page"' : ''}>Impressum</a>
         <a href="/datenschutz"${path === '/datenschutz' ? ' aria-current="page"' : ''}>Datenschutz</a>
       </nav>
     </div>
     <nav aria-label="Informationen">${menuLinks(path)}</nav>
-    <nav aria-label="Arbeitsbereich"><a href="/demo">Demo</a><a href="/registrieren">Konto erstellen</a><a href="/anmelden">Anmelden</a></nav>
+    <nav aria-label="Arbeitsbereich">${production ? '' : '<a href="/demo">Demo</a>'}<a href="/registrieren">Konto erstellen</a><a href="/anmelden">Anmelden</a></nav>
   </div></footer>
 </body>
 </html>`;

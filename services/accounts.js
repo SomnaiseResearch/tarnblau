@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { db, digest, log, now, privateIndex, seal, transaction, unseal } from './store.js';
+import { replaceRecoveryCodeInTransaction } from './recovery.js';
 import {
   beginVerification,
   completeVerification,
@@ -103,11 +104,17 @@ export function activeAccount(token) {
       }
     : null;
 }
+export function activeWorkspaceAccount(account, space, at = Date.now()) {
+  return !!account && account.space === space && !!db.prepare(`
+    SELECT 1 FROM accounts a JOIN account_sessions x ON x.account=a.id
+    WHERE a.id=? AND a.space=? AND x.token_hash=? AND x.expires>?
+  `).get(account.id, space, account.sessionHash, at);
+}
 function createAccount({ email, verifier, guestHash }, oldSession, verified) {
   const emailKey = emailIndex(email);
   if (db.prepare('SELECT 1 FROM accounts WHERE email_key=?').get(emailKey))
     throw error('Konto konnte nicht angelegt werden. Wenn du bereits registriert bist, melde dich an.', 409);
-  const previous = guestHash
+  const previous = guestHash && process.env.PRIVACY_DEPLOYMENT !== 'production'
     ? db.prepare('SELECT id,demo,profile FROM spaces WHERE session_hash=?').get(guestHash)
     : null;
   if (previous && !previous.demo && unseal(previous.profile).email !== email)
@@ -190,12 +197,29 @@ export function signOutAccount(account) {
 export function resetAccountWorkspace(account) {
   return transaction(() => {
     const current = db.prepare('SELECT space FROM accounts WHERE id=?').get(account.id);
-    if (!current) throw error('Deine Sitzung ist abgelaufen. Melde dich erneut an.', 401);
+    if (current?.space !== account.space || !activeAccountByHash(account.sessionHash, account.id))
+      throw error('Deine Sitzung ist abgelaufen. Melde dich erneut an.', 401);
     const space = freshSpace();
     db.prepare('UPDATE accounts SET space=? WHERE id=?').run(space, account.id);
     db.prepare('UPDATE recovery_credentials SET space=? WHERE space=?').run(space, current.space);
     db.prepare('DELETE FROM spaces WHERE id=?').run(current.space);
     return space;
+  });
+}
+export async function issueAccountRecoveryCode(account, input) {
+  const password = readPassword(input.password, false);
+  if (!activeWorkspaceAccount(account, account?.space))
+    throw error('Deine Sitzung ist abgelaufen. Melde dich erneut an.', 401);
+  limit('recovery-issue', account.id, 5);
+  const passwordLookup = db.prepare('SELECT password FROM accounts WHERE id=?');
+  const verifier = passwordLookup.get(account.id)?.password;
+  const matches = await checkPassword(password, verifier);
+  if (!verifier || !matches) throw error('Das Passwort stimmt nicht.', 403);
+
+  return transaction(() => {
+    if (!activeWorkspaceAccount(account, account.space) || passwordLookup.get(account.id)?.password !== verifier)
+      throw error('Deine Sitzung ist abgelaufen. Melde dich erneut an.', 401);
+    return replaceRecoveryCodeInTransaction(account.space);
   });
 }
 export async function recoverAccount(input, oldSession) {

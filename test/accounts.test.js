@@ -26,6 +26,81 @@ const token = (response) =>
     .find((value) => value.startsWith('vergissmich='))
     .split(';')[0];
 
+test('Sensible Kontoaktionen prüfen die aktive Sitzung und den Arbeitsbereich', async (t) => {
+  const data = mkdtempSync(join(tmpdir(), 'privacy-account-reset-'));
+  const previousRuntime = process.env.PRIVACY_DATA;
+  process.env.PRIVACY_DATA = data;
+  t.after(() => {
+    if (previousRuntime === undefined) delete process.env.PRIVACY_DATA;
+    else process.env.PRIVACY_DATA = previousRuntime;
+  });
+  const { db, digest } = await import('../services/store.js');
+  t.after(() => {
+    db.close();
+    rmSync(data, { force: true, recursive: true });
+  });
+  const { activeAccount, issueAccountRecoveryCode, recoverAccount, registerAccount, resetAccountWorkspace, signOutAccount } =
+    await import('../services/accounts.js');
+  const expired = { status: 401, message: 'Deine Sitzung ist abgelaufen. Melde dich erneut an.' };
+  await t.test('Profilwechsel erhält die Sitzung und lehnt alte Arbeitsbereiche ab', async () => {
+    const { token: session } = await registerAccount(credential, {});
+    const account = activeAccount(session);
+    const replacement = resetAccountWorkspace(account);
+    assert.notEqual(replacement, account.space);
+    const current = activeAccount(session);
+    assert.equal(current.space, replacement);
+    assert.throws(() => resetAccountWorkspace(account), expired);
+    signOutAccount(current);
+    assert.throws(() => resetAccountWorkspace(current), expired);
+    assert.equal(db.prepare('SELECT space FROM accounts WHERE id=?').get(current.id).space, replacement);
+  });
+  await t.test('Kontocode verlangt das aktuelle Passwort und eine gültige Sitzung bei Ausgabe', async () => {
+    const details = { ...credential, email: 'account-recovery@example.invalid' };
+    const { token: session } = await registerAccount(details, {});
+    const account = activeAccount(session);
+    const stored = db.prepare('SELECT token_hash FROM recovery_credentials WHERE space=?');
+    await assert.rejects(() => issueAccountRecoveryCode(account, {}), { status: 400 });
+    await assert.rejects(() => issueAccountRecoveryCode(account, { password: password2 }), {
+      status: 403,
+      message: 'Das Passwort stimmt nicht.',
+    });
+    assert.equal(stored.get(account.space), undefined);
+    const code = await issueAccountRecoveryCode(account, { password: details.password });
+    assert.match(code, /^restore-[A-Za-z0-9_-]{43}$/);
+    assert.equal(stored.get(account.space).token_hash, digest(code));
+
+    const duringPasswordCheck = issueAccountRecoveryCode(account, { password: details.password });
+    db.prepare('UPDATE account_sessions SET expires=0 WHERE token_hash=?').run(account.sessionHash);
+    await assert.rejects(duringPasswordCheck, expired);
+    assert.equal(stored.get(account.space).token_hash, digest(code));
+    const recovered = await recoverAccount({ code, password: password2 });
+    const restored = activeAccount(recovered);
+    assert.equal(restored.space, account.space);
+    assert.equal(stored.get(account.space), undefined);
+    await issueAccountRecoveryCode(restored, { password: password2 });
+    const replacement = await issueAccountRecoveryCode(restored, { password: password2 });
+    await assert.rejects(() => issueAccountRecoveryCode(restored, { password: password2 }), { status: 429 });
+    assert.equal(stored.get(account.space).token_hash, digest(replacement));
+  });
+  await t.test('Der Wiederherstellungscode für den lokalen Gastbereich funktioniert weiter', async () => {
+    const { createProfile, session } = await import('../services/flow.js');
+    const { issueRecovery, recoverWorkspace } = await import('../services/recovery.js');
+    const guest = session().space;
+    await createProfile(guest.id, {
+      name: 'Fiktive Testperson',
+      email: 'guest-recovery@example.invalid',
+      country: 'DE',
+      consent: true,
+      brokers: ['apollo'],
+      workEmail: true,
+    }, true);
+    const code = issueRecovery(guest.id);
+    const restored = recoverWorkspace(session().space.id, code);
+    assert.equal(restored.space, guest.id);
+    assert.notEqual(restored.nextCode, code);
+  });
+});
+
 test(
   'Registrierung, Sitzungen, Schutzauftrag und Wiederherstellung bleiben je Konto isoliert',
   { timeout: 25000 },
@@ -113,7 +188,8 @@ test(
         (await fetch(origin + '/api/cases/' + profile.cases[0].id, { headers: { Cookie: outsider } })).status,
         404,
       );
-      const recoveryResponse = await post('/api/recovery-code', {}, first);
+      assert.equal((await post('/api/recovery-code', {}, first)).status, 400);
+      const recoveryResponse = await post('/api/recovery-code', { password: credential.password }, first);
       assert.equal(recoveryResponse.status, 200);
       const { code } = await recoveryResponse.json();
       assert.equal(

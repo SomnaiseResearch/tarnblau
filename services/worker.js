@@ -6,6 +6,8 @@ import { fingerprintKey, remoteBrokerDelivery } from './dispatch-config.js';
 import { sendBrokerMail } from './resend-delivery.js';
 
 export async function tick() {
+  if (process.env.PRIVACY_DEPLOYMENT === 'production')
+    throw new Error('Der Produktionsversand läuft ausschließlich über den getrennten Broker-Worker.');
   const key = process.env.RESEND_API_KEY;
   const modes = remoteBrokerDelivery() ? ['test', 'gmail'] : ['test', 'gmail', 'live'];
   let job, envelope;

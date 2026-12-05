@@ -1,5 +1,6 @@
 import { approvedDrpConfiguration, queueDrp, requestDrpCancellation } from './drp.js';
 import { queueOffice, officeFollowup } from './office.js';
+import { activeWorkspaceAccount } from './accounts.js';
 import { gmailAvailable, gmailConnected, forgetGmailInTransaction } from './gmail.js';
 import {
   savePersonalSelection,
@@ -91,6 +92,7 @@ export const states = {
   remote_revoked: 'Beim Partner zurückgezogen',
 };
 export const own = (id) => db.prepare('SELECT * FROM spaces WHERE id=?').get(id);
+const production = process.env.PRIVACY_DEPLOYMENT === 'production';
 const dayMs = 86400000;
 const demoPattern = [
   'confirmed', 'received', 'confirmed', 'action', 'confirmed', 'sent',
@@ -284,6 +286,7 @@ export async function createProfile(space, input, sample = false, account = null
     problem('Bitte wähle mindestens einen passenden Broker.');
   const months = input.intervalMonths === 2 ? 2 : 3;
   const mode = ['live', 'gmail'].includes(input.mode) ? input.mode : 'test';
+  if (production && (mode !== 'live' || sample)) problem('Nur Schutzaufträge mit Versand durch den Dienst sind verfügbar.', 403);
   const automatic = mode === 'live' && input.enrollment === 'automatic';
   const continuing = input.futureBrokers === true;
   const trackRecipients = input.trackRecipients === true;
@@ -301,6 +304,8 @@ export async function createProfile(space, input, sample = false, account = null
     ? null
     : await makeAuthorization(profile, mode, input.signature, eligible, continuing, trackRecipients);
   transaction(() => {
+    if ((production || account) && !activeWorkspaceAccount(account, space))
+      problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
     const s = own(space);
     if (!s?.demo) problem('Dieser Arbeitsbereich besitzt bereits ein Profil.', 409);
     if (mode === 'gmail' && (!gmailAvailable() || proof || !savePersonalSelection(space, profile, eligible)))
@@ -342,13 +347,15 @@ export async function createProfile(space, input, sample = false, account = null
     for (const b of eligible) planCase(space, profile, b, mode);
   });
 }
-export async function signExistingMandate(space, signature) {
+export async function signExistingMandate(space, signature, account = null) {
   const s = own(space);
   if (!s?.mandate || s.mode !== 'live' || storedAuthorization(space))
     problem('Für dieses Profil liegt kein offener Auftrag zur Unterschrift vor.', 409);
   const eligible = db.prepare('SELECT broker AS id FROM cases WHERE space=?').all(space);
   const authorization = await makeAuthorization(unseal(s.profile), s.mode, signature, eligible);
   transaction(() => {
+    if ((production || account) && !activeWorkspaceAccount(account, space))
+      problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
     const current = own(space);
     if (!current?.mandate || current.mandate !== s.mandate || storedAuthorization(space))
       problem('Der Auftrag wurde zwischenzeitlich geändert.', 409);
@@ -766,6 +773,7 @@ export function scheduleCycles(at = now()) {
     const due = db
       .prepare(
         `SELECT * FROM spaces WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run<=?
+         ${production ? "AND mode='live'" : ''}
          AND (mode<>'live' OR EXISTS (SELECT 1 FROM authorizations a WHERE a.space=spaces.id))
          AND (mode<>'gmail' OR EXISTS (SELECT 1 FROM gmail_connections g WHERE g.space=spaces.id AND g.grant_data IS NOT NULL))
          ORDER BY next_run,id LIMIT ?`,
@@ -820,6 +828,7 @@ export function scheduleDueFollowups(at = now(), after = null) {
       LEFT JOIN pilot_scopes p ON p.space=s.id
       WHERE c.due<=? AND (c.due,c.id)>(?,?) AND c.status IN ${awaitingReplySql}
         AND s.demo=0 AND s.paused=0 AND s.mandate IS NOT NULL
+        ${production ? "AND s.mode='live'" : ''}
         AND NOT ${pendingMailReply}
         AND (s.mode<>'live' OR (COALESCE(p.valid_until,?)>? AND EXISTS (
           SELECT 1 FROM authorizations a WHERE a.space=s.id)))

@@ -2,6 +2,7 @@ import { icon } from './icons.js';
 import { familyInvitationFromFragment, rememberFamilyInvitation } from './family-ui.js';
 
 const $ = (selector) => document.querySelector(selector);
+const production = document.documentElement.dataset.production === 'true';
 let familyFallback = '';
 if (familyInvitationFromFragment(location.hash)) {
   familyFallback = location.hash;
@@ -71,7 +72,7 @@ if (mode === 'login') {
     $('label[for="account-password"]').textContent = 'Neues Passwort';
   } else switchLink.hidden = true;
 }
-$('#local-note').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
+$('#local-note').hidden = production || !['localhost', '127.0.0.1'].includes(location.hostname);
 if (familyFallback) {
   for (const link of [$('#signup-tab'), $('#login-tab'), switchLink])
     link.href = preserveFamilyInvitation(link.href);
@@ -99,7 +100,7 @@ reveal.addEventListener('click', () => {
   reveal.setAttribute('aria-label', visible ? 'Passwort verbergen' : 'Passwort anzeigen');
 });
 async function existingSession() {
-  const fromGmail = new URLSearchParams(location.search).has('gmail');
+  const fromGmail = !production && new URLSearchParams(location.search).has('gmail');
   try {
     const { account } = await callAuth('session');
     if (fromGmail) location.replace((account ? '/app' : '/demo') + location.search + location.hash);

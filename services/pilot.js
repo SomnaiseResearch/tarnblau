@@ -37,7 +37,10 @@ function routeDigest(broker) {
 }
 
 export const pilotTransportReady = () =>
-  !!(brokerSender() && (remoteBrokerDelivery() ? dispatchGatewayConfig() : process.env.RESEND_API_KEY));
+  !!(brokerSender() && (
+    (process.env.PRIVACY_DEPLOYMENT === 'production' && process.env.PRIVACY_DISPATCH_ENABLED === '1') ||
+    (remoteBrokerDelivery() ? dispatchGatewayConfig() : process.env.RESEND_API_KEY)
+  ));
 
 export const officeEnabled = () => process.env.PRIVACY_OFFICE_ENABLED === '1';
 export const pilotEnrollmentReady = () =>

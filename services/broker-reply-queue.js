@@ -16,8 +16,9 @@ export function matchesCurrentDelivery(caseId, deliveryId) {
   `).get(caseId, deliveryId);
 }
 
+export const isBrokerReplyId = (id) => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._~-]{0,159}$/.test(id);
 export function enqueueBrokerReply(job, receipt, address) {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._~-]{0,159}$/.test(receipt)) return false;
+  if (!isBrokerReplyId(receipt)) return false;
   return !!db.prepare(`
     INSERT INTO broker_replies(id,receipt_key,job,receipt,received_at) VALUES(?,?,?,?,?)
     ON CONFLICT(receipt_key) DO NOTHING

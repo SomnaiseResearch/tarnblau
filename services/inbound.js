@@ -29,6 +29,11 @@ function addressedTo(recipients, to) {
     recipients[0].toLowerCase() === to.toLowerCase();
 }
 
+function senderAddress(value) {
+  if (typeof value !== 'string') return null;
+  return (value.match(/<([^<>]+)>\s*$/)?.[1] ?? value).trim().toLowerCase();
+}
+
 // Reconcile only an exact signed reference to a frozen, potentially submitted envelope.
 function reconcileReceipt(jobId, data) {
   if (typeof jobId !== 'string' || !deliveryIdFormat.test(jobId)) return null;
@@ -41,7 +46,7 @@ function reconcileReceipt(jobId, data) {
   `).get(jobId);
   if (!job) return null;
   const payload = unseal(job.payload);
-  if (!addressedTo(data.to, payload.to) ||
+  if (!addressedTo(data.to, payload.to) || !payload.from || senderAddress(data.from) !== senderAddress(payload.from) ||
     !payload.tags?.some(({ name, value }) => name === brokerDeliveryTag && value === jobId)) return null;
   return acceptDelivery(job, data.email_id, job.stage) ? jobId : null;
 }

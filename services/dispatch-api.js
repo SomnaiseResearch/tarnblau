@@ -11,6 +11,7 @@ import {
 } from './delivery.js';
 import { brokerSender, deliveryIdFormat, dispatchGatewayConfig, verifyWorker } from './dispatch-config.js';
 import { isReceiptId, maxResendRetryAfterMs, minResendRetryAfterMs } from './resend-delivery.js';
+import { listenAddress, serveHealth } from './production-health.js';
 
 function claim(worker, providerKey) {
   if (brokerCooldownUntil()) return null;
@@ -135,6 +136,7 @@ export function dispatchServer(config = dispatchGatewayConfig()) {
   if (!config || !brokerSender())
     throw new Error('Zentrale Versandfreigabe und Worker-Schlüssel konfigurieren.');
   return createServer(async (req, res) => {
+    if (serveHealth(req, res)) return;
     const json = (status, data) =>
       res
         .writeHead(status, {
@@ -167,7 +169,7 @@ export function dispatchServer(config = dispatchGatewayConfig()) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PRIVACY_DISPATCH_PORT || 4389);
-  dispatchServer().listen(port, '127.0.0.1', () =>
+  dispatchServer().listen(port, listenAddress(), () =>
     console.log('Interne Schnittstelle für den Broker-Versand bereit.'),
   );
 }

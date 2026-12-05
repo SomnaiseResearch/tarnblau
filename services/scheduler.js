@@ -15,6 +15,7 @@ export function flagDue(at = now()) {
     const due = db
       .prepare(
         `SELECT c.id,c.space FROM cases c JOIN spaces s ON s.id=c.space WHERE s.demo=0 AND s.paused=0 AND s.mandate IS NOT NULL
+      ${process.env.PRIVACY_DEPLOYMENT === 'production' ? "AND s.mode='live'" : ''}
       AND c.due IS NOT NULL AND c.due<=? AND c.status IN ('delivered','received','action')
       AND NOT EXISTS (SELECT 1 FROM events e WHERE e.case_id=c.id AND e.kind='deadline' AND e.at>=c.due)
       ORDER BY c.due,c.id LIMIT ?`,

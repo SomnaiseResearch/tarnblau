@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { request } from 'node:http';
@@ -19,7 +19,7 @@ const publicPages = [
   '/wissen/werbesperre-datenbroker', '/wissen/familie-datenschutz', '/wissen/mehrere-email-adressen',
 ];
 
-async function startApi(t, configuredOrigin = '') {
+async function startApi(t, configuredOrigin = '', environment = {}) {
   const listener = createServer();
   listener.listen(0, '127.0.0.1');
   await once(listener, 'listening');
@@ -29,7 +29,7 @@ async function startApi(t, configuredOrigin = '') {
   const localOrigin = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, [fileURLToPath(new URL('../services/api.js', import.meta.url))], {
     env: { ...process.env, PORT: String(port), PRIVACY_DATA: data,
-      PRIVACY_PUBLIC_ORIGIN: configuredOrigin, PRIVACY_ACCOUNT_VERIFY: '' },
+      PRIVACY_PUBLIC_ORIGIN: configuredOrigin, PRIVACY_ACCOUNT_VERIFY: '', PRIVACY_DEPLOYMENT: '', ...environment },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let errors = '';
@@ -46,6 +46,7 @@ async function startApi(t, configuredOrigin = '') {
   ]);
   return {
     localOrigin,
+    data,
     storedWorkspaces() {
       const store = new DatabaseSync(join(data, 'workspace.sqlite'), { readOnly: true });
       try {
@@ -69,6 +70,98 @@ async function startApi(t, configuredOrigin = '') {
     },
   };
 }
+
+test('production keeps marketing and verified onboarding free of example cases and test routes', { timeout: 10000 }, async t => {
+  const { call, localOrigin, data, storedWorkspaces } = await startApi(t, publicOrigin, {
+    PRIVACY_DEPLOYMENT: 'production',
+    PRIVACY_ACCOUNT_MAIL_WORKER: '1',
+    PRIVACY_ACCOUNT_FROM: 'synthetic-sender@example.invalid',
+    PRIVACY_ACCOUNT_RESEND_KEY: '',
+  });
+  const publicHeaders = { Host: publicHost };
+  for (const [headers, origin] of [[publicHeaders, publicOrigin], [{}, localOrigin]]) {
+    for (const path of [
+      '/demo', '/index.html', '/api/state?demo=public', '/api/cases/demo-apollo?demo=public',
+      '/api/gmail/callback', '/api/gmail/start', '/api/gmail/disconnect',
+    ]) {
+      const result = await call(path, { headers });
+      assert.equal(result.status, 404, path);
+      assert.equal(result.headers['set-cookie'], undefined);
+    }
+    const sample = await call('/api/sample', {
+      method: 'POST', headers: { ...headers, Origin: origin, 'Content-Type': 'application/json' }, body: {},
+    });
+    assert.equal(sample.status, 404);
+    const guest = await call('/api/state', { headers: { ...headers, Cookie: 'workspace=' + 'x'.repeat(43) } });
+    assert.equal(guest.status, 401);
+    assert.equal(guest.headers['set-cookie'], undefined);
+  }
+  assert.equal(storedWorkspaces(), 0);
+
+  for (const path of [...publicPages, '/impressum', '/datenschutz', '/registrieren', '/anmelden', '/account.html']) {
+    const page = await call(path, { headers: publicHeaders });
+    assert.equal(page.status, 200, path);
+    assert.doesNotMatch(page.body, /href=["']\/demo(?:[#?"']|$)|Produktvorschau|Fallakte · Beispiel|mika@|Beispieldaten|Testpostfach|name@beispiel\.de/i, path);
+  }
+  const home = await call('/', { headers: publicHeaders });
+  assert.match(home.body, /href="\/registrieren"/);
+  assert.match(home.body, /In deiner Fallakte/);
+
+  const writeHeaders = { ...publicHeaders, Origin: publicOrigin, 'Content-Type': 'application/json' };
+  const credentials = { email: 'production-fixture@example.invalid', password: 'Local test passport 9123' };
+  const signup = await call('/api/auth/signup', { method: 'POST', headers: writeHeaders, body: credentials });
+  assert.equal(signup.status, 202, signup.body);
+  assert.equal(storedWorkspaces(), 0);
+  const verificationCookie = signup.headers['set-cookie'][0].split(';')[0];
+
+  const storeModule = JSON.stringify(new URL('../services/store.js', import.meta.url).href);
+  const fixture = (script) => execFileSync(process.execPath, [
+    '--input-type=module', '-e', `const { db, seal, unseal } = await import(${storeModule}); ${script}`,
+  ], { encoding: 'utf8', env: { ...process.env, PRIVACY_DATA: data } });
+  const code = fixture("process.stdout.write(unseal(db.prepare('SELECT mail FROM account_verification_intents').get().mail).code)");
+  const verified = await call('/api/auth/verify', {
+    method: 'POST', headers: { ...writeHeaders, Cookie: verificationCookie }, body: { code },
+  });
+  assert.equal(verified.status, 200);
+  assert.ok(verified.headers['set-cookie'].every(cookie => !cookie.startsWith('workspace=')));
+  const Cookie = verified.headers['set-cookie'][0].split(';')[0];
+  const initial = await call('/api/state', { headers: { ...publicHeaders, Cookie } });
+  assert.equal(initial.status, 200);
+  const state = JSON.parse(initial.body);
+  assert.equal(state.production, true);
+  assert.equal(state.setupRequired, true);
+  assert.equal(state.demo, false);
+  assert.equal(state.mode, 'live');
+  assert.equal(state.profile, null);
+  assert.deepEqual(state.cases, []);
+  assert.deepEqual(state.events, []);
+  assert.equal(state.gmailAvailable, false);
+  assert.equal(state.authorizationTerms.test, undefined);
+  assert.equal(storedWorkspaces(), 1);
+  for (const mode of [undefined, 'test', 'gmail', 'invalid']) {
+    const result = await call('/api/profile', {
+      method: 'POST', headers: { ...writeHeaders, Cookie }, body: { ...credentials, mode },
+    });
+    assert.equal(result.status, 400, String(mode));
+    assert.match(result.body, /Nur Versand durch Vergissmich/);
+  }
+  assert.equal((await call('/api/sample', {
+    method: 'POST', headers: { ...writeHeaders, Cookie }, body: {},
+  })).status, 404);
+  assert.deepEqual(JSON.parse((await call('/api/state', { headers: { ...publicHeaders, Cookie } })).body).cases, []);
+
+  const storedProfile = fixture(`
+    const profile = seal({ name: 'Synthetische Altakte', email: 'legacy-fixture@example.invalid', sample: true });
+    db.prepare("UPDATE spaces SET demo=0,profile=?,mode='test'").run(profile);
+    process.stdout.write(profile);
+  `);
+  const previous = await call('/api/state', { headers: { ...publicHeaders, Cookie } });
+  assert.equal(previous.status, 200);
+  assert.equal(JSON.parse(previous.body).workspaceUnavailable, true);
+  assert.doesNotMatch(previous.body, /legacy-fixture|Synthetische Altakte/);
+  assert.equal((await call('/api/export', { headers: { ...publicHeaders, Cookie } })).status, 409);
+  assert.equal(fixture("process.stdout.write(db.prepare('SELECT profile FROM spaces').get().profile)"), storedProfile);
+});
 
 test('local public pages issue no cookies and stay outside search indexing', { timeout: 10000 }, async t => {
   const { call, localOrigin } = await startApi(t);

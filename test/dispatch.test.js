@@ -134,11 +134,12 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     assert.equal((await gateway('/claim', {}, 'south')).status, 204);
     const incoming = { email_id: 'answer-after-crash', to: [payload.reply_to] };
     const delivered = {
-      email_id: 'receipt-after-crash', to: [payload.to], tags: { [brokerDeliveryTag]: inFlight.id },
+      email_id: 'receipt-after-crash', from: payload.from, to: [payload.to], tags: { [brokerDeliveryTag]: inFlight.id },
     };
     assert.deepEqual(hook('foreign', 'delivered', { email_id: 'foreign-1', to: [payload.to] }), { ignored: true });
     assert.deepEqual(hook('early-answer', 'received', incoming), { ignored: true });
     assert.deepEqual(hook('wrong-target', 'delivered', { ...delivered, to: ['other@example.invalid'] }), { ignored: true });
+    assert.deepEqual(hook('wrong-sender', 'delivered', { ...delivered, from: 'other@example.invalid' }), { ignored: true });
     assert.equal(stage.get(inFlight.id).stage, 'leased');
     assert.deepEqual(hook('late-delivered', 'delivered', delivered), { accepted: true });
     assert.deepEqual(hook('late-delivered', 'delivered', delivered), { duplicate: true });
@@ -150,7 +151,7 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     spaces.push(blocked.space);
     const reserved = await claim();
     withdraw(blocked.space);
-    const wrongRef = { email_id: 'receipt-unreleased', to: [payload.to], tags: { [brokerDeliveryTag]: reserved.id } };
+    const wrongRef = { ...delivered, email_id: 'receipt-unreleased', tags: { [brokerDeliveryTag]: reserved.id } };
     assert.deepEqual(hook('never-released', 'sent', wrongRef), { ignored: true });
     assert.deepEqual(hook('wrong-reference', 'bounced', { ...delivered, tags: wrongRef.tags }), { ignored: true });
     assert.equal(stage.get(reserved.id).stage, 'leased');
@@ -163,7 +164,7 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     withdraw(retry.space);
     assert.equal(stage.get(lostResponse.id).stage, 'waiting');
     assert.deepEqual(hook('receipt-after-timeout', 'sent', {
-      email_id: 'receipt-after-timeout', to: [payload.to], tags: { [brokerDeliveryTag]: lostResponse.id },
+      ...delivered, email_id: 'receipt-after-timeout', tags: { [brokerDeliveryTag]: lostResponse.id },
     }), { accepted: true });
     assert.equal(stage.get(lostResponse.id).stage, 'done');
     assert.equal((await gateway('/claim', {}, 'south')).status, 204);

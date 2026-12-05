@@ -19,14 +19,18 @@ const invalid = () => verificationError('Der Bestätigungscode ist ungültig ode
 export function verificationSender() {
   const from = process.env.PRIVACY_ACCOUNT_FROM;
   const key = process.env.PRIVACY_ACCOUNT_RESEND_KEY;
-  return from && from.length <= 200 && senderFormat.test(from) && /^[\x21-\x7e]{8,512}$/.test(key ?? '')
+  return validSender(from) && /^[\x21-\x7e]{8,512}$/.test(key ?? '')
     ? { from, key }
     : null;
 }
+const validSender = (from) => typeof from === 'string' && from.length <= 200 && senderFormat.test(from);
+export function verificationAvailable() {
+  return !!verificationSender() || (process.env.PRIVACY_DEPLOYMENT === 'production' &&
+    process.env.PRIVACY_ACCOUNT_MAIL_WORKER === '1' && validSender(process.env.PRIVACY_ACCOUNT_FROM));
+}
 export function requireVerificationSender() {
-  const config = verificationSender();
-  if (!config) throw verificationError('Die E-Mail-Bestätigung ist derzeit nicht verfügbar.', 503);
-  return config;
+  if (!verificationAvailable()) throw verificationError('Die E-Mail-Bestätigung ist derzeit nicht verfügbar.', 503);
+  return { from: process.env.PRIVACY_ACCOUNT_FROM };
 }
 export function discardExpiredVerifications(at = Date.now()) {
   const limit = 100;

@@ -8,6 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../services/production-check.js', import.meta.url));
+const launcher = fileURLToPath(new URL('../services/container-start.js', import.meta.url));
 const accountKey = 'synthetic_account_key';
 const brokerKey = 'synthetic_broker_key';
 const workerToken = Buffer.alloc(32, 1).toString('base64url');
@@ -130,4 +131,51 @@ test('invalid arguments cannot expose arbitrary values in diagnostics', () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /central\|broker-worker/);
   assert.ok(!result.stderr.includes(accountKey));
+});
+
+function preflight(role, env) {
+  const result = spawnSync(process.execPath, [launcher, role, '--check'], { env, encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  for (const secret of [accountKey, brokerKey, workerToken])
+    assert.ok(!(result.stdout + result.stderr).includes(secret));
+  return result;
+}
+
+test('container API queues account mail without holding the provider secret', (t) => {
+  const path = runtime(t);
+  const env = {
+    PRIVACY_DEPLOYMENT: 'production', PRIVACY_DATA: path,
+    PRIVACY_PUBLIC_ORIGIN: 'https://privacy.example.invalid',
+    PRIVACY_ACCOUNT_FROM: 'login@example.invalid', PRIVACY_ACCOUNT_MAIL_WORKER: '1',
+    PRIVACY_CONTAINER_BIND: '0.0.0.0',
+  };
+  assert.equal(preflight('api', env).status, 0);
+  const withKey = preflight('api', { ...env, PRIVACY_ACCOUNT_RESEND_KEY: accountKey });
+  assert.equal(withKey.status, 1);
+  assert.match(withKey.stderr, /ausschließlich.*account-mail/);
+  const noQueue = preflight('api', { ...env, PRIVACY_ACCOUNT_MAIL_WORKER: '' });
+  assert.equal(noQueue.status, 1);
+  assert.match(noQueue.stderr, /Warteschlange/);
+  assert.deepEqual(readdirSync(path), []);
+});
+
+test('container startup accepts file secrets privately and rejects ambiguous or linked files', (t) => {
+  const path = runtime(t);
+  const secretDir = runtime(t);
+  const file = join(secretDir, 'account-mail.secret');
+  const alias = join(secretDir, 'account-mail-link.secret');
+  writeFileSync(file, accountKey + '\n', { mode: 0o400 });
+  symlinkSync(file, alias);
+  const env = { PRIVACY_DEPLOYMENT: 'production', PRIVACY_DATA: path, PRIVACY_ACCOUNT_FROM: 'login@example.invalid' };
+  assert.equal(preflight('account-mail', { ...env, PRIVACY_ACCOUNT_RESEND_KEY_FILE: file }).status, 0);
+  const duplicate = preflight('account-mail', {
+    ...env, PRIVACY_ACCOUNT_RESEND_KEY: accountKey, PRIVACY_ACCOUNT_RESEND_KEY_FILE: file,
+  });
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /mehrdeutige Konfiguration/);
+  const symlink = preflight('account-mail', { ...env, PRIVACY_ACCOUNT_RESEND_KEY_FILE: alias });
+  assert.equal(symlink.status, 1);
+  assert.match(symlink.stderr, /Secret-Datei/);
+  assert.deepEqual(readdirSync(path), []);
 });
