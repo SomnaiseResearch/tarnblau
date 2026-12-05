@@ -1,21 +1,4 @@
 {
   "extends": "./tsconfig.services.json",
-  "include": [
-    "test/account-render.test.ts",
-    "test/backup.test.ts",
-    "test/broker-catalog-contract.test.ts",
-    "test/broker-inbox.test.ts",
-    "test/catalog.test.ts",
-    "test/family.test.ts",
-    "test/flow.test.ts",
-    "test/inbound.test.ts",
-    "test/production-check.test.ts",
-    "test/profile-data-advertising.test.ts",
-    "test/profile-data-contract.test.ts",
-    "test/queue-status.test.ts",
-    "test/reply-templates.test.ts",
-    "test/resend-delivery.test.ts",
-    "test/retention.test.ts",
-    "test/scheduler.test.ts"
-  ]
+  "include": ["test/**/*.ts"]
 }
