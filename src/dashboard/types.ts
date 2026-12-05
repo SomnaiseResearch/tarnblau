@@ -1,3 +1,4 @@
+import type { TemplateResult } from 'lit';
 import type { Broker as CatalogBroker } from '../shared/broker-catalog.ts';
 
 export interface FamilyState {
@@ -179,7 +180,7 @@ export interface CaseDetail {
 }
 
 export type ApiRequest = <Result>(url: string, body?: Readonly<Record<string, unknown>>) => Promise<Result>;
-export type Modal = (title: string, content: string) => void;
+export type Modal = (title: string, content: TemplateResult) => void;
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Die Anfrage ist fehlgeschlagen.';

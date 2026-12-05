@@ -13,8 +13,8 @@ npm start
 
 Kontozugang, Dashboard und die Animationen der öffentlichen Website liegen als TypeScript unter `src/`. `npm start`, `npm run api` und `npm test` prüfen die Typen und bauen die Browserpakete unter `public/build/`.
 
-- `src/account/` enthält Kontoformulare, Sprachtexte und mit Zod geprüfte API-Antworten. Die Sprache folgt der Browsereinstellung und lässt sich wechseln.
-- `src/dashboard/` enthält die Dashboard-Ansichten, den Schutzverlauf und die Lit-Komponenten. `src/shared/` enthält gemeinsam genutzte Browser- und Serverbausteine.
+- `src/account/` enthält die mit Hono serverseitig gerenderten Kontoformulare, Sprachtexte und mit Zod geprüfte API-Antworten. Die Sprache folgt der Browsereinstellung und lässt sich wechseln.
+- `src/dashboard/` enthält Lit-Komponenten für Übersicht, Anfragen, Verlauf, Anbieter, Profil und die Eingabedialoge. Der Katalog unter `src/shared/broker-catalog.ts` definiert den gemeinsamen Datentyp und prüft die Betriebsdaten beim Laden.
 - `services/api.ts` und `services/http/` bilden die Hono-Web-API. Die Dienste für Terminplanung, Mailversand, Löschanfragen und Rückmeldungen starten als eigene Node.js-Prozesse.
 
 `npm run build` prüft Browsercode, Dienste, Betriebsskripte und Katalogimport mit `strict: true` und erstellt die Browserpakete. `npm run typecheck` und `npm test` prüfen zusätzlich die in `tsconfig.tests.json` aufgeführten Testsuiten. Sie decken unter anderem Sicherung und Wiederherstellung, Mailversand, Kalenderdienst, Katalog und Profilangaben ab. `npm test` führt alle Testsuiten unter `test/` aus.

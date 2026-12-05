@@ -1,19 +1,30 @@
-import { render as renderTemplate } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { html, nothing, render as renderTemplate } from 'lit';
 import type { TemplateResult } from 'lit';
-import { icon } from '../shared/icons.ts';
 import { familyInvitationFromFragment, takeFamilyInvitation } from '../shared/family-invitation.ts';
+import {
+  deleteAccountForm, disconnectGmailDialog, existingSignatureForm, gmailDisconnectedLocally, intervalForm,
+  issueRecoveryForm, recoveryCodeDialog, recoveryForm, renewalForm, renewalProof, renewRecoveryDialog,
+  renderSearchResults, searchDialog, workspaceAction,
+} from './action-dialogs.ts';
+import { activityView, eventList } from './activity-view.ts';
 import { brokerDetails, caseDetails } from './case-detail-ui.ts';
+import { casesView, isCaseFilter } from './cases-view.ts';
+import type { CaseFilter } from './cases-view.ts';
 import { candidateDetails, catalogPage, isCatalogMode } from './catalog-view.ts';
 import type { CatalogMode } from './catalog-view.ts';
-import { createFamilyUi, renderFamily } from './family-ui.ts';
-import { advertisingIdForm, createProfileDataUi, linkedEmailForm, profileDataCard } from './profile-data-ui.ts';
+import { createFamilyUi } from './family-ui.ts';
+import { createProfileDataUi } from './profile-data-ui.ts';
+import { profilePage as profilePageTemplate, unavailableWorkspace as unavailableWorkspaceTemplate } from './profile-page.ts';
 import { errorMessage } from './types.ts';
+import { additionalProof, brokerChoices, onboardingForm, signaturePanel } from './onboarding-view.ts';
 import { createHistoryChart } from './history-chart.ts';
 import { dashboardViews, renderNavigation, viewFromHash } from './navigation.ts';
 import type { DashboardView } from './navigation.ts';
-import { brokerInitials, countryName, escapeMarkup as e, euList, fits, formatDay as day, labelRoute, statusStyle } from './presentation.ts';
+import { overviewView } from './overview-view.ts';
+import { pixelIcon, euList, fits, formatDay as day } from './presentation.ts';
 import type {
-  AuthorizationTerms, Broker, BrokerCatalog, CaseDetail, DashboardCase, DashboardEvent,
+  BrokerCatalog, CaseDetail,
   DashboardState, PilotPreview,
 } from './types.ts';
 
@@ -24,15 +35,13 @@ function $<ElementType extends Element = HTMLElement>(selector: string, parent: 
 }
 
 const dialog = () => $<HTMLDialogElement>('#dialog');
-const familySlot = '<div data-family-view></div>';
-const profileDataSlot = '<div data-profile-data-view></div>';
 $('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   $('#content').focus();
 });
 let S: DashboardState,
   view: DashboardView = 'overview',
-  filter = 'all',
+  filter: CaseFilter = 'all',
   query = '',
   catalogMode: CatalogMode = 'verified',
   region = 'all',
@@ -42,24 +51,6 @@ let S: DashboardState,
 let suppressRefresh = false;
 const br = (id: string) => S.brokers.find((b) => b.id === id);
 const row = (id: string | null) => S.cases.find((c) => c.id === id);
-const badge = (status: string) => {
-  const [col, ic] = statusStyle[status] || ['neutral', 'file'];
-  return '<span class="pill ' + col + '">' + icon(ic, 13) + e(S.states[status] || status) + '</span>';
-};
-const brokerMark = (b: Pick<Broker, 'name'>) =>
-  '<span class="broker-mark" aria-hidden="true">' + e(brokerInitials(b.name)) + '</span>';
-const toolBtn = (id: string, label: string, ic?: string | null, primary = false) =>
-  '<button type="button" class="btn ' +
-  (primary ? 'primary' : '') +
-  '" data-act="' +
-  id +
-  '">' +
-  (ic ? icon(ic, 16) : '') +
-  e(label) +
-  '</button>';
-const act = (id: string, txt: string) =>
-  '<button type="button" class="inline-link" data-act="' + id + '">' + e(txt) + '</button>';
-const empty = (txt: string) => '<p class="empty">' + e(txt) + '</p>';
 let toastTimer: ReturnType<typeof setTimeout>;
 function showToast(msg: string) {
   const t = $('#toast');
@@ -87,19 +78,13 @@ async function api<Result>(url: string, body?: Readonly<Record<string, unknown>>
   }
   return json as Result;
 }
-function modal(title: string, content: string | TemplateResult) {
+let modalRevision = 0;
+function modal(title: string, content: TemplateResult) {
   const dlg = dialog();
   if (!dlg.open) lastFocus = document.activeElement;
-  const container = $('#modal');
-  container.innerHTML =
-    '<div class="modal-head"><h2 id="modal-title">' +
-    e(title) +
-    '</h2><button class="iconbtn" data-act="close" aria-label="Schließen">' +
-    icon('close') +
-    '</button></div><div class="modal-body">' +
-    (typeof content === 'string' ? content : '') +
-    '</div>';
-  if (typeof content !== 'string') renderTemplate(content, $('.modal-body', container));
+  renderTemplate(html`<div class="modal-head"><h2 id="modal-title">${title}</h2>
+    <button class="iconbtn" data-act="close" aria-label="Schließen">${pixelIcon('close')}</button></div>
+    <div class="modal-body">${keyed(++modalRevision, content)}</div>`, $('#modal'));
   dlg.setAttribute('aria-labelledby', 'modal-title');
   if (!dlg.open) dlg.showModal();
 }
@@ -130,436 +115,40 @@ function route(focusContent = false) {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', () => route(true));
-function heading(button = '') {
-  return (
-    '<div class="heading"><div><h1>' +
-    dashboardViews[view].title +
-    '</h1>' +
-    '</div>' +
-    button +
-    '</div>'
-  );
+function profilePage() {
+  return profilePageTemplate(S);
 }
-function eventHtml(ev: DashboardEvent) {
-  const c = row(ev.caseId),
-    b = c ? br(c.broker) : null,
-    [col, ic] = statusStyle[ev.kind] || ['slate', 'activity'];
-  return (
-    '<button class="event" ' +
-    (c ? 'data-case="' + e(c.id) + '"' : 'data-nav="profile"') +
-    '><span class="item-icon ' +
-    col +
-    '">' +
-    icon(ic, 16) +
-    '</span><span><span class="event-title">' +
-    e(
-      S.states[ev.kind] ||
-        {
-          profile: 'Profil aktualisiert',
-          cycle: 'Schutzlauf geprüft',
-          deadline: 'Wiedervorlage',
-          office: 'Durch den Dienst betreut',
-          drp: 'Automatischer Partnerantrag',
-          followup: 'Nachfrage',
-          delivered: 'Mailserver erreicht',
-          dispatch_accepted: 'Versand bestätigt',
-          reply: 'Antwort eingegangen',
-          delivery_error: 'Zustellung fehlgeschlagen',
-        }[ev.kind] ||
-        'Aktivität',
-    ) +
-    '</span><span class="event-meta">' +
-    e(b?.name || 'Arbeitsbereich') +
-    '</span></span><span class="event-time">' +
-    day(ev.at) +
-    '</span></button>'
-  );
+function unavailableWorkspace() {
+  return unavailableWorkspaceTemplate(S);
 }
 const chart = createHistoryChart(document);
-function casesTable(cases: DashboardCase[]) {
-  if (!cases.length) return empty('Keine Vorgänge für diese Auswahl.');
-  return (
-    '<div class="tablebox"><table class="table"><thead><tr><th>Datenbroker</th><th>Status</th><th>Aktualisiert</th><th><span class="secondary">Kontaktweg</span></th></tr></thead><tbody>' +
-    cases
-      .map((c) => {
-        const b = br(c.broker);
-        const name = b?.name ?? c.broker;
-        return (
-          '<tr><td><button class="broker-btn" data-case="' +
-          e(c.id) +
-          '">' +
-          brokerMark({ name }) +
-          e(name) +
-          '</button></td><td>' +
-          badge(c.status) +
-          (c.replyPending ? '<span class="item-sub">Antwort wird geprüft</span>' : '') +
-          '</td><td>' +
-          day(c.updated) +
-          '</td><td class="secondary">' +
-          (b ? labelRoute[b.route] : '—') +
-          '</td></tr>'
-        );
-      })
-      .join('') +
-    '</tbody></table></div>'
-  );
-}
-function pilotExpired() {
-  return S.mode === 'live' && (!S.pilotValidUntil || S.pilotValidUntil <= Date.now());
-}
-function overview() {
-  if (S.setupRequired)
-    return (
-      '<section class="hero setup-hero"><img class="hero-img" src="/assets/vergissmeinnicht.webp" alt="" width="960" height="600"><div class="hero-copy"><h1 class="hero-title">Dein Datenschutz beginnt hier.</h1><p>Gib deine Daten ein und unterschreibe einmal. Danach übernehmen wir die Löschanfragen auf freigegebenen Wegen.</p>' +
-      toolBtn('onboard', 'Schutzprofil anlegen', 'shield', true) +
-      '</div></section>' +
-      '<section class="setup-steps" aria-label="Ablauf nach der Beauftragung">' +
-      [
-        [
-          'user',
-          'Daten eingeben',
-          'Aus deinem Wohnsitz ergibt sich, welche Anbieter für dich relevant sind.',
-        ],
-        [
-          'stamp',
-          'Einmal unterschreiben',
-          'Mit deiner Vollmacht können wir Anfragen in deinem Namen stellen.',
-        ],
-        ['shield', 'Wir kümmern uns', 'Wir senden Anfragen, fragen nach und zeigen dir, was erledigt ist.'],
-      ]
-        .map(
-          ([glyph, title, copy]) =>
-            '<article class="card"><span class="item-icon blue">' +
-            icon(glyph, 18) +
-            '</span><div><h2>' +
-            title +
-            '</h2><p>' +
-            copy +
-            '</p></div></article>',
-        )
-        .join('') +
-      '</section>'
-    );
-  const cycleInfo = S.demo
-    ? 'Beispielrhythmus · Alle 3 Monate'
-    : !S.mandate
-      ? 'Auftrag widerrufen'
-      : S.signatureRequired
-        ? 'Wartet auf deine Unterschrift'
-        : pilotExpired()
-          ? 'Mandat abgelaufen'
-          : S.paused
-            ? 'Schutzlauf pausiert'
-            : S.mode === 'gmail' && !S.gmailConnected
-              ? 'Wartet auf Gmail-Verbindung'
-              : S.nextRun
-                ? 'Nächster Lauf am ' + day(S.nextRun, true)
-                : 'Schutz aktiv';
-  const n = S.cases.length,
-    confirmed = S.cases.filter(
-      (c) => c.status === 'confirmed' || (c.status === 'suppressed' && c.erasureConfirmed),
-    ).length,
-    open = S.cases.filter((c) =>
-      ['sent', 'queued', 'delivered', 'received', 'testing', 'review', 'action'].includes(c.status),
-    ).length,
-    pct = n ? Math.round((confirmed / n) * 100) : 0;
-  const stats = [
-    ['all', 'db', 'slate', 'Anbieter', n, 'in deinem Schutzprofil'],
-    ['open', 'send', 'blue', 'In Bearbeitung', open, 'offene Fälle'],
-    [
-      'confirmed',
-      'shield',
-      'mint',
-      'Löschungen',
-      confirmed,
-      S.mode === 'gmail' ? 'Belege erfasst' : 'vom Broker bestätigt',
-    ],
-  ];
-  return (
-    '<section class="hero"><img class="hero-img" src="/assets/vergissmeinnicht.webp" alt="" width="960" height="600"><div class="hero-copy"><div class="eyebrow">' +
-    ' Schutzstatus · ' +
-    (S.demo
-      ? 'Demoansicht'
-      : S.profile?.sample
-        ? 'Automatischer Probelauf'
-        : S.mode === 'test'
-          ? 'Testbetrieb'
-          : S.mode === 'gmail'
-            ? 'Eigenes Postfach'
-            : S.automatic
-              ? 'Automatischer Schutz'
-              : 'Pilotbetrieb') +
-    '</div><h1 class="hero-title">Dein Fortschritt</h1><div class="hero-metric"><strong>' +
-    pct +
-    '<span>%</span></strong><small>der Anfragen mit bestätigter Löschung</small></div><div class="bar" aria-hidden="true"><i style="width:' +
-    pct +
-    '%"></i></div><div class="cycle-chip">' +
-    icon('calendar', 13) +
-    e(cycleInfo) +
-    '</div></div></section>' +
-    '<section class="stats" aria-label="Kennzahlen">' +
-    stats
-      .map(
-        ([f, ic, col, l, v, note]) =>
-          '<button class="stat" data-filter="' +
-          f +
-          '"><span class="row"><span class="stat-label">' +
-          l +
-          '</span><span class="stat-icon ' +
-          col +
-          '">' +
-          icon(String(ic), 24) +
-          '</span></span><strong>' +
-          v +
-          '</strong><small>' +
-          note +
-          '</small></button>',
-      )
-      .join('') +
-    '</section>' +
-    '<div class="panels"><section class="card"><div class="card-head"><div><h2>Verlauf</h2><p>Anfragen und Löschbestätigungen</p></div><select class="period" id="period" aria-label="Zeitraum">' +
-    [7, 30, 90]
-      .map(
-        (t) => '<option value="' + t + '" ' + (period === t ? 'selected' : '') + '>' + t + ' Tage</option>',
-      )
-      .join('') +
-    '</select></div><div data-history-chart></div>' +
-    '<div class="legend"><span><i></i>Anfragen</span><span><i></i>Löschbestätigungen</span></div></section><section class="card"><div class="card-head"><h2>Letzte Aktivität</h2>' +
-    act('activity', 'Alle ansehen') +
-    '</div><div class="events">' +
-    (S.events.slice(0, 3).map(eventHtml).join('') || empty('Noch keine Aktivitäten.')) +
-    '</div></section></div>' +
-    '<div class="section-head"><h2>Aktuelle Löschanfragen</h2>' +
-    act('cases', 'Alle Anfragen') +
-    '</div>' +
-    casesTable(S.cases.slice(0, 4))
-  );
-}
-const caseFilter = (c: DashboardCase) =>
-  filter === 'all' ||
-  (filter === 'open'
-    ? ['queued', 'sent', 'delivered', 'received', 'testing', 'review', 'action'].includes(c.status)
-    : c.status === filter);
-function casesPage() {
-  const groups = [
-    ['all', 'Alle', 'db'],
-    ['open', 'In Bearbeitung', 'send'],
-    ['confirmed', 'Bestätigt', statusStyle.confirmed[1]],
-    ['no_match', 'Kein Treffer', statusStyle.no_match[1]],
-    ['declined', 'Abgelehnt', statusStyle.declined[1]],
-    ['restricted', 'Werbesperre', statusStyle.restricted[1]],
-    ['suppressed', 'Dauerhafte Sperre', statusStyle.suppressed[1]],
-  ];
-  return (
-    '<div class="tools"><div class="tabs">' +
-    groups
-      .map(
-        ([k, v, ic]) =>
-          '<button class="tab" data-filter="' +
-          k +
-          '" aria-pressed="' +
-          (k === filter) +
-          '">' +
-          icon(ic, 14) +
-          v +
-          '</button>',
-      )
-      .join('') +
-    '</div>' +
-    toolBtn('export', 'Verlauf exportieren', 'download') +
-    '</div>' +
-    casesTable(S.cases.filter(caseFilter))
-  );
-}
-function profilePage() {
-  if (S.setupRequired)
-    return (
-      '<section class="card"><h2>Schutzauftrag einrichten</h2><p>Dein Konto ist bereit. Ergänze deine Angaben für den ersten Schutzlauf.</p><div class="actions">' +
-      toolBtn('onboard', 'Schutzprofil anlegen', 'shield', true) +
-      '</div></section>' +
-      (S.profileDataAvailable ? profileDataSlot : '') +
-      (S.family ? familySlot : '') +
-      accountSettings()
-    );
-  if (S.demo)
-    return (
-      '<section class="card"><h2>Eigenen Schutzlauf einrichten</h2><p>Mit deinem Wohnsitz und deinen Kontaktdaten stellt der Dienst die passenden Anbieter zusammen. ' +
-      (S.readOnlyDemo ? 'Die Demo zeigt den Ablauf mit Beispieldaten.' : 'Du kannst den Ablauf im lokalen Testpostfach verfolgen.') +
-      '</p>' +
-      '<div class="actions">' +
-      toolBtn('onboard', S.readOnlyDemo ? 'Konto erstellen' : 'Profil anlegen', 'plus', true) +
-      (S.readOnlyDemo ? '' : toolBtn('recover', 'Arbeitsbereich wiederherstellen', 'lock')) +
-      '</div>' +
-      '</section>'
-    );
-  const p = S.profile;
-  if (!p) return accountSettings();
-  return (
-    '<div class="profile-grid"><section class="card"><h2>Dein Profil</h2><dl class="facts"><dt>Name</dt><dd>' +
-    e(p.name) +
-    '</dd><dt>E-Mail</dt><dd>' +
-    e(p.email) +
-    '</dd><dt>Wohnsitz</dt><dd>' +
-    e(countryName(p.country)) +
-    '</dd></dl><div class="actions">' +
-    toolBtn('export', 'Daten exportieren', 'download') +
-    '</div>' +
-    '</section><section class="card"><h2>Schutzauftrag</h2><dl class="facts"><dt>Betrieb</dt><dd>' +
-    {
-      test: 'Lokales Testpostfach',
-      live: S.automatic ? 'Versand durch den Dienst' : 'Freigegebener Pilot',
-      gmail: 'Eigenes Gmail-Postfach',
-    }[S.mode] +
-    '</dd><dt>Status</dt><dd>' +
-    (S.mandate
-      ? S.signatureRequired
-        ? 'Unterschrift fehlt'
-        : pilotExpired()
-          ? 'Mandat abgelaufen'
-          : S.paused
-            ? 'Pausiert'
-            : S.mode === 'gmail' && !S.gmailConnected
-              ? 'Verbindung ausstehend'
-              : 'Aktiv'
-      : 'Widerrufen') +
-    '</dd><dt>Rhythmus</dt><dd>Alle ' +
-    (S.intervalMonths || 3) +
-    ' Monate</dd><dt>Nächster Lauf</dt><dd>' +
-    (S.nextRun &&
-    S.mandate &&
-    !S.paused &&
-    !S.signatureRequired &&
-    !pilotExpired() &&
-    (S.mode !== 'gmail' || S.gmailConnected)
-      ? day(S.nextRun, true)
-      : '–') +
-    '</dd>' +
-    (S.pilotValidUntil ? '<dt>Mandat gültig bis</dt><dd>' + day(S.pilotValidUntil, true) + '</dd>' : '') +
-    (typeof S.futureCoverage === 'boolean'
-      ? '<dt>Neue Anbieter</dt><dd>' + (S.futureCoverage ? 'Automatische Aufnahme' : 'Aufnahme ausgeschaltet') + '</dd>'
-      : '') +
-    (typeof S.recipientTracking === 'boolean'
-      ? '<dt>Empfängerauskunft</dt><dd>' + (S.recipientTracking ? 'Eingeschaltet' : 'Ausgeschaltet') + '</dd>'
-      : '') +
-    '</dl><div class="actions">' +
-    (S.signedAt
-      ? '<a class="btn" href="/api/authorization" download>' + icon('download', 16) + 'Vollmacht als PDF</a>'
-      : '') +
-    (S.signatureRequired ? toolBtn('sign-existing', 'Vollmacht unterschreiben', 'stamp', true) : '') +
-    (S.mandate && !pilotExpired()
-      ? toolBtn('interval', 'Rhythmus ändern', 'calendar') +
-        toolBtn('pause', S.paused ? 'Fortsetzen' : 'Pausieren', 'clock') +
-        toolBtn('withdraw', 'Auftrag widerrufen', 'stamp')
-      : '') +
-    (typeof S.futureCoverage === 'boolean'
-      ? toolBtn('coverage', S.futureCoverage ? 'Aufnahme ausschalten' : 'Aufnahme einschalten')
-      : '') +
-    (typeof S.recipientTracking === 'boolean'
-      ? toolBtn('recipient-tracking', 'Empfängerauskunft ' + (S.recipientTracking ? 'ausschalten' : 'einschalten'))
-      : '') +
-    (S.pilotCanRenew ? toolBtn('renew-pilot', 'Pilotmandat verlängern', 'calendar') : '') +
-    '</div></section></div>' +
-    (S.profileDataAvailable ? profileDataSlot : '') +
-    (S.family ? familySlot : '') +
-    (S.mode === 'gmail'
-      ? '<section class="card connected-mail"><div class="card-head"><div><h2>Eigenes Postfach</h2><p>' +
-        (S.gmailConnected
-          ? 'Gmail ist verbunden. Antworten findest du im Postfach.'
-          : 'Verbinde das Google-Konto für die im Profil hinterlegte E-Mail-Adresse.') +
-        '</p></div>' +
-        (S.mandate
-          ? S.gmailConnected
-            ? toolBtn('gmail-disconnect', 'Verbindung trennen', 'lock')
-            : toolBtn('gmail-connect', 'Gmail verbinden', 'send', true)
-          : '') +
-        '</div></section>'
-      : '') +
-    '<div class="section-head"><h2>Arbeitsbereich</h2></div>' +
-    '<div class="actions">' +
-    toolBtn(
-      'recovery-code',
-      S.recoveryConfigured ? 'Wiederherstellungscode erneuern' : 'Wiederherstellungscode erstellen',
-      'lock',
-    ) +
-    toolBtn('reset', 'Profildaten und Verlauf löschen', 'user') +
-    '</div>' +
-    accountSettings()
-  );
-}
-function accountSettings() {
-  if (!S.account) return '';
-  return (
-    '<section class="card connected-mail"><h2>Konto</h2><p class="secondary">' +
-    e(S.account.email) +
-    '</p>' +
-    (S.account.emailVerified
-      ? '<span class="pill mint">' + icon('shield', 13) + 'E-Mail bestätigt</span>'
-      : '') +
-    '<div class="actions">' +
-    (S.setupRequired ? toolBtn('recovery-code', 'Wiederherstellungscode erstellen', 'lock') : '') +
-    toolBtn('logout', 'Abmelden', 'undo') +
-    toolBtn('delete-account', 'Konto löschen', 'close') +
-    '</div></section>'
-  );
-}
-function renderCatalog() {
-  const content = $('#content');
-  let mount = content.querySelector<HTMLElement>('[data-catalog-view]');
-  if (!mount) {
-    mount = document.createElement('div');
-    mount.dataset.catalogView = '';
-    content.replaceChildren(mount);
-  }
-  renderTemplate(catalogPage({
+type WorkspacePage = TemplateResult | typeof nothing;
+const dashboardPages: Record<DashboardView, () => WorkspacePage> = {
+  overview: () => overviewView(S, period),
+  cases: () => casesView(S, filter),
+  brokers: () => catalogPage({
     brokers: S.brokers, countries: S.countries, personalRoutes: S.personalRoutes,
     mode: catalogMode, query, region, catalog,
-  }), mount);
+  }),
+  activity: () => activityView(S),
+  profile: profilePage,
+};
+function renderWorkspace(content: HTMLElement, page: WorkspacePage) {
+  if (!content.hasAttribute('data-dashboard-mounted')) {
+    content.replaceChildren();
+    content.dataset.dashboardMounted = '';
+  }
+  renderTemplate(page, content);
 }
 function render() {
   renderNavigation($('#top'), view, !!S.account);
-  $('#content').setAttribute('aria-label', dashboardViews[view].title);
-  if (S.workspaceUnavailable) {
-    $('#content').innerHTML =
-      '<section class="card"><h1>Schutzprofil nicht verfügbar</h1><p>Für dieses bestehende Profil kannst du hier keinen Schutzauftrag verwalten.</p></section>' +
-      accountSettings();
-    return;
-  }
-  if (view === 'brokers') return renderCatalog();
-  $('#content').innerHTML =
-    view === 'overview'
-      ? overview()
-      : view === 'cases'
-        ? casesPage()
-        : view === 'activity'
-          ? heading(toolBtn('export', 'Verlauf exportieren', 'download')) +
-            '<section class="card">' +
-            (S.events.map(eventHtml).join('') || empty('Noch keine Aktivitäten.')) +
-            '</section>'
-          : profilePage();
-  const familyView = document.querySelector<HTMLElement>('[data-family-view]');
-  if (familyView) renderFamily(familyView, S.family);
-  const profileDataView = document.querySelector<HTMLElement>('[data-profile-data-view]');
-  if (profileDataView) renderTemplate(profileDataCard(), profileDataView);
-  const historyView = document.querySelector<HTMLElement>('[data-history-chart]');
+  const content = $('#content');
+  content.setAttribute('aria-label', dashboardViews[view].title);
+  renderWorkspace(content, S.workspaceUnavailable ? unavailableWorkspace() : dashboardPages[view]());
+  const historyView = content.querySelector<HTMLElement>('[data-history-chart]');
   if (historyView) chart(historyView, S.cases, S.events, period);
 }
-const safeLink = (url: string, label: string) => {
-  try {
-    const u = new URL(url);
-    if (!['http:', 'https:'].includes(u.protocol)) return '';
-    return (
-      '<a class="source" href="' +
-      e(u.href) +
-      '" target="_blank" rel="noopener noreferrer">' +
-      e(label) +
-      '</a>'
-    );
-  } catch {
-    return '';
-  }
-};
 let invitePreview: PilotPreview | null = null;
-let renewalPreview: PilotPreview | null = null;
 function currentTerms(mode: string, continuing = false, notifyRecipients = false) {
   if (mode === 'live') {
     if (notifyRecipients) return S.authorizationTerms[continuing ? 'continuingRecipients' : 'recipients'];
@@ -567,101 +156,19 @@ function currentTerms(mode: string, continuing = false, notifyRecipients = false
   }
   return S.authorizationTerms.test;
 }
-function signaturePanel(terms: AuthorizationTerms | null | undefined) {
-  if (!terms) return '';
-  return (
-    '<fieldset class="signature-panel"><legend>' +
-    icon('stamp', 20) +
-    'Einmal unterschreiben</legend><p>Wir legen deine Vollmacht bei Löschanfragen per E-Mail automatisch bei. Du kannst sie jederzeit widerrufen.</p>' +
-    '<details><summary>Vollmacht lesen</summary>' +
-    terms.paragraphs.map((p) => '<p>' + e(p) + '</p>').join('') +
-    '</details><label class="field">Dein vollständiger Name als Unterschrift<input name="signatureName" maxlength="120" required></label></fieldset>'
-  );
-}
 function onboarding() {
   invitePreview = null;
   const automaticAvailable = !!S.automaticRoutes?.length;
-  const modes = [
-    ...(automaticAvailable ? [['automatic', 'Vergissmich übernimmt den Versand']] : []),
-    ...(S.pilotAvailable ? [['live', 'Mit Einladungscode starten']] : []),
-    ...(S.production ? [] : [['test', 'Mit Testanfragen ausprobieren']]),
-  ];
+  const modes: [string, string][] = [];
+  if (automaticAvailable) modes.push(['automatic', 'Vergissmich übernimmt den Versand']);
+  if (S.pilotAvailable) modes.push(['live', 'Mit Einladungscode starten']);
+  if (!S.production) modes.push(['test', 'Mit Testanfragen ausprobieren']);
   if (!modes.length)
-    return modal('Dein Schutzprofil', '<p>Der Versand ist derzeit noch nicht verfügbar. Sobald er freigegeben ist, kannst du dein Schutzprofil einrichten.</p>');
-  const options = S.production && modes.length === 1
-    ? '<input type="hidden" name="sendMode" value="' + modes[0][0] + '">'
-    : automaticAvailable || S.pilotAvailable
-      ? '<label class="field">Wie möchtest du starten?<select name="sendMode">' +
-        modes.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('') +
-        '</select></label>'
-      : '';
-  modal(
-    'Dein Schutzprofil',
-    '<form id="onboard-form"><p class="notice">' +
-      icon(S.production ? 'shield' : 'flask', 15) +
-      (S.production
-        ? ' Mit deiner Vollmacht bearbeitet Vergissmich die Löschanfragen für dich.</p>'
-        : ' Testanfragen gehen nur an das Testpostfach von Vergissmich.</p>') +
-      '<p class="hint">Die <a class="source" href="/datenschutz" target="_blank" rel="noopener noreferrer" aria-label="Datenschutzhinweise (neuer Tab)">Datenschutzhinweise</a> erklären, wie wir deine Angaben verwenden.</p>' +
-      (S.account || S.production
-        ? ''
-        : '<div class="sample-choice"><div><strong>Erst ausprobieren?</strong><small>Vier Fälle mit automatischen Testantworten.</small></div><button type="button" class="btn tiny" data-act="sample">Probelauf starten</button></div>') +
-      '<label class="field">Vor- und Nachname<input name="name" autocomplete="name" maxlength="120" required></label><label class="field">E-Mail-Adresse<input type="email" name="email" autocomplete="email" maxlength="200" value="' +
-      e(S.account?.email) +
-      '" required' +
-      (S.account?.emailVerified ? ' readonly' : '') +
-      '></label><div class="twocol"><label class="field">Wo wohnst du?<select name="country" id="on-country">' +
-      S.countries
-        .map(
-          (c) =>
-            '<option value="' +
-            c +
-            '" ' +
-            (c === 'DE' ? 'selected' : '') +
-            '>' +
-            e(countryName(c)) +
-            '</option>',
-        )
-        .join('') +
-      '</select></label><label class="field">Wie oft sollen wir prüfen?<select name="intervalMonths"><option value="3">Alle 3 Monate</option><option value="2">Alle 2 Monate</option></select></label></div>' +
-      options +
-      (S.pilotAvailable
-        ? '<div id="pilot-field" hidden><label class="field">Einladungscode für den Versand<input name="pilotCode" autocomplete="off" maxlength="100" type="password" aria-describedby="pilot-hint"></label><button type="button" class="btn tiny" data-act="check-invite">Anbieter anzeigen</button><p class="hint" id="pilot-hint"></p></div>'
-        : '') +
-      '<div id="on-targets"></div>' +
-      '<fieldset id="setup-identifiers" class="signature-panel" hidden><legend>' +
-      icon('file', 18) +
-      'Weitere persönliche Angaben</legend><p>Die gewählten Anbieter können diese Angaben zur Zuordnung brauchen. Ergänze, was auf dich zutrifft.</p>' +
-      '<label class="field" data-identifier="address">Postanschrift<input name="address" maxlength="240" autocomplete="street-address"></label>' +
-      '<label class="field" data-identifier="birthDate">Geburtsdatum<input type="date" name="birthDate" max="' +
-      new Date().toISOString().slice(0, 10) +
-      '" autocomplete="bday"></label>' +
-      '<label class="field" data-identifier="phone">Telefonnummer mit Ländervorwahl<input type="tel" name="phone" maxlength="36" placeholder="+49 …" autocomplete="tel"></label>' +
-      '<label class="field" data-identifier="profileUrl">Link zu deinem Eintrag beim Anbieter<input type="url" name="profileUrl" maxlength="512" placeholder="https://…"></label>' +
-      (S.account?.emailVerified && S.profileDataAvailable
-        ? '<div data-identifier="advertisingId" data-profile-data-editor hidden></div>'
-        : '') +
-      '</fieldset>' +
-      '<details id="on-work" hidden><summary>Berufliche Kontaktdaten · freiwillig</summary>' +
-      '<p class="hint">Diese Anbieter ordnen Anfragen einer beruflichen E-Mail-Adresse zu.</p>' +
-      '<label class="check"><input type="checkbox" name="workEmail">Die oben eingegebene E-Mail-Adresse nutze ich beruflich.</label>' +
-      '<div id="linked-profile-setup" data-profile-data-editor hidden><p class="hint">Du kannst auch eine berufliche Adresse per Code bestätigen. Markiere sie dafür als beruflich.</p>' +
-      '<p id="linked-work-count" class="hint" role="status"></p><div data-linked-editor-view></div></div>' +
-      '<div id="on-work-targets"></div></details>' +
-      '<div id="on-proof"></div>' +
-      '<div id="future-coverage" hidden><label class="check"><input type="checkbox" name="futureBrokers" disabled>Weitere freigegebene Anbieter automatisch aufnehmen</label><p class="hint">Wir verwenden dafür deine bestätigte Konto-E-Mail. Deine abgewählten Anbieter bleiben ausgenommen.</p></div>' +
-      '<div id="recipient-consent" hidden><label class="check"><input type="checkbox" name="trackRecipients" disabled>Nach der Weitergabe meiner Daten fragen</label><p class="hint">Bei E-Mail-Löschanfragen fragen wir mit, wen der Anbieter über die Löschung informiert hat.</p></div>' +
-      '<div id="on-signature"></div><p class="error" role="alert"></p><div class="actions"><button class="btn primary" type="submit">' +
-      icon('shield', 16) +
-      'Unterschreiben und starten</button>' +
-      '</div></form><form id="onboarding-profile-entries"></form>',
-  );
+    return modal('Dein Schutzprofil', html`<p>Der Versand ist derzeit noch nicht verfügbar. Sobald er freigegeben ist, kannst du dein Schutzprofil einrichten.</p>`);
+  modal('Dein Schutzprofil', onboardingForm(S, modes));
   const form = $<HTMLFormElement>('#onboard-form');
   const entriesForm = $<HTMLFormElement>('#onboarding-profile-entries');
   const linkedSetup = $('#linked-profile-setup', form);
-  renderTemplate(linkedEmailForm(), $('[data-linked-editor-view]', linkedSetup));
-  const advertisingView = form.querySelector<HTMLElement>('[data-identifier="advertisingId"]');
-  if (advertisingView) renderTemplate(advertisingIdForm(), advertisingView);
   // Extra entries are saved independently and never get included in the signed profile payload.
   for (const entry of form.querySelectorAll('[data-profile-data-editor] :is(input, select)'))
     entry.setAttribute('form', entriesForm.id);
@@ -684,10 +191,6 @@ function setupChoices(mode: string, country: string) {
       const needsWork = identifiers.includes('workEmail') || (mode === 'live' && !invitePreview);
       return { broker, identifiers, needsWork };
     });
-}
-function setupCheckbox(broker: Broker, checked: Set<FormDataEntryValue>) {
-  return '<label class="check"><input type="checkbox" name="brokers" value="' + e(broker.id) + '"' +
-    (checked.has(broker.id) ? ' checked' : '') + '>' + e(broker.name) + '</label>';
 }
 function updateSetupFields(form: HTMLFormElement) {
   const mode = form.querySelector<HTMLInputElement | HTMLSelectElement>('[name="sendMode"]')?.value || 'test';
@@ -761,8 +264,7 @@ function updateTargets() {
       ? new Set(new FormData(f).getAll('brokers'))
       : new Set(personal.map(({ broker }) => broker.id));
   const isOpen = targets.querySelector('details')?.open;
-  const noticeCopy = $('.notice', f).lastChild;
-  if (noticeCopy) noticeCopy.textContent = live
+  $('[data-setup-notice]', f).textContent = live
     ? automatic && !brokers.length
       ? ' Für deinen Wohnort ist der direkte Versand noch nicht verfügbar.'
       : ' Du gibst deine Angaben und Vollmacht einmal ab. Danach bearbeiten wir die Löschanfragen für dich.'
@@ -771,7 +273,7 @@ function updateTargets() {
   const termsKey = terms ? terms.version + ':' + terms.agent : '';
   if (signature.dataset.terms !== termsKey) {
     const entered = f.querySelector<HTMLInputElement>('[name="signatureName"]')?.value;
-    signature.innerHTML = signaturePanel(terms);
+    renderTemplate(signaturePanel(terms), signature);
     signature.dataset.terms = termsKey;
     const signatureInput = f.querySelector<HTMLInputElement>('[name="signatureName"]');
     if (entered && signatureInput) signatureInput.value = entered;
@@ -795,13 +297,12 @@ function updateTargets() {
       )
     : [];
   targets.dataset.scope = scope;
-  targets.innerHTML = personal.length
-    ? '<details' + (isOpen ? ' open' : '') + '><summary>Persönliche Anbieter</summary>' +
-      '<p class="hint">Die Auswahl richtet sich nach deinem Wohnsitz. Hier kannst du Anbieter einzeln abwählen.</p>' +
-      personal.map(({ broker }) => setupCheckbox(broker, checked)).join('') + '</details>'
-    : '<p class="hint">' + (pilot && !invitePreview && !brokers.length
+  renderTemplate(personal.length ? html`<details .open=${!!isOpen}><summary>Persönliche Anbieter</summary>
+    <p class="hint">Die Auswahl richtet sich nach deinem Wohnsitz. Hier kannst du Anbieter einzeln abwählen.</p>
+    ${brokerChoices(personal, checked)}</details>`
+    : html`<p class="hint">${pilot && !invitePreview && !brokers.length
       ? 'Prüfe deinen Einladungscode, um die freigegebenen Anbieter zu sehen.'
-      : 'Für deinen Wohnsitz ist in dieser Auswahl derzeit kein Anbieter für persönliche Daten freigegeben.') + '</p>';
+      : 'Für deinen Wohnsitz ist in dieser Auswahl derzeit kein Anbieter für persönliche Daten freigegeben.'}</p>`, targets);
   const work = $<HTMLDetailsElement>('#on-work', f);
   const workEmail = $<HTMLInputElement>('input[name="workEmail"]', f);
   work.hidden = professional.length === 0;
@@ -810,13 +311,8 @@ function updateTargets() {
     work.open = false;
     workEmail.checked = false;
   }
-  $('#on-work-targets', work).innerHTML = professional
-    .map(({ broker }) => setupCheckbox(broker, checked)).join('');
-  $('#on-proof', f).innerHTML = eligibleProof.length
-    ? '<details><summary>Geprüften Zusatznachweis hinterlegen</summary><p class="hint">Einzelne Anbieter verlangen ein eigenes Dokument. Hinterlege es hier, falls der Dienst es bereits geprüft hat.</p><label class="field">Empfänger<select name="proofBroker">' +
-      eligibleProof.map((b) => '<option value="' + e(b.id) + '">' + e(b.name) + '</option>').join('') +
-      '</select></label><label class="field">Unterschriebene PDF, maximal 512 KB<input type="file" name="proofFile" accept="application/pdf"></label></details>'
-    : '';
+  renderTemplate(brokerChoices(professional, checked), $('#on-work-targets', work));
+  renderTemplate(additionalProof(eligibleProof), $('#on-proof', f));
   updateSetupFields(f);
 }
 async function inspectCase(id: string) {
@@ -827,66 +323,22 @@ async function inspectCase(id: string) {
   modal(detail.broker.name, caseDetails(detail, request, history, S));
 }
 function searchModal() {
-  modal(
-    'Arbeitsbereich durchsuchen',
-    '<label class="searchbox">' +
-      icon('search') +
-      '<input id="global-query" type="search" aria-label="Suche" placeholder="Broker oder Bereich eingeben"></label><div id="global-results"></div>',
-  );
-  globalResults('');
+  modal('Arbeitsbereich durchsuchen', searchDialog());
+  renderSearchResults($('#global-results'), S.brokers, '');
   $('#global-query').focus();
 }
-function globalResults(q: string) {
-  const str = q.toLocaleLowerCase();
-  const found = Object.entries(dashboardViews)
-    .filter(([, page]) => page.label.toLocaleLowerCase().includes(str))
-    .map(
-      ([id, page]) =>
-        '<button class="event" data-nav="' +
-        id +
-        '"><span class="item-icon slate">' +
-        icon(page.icon, 15) +
-        '</span><span class="event-title">' +
-        page.label +
-        '</span></button>',
-    )
-    .concat(
-      S.brokers
-        .filter((b) => b.name.toLocaleLowerCase().includes(str))
-        .slice(0, 8)
-        .map(
-          (b) =>
-            '<button class="event" data-broker="' +
-            e(b.id) +
-            '">' +
-            brokerMark(b) +
-            '<span class="event-title">' +
-            e(b.name) +
-            '</span></button>',
-        ),
-    );
-  $('#global-results').innerHTML = found.join('') || empty('Keine Treffer.');
-}
-function recoveryModal() {
-  modal(
-    'Arbeitsbereich wiederherstellen',
-    '<form id="recover-form"><p>Gib den gespeicherten Wiederherstellungscode ein. Danach erhältst du einen neuen Code.</p><label class="field">Wiederherstellungscode<input name="code" autocomplete="off" type="password" maxlength="51" required></label><p class="error" role="alert"></p><button class="btn primary" type="submit">Arbeitsbereich öffnen</button></form>',
-  );
-}
 function showRecoveryCode(code: string) {
-  modal(
-    'Dein Wiederherstellungscode',
-    '<p>Speichere den Code an einem privaten Ort. ' +
-      (S.account
-        ? 'Mit ihm kannst du einmal ein neues Passwort für dein Konto setzen.'
-        : 'Er öffnet deinen Arbeitsbereich und wird bei der nächsten Nutzung ersetzt.') +
-      '</p><label class="field">Wiederherstellungscode<input readonly value="' +
-      e(code) +
-      '"></label><div class="actions">' +
-      toolBtn('download-recovery', 'Code als Text speichern', 'download') +
-      toolBtn('close', 'Schließen') +
-      '</div>',
-  );
+  modal('Dein Wiederherstellungscode', recoveryCodeDialog(code, !!S.account));
+}
+let verifiedRenewalCode: string | null = null;
+let renewalRevision = 0;
+function clearRenewalPreview(form: HTMLFormElement) {
+  verifiedRenewalCode = null;
+  $('#renewal-details', form).textContent = '';
+  renderTemplate(renewalProof([]), $('#renewal-proof', form));
+  $<HTMLInputElement>('input[name="consent"]', form).checked = false;
+  $<HTMLButtonElement>('#renew-submit', form).disabled = true;
+  return ++renewalRevision;
 }
 function exportData() {
   const a = document.createElement('a');
@@ -915,6 +367,7 @@ document.addEventListener('submit', async (ev) => {
     return;
   ev.preventDefault();
   const form = new FormData(f);
+  const submittedRenewalRevision = renewalRevision;
   const data: Record<string, string> = {};
   for (const [field, value] of form) if (typeof value === 'string') data[field] = value;
   const button = $<HTMLButtonElement>('button[type=submit]', f);
@@ -971,9 +424,12 @@ document.addEventListener('submit', async (ev) => {
       delete data.proofFile;
       delete data.proofBroker;
       if (f.id === 'renew-form') {
-        if (!renewalPreview) throw Error('Prüfe zuerst den Verlängerungscode.');
+        const code = data.pilotCode?.trim() ?? '';
+        if (!f.isConnected || !dialog().open || submittedRenewalRevision !== renewalRevision || verifiedRenewalCode !== code ||
+            $<HTMLInputElement>('input[name="pilotCode"]', f).value.trim() !== code)
+          throw Error('Prüfe zuerst den Verlängerungscode.');
         S = await api<DashboardState>('/api/pilot-renew', {
-          pilotCode: data.pilotCode?.trim() ?? '',
+          pilotCode: code,
           consent: data.consent === 'on',
           proof,
         });
@@ -1032,20 +488,16 @@ document.addEventListener('submit', async (ev) => {
 });
 document.addEventListener('input', (ev) => {
   if (!(ev.target instanceof HTMLInputElement)) return;
-  if (ev.target.name === 'pilotCode' && ev.target.form?.id === 'renew-form' && renewalPreview) {
-    renewalPreview = null;
-    $('#renewal-details').textContent = '';
-    $<HTMLButtonElement>('#renew-submit').disabled = true;
-  }
+  if (ev.target.name === 'pilotCode' && ev.target.form?.id === 'renew-form') clearRenewalPreview(ev.target.form);
   if (ev.target.name === 'pilotCode' && invitePreview && ev.target.form?.id === 'onboard-form') {
     invitePreview = null;
     updateTargets();
   }
   if (ev.target.id === 'catalog-search') {
     query = ev.target.value;
-    renderCatalog();
+    render();
   }
-  if (ev.target.id === 'global-query') globalResults(ev.target.value);
+  if (ev.target.id === 'global-query') renderSearchResults($('#global-results'), S.brokers, ev.target.value);
 });
 document.addEventListener('change', (ev) => {
   if (!(ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement)) return;
@@ -1056,7 +508,7 @@ document.addEventListener('change', (ev) => {
   }
   if (ev.target.id === 'region') {
     region = ev.target.value;
-    renderCatalog();
+    render();
   }
   if (ev.target.id === 'on-country' || ['sendMode', 'futureBrokers', 'trackRecipients'].includes(ev.target.name))
     updateTargets();
@@ -1071,13 +523,13 @@ document.addEventListener('click', async (ev) => {
     act = d.act;
   try {
     if (d.nav) return go(d.nav);
-    if (d.filter) {
+    if (isCaseFilter(d.filter)) {
       filter = d.filter;
-      return go('cases');
+      return view === 'cases' ? render() : go('cases');
     }
     if (isCatalogMode(d.cat)) {
       catalogMode = d.cat;
-      return renderCatalog();
+      return render();
     }
     if (d.case) return await inspectCase(d.case);
     if (d.broker) {
@@ -1104,12 +556,7 @@ document.addEventListener('click', async (ev) => {
       return;
     }
     if (act === 'delete-account')
-      return modal(
-        'Konto dauerhaft löschen?',
-        '<form id="delete-account-form"><p>Dein Konto, Schutzprofil und Fallverlauf werden aus diesem Arbeitsbereich entfernt.</p><label class="field">Passwort<input type="password" name="password" autocomplete="current-password" maxlength="256" required></label><p class="error" role="alert"></p><div class="actions"><button type="submit" class="btn danger">Konto löschen</button>' +
-          toolBtn('close', 'Abbrechen') +
-          '</div></form>',
-      );
+      return modal('Konto dauerhaft löschen?', deleteAccountForm());
     if (act === 'onboard') {
       if (S.readOnlyDemo) return location.assign('/registrieren');
       return onboarding();
@@ -1117,57 +564,29 @@ document.addEventListener('click', async (ev) => {
     if (act === 'sign-existing') {
       const terms = currentTerms('live');
       if (!terms) return showToast('Der Versand durch den Dienst ist gerade nicht verfügbar.');
-      return modal(
-        'Deine Vollmacht',
-        '<form id="sign-existing-form">' +
-          signaturePanel(terms) +
-          '<p class="error" role="alert"></p><button class="btn primary" type="submit">Vollmacht unterschreiben</button></form>',
-      );
+      return modal('Deine Vollmacht', existingSignatureForm(signaturePanel(terms)));
     }
     if (act === 'gmail-connect') return await connectGmail();
     if (act === 'gmail-disconnect')
-      return modal(
-        'Gmail-Verbindung trennen?',
-        '<p>Der Versand wartet, bis du das Postfach erneut verbindest.</p><div class="actions">' +
-          toolBtn('gmail-disconnect-confirm', 'Verbindung trennen', 'lock', true) +
-          toolBtn('close', 'Abbrechen') +
-          '</div>',
-      );
+      return modal('Gmail-Verbindung trennen?', disconnectGmailDialog());
     if (act === 'gmail-disconnect-confirm') {
       const result = await api<{ state: DashboardState; revoked: boolean }>('/api/gmail/disconnect', {});
       S = result.state;
       close();
       render();
-      if (!result.revoked)
-        return modal(
-          'Gmail lokal getrennt',
-          '<p>Google hat die Aufhebung der Sendeberechtigung noch nicht bestätigt.</p><p>' +
-            safeLink('https://myaccount.google.com/connections', 'Freigaben im Google-Konto öffnen') +
-            '</p>',
-        );
+      if (!result.revoked) return modal('Gmail lokal getrennt', gmailDisconnectedLocally());
       return showToast('Gmail-Verbindung getrennt.');
     }
-    if (act === 'recover') return recoveryModal();
+    if (act === 'recover') return modal('Arbeitsbereich wiederherstellen', recoveryForm());
     if (act === 'recovery-code') {
       if (S.account) {
         return modal(
           S.recoveryConfigured ? 'Wiederherstellungscode erneuern' : 'Wiederherstellungscode erstellen',
-          '<form id="issue-recovery-form">' +
-            (S.recoveryConfigured ? '<p>Der neue Code ersetzt den bisherigen.</p>' : '') +
-            '<label class="field">Aktuelles Passwort<input name="password" type="password" autocomplete="current-password" maxlength="1024" required></label>' +
-            '<p class="error" role="alert"></p><div class="actions"><button type="submit" class="btn primary">Code erstellen</button>' +
-            toolBtn('close', 'Abbrechen') +
-            '</div></form>',
+          issueRecoveryForm(S.recoveryConfigured),
         );
       }
       if (S.recoveryConfigured)
-        return modal(
-          'Wiederherstellungscode erneuern?',
-          '<p>Ersetze den gespeicherten Code durch den neu erzeugten Code.</p><div class="actions">' +
-            toolBtn('issue-recovery', 'Neuen Code erstellen', 'lock', true) +
-            toolBtn('close', 'Abbrechen') +
-            '</div>',
-        );
+        return modal('Wiederherstellungscode erneuern?', renewRecoveryDialog());
       const { code } = await api<{ code: string }>('/api/recovery-code', {});
       S.recoveryConfigured = true;
       return showRecoveryCode(code);
@@ -1188,35 +607,29 @@ document.addEventListener('click', async (ev) => {
       return;
     }
     if (act === 'renew-pilot') {
-      renewalPreview = null;
-      return modal(
-        'Pilotmandat verlängern',
-        '<form id="renew-form"><label class="field">Verlängerungscode<input name="pilotCode" type="password" maxlength="43" autocomplete="off" required></label><div class="actions">' +
-          toolBtn('check-renewal', 'Mandat anzeigen', null) +
-          '</div><p class="hint" id="renewal-details"></p><div id="renewal-proof"></div><label class="check"><input name="consent" type="checkbox" required>Ich verlängere den Auftrag für die angezeigten Empfänger bis zum neuen Termin.</label><p class="error" role="alert"></p><button id="renew-submit" class="btn primary" type="submit" disabled>Mandat verlängern</button></form>',
-      );
+      modal('Pilotmandat verlängern', renewalForm());
+      clearRenewalPreview($<HTMLFormElement>('#renew-form'));
+      return;
     }
     if (act === 'check-renewal') {
       const form = $<HTMLFormElement>('#renew-form');
       const entry = $<HTMLInputElement>('input[name="pilotCode"]', form);
       const code = entry.value.trim();
+      const revision = clearRenewalPreview(form);
+      const isCurrent = () => form.isConnected && dialog().open && revision === renewalRevision && entry.value.trim() === code;
       el.disabled = true;
       try {
         const approved = await api<PilotPreview>('/api/pilot-renew-preview', { pilotCode: code });
-        if (!form.isConnected || entry.value.trim() !== code) return;
-        renewalPreview = approved;
+        if (!isCurrent()) return;
+        verifiedRenewalCode = code;
         const recipients = approved.brokers.map(br).filter((broker) => broker !== undefined);
-        $('#renewal-details').textContent =
+        $('#renewal-details', form).textContent =
           recipients.map((b) => b.name).join(', ') + ' · Gültig bis ' + day(approved.validUntil, true);
         const signed = recipients.filter((b) => b.dispatch === 'signed_mandate');
-        $('#renewal-proof').innerHTML = signed.length
-          ? '<label class="field">Empfänger einer neuen Vollmacht<select name="proofBroker">' +
-            signed.map((b) => '<option value="' + e(b.id) + '">' + e(b.name) + '</option>').join('') +
-            '</select></label><label class="field">Geprüfte neue Vollmacht als PDF, falls erforderlich<input type="file" name="proofFile" accept="application/pdf"></label>'
-          : '';
-        $<HTMLButtonElement>('#renew-submit').disabled = false;
+        renderTemplate(renewalProof(signed), $('#renewal-proof', form));
+        $<HTMLButtonElement>('#renew-submit', form).disabled = false;
       } catch (err) {
-        if (form.isConnected) $('#renewal-details').textContent = errorMessage(err);
+        if (isCurrent()) $('#renewal-details', form).textContent = errorMessage(err);
       } finally {
         el.disabled = false;
       }
@@ -1248,10 +661,7 @@ document.addEventListener('click', async (ev) => {
     }
     if (act === 'find') return searchModal();
     if (act === 'notifications')
-      return modal(
-        'Neueste Aktivitäten',
-        S.events.slice(0, 6).map(eventHtml).join('') || empty('Noch keine Aktivitäten.'),
-      );
+      return modal('Neueste Aktivitäten', html`${eventList(S.events.slice(0, 6), S)}`);
     if (act === 'export') return exportData();
     if (act === 'pause') {
       S = await api<DashboardState>('/api/pause', { paused: !S.paused });
@@ -1259,23 +669,7 @@ document.addEventListener('click', async (ev) => {
       return showToast(S.paused ? 'Auftrag pausiert.' : 'Auftrag fortgesetzt.');
     }
     if (act === 'interval')
-      return modal(
-        'Schutzlauf planen',
-        '<form id="interval-form"><label class="field">Rhythmus ab heute<select name="months">' +
-          [2, 3]
-            .map(
-              (n) =>
-                '<option value="' +
-                n +
-                '" ' +
-                (S.intervalMonths === n ? 'selected' : '') +
-                '>Alle ' +
-                n +
-                ' Monate</option>',
-            )
-            .join('') +
-          '</select></label><p class="hint">Abgeschlossene Anfragen werden erneut vorbereitet. Bei offenen E-Mail-Anfragen erfolgt eine Nachfrage zum bestehenden Vorgang.</p><p class="error"></p><button class="btn primary" type="submit">Rhythmus speichern</button></form>',
-      );
+      return modal('Schutzlauf planen', intervalForm(S.intervalMonths));
     if (act === 'coverage') {
       S = await api<DashboardState>('/api/coverage', { enabled: !S.futureCoverage });
       render();
@@ -1289,30 +683,7 @@ document.addEventListener('click', async (ev) => {
     if (act === 'withdraw' || act === 'reset')
       return modal(
         act === 'reset' ? 'Arbeitsbereich löschen?' : 'Auftrag widerrufen?',
-        '<p>' +
-          (act === 'reset'
-            ? (S.production ? 'Profil, Vorgänge und Verlauf werden gelöscht. ' : 'Profil, lokale Testpost, Vorgänge und Verlauf werden gelöscht. ') +
-              (S.account
-                ? 'Dein Konto bleibt für einen neuen Schutzauftrag verfügbar.'
-                : 'Danach öffnet sich die Demoansicht.')
-            : 'Künftige Versandaufträge werden gestoppt. Bereits begonnene Zustellungen können noch eintreffen.') +
-          '</p>' +
-          (S.cases.some((c) => c.partnerPending)
-            ? '<p class="notice">' +
-              (act === 'reset'
-                ? 'Offene Partneranfragen laufen beim Empfänger weiter, bis ihre Rücknahme bestätigt ist. Die Bestätigung erscheint nach dem Widerruf in deinem Fallverlauf.'
-                : 'Der Dienst stößt die Rücknahme offener Partneranfragen an. Sobald der Partner sie bestätigt, erscheint der Beleg im Fallverlauf.') +
-              '</p>'
-            : '') +
-          '<div class="actions">' +
-          toolBtn(
-            'do-' + act,
-            act === 'reset' ? 'Arbeitsbereich löschen' : 'Auftrag widerrufen',
-            null,
-            true,
-          ) +
-          toolBtn('close', 'Abbrechen') +
-          '</div>',
+        workspaceAction(act, S),
       );
     if (act === 'do-withdraw') {
       S = await api<DashboardState>('/api/withdraw', {});
@@ -1389,8 +760,7 @@ async function start() {
       } catch {}
     }, 3500);
   } catch (err) {
-    $('#content').innerHTML =
-      '<h1>Arbeitsbereich nicht erreichbar</h1><p>' + e(errorMessage(err)) + '</p><a href="/">Erneut laden</a>';
+    renderWorkspace($('#content'), html`<h1>Arbeitsbereich nicht erreichbar</h1><p>${errorMessage(err)}</p><a href="/">Erneut laden</a>`);
   }
 }
 start();

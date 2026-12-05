@@ -1,13 +1,6 @@
 import { html, nothing, svg } from 'lit';
 import { iconGlyph } from '../shared/icons.ts';
-import type { Broker } from './types.ts';
-
-const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const escapeMarkup = (s: unknown) =>
-  String(s ?? '').replace(
-    /[&<>"']/g,
-    (c) => entities[c],
-  );
+import type { Broker, DashboardState } from './types.ts';
 
 export const formatDay = (d: Date | string | number, full = false) =>
   new Intl.DateTimeFormat('de-DE', {
@@ -65,6 +58,13 @@ export function brokerOperation(broker: Broker, hasPersonalRoute: boolean) {
   if (broker.dispatch === 'mandate') return 'Per E-Mail automatisierbar';
   if (broker.dispatch === 'signed_mandate') return 'Mit unterschriebener Vollmacht';
   return hasPersonalRoute ? 'Aus eigenem Gmail-Postfach' : 'Betreutes Verfahren';
+}
+
+export const pilotExpired = (state: Pick<DashboardState, 'mode' | 'pilotValidUntil'>) =>
+  state.mode === 'live' && (!state.pilotValidUntil || state.pilotValidUntil <= Date.now());
+
+export function actionButton(id: string, label: string, glyph?: string, primary = false) {
+  return html`<button type="button" class=${primary ? 'btn primary' : 'btn'} data-act=${id}>${glyph ? pixelIcon(glyph, 16) : nothing}${label}</button>`;
 }
 
 export function pixelIcon(name: string, size = 18) {

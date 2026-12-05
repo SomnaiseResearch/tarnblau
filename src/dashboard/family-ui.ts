@@ -1,15 +1,10 @@
-import { html, nothing, render as renderTemplate } from 'lit';
+import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { icon } from '../shared/icons.ts';
+import type { TemplateResult } from 'lit';
 import { familyInvitationFromFragment, invitationPattern } from '../shared/family-invitation.ts';
+import { pixelIcon } from './presentation.ts';
 import { errorMessage } from './types.ts';
 import type { ApiRequest, FamilyInvitation, FamilyInvitationCard, FamilyMember, FamilyState, Modal, ProtectionSummary } from './types.ts';
-
-const entities: Record<string, string> = {
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-};
-const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
 
 const date = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
@@ -38,17 +33,10 @@ interface ButtonOptions {
   email?: string;
 }
 
-function button(action: string, label: string, { primary, small, glyph, labelFor, id, email }: ButtonOptions = {}) {
-  return `<button type="button" class="btn${primary ? ' primary' : ''}${small ? ' tiny' : ''}" data-act="${action}"
-    ${id ? ` data-family-id="${escape(id)}"` : ''}
-    ${email ? ` data-family-email="${escape(email)}"` : ''}
-    ${labelFor ? ` aria-label="${escape(label + ' ' + labelFor)}"` : ''}>${glyph ? icon(glyph, 16) : ''}${escape(label)}</button>`;
-}
-
 function familyButton(action: string, label: string, { primary, small, glyph, labelFor, id, email }: ButtonOptions = {}) {
   return html`<button type="button" class="btn${primary ? ' primary' : ''}${small ? ' tiny' : ''}"
     data-act=${action} data-family-id=${ifDefined(id)} data-family-email=${ifDefined(email)}
-    aria-label=${ifDefined(labelFor && label + ' ' + labelFor)}>${glyph ? unsafeHTML(icon(glyph, 16)) : nothing}${label}</button>`;
+    aria-label=${ifDefined(labelFor && label + ' ' + labelFor)}>${glyph ? pixelIcon(glyph, 16) : nothing}${label}</button>`;
 }
 
 function summaryText(summary: ProtectionSummary | null) {
@@ -154,21 +142,21 @@ function familyContent(family: FamilyState) {
     </div>`;
 }
 
-export function renderFamily(container: HTMLElement, family: FamilyState | undefined) {
-  renderTemplate(family ? html`<section class="card connected-mail" aria-labelledby="family-heading">
+export function familyCard(family: FamilyState | undefined) {
+  return family ? html`<section class="card connected-mail" aria-labelledby="family-heading">
     <h2 id="family-heading">Familie</h2>${familyContent(family)}
-  </section>` : nothing, container);
+  </section>` : nothing;
 }
 
 const sharingText = 'Die Familienverwaltung sieht dann, ob dein Schutz aktiv ist und wie viele Fälle offen oder abgeschlossen sind.';
 const invalidInvitationText = 'Die Einladung ist ungültig oder abgelaufen.';
 
-function familyForm(action: string, html: string, label: string) {
-  return `<form data-family-form="${action}">
-    ${html}
+function familyForm(action: string, content: TemplateResult, label: string) {
+  return html`<form data-family-form=${action}>
+    ${content}
     <p class="error" role="alert"></p>
-    <div class="actions"><button type="submit" class="btn primary">${escape(label)}</button>
-    ${button('close', 'Abbrechen')}</div>
+    <div class="actions"><button type="submit" class="btn primary">${label}</button>
+    ${familyButton('close', 'Abbrechen')}</div>
   </form>`;
 }
 
@@ -183,9 +171,9 @@ interface FamilyUiOptions {
 
 export function createFamilyUi({ api, modal, close, render, notify, updateState }: FamilyUiOptions) {
   function openInvitation(token = '') {
-    modal('Beitritt zur Familie anfragen', familyForm('join', `
+    modal('Beitritt zur Familie anfragen', familyForm('join', html`
       <label class="field">Einladungslink oder Einmalcode
-        <input name="invitation" value="${escape(token)}" maxlength="512" autocomplete="off" required>
+        <input name="invitation" .value=${token} maxlength="512" autocomplete="off" required>
       </label>
       <p>Erst wenn du die Anfrage absendest, sieht die Gruppenverwaltung deine bestätigte Konto-E-Mail. Sie entscheidet über den Beitritt.</p>
       <p class="hint" data-family-invitation-status role="status"></p>
@@ -215,28 +203,27 @@ export function createFamilyUi({ api, modal, close, render, notify, updateState 
   }
 
   function confirm(action: string, title: string, copy: string, label: string, values: Record<string, string | undefined> = {}) {
-    const inputs = Object.entries(values).map(([field, value]) =>
-      `<input type="hidden" name="${field}" value="${escape(value)}">`).join('');
-    modal(title, familyForm(action, `<p>${escape(copy)}</p>` + inputs, label));
+    const inputs = Object.entries(values).map(([field, value]) => html`<input type="hidden" name=${field} .value=${value ?? ''}>`);
+    modal(title, familyForm(action, html`<p>${copy}</p>${inputs}`, label));
   }
 
   function showInvitation(invitation: FamilyInvitation) {
     const { token, expiresAt } = invitation;
     const url = new URL('/app', location.origin);
     url.hash = 'profile?' + new URLSearchParams({ einladung: token });
-    modal('Einladung teilen', `
+    modal('Einladung teilen', html`
       <p>Teile den Link privat. Sobald die Person den Beitritt anfragt, kannst du darüber entscheiden.</p>
-      <p class="hint">${escape(expiryText(expiresAt))}. Der Link ist einmal nutzbar.</p>
+      <p class="hint">${expiryText(expiresAt)}. Der Link ist einmal nutzbar.</p>
       <label class="field">Einladungslink
-        <input id="family-invite-link" readonly autocomplete="off" value="${escape(url.href)}">
+        <input id="family-invite-link" readonly autocomplete="off" .value=${url.href}>
       </label>
       <label class="field">Einmalcode
-        <input id="family-invite-code" readonly autocomplete="off" value="${escape(token)}">
+        <input id="family-invite-code" readonly autocomplete="off" .value=${token}>
       </label>
       <p class="hint">Kopiere den Link oder den Einmalcode, bevor du dieses Fenster schließt.</p>
       <div class="actions">
-        ${button('family-copy-link', 'Link kopieren', { primary: true })}
-        ${button('family-copy-code', 'Code kopieren')}
+        ${familyButton('family-copy-link', 'Link kopieren', { primary: true })}
+        ${familyButton('family-copy-code', 'Code kopieren')}
       </div>`);
   }
 
