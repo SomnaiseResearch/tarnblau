@@ -1,6 +1,6 @@
-# Datenschutz-Studio
+# Forget Me
 
-Lokales Dashboard mit wiederkehrenden Löschaufträgen, einem EU-orientierten Anbieterkatalog und verschlüsselter Fallakte. „Vergissmich“ ist der Arbeitsname. Im Standardbetrieb landen vorbereitete E-Mails ausschließlich im lokalen Testpostfach.
+Forget Me ist das Repository von Vergissmich bei Somnaise Research. Die Anwendung verbindet ein deutschsprachiges Dashboard mit wiederkehrenden Löschaufträgen, einem EU-orientierten Anbieterkatalog und einer verschlüsselten Fallakte. Im Standardbetrieb landen vorbereitete E-Mails ausschließlich im lokalen Testpostfach.
 
 ## Start
 
