@@ -53,7 +53,7 @@ function automaticPolicy(at) {
   if (!row) return null;
   const policy = unseal(row.document);
   return policy.agent === authorizationTerms('live')?.agent
-    ? { ...policy, validUntil: row.valid_until }
+    ? { ...policy, revision: policy.revision ?? digest(row.document), validUntil: row.valid_until }
     : null;
 }
 
@@ -178,7 +178,6 @@ export function publishAutomaticPolicy(input, at = Date.now()) {
         SELECT space FROM automatic_scopes)
     `,
     ).run(new Date(at).toISOString());
-    restoreAutomaticMail(at);
   });
   return { routes: routes.length, validUntil };
 }
@@ -189,9 +188,8 @@ export function availableAutomaticRoutes(at = Date.now()) {
     .map(({ id, country, channel, identifiers }) => ({ id, country, channel, identifiers }));
 }
 
-export function automaticScopeRoute(scope, broker, at, space) {
+export function automaticScopeRoute(scope, broker, at, space, policy = automaticPolicy(at)) {
   const pinned = scope.routes.find(({ id }) => id === broker.id);
-  const policy = automaticPolicy(at);
   if (!policy || scope.agent !== policy.agent || !pinned) return null;
   if (!verifiedAutomaticEmail(space, scope.email)) return null;
   const route = policy.routes.find(
@@ -213,37 +211,69 @@ function verifiedAutomaticEmail(space, expected) {
   `).get(space);
   return !!account && unseal(account.email) === expected;
 }
-function restoreAutomaticMail(at) {
-  const held = db
-    .prepare(
-      `
-    SELECT c.*,s.profile,p.scope,j.id AS job,j.payload
-    FROM automatic_scopes a JOIN pilot_scopes p ON p.space=a.space
-    JOIN spaces s ON s.id=a.space JOIN cases c ON c.space=s.id
-    JOIN jobs j ON j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
+const heldInitialMail = "stage='scope_blocked' AND mode='live' AND kind='initial'";
+const sweepState = db.prepare('SELECT * FROM automatic_mail_sweep WHERE id=1 AND revision=?');
+const sweepUpperBound = db.prepare(`SELECT MAX(rowid) AS last FROM jobs WHERE ${heldInitialMail}`);
+const sweepPage = db.prepare(`
+  SELECT rowid AS sequence,id FROM jobs WHERE ${heldInitialMail} AND rowid>? AND rowid<=?
+  ORDER BY rowid LIMIT ?
+`);
+const heldDraft = db.prepare(`
+  SELECT c.id,c.space,c.broker,s.profile,p.scope,j.id AS job,j.payload FROM jobs j
+  JOIN cases c ON c.id=j.case_id JOIN spaces s ON s.id=c.space
+  JOIN automatic_scopes a ON a.space=s.id JOIN pilot_scopes p ON p.space=a.space
+  WHERE j.id=? AND c.status='review' AND s.mandate IS NOT NULL AND s.paused=0 AND s.mode='live' AND j.lease IS NULL
+    AND j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
       AND x.kind<>'recipient-followup' ORDER BY x.rowid DESC LIMIT 1)
-    WHERE c.status='review' AND s.mandate IS NOT NULL AND j.kind='initial' AND j.stage='scope_blocked'
-      AND NOT EXISTS (SELECT 1 FROM provider_receipts r WHERE r.job=j.id)
-      AND NOT EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL)
-  `,
-    )
-    .all();
-  for (const c of held) {
-    const broker = brokerById.get(c.broker);
-    if (!broker) continue;
-    const scope = unseal(c.scope);
-    const payload = unseal(c.payload);
-    const { profile } = brokerRequestProfile(c.space, broker.id, unseal(c.profile));
-    const attachment =
-      payload.attachments?.[0]?.content ?? authorizationAttachment(c.space, c.broker)?.content;
-    if (
-      payload.to !== broker.email ||
-      !matchesScope(scope, profile, broker, attachment, at, false, c.space)
-    )
-      continue;
-    db.prepare("UPDATE jobs SET stage='waiting',tries=0,first_attempt=NULL,next_at=0 WHERE id=?").run(c.job);
-    setStatus(c, 'queued', 'Der Dienst hat den Versandweg erneut freigegeben.', new Date(at).toISOString());
-  }
+    AND NOT EXISTS (SELECT 1 FROM office_outbox o WHERE o.job=j.id)
+    AND NOT EXISTS (SELECT 1 FROM provider_receipts r WHERE r.job=j.id)
+    AND NOT EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL)
+    AND (NOT EXISTS (SELECT 1 FROM broker_delivery_envelopes e WHERE e.job=j.id)
+      OR EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id))
+`);
+const storeSweep = db.prepare(`
+  INSERT INTO automatic_mail_sweep(id,revision,after_job,through_job,next_scan) VALUES(1,?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,after_job=excluded.after_job,
+    through_job=excluded.through_job,next_scan=excluded.next_scan
+`);
+
+export function scheduleAutomaticMail(at = Date.now()) {
+  if (!pilotTransportReady()) return false;
+  const active = automaticPolicy(at);
+  if (!active?.routes.some(({ channel }) => channel === 'email') ||
+    sweepState.get(active.revision)?.next_scan > at) return false;
+  return transaction(() => {
+    const policy = automaticPolicy(at);
+    if (!policy?.routes.some(({ channel }) => channel === 'email')) return false;
+    const progress = sweepState.get(policy.revision);
+    if (progress?.next_scan > at) return false;
+    const through = progress?.through_job ?? sweepUpperBound.get().last ?? 0;
+    const limit = 50;
+    const page = sweepPage.all(progress?.after_job ?? 0, through, limit);
+    const permitted = new Set(policy.routes.filter(({ channel }) => channel === 'email').map(({ id }) => id));
+    const stamp = new Date(at).toISOString();
+    for (const { id } of page) {
+      const current = heldDraft.get(id);
+      if (!current || !permitted.has(current.broker)) continue;
+      const broker = brokerById.get(current.broker);
+      const signed = authorizationAttachment(current.space, current.broker);
+      if (!broker || !signed) continue;
+      const scope = unseal(current.scope);
+      if (!scope.automatic) continue;
+      const payload = unseal(current.payload);
+      const { profile } = brokerRequestProfile(current.space, broker.id, unseal(current.profile));
+      if (payload.to !== broker.email || !matchesScope(
+        scope, profile, broker, payload.attachments?.[0]?.content ?? signed.content, at, false, current.space, policy,
+      )) continue;
+      db.prepare("UPDATE jobs SET stage='waiting',tries=0,first_attempt=NULL,next_at=0 WHERE id=?").run(id);
+      setStatus(current, 'queued', 'Der Dienst hat den Versandweg erneut freigegeben.', stamp);
+    }
+    const more = page.length === limit && page.at(-1).sequence < through;
+    // Repeat completed sweeps later for newly held drafts and profiles that were paused.
+    if (more) storeSweep.run(policy.revision, page.at(-1).sequence, through, 0);
+    else storeSweep.run(policy.revision, 0, null, at + 120000);
+    return more;
+  });
 }
 
 // Called with the verified session from the API, inside the profile transaction.
@@ -538,7 +568,7 @@ export function previewPilotInvite(code, renewSpace = null) {
   };
 }
 
-function matchesScope(scope, profile, broker, attachment, at, includeAssisted = false, space = null) {
+function matchesScope(scope, profile, broker, attachment, at, includeAssisted = false, space = null, policy) {
   if (
     (!scope.automatic && scope.validUntil <= at) ||
     profile.email !== scope.email ||
@@ -548,7 +578,7 @@ function matchesScope(scope, profile, broker, attachment, at, includeAssisted = 
   )
     return false;
   const route = scope.automatic
-    ? automaticScopeRoute(scope, broker, at, space)
+    ? automaticScopeRoute(scope, broker, at, space, policy)
     : scope.routes.find(({ id }) => id === broker.id);
   if (!route) return false;
   if (route.channel === 'drp')

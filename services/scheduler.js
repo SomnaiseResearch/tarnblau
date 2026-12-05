@@ -5,6 +5,7 @@ import { db, transaction, log, now } from './store.js';
 import { scheduleChangedMail, scheduleCoverage, scheduleCycles, scheduleDueFollowups, scheduleProfileRetries } from './flow.js';
 import { discardExpiredFamilyInvites } from './family.js';
 import { processOfficeAutomation } from './office.js';
+import { scheduleAutomaticMail } from './pilot.js';
 import { scheduleRecipientFollowups } from './recipient-notices.js';
 import {
   discardExpiredAccountLimits, discardExpiredAccountSessions, discardExpiredGmailChallenges, discardExpiredGuestDemos,
@@ -39,6 +40,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const backlogMs = 250;
   const tasks = [
     () => scheduleCoverage(),
+    () => scheduleAutomaticMail(),
     scheduleChangedMail,
     () => scheduleProfileRetries(),
     () => scheduleCycles(),

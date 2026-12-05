@@ -28,7 +28,7 @@ const {
   verificationState,
 } = await import('../services/account-verification.js');
 const { processVerificationMail } = await import('../services/account-mail.js');
-const { publishAutomaticPolicy } = await import('../services/pilot.js');
+const { publishAutomaticPolicy, scheduleAutomaticMail } = await import('../services/pilot.js');
 const { claimOfficeTask, finishOfficeTask, processOfficeAutomation } = await import('../services/office.js');
 const { providerEvent } = await import('../services/inbound.js');
 const {
@@ -44,7 +44,7 @@ const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
   db.exec(
-    'DELETE FROM spaces; DELETE FROM account_verification_intents; DELETE FROM account_limits; DELETE FROM automatic_policy',
+    'DELETE FROM spaces; DELETE FROM account_verification_intents; DELETE FROM account_limits; DELETE FROM automatic_policy; DELETE FROM automatic_mail_sweep',
   );
   process.env.PRIVACY_ACCOUNT_FROM = sender;
   process.env.PRIVACY_ACCOUNT_RESEND_KEY = 'test-only-account-key';
@@ -296,6 +296,8 @@ test(
         assert.equal((await state()).cases.find((c) => c.broker === 'apollo').status, 'review');
         assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE stage='scope_blocked'").get().n, 2);
         publishAutomaticPolicy(policy);
+        assert.equal((await state()).cases.find((c) => c.broker === 'apollo').status, 'review');
+        scheduleAutomaticMail();
         assert.equal((await state()).cases.find((c) => c.broker === 'apollo').status, 'queued');
         const recipients = [];
         globalThis.fetch = async (target, call) => {
@@ -617,6 +619,7 @@ test(
         assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE stage='scope_blocked'").get().n, 2);
         publish([...base, ...future]);
         scheduleCoverage();
+        scheduleAutomaticMail();
         processOfficeAutomation();
         assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n, 3);
 
@@ -1003,6 +1006,111 @@ test('Freigegebener Adresshandel erhält nur Name, eine Anschrift und die Vollma
       scheduleCycles(nextMonth(now(), 3));
       processOfficeAutomation();
       assert.equal(queued().length, 0);
+    });
+  } finally {
+    for (const [key, value] of Object.entries(original))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  }
+});
+
+test('Wiederfreigabe arbeitet begrenzte Stapel ab und erfasst später blockierte Entwürfe', { timeout: 20000 }, async () => {
+  const config = {
+    PRIVACY_MANDATE_AGENT: 'Fiktiver Datenschutzdienst GmbH',
+    PRIVACY_FROM: 'broker-mail@example.invalid',
+    PRIVACY_REPLY_TO: 'broker-reply@example.invalid',
+    RESEND_API_KEY: 'synthetic-broker-mail-key',
+  };
+  const original = Object.fromEntries(Object.keys(config).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  const policy = {
+    validUntil: '2099-01-01T00:00:00Z',
+    routes: [{ broker: 'apollo', countries: ['DE'], channel: 'email', evidence: 'Synthetische Prüfung' }],
+  };
+  try {
+    publishAutomaticPolicy(policy);
+    const messages = fakeSender();
+    await spawnApi(async (call) => {
+      const signup = await call('/api/auth/signup', testCredential);
+      assert.equal(await processVerificationMail(), true);
+      const verified = await call('/api/auth/verify', { code: messages[0].code },
+        publicCookie(signup, '__Host-vergissmich-verification'));
+      const cookie = publicCookie(verified, '__Host-vergissmich');
+      const name = 'Fiktive Pilotperson';
+      const started = await call('/api/profile', {
+        name, email: testCredential.email, country: 'DE', workEmail: true, mode: 'live',
+        enrollment: 'automatic', consent: true, brokers: ['apollo'],
+        signature: { name, version: 2, agent: config.PRIVACY_MANDATE_AGENT },
+      }, cookie);
+      assert.equal(started.status, 200, started.body);
+      const { id: space, profile } = db.prepare('SELECT id,profile FROM spaces WHERE mandate IS NOT NULL').get();
+      const scope = unseal(db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space).scope);
+      const draft = db.prepare('SELECT id,case_id,payload FROM jobs').get();
+      const payload = unseal(draft.payload);
+      const signed = db.prepare('SELECT signed_at,document,revision FROM authorizations WHERE space=?').get(space);
+      const at = Date.now();
+      const stamp = new Date(at).toISOString();
+      assert.equal((await call('/api/pause', { paused: true }, cookie)).status, 200);
+      db.prepare("UPDATE cases SET status='review' WHERE id=?").run(draft.case_id);
+      db.prepare("UPDATE jobs SET stage='scope_blocked' WHERE id=?").run(draft.id);
+
+      const addSpace = db.prepare("INSERT INTO spaces(id,demo,profile,mandate,mode,created) VALUES(?,0,?,1,'live',?)");
+      const addAccount = db.prepare('INSERT INTO accounts VALUES(?,?,?,?,?)');
+      const addVerification = db.prepare('INSERT INTO account_email_verifications VALUES(?,?)');
+      const addScope = db.prepare('INSERT INTO pilot_scopes VALUES(?,?,?,?)');
+      const addAutomaticScope = db.prepare('INSERT INTO automatic_scopes VALUES(?)');
+      const addAuthorization = db.prepare('INSERT INTO authorizations VALUES(?,?,?,?)');
+      const addCase = db.prepare("INSERT INTO cases(id,space,broker,status,created,updated) VALUES(?,?,'apollo',?,?,?)");
+      const addDraft = db.prepare("INSERT INTO jobs(id,case_id,mode,payload,stage) VALUES(?,?,'live',?,?)");
+      for (let n = 1; n <= 53; n++) {
+        const id = 'sweep-fixture-' + n;
+        const email = id + '@example.invalid';
+        addSpace.run(id, seal({ ...unseal(profile), email }), stamp);
+        addAccount.run(id, id, digest(email), seal(email), 'Unused test fixture');
+        addVerification.run(id, at);
+        addScope.run(id, digest(email), Date.parse(policy.validUntil), seal({ ...scope, email }));
+        addAutomaticScope.run(id);
+        addAuthorization.run(id, signed.signed_at, signed.document, signed.revision);
+        addCase.run(id, id, n === 1 ? 'queued' : 'review', stamp, stamp);
+        addDraft.run(id, id, seal({ ...payload, to: n === 3 ? 'other@example.invalid' : payload.to }),
+          n === 1 ? 'waiting' : 'scope_blocked');
+      }
+      db.prepare('INSERT INTO provider_receipts VALUES(?,?)').run('prior-delivery-fixture', 'sweep-fixture-2');
+
+      const waiting = () => db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE stage='waiting'").get().n;
+      const stage = (id) => db.prepare('SELECT stage FROM jobs WHERE id=?').get(id).stage;
+      publishAutomaticPolicy(policy, at);
+      assert.equal(waiting(), 1);
+      assert.equal(scheduleAutomaticMail(at), true);
+      assert.equal(waiting(), 48);
+      assert.equal(stage('sweep-fixture-53'), 'scope_blocked');
+      db.prepare("UPDATE jobs SET stage='scope_blocked' WHERE id='sweep-fixture-1'").run();
+      db.prepare("UPDATE cases SET status='review' WHERE id='sweep-fixture-1'").run();
+
+      const endSweep = execFileSync(process.execPath, ['--input-type=module', '-e', `
+        const { scheduleAutomaticMail } = await import(${JSON.stringify(new URL('../services/pilot.js', import.meta.url).href)});
+        process.stdout.write(JSON.stringify(scheduleAutomaticMail(${at})));
+      `], { encoding: 'utf8' });
+      assert.equal(JSON.parse(endSweep), false);
+      assert.equal(waiting(), 50);
+      assert.equal(stage('sweep-fixture-1'), 'scope_blocked');
+      assert.equal((await call('/api/pause', { paused: false }, cookie)).status, 200);
+      assert.equal(scheduleAutomaticMail(at + 1), false);
+      assert.equal(stage(draft.id), 'scope_blocked');
+
+      assert.equal(scheduleAutomaticMail(at + 120001), false);
+      assert.equal(waiting(), 52);
+      assert.equal(stage('sweep-fixture-2'), 'scope_blocked');
+      assert.equal(stage('sweep-fixture-3'), 'scope_blocked');
+      const job = 'sweep-fixture-53';
+      db.prepare("UPDATE jobs SET stage='scope_blocked' WHERE id=?").run(job);
+      db.prepare("UPDATE cases SET status='review' WHERE id=?").run(job);
+      publishAutomaticPolicy({ ...policy, routes: [] }, at + 120002);
+      assert.equal(scheduleAutomaticMail(at + 120002), false);
+      assert.equal(stage(job), 'scope_blocked');
+      publishAutomaticPolicy(policy, at + 120003);
+      assert.equal(scheduleAutomaticMail(at + 120003), false);
+      assert.equal(stage(job), 'waiting');
     });
   } finally {
     for (const [key, value] of Object.entries(original))

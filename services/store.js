@@ -136,6 +136,10 @@ CREATE TABLE IF NOT EXISTS pilot_grants (token_hash TEXT PRIMARY KEY, expires IN
 CREATE TABLE IF NOT EXISTS pilot_invites (token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL, identity TEXT UNIQUE NOT NULL, scope TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS pilot_scopes (space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE, identity TEXT UNIQUE NOT NULL, valid_until INTEGER NOT NULL, scope TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS automatic_policy (id INTEGER PRIMARY KEY CHECK(id=1), valid_until INTEGER NOT NULL, document TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS automatic_mail_sweep (
+  id INTEGER PRIMARY KEY CHECK(id=1), revision TEXT NOT NULL, after_job INTEGER NOT NULL,
+  through_job INTEGER, next_scan INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS automatic_scopes (space TEXT PRIMARY KEY REFERENCES pilot_scopes(space) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS automatic_coverage (
   space TEXT PRIMARY KEY REFERENCES automatic_scopes(space) ON DELETE CASCADE,
@@ -218,6 +222,10 @@ try {
   )
     db.exec("ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'initial'");
   db.exec('CREATE INDEX IF NOT EXISTS jobs_by_case_and_kind ON jobs(case_id,kind)');
+  db.exec(`CREATE INDEX IF NOT EXISTS jobs_held_initial_mail ON jobs(stage)
+    WHERE stage='scope_blocked' AND mode='live' AND kind='initial'`);
+  db.exec(`CREATE INDEX IF NOT EXISTS jobs_case_rounds ON jobs(case_id)
+    WHERE kind<>'recipient-followup'`);
   if (
     !db
       .prepare('PRAGMA table_info(broker_delivery_leases)')
