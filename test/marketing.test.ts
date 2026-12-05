@@ -2,36 +2,56 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { request } from 'node:http';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import {
+  availablePort, caseSummary, firstCookie, parseJson, requestHttp, responseHeader,
+} from './helpers/http.ts';
+import type { MarketingFixture } from './helpers/marketing-fixture.ts';
+import { required, sqlNumber } from './helpers/sql.ts';
 
 const publicHost = 'privacy-site.example.invalid';
 const publicOrigin = 'https://' + publicHost;
-const guideIllustrations = {
-  '/wissen/datenbroker-datenverkauf': 'distribution',
-  '/wissen/loeschbestaetigung-pruefen': 'receipt',
-  '/wissen/datenschutz-sicherheitscheck': 'scan',
-};
+const guideIllustrations = new Map([
+  ['/wissen/datenbroker-datenverkauf', 'distribution'],
+  ['/wissen/loeschbestaetigung-pruefen', 'receipt'],
+  ['/wissen/datenschutz-sicherheitscheck', 'scan'],
+]);
 const publicPages = [
   '/', '/so-funktionierts', '/datenbroker', '/sicherheit', '/familie', '/wissen',
   '/wissen/datenbroker-loeschen', '/wissen/loeschrecht-dsgvo', '/wissen/dauerhafte-sperre',
   '/wissen/telefonbuch-eintrag-loeschen', '/wissen/berufliche-kontaktdaten',
   '/wissen/werbesperre-datenbroker', '/wissen/familie-datenschutz', '/wissen/mehrere-email-adressen',
   '/wissen/mehrere-anschriften',
-  ...Object.keys(guideIllustrations),
+  ...guideIllustrations.keys(),
 ];
 
-async function startApi(t, configuredOrigin = '', environment = {}) {
-  const listener = createServer();
-  listener.listen(0, '127.0.0.1');
-  await once(listener, 'listening');
-  const { port } = listener.address();
-  await new Promise(resolve => listener.close(resolve));
+const caseList = z.object({ cases: z.array(caseSummary) });
+const initialWorkspace = caseList.extend({
+  authorizationTerms: z.record(z.string(), z.unknown()),
+  demo: z.boolean(),
+  events: z.array(z.unknown()),
+  gmailAvailable: z.boolean(),
+  mode: z.string(),
+  production: z.boolean(),
+  profile: z.null(),
+  setupRequired: z.boolean(),
+});
+const previewFlag = z.object({ readOnlyDemo: z.boolean() });
+const previewWorkspace = caseList.extend({
+  ...previewFlag.shape,
+  brokers: z.array(z.unknown()),
+  demo: z.boolean(),
+  profile: z.null(),
+});
+
+async function startApi(t: TestContext, configuredOrigin = '', environment: NodeJS.ProcessEnv = {}) {
+  const port = await availablePort();
   const data = await mkdtemp(join(tmpdir(), 'privacy-marketing-'));
   const localOrigin = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, [fileURLToPath(new URL('../services/api.ts', import.meta.url))], {
@@ -40,7 +60,7 @@ async function startApi(t, configuredOrigin = '', environment = {}) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let errors = '';
-  child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => { errors += chunk; });
   const exited = once(child, 'exit');
   t.after(async () => {
     child.kill();
@@ -57,23 +77,13 @@ async function startApi(t, configuredOrigin = '', environment = {}) {
     storedWorkspaces() {
       const store = new DatabaseSync(join(data, 'workspace.sqlite'), { readOnly: true });
       try {
-        return store.prepare('SELECT COUNT(*) AS count FROM spaces').get().count;
+        return sqlNumber(store.prepare('SELECT COUNT(*) AS count FROM spaces').get(), 'count');
       } finally {
         store.close();
       }
     },
-    call(path, { method = 'GET', body, headers = {} } = {}) {
-      return new Promise((resolve, reject) => {
-        const req = request(localOrigin + path, { method, headers }, res => {
-          res.setEncoding('utf8');
-          let text = '';
-          res.on('data', chunk => { text += chunk; });
-          res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: text }));
-          res.on('error', reject);
-        });
-        req.on('error', reject);
-        req.end(body === undefined ? undefined : JSON.stringify(body));
-      });
+    call(path: string, options?: Parameters<typeof requestHttp>[1]) {
+      return requestHttp(localOrigin + path, options);
     },
   };
 }
@@ -86,7 +96,7 @@ test('production keeps marketing and verified onboarding free of example cases a
     PRIVACY_ACCOUNT_RESEND_KEY: '',
   });
   const publicHeaders = { Host: publicHost };
-  for (const [headers, origin] of [[publicHeaders, publicOrigin], [{}, localOrigin]]) {
+  for (const [headers, origin] of [[publicHeaders, publicOrigin], [{}, localOrigin]] as const) {
     for (const path of [
       '/demo', '/index.html', '/api/state?demo=public', '/api/cases/demo-apollo?demo=public',
       '/api/gmail/callback', '/api/gmail/start', '/api/gmail/disconnect',
@@ -119,22 +129,21 @@ test('production keeps marketing and verified onboarding free of example cases a
   const signup = await call('/api/auth/signup', { method: 'POST', headers: writeHeaders, body: credentials });
   assert.equal(signup.status, 202, signup.body);
   assert.equal(storedWorkspaces(), 0);
-  const verificationCookie = signup.headers['set-cookie'][0].split(';')[0];
+  const verificationCookie = firstCookie(signup.headers);
 
-  const storeModule = JSON.stringify(new URL('../services/store.ts', import.meta.url).href);
-  const fixture = (script) => execFileSync(process.execPath, [
-    '--input-type=module', '-e', `const { db, seal, unseal } = await import(${storeModule}); ${script}`,
+  const fixture = (action: MarketingFixture) => execFileSync(process.execPath, [
+    fileURLToPath(new URL('./helpers/marketing-fixture.ts', import.meta.url)), action,
   ], { encoding: 'utf8', env: { ...process.env, PRIVACY_DATA: data } });
-  const code = fixture("process.stdout.write(unseal(db.prepare('SELECT mail FROM account_verification_intents').get().mail).code)");
+  const code = fixture('signup-code');
   const verified = await call('/api/auth/verify', {
     method: 'POST', headers: { ...writeHeaders, Cookie: verificationCookie }, body: { code },
   });
   assert.equal(verified.status, 200);
-  assert.ok(verified.headers['set-cookie'].every(cookie => !cookie.startsWith('workspace=')));
-  const Cookie = verified.headers['set-cookie'][0].split(';')[0];
+  assert.ok(required(verified.headers['set-cookie']).every(cookie => !cookie.startsWith('workspace=')));
+  const Cookie = firstCookie(verified.headers);
   const initial = await call('/api/state', { headers: { ...publicHeaders, Cookie } });
   assert.equal(initial.status, 200);
-  const state = JSON.parse(initial.body);
+  const state = parseJson(initial.body, initialWorkspace);
   assert.equal(state.production, true);
   assert.equal(state.setupRequired, true);
   assert.equal(state.demo, false);
@@ -155,26 +164,23 @@ test('production keeps marketing and verified onboarding free of example cases a
   assert.equal((await call('/api/sample', {
     method: 'POST', headers: { ...writeHeaders, Cookie }, body: {},
   })).status, 404);
-  assert.deepEqual(JSON.parse((await call('/api/state', { headers: { ...publicHeaders, Cookie } })).body).cases, []);
+  const unchanged = await call('/api/state', { headers: { ...publicHeaders, Cookie } });
+  assert.deepEqual(parseJson(unchanged.body, caseList).cases, []);
 
-  const storedProfile = fixture(`
-    const profile = seal({ name: 'Synthetische Altakte', email: 'legacy-fixture@example.invalid', sample: true });
-    db.prepare("UPDATE spaces SET demo=0,profile=?,mode='test'").run(profile);
-    process.stdout.write(profile);
-  `);
+  const storedProfile = fixture('store-offline-profile');
   const previous = await call('/api/state', { headers: { ...publicHeaders, Cookie } });
   assert.equal(previous.status, 200);
-  assert.equal(JSON.parse(previous.body).workspaceUnavailable, true);
+  assert.equal(parseJson(previous.body, z.object({ workspaceUnavailable: z.boolean() })).workspaceUnavailable, true);
   assert.doesNotMatch(previous.body, /legacy-fixture|Synthetische Altakte/);
   assert.equal((await call('/api/export', { headers: { ...publicHeaders, Cookie } })).status, 409);
-  assert.equal(fixture("process.stdout.write(db.prepare('SELECT profile FROM spaces').get().profile)"), storedProfile);
+  assert.equal(fixture('read-profile-blob'), storedProfile);
 });
 
 test('local public pages issue no cookies and stay outside search indexing', { timeout: 10000 }, async t => {
   const { call, localOrigin } = await startApi(t);
   const home = await call('/');
   assert.equal(home.status, 200);
-  assert.match(home.headers['content-type'], /^text\/html\b/);
+  assert.match(responseHeader(home.headers, 'content-type'), /^text\/html\b/);
   assert.equal(home.headers['x-robots-tag'], 'noindex');
   assert.equal(home.headers['set-cookie'], undefined);
   assert.doesNotMatch(home.body, /<link[^>]+rel=["']canonical["']/i);
@@ -183,7 +189,7 @@ test('local public pages issue no cookies and stay outside search indexing', { t
   assert.match((await call('/wissen')).body, /landing-motion\.js/);
   const robots = await call('/robots.txt');
   assert.equal(robots.status, 200);
-  assert.match(robots.headers['content-type'], /^text\/plain\b/);
+  assert.match(responseHeader(robots.headers, 'content-type'), /^text\/plain\b/);
   assert.match(robots.body, /^Disallow: \/\s*$/m);
   assert.doesNotMatch(robots.body, /^Sitemap:/mi);
   assert.equal((await call('/sitemap.xml')).status, 404);
@@ -198,9 +204,10 @@ test('local public pages issue no cookies and stay outside search indexing', { t
     method: 'POST', body: credentials, headers: { Origin: localOrigin, 'Content-Type': 'application/json' },
   });
   assert.equal(signedUp.status, 200, signedUp.body);
-  const cookie = signedUp.headers['set-cookie'][0].split(';')[0];
+  const cookie = firstCookie(signedUp.headers);
   const loggedIn = await call('/api/auth/session', { headers: { Cookie: cookie } });
-  assert.equal(JSON.parse(loggedIn.body).account.email, credentials.email);
+  const authSession = parseJson(loggedIn.body, z.object({ account: z.object({ email: z.string() }) }));
+  assert.equal(authSession.account.email, credentials.email);
   assert.equal(loggedIn.headers['x-robots-tag'], 'noindex');
   const signedInHome = await call('/?mail=' + encodeURIComponent(credentials.email), { headers: { Cookie: cookie } });
   assert.equal(signedInHome.body, home.body);
@@ -214,13 +221,13 @@ test('local public pages issue no cookies and stay outside search indexing', { t
 test('the configured HTTPS origin alone controls the public canonicals and sitemap', { timeout: 10000 }, async t => {
   const { call } = await startApi(t, publicOrigin);
   const headers = { Host: publicHost, 'X-Forwarded-Host': 'foreign.example.invalid' };
-  const titles = new Set();
-  const descriptions = new Set();
-  const internalLinks = new Set();
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  const internalLinks = new Set<string>();
   for (const path of publicPages) {
     const page = await call(path, { headers });
     assert.equal(page.status, 200, path);
-    assert.match(page.headers['content-type'], /^text\/html\b/);
+    assert.match(responseHeader(page.headers, 'content-type'), /^text\/html\b/);
     assert.equal(page.headers['x-robots-tag'], undefined);
     assert.equal(page.headers['set-cookie'], undefined);
     assert.match(page.body, /<html\b[^>]*\blang=["']de(?:-[A-Z]{2})?["']/i);
@@ -236,9 +243,10 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
     assert.ok(!descriptions.has(description), path);
     titles.add(title);
     descriptions.add(description);
-    if (guideIllustrations[path]) {
+    const art = guideIllustrations.get(path);
+    if (art) {
       assert.match(page.body, /<meta property="og:type" content="article">/, path);
-      assert.match(page.body, new RegExp(`class="guide-pixel guide-pixel-${guideIllustrations[path]}" aria-hidden="true"`), path);
+      assert.match(page.body, new RegExp(`class="guide-pixel guide-pixel-${art}" aria-hidden="true"`), path);
       assert.equal([...page.body.matchAll(/<section aria-labelledby="teil-\d+">/g)].length, 3, path);
     }
     for (const [, href] of page.body.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)) {
@@ -258,17 +266,17 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
   assert.equal(head.body, '');
   assert.equal(Number(head.headers['content-length']), Buffer.byteLength(get.body));
   assert.equal(head.headers['referrer-policy'], 'no-referrer');
-  assert.match(head.headers['content-security-policy'], /default-src 'self'/);
+  assert.match(responseHeader(head.headers, 'content-security-policy'), /default-src 'self'/);
   for (const [path, type] of [
     ['/landing.css', /^text\/css\b/], ['/assets/pixel-postlicht.svg', /^image\/svg\+xml\b/],
     ['/guide-art.css', /^text\/css\b/],
     ['/build/landing-motion.js', /^text\/javascript\b/],
     ['/flower-pointer.css', /^text\/css\b/],
     ['/assets/cursor-blossom.png', /^image\/png\b/],
-  ]) {
+  ] as const) {
     const asset = await call(path, { headers });
     assert.equal(asset.status, 200, path);
-    assert.match(asset.headers['content-type'], type, path);
+    assert.match(responseHeader(asset.headers, 'content-type'), type, path);
     assert.equal(asset.headers['set-cookie'], undefined);
   }
   const robots = await call('/robots.txt', { headers });
@@ -277,7 +285,7 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
   assert.ok(robots.body.includes('Sitemap: ' + publicOrigin + '/sitemap.xml'));
   const sitemap = await call('/sitemap.xml', { headers });
   assert.equal(sitemap.status, 200);
-  assert.match(sitemap.headers['content-type'], /^(?:application|text)\/xml\b/);
+  assert.match(responseHeader(sitemap.headers, 'content-type'), /^(?:application|text)\/xml\b/);
   assert.match(sitemap.body, /<urlset xmlns=["']http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9["']>/);
   const indexed = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
   assert.deepEqual(indexed.sort(), publicPages.map(path => publicOrigin + path).sort());
@@ -327,7 +335,7 @@ test('application, sign-in, demo, API, and Gmail handoff expose noindex', { time
     ['/app', 303], ['/demo', 200], ['/anmelden', 200], ['/registrieren', 200],
     ['/konto-wiederherstellen', 200], ['/email-bestaetigen', 200], ['/api/auth/session', 200],
     ['/api/catalog', 200], ['/missing-page', 404],
-  ]) {
+  ] as const) {
     const page = await call(path, { headers });
     assert.equal(page.status, status, path);
     assert.equal(page.headers['x-robots-tag'], 'noindex', path);
@@ -335,7 +343,7 @@ test('application, sign-in, demo, API, and Gmail handoff expose noindex', { time
   const callback = await call('/api/gmail/callback', { headers });
   assert.equal(callback.status, 303);
   assert.equal(callback.headers['x-robots-tag'], 'noindex');
-  const back = await call(callback.headers.location.split('#')[0], { headers });
+  const back = await call(responseHeader(callback.headers, 'location').split('#')[0], { headers });
   assert.equal(back.status, 200);
   assert.match(back.body, /src=["']\/build\/account\.js["']/);
   assert.equal(back.headers['x-robots-tag'], 'noindex');
@@ -367,7 +375,7 @@ test('public demo is read-only and shares sample data without cookies or per-vis
   const { call, localOrigin, storedWorkspaces } = await startApi(t, publicOrigin);
   const headers = { Host: publicHost };
   const publicState = await call('/api/state', { headers });
-  const state = JSON.parse(publicState.body);
+  const state = parseJson(publicState.body, previewWorkspace);
   assert.equal(publicState.status, 200);
   assert.equal(publicState.headers['set-cookie'], undefined);
   assert.ok(state.demo && state.readOnlyDemo);
@@ -380,15 +388,15 @@ test('public demo is read-only and shares sample data without cookies or per-vis
     assert.equal(result.body, publicState.body);
     assert.equal(result.headers['set-cookie'], undefined);
   }
-  const apollo = state.cases.find(item => item.broker === 'apollo');
+  const apollo = required(state.cases.find(item => item.broker === 'apollo'), 'Apollo sample case is missing.');
   const detail = await call('/api/cases/' + apollo.id, { headers });
   assert.equal(detail.status, 200);
-  assert.equal(JSON.parse(detail.body).identifierCoverage.length, 2);
+  assert.equal(parseJson(detail.body, z.object({ identifierCoverage: z.array(z.unknown()) })).identifierCoverage.length, 2);
   assert.equal(storedWorkspaces(), 0);
 
   const local = await call('/api/state');
-  const localCookie = local.headers['set-cookie'][0].split(';')[0];
-  const localCase = JSON.parse(local.body).cases[0].id;
+  const localCookie = firstCookie(local.headers);
+  const localCase = required(parseJson(local.body, caseList).cases[0], 'Local preview case is missing.').id;
   assert.equal(storedWorkspaces(), 1);
   // A local preview cookie cannot target its private or locally editable data on the public host.
   const oldCookie = { ...headers, Cookie: localCookie };
@@ -409,7 +417,7 @@ test('opening the demo while signed in keeps the account out of the preview', { 
   const writeHeaders = { Origin: localOrigin, 'Content-Type': 'application/json' };
   const signup = await call('/api/auth/signup', { method: 'POST', body: credentials, headers: writeHeaders });
   assert.equal(signup.status, 200);
-  const Cookie = signup.headers['set-cookie'][0].split(';')[0];
+  const Cookie = firstCookie(signup.headers);
   const setup = await call('/api/profile', {
     method: 'POST', headers: { ...writeHeaders, Cookie }, body: {
       name: 'Fiktives Konto', email: credentials.email, country: 'DE', brokers: ['apollo'],
@@ -417,13 +425,13 @@ test('opening the demo while signed in keeps the account out of the preview', { 
     },
   });
   assert.equal(setup.status, 200);
-  const ownState = JSON.parse(setup.body);
-  const casePath = '/api/cases/' + ownState.cases[0].id;
+  const ownState = parseJson(setup.body, caseList);
+  const casePath = '/api/cases/' + required(ownState.cases[0], 'Account case is missing.').id;
   assert.equal((await call(casePath, { headers: { Cookie } })).status, 200);
   assert.equal((await call(casePath + '?demo=public', { headers: { Cookie } })).status, 404);
   const demo = await call('/api/state?demo=public', { headers: { Cookie } });
   assert.equal(demo.status, 200);
-  assert.equal(JSON.parse(demo.body).readOnlyDemo, true);
+  assert.equal(parseJson(demo.body, previewFlag).readOnlyDemo, true);
   assert.ok(!demo.body.includes(credentials.email));
   assert.equal(storedWorkspaces(), 1);
 });
@@ -446,12 +454,13 @@ test('only an explicitly enabled production demo provides read-only examples', {
   const state = await call('/api/state?demo=public', { headers });
   assert.equal(state.status, 200);
   assert.equal(state.headers['set-cookie'], undefined);
-  const preview = JSON.parse(state.body);
+  const preview = parseJson(state.body, previewWorkspace);
   assert.equal(preview.readOnlyDemo, true);
   assert.equal(preview.profile, null);
   const withCookie = { ...headers, Cookie: '__Host-vergissmich=' + 'x'.repeat(43) };
   assert.equal((await call('/api/state?demo=public', { headers: withCookie })).body, state.body);
-  assert.equal((await call('/api/cases/' + preview.cases[0].id + '?demo=public', { headers: withCookie })).status, 200);
+  const caseId = required(preview.cases[0], 'Production preview case is missing.').id;
+  assert.equal((await call('/api/cases/' + caseId + '?demo=public', { headers: withCookie })).status, 200);
   assert.equal((await call('/api/cases/unknown?demo=public', { headers })).status, 404);
   assert.equal((await call('/api/state', { headers })).status, 401);
   for (const path of ['/api/state?demo=public&account=required', '/api/export?demo=public', '/index.html', '/api/gmail/start'])
@@ -471,7 +480,7 @@ test('account pages negotiate language and keep sign-in errors generic for unkno
   const browser = { 'Accept-Language': 'fr-FR, de;q=0.4, en-GB;q=0.9' };
   const english = await call('/anmelden', { headers: browser });
   assert.equal(english.headers['content-language'], 'en');
-  assert.match(english.headers.vary, /Accept-Language/i);
+  assert.match(responseHeader(english.headers, 'vary'), /Accept-Language/i);
   assert.match(english.body, /<html lang="en">/);
   assert.match(english.body, /Welcome back/);
   const german = await call('/registrieren?lang=de', { headers: browser });
@@ -486,7 +495,7 @@ test('account pages negotiate language and keep sign-in errors generic for unkno
   });
   assert.equal(invalid.status, 401);
   assert.equal(invalid.headers['content-language'], 'en');
-  const error = JSON.parse(invalid.body);
+  const error = parseJson(invalid.body, z.object({ code: z.string(), error: z.string() }));
   assert.equal(error.code, 'auth_invalid_credentials');
   assert.match(error.error, /Check your email and password/);
   assert.doesNotMatch(error.error, /unknown@example/);
