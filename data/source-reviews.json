@@ -45,6 +45,15 @@
     "checkedAt": "2026-12-05"
   },
   {
+    "sourceId": "dade-adsquare",
+    "id": "adsquare-eu",
+    "decision": "verified",
+    "reason": "Die offizielle Plattformrichtlinie bestätigt den Datenschutzkontakt, die Verarbeitung von Mobil-Werbe-IDs und den Widerspruch per Werbe-ID über das Formular im Privacy Center.",
+    "source": "https://adsquare.com/privacy/platform-privacy-policy",
+    "sourceBlob": "997f22ad7f4ceb2c6a057db4d3fc437a16120619",
+    "checkedAt": "2026-12-05"
+  },
+  {
     "sourceId": "dade-amazinghiring",
     "id": "amazinghiring",
     "decision": "verified",
@@ -258,6 +267,15 @@
     "reason": "Die produktbezogene GDPR-Information beschreibt die durchsuchbare Kontaktdatenbank, den Opt-out-Weg und die Prüfung der E-Mail-Adresse.",
     "source": "https://www.growbots.com/privacy/",
     "sourceBlob": "3c64d1f145dcfbf4dc244003d296a05d3c484385",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "sourceId": "dade-indexexchange",
+    "id": "index-exchange-eu",
+    "decision": "verified",
+    "reason": "Die aktuelle Anbieterübersicht bestätigt die Werbeplattform und nennt für die Löschung mobiler Kennungen privacy@indexexchange.com sowie einen eigenen EWR-Postkontakt in Düsseldorf. Diese Anbieterangaben ersetzen die Kontaktempfehlung des Quellarchivs für diesen Antragsweg.",
+    "source": "https://www.indexexchange.com/privacy/rights-exercising-rights/",
+    "sourceBlob": "20a0f03526c8c7267b07a80658c6995b3ad4a1e8",
     "checkedAt": "2026-12-05"
   },
   {

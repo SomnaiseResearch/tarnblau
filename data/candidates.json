@@ -67,13 +67,14 @@
     "additionalCandidates": 7,
     "excludedAfterReview": 10,
     "curatedOutsideCategory": {
-      "eyeota": "eyeota"
+      "adsquare": "adsquare-eu",
+      "eyeota": "eyeota",
+      "indexexchange": "index-exchange-eu"
     },
     "curatedNotMatchedInSource": [
       "192-com",
       "achivix",
       "adriana-ro",
-      "adsquare-eu",
       "aleo-pl",
       "altares-fr",
       "amplemarket",
@@ -184,6 +185,7 @@
       "news-aktuell-zimpel-de",
       "nomination-fr",
       "north-data-de",
+      "ogury-eu",
       "okredo",
       "ote-11888-gr",
       "paginas-amarelas-pt",

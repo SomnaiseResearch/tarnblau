@@ -4182,13 +4182,62 @@
     "route": "email",
     "email": "privacy@adsquare.com",
     "url": "https://adsquare.com/privacy/platform-privacy-policy",
-    "identifiers": [],
-    "agentPolicy": "Adsquare verlangt bei Plattform-Löschungen und Widersprüchen die Werbe-ID des jeweiligen Mobilgeräts (MAID) sowie eine E-Mail-Adresse zum Antworten. Adsquare bittet ausdrücklich darum, keine Anschrift, Telefonnummer oder Ausweisdaten mitzuschicken. Die veröffentlichte EWR-Plattformrichtlinie beschreibt keine Form für die Vertretung durch Dritte.",
+    "identifiers": [
+      "advertisingId"
+    ],
+    "agentPolicy": "Adsquare nennt Formular und Datenschutzpostfach für allgemeine Rechteanfragen. Für den gezielten Widerspruch per Werbe-ID verweist die Plattformrichtlinie auf das Formular. Dort sind Anfragetyp, Beschreibung und E-Mail zur Verifizierung und Antwort Pflicht. Für gerätebezogene Anfragen gibt es ein Feld für eine Werbe-ID. Die Veröffentlichung dokumentiert weder ein EWR-Vertretungsverfahren noch die Verarbeitung mehrerer Werbe-IDs in einer Anfrage oder die Verifizierung über die Antwortadresse eines Dienstes.",
     "dispatch": "assisted",
-    "notes": "Adsquare verarbeitet pseudonyme Gerätekennungen und nach Plattformrichtlinie unter anderem Standortdaten zur Analyse und Bildung von Werbezielgruppen. E-Mail und Formular sind offizielle Rechtekanäle. Der Widerspruch über die Werbe-ID bezieht sich auf Adsquares Plattform und die zugeordnete Kennung.",
+    "notes": "Adsquare verarbeitet pseudonyme Gerätekennungen und unter anderem Standortdaten für Werbezielgruppen und Analysen. Löschung und Widerspruch sind getrennte Auswahlmöglichkeiten im Formular. Der gezielte Widerspruch betrifft Adsquares Plattform und die eingereichte Kennung. Welche Sperrinformationen nach Löschung oder Widerspruch erhalten bleiben, ist dort nicht beschrieben.",
     "sources": [
       "https://adsquare.com/privacy/platform-privacy-policy",
       "https://adsquare.com/privacy"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "index-exchange-eu",
+    "name": "Index Exchange · Werbebörse",
+    "category": "Werbedaten",
+    "regions": [
+      "EU"
+    ],
+    "route": "email",
+    "email": "privacy@indexexchange.com",
+    "url": "https://www.indexexchange.com/privacy/rights-exercising-rights/",
+    "identifiers": [
+      "advertisingId"
+    ],
+    "advertisingIdEmailMatch": "https://www.indexexchange.com/privacy/rights-exercising-rights/",
+    "agentPolicy": "Index Exchange verlangt für die Löschung mobiler Kennungen eine Kopie der Geräte-Werbe-ID per E-Mail an das Datenschutzpostfach und nennt IDFA und AAID als Beispiele. Die Rechteübersicht beschreibt einen Vertretungsweg am selben Postfach mit schriftlich unterzeichneter Erlaubnis. Der Anbieter kann die Identität zusätzlich direkt bei der betroffenen Person prüfen. Das Postfach für vertretene Anfragen ist ausdrücklich benannt. Eine Sammelanfrage für mehrere IDs und die Annahme der Antwortadresse des Dienstes sind nicht dokumentiert.",
+    "dispatch": "assisted",
+    "notes": "Die E-Mail-Löschung betrifft Einträge der Werbeplattform, die einer Geräte-Werbe-ID zugeordnet sind. Für mobile Browserkennungen gilt ein eigener Formularweg. Für den Widerspruch nennt Index Exchange das Datenschutzpostfach allgemein und für personalisierte Mobilwerbung die Geräteeinstellungen. Eine dauerhafte Sperre der eingesandten Werbe-ID folgt nicht allein aus einer Löschbestätigung. Index Exchange nennt einen Datenschutzkontakt in Düsseldorf für den EWR und die Schweiz.",
+    "sources": [
+      "https://www.indexexchange.com/privacy/rights-exercising-rights/",
+      "https://www.indexexchange.com/privacy/exchange-platform-privacy-policy/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "ogury-eu",
+    "name": "Ogury Limited · Werbeplattform",
+    "category": "Werbedaten",
+    "regions": [
+      "EU"
+    ],
+    "route": "email",
+    "email": "dpo@ogury.co",
+    "url": "https://www.ogury.com/user-choice-portal/",
+    "identifiers": [
+      "advertisingId"
+    ],
+    "advertisingIdEmailMatch": "https://www.ogury.com/user-choice-portal/",
+    "advertisingIdPlatform": true,
+    "agentPolicy": "Ogury verlangt per E-Mail die Angabe des auszuübenden Rechts und der Kennung mit ihrer Plattform, bei Mobilgeräten iOS oder Android. Das Portal erlaubt ausdrücklich mehrere Kennungen mit Zuordnung zur jeweiligen Plattform. Die E-Mail-Adresse des Betroffenen ist keine Zuordnungskennung. Ogury kann die Identität oder die Verfügungsberechtigung über die Kennung prüfen. Der europäische Abschnitt verweist auf das Portal. Die ausdrücklichen Regeln für bevollmächtigte Dritte stehen im Abschnitt zu US-Bundesstaaten. EWR-Vertretung und Antwort an die Dienstadresse sind vor Versand zu klären.",
+    "dispatch": "assisted",
+    "notes": "Ogury ordnet Werbedaten pseudonymen Browser- und Gerätekennungen zu. Für Betroffene im EWR beschreibt die Werberichtlinie die Löschung und den Widerruf der Einwilligung. Das Portal nennt daneben den Widerspruch gegen Verkauf und Weitergabe als eigene Auswahl. Die Richtlinie beschreibt diesen Opt-out als US-Recht und dokumentiert keine dauerhafte Sperre einer Mobil-Werbe-ID nach EU-Löschung.",
+    "sources": [
+      "https://www.ogury.com/user-choice-portal/",
+      "https://privacy.ogury.com/"
     ],
     "checkedAt": "2026-12-05"
   },
