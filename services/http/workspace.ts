@@ -76,7 +76,7 @@ workspaceRoutes.use('*', async (c, next) => {
       rejectRequest('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
     c.set('input', input);
   } else if (method !== 'GET') notFound();
-  await next();
+  return next();
 });
 
 workspaceRoutes.get('/state', respondWithState);

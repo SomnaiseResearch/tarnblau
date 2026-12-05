@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { authorizationAttachment } from './authorization.ts';
-import { db, brokerById, log, nextMonth, now, seal, setStatus, transaction, unseal } from './store.ts';
+import { db, brokerById, log, nextMonth, seal, setStatus, transaction, unseal } from './store.ts';
 import { automaticScopeRoute } from './pilot.ts';
 import { applySuppressionOutcome } from './case-outcomes.ts';
 import {

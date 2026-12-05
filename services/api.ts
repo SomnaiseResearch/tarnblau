@@ -91,7 +91,7 @@ app.use('*', async (c, next) => {
   c.set('url', url);
   c.set('path', path);
   c.set('secure', secure);
-  await next();
+  return next();
 });
 
 app.all('/healthz', (c, next) => {
@@ -127,7 +127,7 @@ app.use('*', async (c, next) => {
       problem('Ungültiger Anfrageursprung.', 403);
     }
   }
-  await next();
+  return next();
 });
 
 async function publicPage(c: Context<HttpBindings>) {

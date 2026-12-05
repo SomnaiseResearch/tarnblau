@@ -109,6 +109,7 @@ export function scheduleRecipientFollowups(at = now()) {
       const { erased_at, initial } = cases[cases.length - 1];
       return { erased_at, initial };
     }
+    return undefined;
   });
   return !!lastScannedRecipientRequest;
 }

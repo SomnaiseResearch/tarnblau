@@ -2,6 +2,7 @@
 !package.json
 !package-lock.json
 !tsconfig.json
+!tsconfig.base.json
 !src/
 !src/**
 !services/
