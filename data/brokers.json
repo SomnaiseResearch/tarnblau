@@ -66,6 +66,7 @@
     ],
     "agentPolicy": "Für Auskunft an Dritte fordert AZ Direct eine schriftlich nachgewiesene Vollmacht. Eine separate Regel für Löschanträge durch Dritte nennt die FAQ nicht.",
     "dispatch": "assisted",
+    "postalEmailMatch": "https://www.az-direct.com/site/faq",
     "notes": "Name sowie Straße, Hausnummer, PLZ und Ort angeben. Löschung ausdrücklich verlangen. Antworten kommen gewöhnlich per Brief.",
     "sources": [
       "https://www.az-direct.com/site/faq"

@@ -914,6 +914,103 @@ test(
   },
 );
 
+test('Freigegebener Adresshandel erhält nur Name, eine Anschrift und die Vollmacht', { timeout: 20000 }, async () => {
+  const config = {
+    PRIVACY_MANDATE_AGENT: 'Fiktiver Datenschutzdienst GmbH',
+    PRIVACY_OFFICE_ENABLED: '1',
+    PRIVACY_FROM: 'broker-mail@example.invalid',
+    PRIVACY_REPLY_TO: 'broker-reply@example.invalid',
+    RESEND_API_KEY: 'synthetic-broker-mail-key',
+  };
+  const original = Object.fromEntries(Object.keys(config).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  const route = {
+    broker: 'az-direct', countries: ['DE'], channel: 'office', autoSubmit: 'email',
+    evidence: 'Synthetische Prüfung der Vollmacht und der Antworten an den Dienst',
+    postalAddressEvidence: 'https://www.az-direct.com/site/faq',
+    acceptsOnlineMandate: true, acceptsServiceReply: true,
+  };
+  const publish = (overrides = {}) => publishAutomaticPolicy({
+    validUntil: '2099-01-01T00:00:00Z', routes: [{ ...route, ...overrides }],
+  });
+  try {
+    assert.throws(() => publish({ postalAddressEvidence: undefined }), /nicht geeignet/);
+    assert.throws(() => publish({ postalAddressEvidence: 'https://unrelated.example.invalid' }), /nicht geeignet/);
+    assert.throws(() => publish({ acceptsServiceReply: false }), /Antworten an den Dienst/);
+    assert.throws(() => publish({ acceptsOnlineMandate: false }), /ausdrücklich bestätigt/);
+    assert.throws(() => publish({ futureCoverage: true }), /fortlaufenden Vollmacht/);
+    assert.equal(publish().routes, 1);
+    const messages = fakeSender();
+    await spawnApi(async (call) => {
+      const pending = await call('/api/auth/signup', testCredential);
+      assert.equal(await processVerificationMail(), true);
+      const verification = publicCookie(pending, '__Host-vergissmich-verification');
+      const confirmed = await call('/api/auth/verify', { code: messages[0].code }, verification);
+      const cookie = publicCookie(confirmed, '__Host-vergissmich');
+      const data = (body) => call('/api/profile-data', body, cookie);
+      const address = 'Musterweg 1, 12345 Musterstadt';
+      const otherAddress = 'Beispielweg 5, 98765 Beispieldorf';
+      const name = 'Fiktive Pilotperson';
+      assert.equal((await data({ action: 'add', kind: 'address', value: address })).status, 200);
+      assert.equal((await data({ action: 'add', kind: 'phone', value: '+491234567890' })).status, 200);
+      const started = await call('/api/profile', {
+        name, email: testCredential.email, country: 'DE', mode: 'live', enrollment: 'automatic', consent: true,
+        signature: { name, version: 2, agent: config.PRIVACY_MANDATE_AGENT }, brokers: ['az-direct'],
+      }, cookie);
+      assert.equal(started.status, 200, started.body);
+      const [{ id: caseId }] = JSON.parse(started.body).cases;
+      const queued = () => db.prepare("SELECT id FROM jobs WHERE case_id=? AND stage='waiting'").all(caseId);
+      processOfficeAutomation();
+      const firstQueue = queued();
+      assert.equal(firstQueue.length, 1);
+
+      const second = await data({ action: 'add', kind: 'address', value: otherAddress });
+      assert.equal(second.status, 200, second.body);
+      globalThis.fetch = async () => assert.fail('Ein inzwischen mehrdeutiger Entwurf darf nicht versandt werden.');
+      assert.equal(await tick(), true);
+      assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(firstQueue[0].id).stage, 'data_changed');
+      scheduleChangedMail();
+      processOfficeAutomation();
+      assert.equal(queued().length, 0);
+
+      const removed = JSON.parse(second.body).items.find(({ value }) => value === otherAddress);
+      assert.equal((await data({ action: 'remove', id: removed.id })).status, 200);
+      processOfficeAutomation();
+      assert.equal(queued().length, 1);
+      const sent = [];
+      globalThis.fetch = async (target, call) => {
+        assert.equal(target, 'https://api.resend.com/emails');
+        sent.push(JSON.parse(call.body));
+        return Response.json({ id: 'synthetic-postal-match' });
+      };
+      assert.equal(await tick(), true);
+      assert.equal(sent.length, 1);
+      const [mail] = sent;
+      assert.equal(mail.to, 'datenschutz@az-direct.com');
+      assert.deepEqual(mail.attachments.map(({ filename }) => filename), ['Vollmacht.pdf']);
+      assert.ok(mail.text.includes(name) && mail.text.includes(address));
+      for (const extra of [testCredential.email, otherAddress, '+491234567890']) assert.ok(!mail.text.includes(extra));
+
+      const { space } = db.prepare('SELECT space FROM accounts').get();
+      recordReply(space, caseId, {
+        status: 'suppressed', suppressionScope: 'Fiktive Werbesperrdatei', note: 'Sperrung bestätigt.',
+      }, 'operator');
+      const detail = await call('/api/cases/' + caseId, undefined, cookie);
+      assert.equal(detail.status, 200);
+      assert.deepEqual(JSON.parse(detail.body).identifierCoverage.map(({ value, result }) => [value, result]),
+        [[address, 'suppressed']]);
+      scheduleProfileRetries();
+      scheduleCycles(nextMonth(now(), 3));
+      processOfficeAutomation();
+      assert.equal(queued().length, 0);
+    });
+  } finally {
+    for (const [key, value] of Object.entries(original))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  }
+});
+
 test(
   'Bestehende Konten werden beim nächsten Login verifiziert und alte Sitzungen beendet',
   { timeout: 20000 },

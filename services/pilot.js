@@ -86,8 +86,11 @@ function approvedRoute(broker, country, channel) {
 }
 
 function routeAvailable(route, country) {
-  const valid = approvedRoute(brokerById.get(route.id), country, route.channel);
+  const broker = brokerById.get(route.id);
+  const valid = approvedRoute(broker, country, route.channel);
   if (!valid || valid.fingerprint !== route.fingerprint) return false;
+  if (route.postalAddressEvidence !== undefined &&
+    !canAutomateOfficeMail(broker, country, route.postalAddressEvidence)) return false;
   if (route.channel === 'email') return pilotTransportReady();
   return route.channel === 'office' ? officeEnabled() : drpConfigured();
 }
@@ -120,7 +123,10 @@ export function publishAutomaticPolicy(input, at = Date.now()) {
       'Eine Vertretungsorganisation, ein künftiges Freigabeende und die geprüften Wege werden benötigt.',
     );
   const routes = input.routes.flatMap((entry) => {
-    const { broker, channel, countries, evidence, acceptsOnlineMandate, autoSubmit, futureCoverage } = entry || {};
+    const {
+      broker, channel, countries, evidence, acceptsOnlineMandate, autoSubmit, futureCoverage,
+      postalAddressEvidence, acceptsServiceReply,
+    } = entry || {};
     if (
       !Array.isArray(countries) ||
       !countries.length ||
@@ -136,8 +142,10 @@ export function publishAutomaticPolicy(input, at = Date.now()) {
       if (!approval) throw pilotError('Ein Empfänger oder Vertretungsweg passt nicht zum ausgewählten Land.');
       if (autoSubmit !== undefined && (
         autoSubmit !== 'email' || channel !== 'office' ||
-        !canAutomateOfficeMail(provider, country)
+        !canAutomateOfficeMail(provider, country, postalAddressEvidence)
       )) throw pilotError('Dieser Weg ist für die automatische E-Mail-Einreichung nicht geeignet.');
+      if (postalAddressEvidence !== undefined && (autoSubmit !== 'email' || acceptsServiceReply !== true))
+        throw pilotError('Für Anschriften muss der Anbieter Antworten an den Dienst ausdrücklich akzeptieren.');
       if (futureCoverage === true && !fitsContinuingAuthorization(provider, country, { channel, autoSubmit }))
         throw pilotError('Dieser Weg passt nicht zur fortlaufenden Vollmacht.');
       if ((approval.inlineMandate || autoSubmit === 'email' || futureCoverage === true) && acceptsOnlineMandate !== true)
@@ -147,6 +155,7 @@ export function publishAutomaticPolicy(input, at = Date.now()) {
         country,
         evidence: evidence.trim(),
         ...(autoSubmit ? { autoSubmit } : {}),
+        ...(postalAddressEvidence !== undefined ? { postalAddressEvidence } : {}),
         ...(futureCoverage === true ? { futureCoverage: true } : {}),
       };
     });
@@ -708,10 +717,11 @@ export function officeAutomationBrokers(at) {
 }
 
 export function officeAutomationAllows(space, profile, broker, at = Date.now()) {
-  if (!pilotTransportReady() || !canAutomateOfficeMail(broker, profile.country)) return false;
+  if (!pilotTransportReady()) return false;
   const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space);
   if (!entry) return false;
   const scope = unseal(entry.scope);
   if (!scope.automatic || !matchesScope(scope, profile, broker, null, at, true, space)) return false;
-  return automaticScopeRoute(scope, broker, at, space)?.autoSubmit === 'email';
+  const route = automaticScopeRoute(scope, broker, at, space);
+  return route?.autoSubmit === 'email' && canAutomateOfficeMail(broker, profile.country, route.postalAddressEvidence);
 }

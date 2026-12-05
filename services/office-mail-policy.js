@@ -1,4 +1,5 @@
-import { eu } from './store.js';
+import { headerEmail } from './personal.js';
+import { eu, matches } from './store.js';
 
 const gdpr = {
   subject: 'Request for erasure and objection to direct marketing',
@@ -16,7 +17,13 @@ export function officeMailRequest(broker, country) {
   return null;
 }
 
-export function canAutomateOfficeMail(broker, country) {
+export function canAutomateOfficeMail(broker, country, postalAddressEvidence) {
+  if (postalAddressEvidence !== undefined)
+    return !!officeMailRequest(broker, country) && eu.includes(country) && matches(broker, country) &&
+      broker.dispatch === 'assisted' && broker.category === 'Adresshandel' && headerEmail.test(broker.email) &&
+      broker.identifiers.length === 2 && broker.identifiers.includes('name') && broker.identifiers.includes('address') &&
+      typeof postalAddressEvidence === 'string' && broker.postalEmailMatch === postalAddressEvidence &&
+      broker.sources?.includes(postalAddressEvidence);
   return !!officeMailRequest(broker, country) &&
     broker.identifiers.some((field) => ['email', 'workEmail'].includes(field)) &&
     broker.identifiers.every((field) => ['name', 'email', 'workEmail'].includes(field));

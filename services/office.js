@@ -6,7 +6,7 @@ import {
 } from './pilot.js';
 import { officeMailRequest } from './office-mail-policy.js';
 import { authorizationAttachment } from './authorization.js';
-import { identifierLines, identifierKeys } from './identifiers.js';
+import { identifierLines, identifierKeys, identifiersForBroker } from './identifiers.js';
 import { cancelUndeliveredIdentifierRound, identifiersForRound } from './identifier-rounds.js';
 import { threadingHeaders } from './broker-mail-evidence.js';
 import { advanceAfterFollowup } from './followup-clock.js';
@@ -128,6 +128,11 @@ export function claimOfficeTask(id) {
   });
 }
 
+function hasUnambiguousOfficeAddress(kind, broker, profile) {
+  return kind !== 'initial' || !broker.identifiers.includes('address') ||
+    typeof identifiersForBroker(broker, profile).values.address === 'string';
+}
+
 function queueReviewedEmail(task, note, previous = null, automatic = false) {
   const { c, profile, broker, primaryOnly } = checkedCase(task.case_id);
   const isInitial = task.kind === 'initial';
@@ -139,7 +144,8 @@ function queueReviewedEmail(task, note, previous = null, automatic = false) {
     !request ||
     !pilotTransportReady() ||
     !headerEmail.test(broker.email) ||
-    (automatic && !officeAutomationAllows(c.space, profile, broker)) ||
+    (automatic && (!officeAutomationAllows(c.space, profile, broker) ||
+      !hasUnambiguousOfficeAddress(task.kind, broker, profile))) ||
     (isInitial && (!broker.identifiers.length || missing.length || targeted && !targets.length))
   )
     reject(
@@ -227,7 +233,8 @@ export function approvedOfficeEmail(job, profile, broker) {
       SELECT o.automatic FROM office_outbox o JOIN office_tasks t ON t.id=o.task
       WHERE o.job=? AND t.case_id=? AND t.stage='queued_delivery'
     `).get(job.id, job.case_id);
-  return !!approval && (!approval.automatic || officeAutomationAllows(job.space, profile, broker));
+  return !!approval && (!approval.automatic || (officeAutomationAllows(job.space, profile, broker) &&
+    hasUnambiguousOfficeAddress(job.kind, broker, profile)));
 }
 
 // Each scan advances past incomplete profiles and returns to the start after the last page.
@@ -260,7 +267,8 @@ export function processOfficeAutomation(after = 0) {
         continue;
       }
       if (task.held) {
-        if (task.status !== 'review' || unseal(task.payload).to !== broker.email ||
+        if (task.status !== 'review' || !hasUnambiguousOfficeAddress(task.kind, broker, profile) ||
+          unseal(task.payload).to !== broker.email ||
           !authorizationAttachment(task.space, task.broker)) continue;
         db.prepare("UPDATE office_tasks SET stage='queued_delivery' WHERE id=?").run(task.id);
         db.prepare("UPDATE jobs SET stage='waiting',tries=0,first_attempt=NULL,next_at=0 WHERE id=?").run(task.held);
