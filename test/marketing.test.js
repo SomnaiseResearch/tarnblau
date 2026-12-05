@@ -22,6 +22,7 @@ const publicPages = [
   '/wissen/datenbroker-loeschen', '/wissen/loeschrecht-dsgvo', '/wissen/dauerhafte-sperre',
   '/wissen/telefonbuch-eintrag-loeschen', '/wissen/berufliche-kontaktdaten',
   '/wissen/werbesperre-datenbroker', '/wissen/familie-datenschutz', '/wissen/mehrere-email-adressen',
+  '/wissen/mehrere-anschriften',
   ...Object.keys(guideIllustrations),
 ];
 
@@ -260,6 +261,7 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
   assert.match(head.headers['content-security-policy'], /default-src 'self'/);
   for (const [path, type] of [
     ['/landing.css', /^text\/css\b/], ['/assets/pixel-postlicht.svg', /^image\/svg\+xml\b/],
+    ['/guide-art.css', /^text\/css\b/],
     ['/landing-motion.js', /^text\/javascript\b/],
     ['/flower-pointer.css', /^text\/css\b/],
     ['/assets/cursor-blossom.png', /^image\/png\b/],
@@ -289,6 +291,34 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
   assert.equal(unknown.status, 403);
   assert.equal(unknown.headers['x-robots-tag'], 'noindex');
   assert.doesNotMatch(unknown.body, /foreign\.example\.invalid/);
+});
+
+test('public heroes offer sign-in and the footer links every public page', { timeout: 10000 }, async t => {
+  const { call } = await startApi(t);
+  for (const path of ['/', '/wissen/mehrere-email-adressen', '/datenschutz']) {
+    const { status, body } = await call(path);
+    assert.equal(status, 200, path);
+    assert.match(body, /<a class="skip" href="#inhalt">Zum Inhalt<\/a>\s*<main id="inhalt" tabindex="-1">/, path);
+    const main = body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
+    assert.ok(main, path);
+    assert.equal([...main.matchAll(/href="\/anmelden"/g)].length, 1, path);
+    assert.match(main, /<div class="width hero-utility"><a class="login-link" href="\/anmelden">Anmelden<\/a><\/div>/, path);
+    assert.doesNotMatch(body, /masthead|primary-nav/, path);
+    assert.doesNotMatch(main, /class="brand-home"/, path);
+
+    const footer = body.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
+    assert.ok(footer, path);
+    const links = [...footer.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
+    for (const href of [...publicPages, '/impressum', '/datenschutz', '/registrieren', '/anmelden']) {
+      assert.equal(links.filter((link) => link === href).length, 1, href);
+    }
+    for (const kind of ['information', 'guides', 'account', 'legal']) {
+      assert.ok(footer.includes(`aria-labelledby="footer-${kind}"`), kind);
+      assert.ok(footer.includes(`id="footer-${kind}"`), kind);
+    }
+    assert.ok(footer.lastIndexOf('class="brand-home"') > footer.lastIndexOf('</nav>'), path);
+    if (path !== '/') assert.ok(footer.includes(`href="${path}" aria-current="page"`), path);
+  }
 });
 
 test('application, sign-in, demo, API, and Gmail handoff expose noindex', { timeout: 10000 }, async t => {
@@ -395,4 +425,42 @@ test('opening the demo while signed in keeps the account out of the preview', { 
   assert.equal(JSON.parse(demo.body).readOnlyDemo, true);
   assert.ok(!demo.body.includes(credentials.email));
   assert.equal(storedWorkspaces(), 1);
+});
+
+test('only an explicitly enabled production demo provides read-only examples', { timeout: 10000 }, async t => {
+  const { call, storedWorkspaces } = await startApi(t, publicOrigin, {
+    PRIVACY_DEPLOYMENT: 'production', PRIVACY_PUBLIC_DEMO_ENABLED: '1',
+  });
+  const headers = { Host: publicHost };
+  const login = await call('/anmelden', { headers });
+  assert.match(login.body, /href="\/demo">Demo kostenlos ansehen/);
+  const landing = await call('/', { headers });
+  assert.doesNotMatch(landing.body, /Fallakte · Beispiel|mika@/);
+  const demo = await call('/demo', { headers });
+  assert.equal(demo.status, 200);
+  assert.equal(demo.headers['x-robots-tag'], 'noindex');
+  assert.equal(demo.headers['set-cookie'], undefined);
+  assert.match(demo.body, /data-public-demo="true"/);
+
+  const state = await call('/api/state?demo=public', { headers });
+  assert.equal(state.status, 200);
+  assert.equal(state.headers['set-cookie'], undefined);
+  const preview = JSON.parse(state.body);
+  assert.equal(preview.readOnlyDemo, true);
+  assert.equal(preview.profile, null);
+  const withCookie = { ...headers, Cookie: '__Host-vergissmich=' + 'x'.repeat(43) };
+  assert.equal((await call('/api/state?demo=public', { headers: withCookie })).body, state.body);
+  assert.equal((await call('/api/cases/' + preview.cases[0].id + '?demo=public', { headers: withCookie })).status, 200);
+  assert.equal((await call('/api/cases/unknown?demo=public', { headers })).status, 404);
+  assert.equal((await call('/api/state', { headers })).status, 401);
+  for (const path of ['/api/state?demo=public&account=required', '/api/export?demo=public', '/index.html', '/api/gmail/start'])
+    assert.equal((await call(path, { headers })).status, 404, path);
+  for (const path of ['/api/state?demo=public', '/api/profile?demo=public', '/api/auth/signup?demo=public', '/api/sample']) {
+    const write = await call(path, { method: 'POST', body: {}, headers: {
+      ...headers, Origin: publicOrigin, 'Content-Type': 'application/json',
+    } });
+    assert.equal(write.status, 404, path);
+    assert.equal(write.headers['set-cookie'], undefined);
+  }
+  assert.equal(storedWorkspaces(), 0);
 });

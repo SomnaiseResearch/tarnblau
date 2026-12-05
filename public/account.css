@@ -7,33 +7,30 @@
     var(--pixel-meadow),
     #eaf0f9;
 }
-.access-header {
-  max-width: 1330px;
-  margin: 0 auto;
-  padding: 26px clamp(22px, 5vw, 65px) 18px;
-  display: flex;
-  justify-content: space-between;
+.account-site .legal-footer {
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 5px 24px;
 }
-.access-header .brand {
-  color: #17263b;
-  padding: 0;
+.access-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
 }
-.access-header .brand span {
-  display: inline;
-}
-.access-header .demo-link {
-  min-height: 36px;
-}
-.access-header .demo-link span,
+.legal-footer .access-footer-brand { text-decoration: none; }
 #access-submit span:first-child,
 .local-note span {
   display: flex;
 }
+.access-demo {
+  margin: 14px 0 0;
+  color: #53647b;
+  font-size: .88rem;
+}
 .access-layout {
   width: min(1200px, calc(100% - clamp(40px, 10vw, 130px)));
-  margin: clamp(14px, 4vw, 53px) auto 48px;
+  margin: clamp(28px, 7vw, 92px) auto 48px;
   display: grid;
   grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
   border: 1px solid #d2deee;
@@ -299,12 +296,9 @@
     top: 17%;
     width: 17px;
   }
-  .access-header {
-    padding: 15px 16px 10px;
-  }
   .access-layout {
     width: calc(100% - 32px);
-    margin: 10px auto 26px;
+    margin: 22px auto 26px;
     grid-template-columns: 1fr;
     border-radius: 14px;
   }
@@ -340,11 +334,6 @@
 }
 @media (min-width: 651px) and (max-width: 940px), (max-width: 365px) {
   .access-story::after {
-    display: none;
-  }
-}
-@media (max-width: 365px) {
-  .access-header .brand span {
     display: none;
   }
 }

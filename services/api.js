@@ -18,6 +18,7 @@ import { providerEvent } from './inbound.js';
 import { acceptPartner } from './partner.js';
 import { marketingResponse } from './marketing.js';
 import { listenAddress, serveHealth } from './production-health.js';
+import { demoAvailable } from './demo-config.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, resolve, sep } from 'node:path';
@@ -198,10 +199,22 @@ const server = createServer(async (req, res) => {
     const secure = req.headers.host === publicOrigin?.host;
     if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     const apiRequest = path.startsWith('/api/');
-    if (production && (
-      path === '/demo' || path === '/api/sample' || path.startsWith('/api/gmail/') ||
-      ((path === '/api/state' || path.startsWith('/api/cases/')) && url.searchParams.get('demo') === 'public')
-    )) problem('Nicht gefunden.', 404);
+    if (production) {
+      if ((!demoAvailable && path === '/demo') || path === '/api/sample' || path.startsWith('/api/gmail/'))
+        problem('Nicht gefunden.', 404);
+      if (apiRequest && url.searchParams.get('demo') === 'public') {
+        if (!demoAvailable || req.method !== 'GET' || url.searchParams.has('account')) problem('Nicht gefunden.', 404);
+        if (path !== '/api/state' && !path.startsWith('/api/cases/')) problem('Nicht gefunden.', 404);
+        const demo = path === '/api/state' ? publicDemoState() : publicDemoCase(path.slice(11));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(demo));
+        return;
+      }
+    }
+    if (path === '/api/catalog' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+        .end(await readFile(join(root, 'data/candidates.json')));
+      return;
+    }
     // Let the browser settle on an account page before checking its Strict session after OAuth.
     const gmailReturn = !production && path === '/' && gmailReturnStates.has(url.searchParams.get('gmail'));
     if (!apiRequest) {
@@ -230,12 +243,6 @@ const server = createServer(async (req, res) => {
     const guest = production ? undefined : getCookie('workspace');
     const sessionAccount = apiRequest || path === '/app' ? activeAccount(accountCookie) : null;
     const account = verifyEmail && !sessionAccount?.emailVerified ? null : sessionAccount;
-    if (path === '/api/catalog' && req.method === 'GET') {
-      res
-        .writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-        .end(await readFile(join(root, 'data/candidates.json')));
-      return;
-    }
     if (!apiRequest) {
       if (path === '/app' && !account) {
         res.writeHead(303, { Location: '/anmelden' }).end();
@@ -249,13 +256,15 @@ const server = createServer(async (req, res) => {
             : path;
       const file = resolve(pub, '.' + page);
       if (!file.startsWith(pub + sep) || !types[extname(file)]) problem('Nicht gefunden.', 404);
-      if (production && path !== '/app' && file === join(pub, 'index.html')) problem('Nicht gefunden.', 404);
+      if (production && path !== '/app' && path !== '/demo' && file === join(pub, 'index.html'))
+        problem('Nicht gefunden.', 404);
       let data = await readFile(file).catch(() => problem('Nicht gefunden.', 404));
       if (production && file === join(pub, 'account.html')) {
-        data = data.toString('utf8')
-          .replace('<html lang="de">', '<html lang="de" data-production="true">')
-          .replace(/<!-- preview-navigation -->[\s\S]*?<!-- \/preview-navigation -->/, '');
+        data = data.toString('utf8').replace('<html lang="de">', '<html lang="de" data-production="true">');
+        if (!demoAvailable) data = data.replace(/<!-- preview-navigation -->[\s\S]*?<!-- \/preview-navigation -->/, '');
       }
+      if (production && path === '/demo')
+        data = data.toString('utf8').replace('<html lang="de">', '<html lang="de" data-public-demo="true">');
       res
         .writeHead(200, { 'Content-Type': types[extname(file)] })
         .end(req.method === 'HEAD' ? undefined : data);

@@ -1,3 +1,5 @@
+import { demoAvailable } from './demo-config.js';
+
 // Business contact published by the operator at https://sixsentences.com/imprint.
 const nameAndAddress = `<address><strong>Lukas Buck</strong><br>
   Dorfstraße 11<br>72660 Beuren<br>Deutschland</address>`;
@@ -28,7 +30,7 @@ export const legalPages = {
   },
   '/datenschutz': {
     title: 'Datenschutz',
-    description: 'Welche Daten Vergissmich verarbeitet, welche Speicherungen die Anwendung nutzt und wie du deine Rechte ausübst.',
+    description: 'Welche Angaben Vergissmich für dein Konto und deine Löschanfragen verwendet und wie du deine Datenschutzrechte ausübst.',
     intro: `Diese Hinweise gelten für ${production ? 'die Website und den Dienst' : 'die Website und die Produktvorschau'} von Vergissmich.`,
     art: 'key',
     sections: [
@@ -41,7 +43,9 @@ export const legalPages = {
         heading: production ? 'Website und technischer Zugriff' : 'Website, Vorschau und technischer Zugriff',
         html: `<p>Beim Abruf werden technisch notwendige Verbindungsdaten wie die IP-Adresse und die angeforderte Seite verarbeitet, um die Seite auszuliefern und den Betrieb gegen Fehler und Missbrauch zu sichern. Technische Betriebsmeldungen und etwaige Zugriffsprotokolle der vorgeschalteten Infrastruktur hängen von deren Konfiguration ab.</p>
           <p>Schriften und Bilder werden von Vergissmich ausgeliefert. ${production
-            ? 'Die Infoseiten verwenden für ihren Abruf keine Cookies. Bereitstellung und Schutz der Website beruhen'
+            ? 'Die Infoseiten setzen keine Cookies. ' + (demoAvailable
+              ? 'Die öffentliche Demo zeigt fiktive Fälle. Dafür wird kein Konto angelegt, und die Demo-API greift auf keine Kontodaten zu. ' : '') +
+              'Bereitstellung und Schutz der Website beruhen'
             : 'Die Infoseiten und die öffentliche Demo verwenden für ihren Abruf keine Cookies. Die Demo zeigt gemeinsame Beispieldaten. Der bearbeitbare lokale Probelauf verarbeitet vorbereitete Nachrichten im Testpostfach. Bereitstellung und Schutz der Website und des Probelaufs beruhen'} auf unserem berechtigten Interesse an einem sicheren, funktionsfähigen Angebot. <a href="${gdpr}">Art. 6 Abs. 1 Buchst. f DSGVO</a></p>`,
       },
       {
@@ -76,7 +80,8 @@ export const legalPages = {
       },
       {
         heading: 'Speicherung, Export und Löschen',
-        html: `<p>Die App speichert die Daten, solange das Konto oder das jeweilige Profil besteht. Du kannst im Profil einzelne Angaben entfernen, den Schutzauftrag pausieren oder widerrufen und deine Daten exportieren. Die App hält den bisherigen Verlauf für deine Fallakte vor. Wenn du das Schutzprofil zurücksetzt, entfernt die App Profil und Fallakte aus der aktiven Datenbank und erhält das Konto. Wenn du dein Konto löschst, entfernt sie auch die dazugehörigen Sitzungen und den Wiederherstellungscode.</p>
+        html: `<p>Du kannst im Profil einzelne Angaben entfernen, den Schutzauftrag pausieren oder widerrufen und dein Schutzprofil mit Fallakte exportieren. Der bisherige Verlauf dient dir als Nachweis. Ist eine Frist für alte Versandkopien eingerichtet, entfernt der Dienst danach den lokalen Anfragetext und doppelte Anlagen aus bestätigten Sendungen. Der Versandbeleg und die Zuordnung zur Fallakte bleiben für Rückmeldungen erhalten.</p>
+          <p>Wenn du das Schutzprofil zurücksetzt, entfernt die App Profil und Fallakte aus der aktiven Datenbank und erhält das Konto. Wenn du dein Konto löschst, entfernt sie auch die dazugehörigen Sitzungen und den Wiederherstellungscode.</p>
           <p>Eine erstellte Datensicherung enthält den Datenstand zum Zeitpunkt der Sicherung bis zu ihrer Aussonderung. Bereits übermittelte Anfragen können bei ihrer Empfängerstelle gespeichert sein. Diese bearbeitet ihre eigenen Kopien nach ihrem Verfahren. Einen bereits erstellten Export verwaltest du an seinem Speicherort.</p>`,
       },
       {

@@ -35,6 +35,8 @@ Nach Ablauf entfernt der Kalenderdienst den gespeicherten Nachrichtentext und di
 
 Die optionalen Konfigurationsdateien erst für das jeweils aktivierte Profil hinzufügen. Der Standardstart ist API, Kalenderdienst und Konto-Mail. Für den Live-Versand legt der Betreiber die geprüften Anbieterwege separat in der Versandrichtlinie fest.
 
+Optional öffnet `PRIVACY_PUBLIC_DEMO_ENABLED=1` in `api.env` die kostenlose Vorschau unter `/demo`. Sie liefert ausschließlich fiktive Fälle und nimmt Änderungen, Profilangaben und Versandaufträge nicht an. Aufrufe der Vorschau legen keine Arbeitsbereiche an. Ohne diese Einstellung bleibt die Demo im Produktionsmodus geschlossen.
+
 ```sh
 docker compose -f compose.production.yaml config --quiet
 docker compose -f compose.production.yaml build api

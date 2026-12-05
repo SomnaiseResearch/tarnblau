@@ -122,12 +122,11 @@ async function api(url, body) {
   if (requiresAccount) path.searchParams.set('account', 'required');
   if (location.pathname === '/demo' && (path.pathname === '/api/state' || path.pathname.startsWith('/api/cases/')))
     path.searchParams.set('demo', 'public');
-  const res = await fetch(
-    path,
-    body === undefined
-      ? {}
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
-  );
+  const options = body === undefined
+    ? {}
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  if (document.documentElement.dataset.publicDemo === 'true') options.credentials = 'omit';
+  const res = await fetch(path, options);
   const json = await res.json();
   if (res.status === 401 && requiresAccount) location.replace('/anmelden');
   if (!res.ok) throw Error(json.error || 'Anfrage fehlgeschlagen.');

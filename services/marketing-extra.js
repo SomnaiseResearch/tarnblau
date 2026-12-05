@@ -1,8 +1,11 @@
+const gdpr = 'https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu';
+const advertisingGuidance = 'https://www.datenschutzkonferenz-online.de/media/oh/OH-Werbung_Februar%202022_final.pdf#page=17';
+
 export const extraPages = {
   '/wissen/datenbroker-datenverkauf': {
     title: 'Was passiert, wenn Datenbroker deine Daten verkaufen?',
     description: 'Erfahre, woher verkaufte Kontaktdaten kommen, warum sie bei mehreren Firmen auftauchen und wie du Quelle und Empfänger erfragst.',
-    intro: 'Datenbroker tragen Angaben aus verschiedenen Quellen zusammen und geben sie an andere Unternehmen weiter. Wenn du wissen willst, wer deine Daten nutzt, hilft dir eine gezielte Auskunftsanfrage.',
+    intro: 'Eine Firma schreibt dir an eine alte Adresse. Woher kennt sie diese? Eine Auskunftsanfrage kann dir zeigen, ob die Angabe von einem Datenbroker kommt und wer sie noch bekommen hat.',
     art: 'distribution',
     sections: [
       {
@@ -17,7 +20,7 @@ export const extraPages = {
       },
       {
         heading: 'Wie du nach Quelle und Empfängern fragst',
-        html: `<p>Wenn dich eine Firma mit einer unerwarteten Angabe kontaktiert, kannst du sie um Auskunft bitten. Art. 15 DSGVO umfasst verfügbare Informationen zur Herkunft, falls sie die Daten bei einer anderen Stelle erhoben hat. Wenn Daten weitergegeben wurden oder werden, umfasst der Anspruch grundsätzlich die Namen der Empfänger. Der Europäische Gerichtshof nennt Ausnahmen, etwa wenn die Empfänger noch nicht bestimmbar sind. <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679">Art. 15 DSGVO</a> · <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A62021CJ0154">Urteil des Europäischen Gerichtshofs C‑154/21</a></p>
+        html: `<p>Frag die Firma, die dich kontaktiert hat, woher sie die Angabe kennt. Nach Artikel 15 DSGVO kannst du verfügbare Informationen zur Herkunft verlangen, wenn die Firma die Daten bei einer anderen Stelle erhoben hat. Der Anspruch umfasst grundsätzlich die konkreten Empfänger, wenn Daten weitergegeben wurden oder noch weitergegeben werden. Eine Ausnahme gilt etwa, wenn die Empfänger noch nicht feststehen. <a href="${gdpr}">Art. 15 DSGVO</a> · <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A62021CJ0154">Urteil des Europäischen Gerichtshofs C‑154/21</a></p>
 <blockquote><p>Bitte teilen Sie mir mit, woher Sie die in Ihrer Nachricht verwendete berufliche E-Mail-Adresse haben, wofür Sie sie verwenden und an welche Empfänger Sie sie weitergegeben haben.</p></blockquote>
 <p>Mit der Antwort kannst du die richtige Stelle für eine <a href="/wissen/datenbroker-loeschen">Löschanfrage</a> oder einen <a href="/wissen/werbesperre-datenbroker">Widerspruch gegen Direktwerbung</a> finden.</p>`,
       },
@@ -32,17 +35,18 @@ export const extraPages = {
     sections: [
       {
         heading: 'Welche Wörter in der Antwort zählen',
-        html: `<ul>
-  <li><strong>Gelöscht.</strong> Der Anbieter gibt an, die bezeichneten Daten aus dem genannten Bestand entfernt zu haben.</li>
-  <li><strong>Für Werbung gesperrt.</strong> Der Anbieter nutzt die bezeichnete Angabe künftig für diesen Werbezweck nicht mehr. Eine Sperrdatei kann die für den Abgleich nötige Kennung enthalten.</li>
-  <li><strong>Öffentlich ausgeblendet.</strong> Die öffentliche Anzeige wurde entfernt. Frage nach, ob die Angabe intern oder in anderen Angeboten der Stelle verwendet wird.</li>
-</ul>
-<p>Bei einer vorläufigen Einschränkung kann die weitere Verwendung zum Beispiel ruhen, bis die Stelle einen streitigen Eintrag geprüft hat. Frag dann nach dem Ergebnis der Prüfung. <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679">Art. 17, 18 und 21 DSGVO</a> · <a href="https://www.bfdi.bund.de/SharedDocs/Downloads/DE/DSK/Orientierungshilfen/DSK_20181107_Orientierungshilfe_Direktwerbung.pdf?__blob=publicationFile&amp;v=5#page=17">Datenschutzkonferenz zur Werbesperrdatei</a></p>`,
+        html: `<p>Schau zuerst auf die konkrete Adresse, Telefonnummer oder E-Mail, die der Anbieter nennt. Lies dann nach, was er damit gemacht hat.</p>
+<dl class="guide-statuses">
+  <div><dt>Gelöscht</dt><dd>Der Anbieter gibt an, die bezeichneten Daten aus dem genannten Verzeichnis entfernt zu haben.</dd></div>
+  <div><dt>Für Werbung gesperrt</dt><dd>Der Anbieter hat die weitere Nutzung für den genannten Werbezweck unterbunden. Er kann für den Abgleich einen begrenzten Eintrag führen.</dd></div>
+  <div><dt>Öffentlich ausgeblendet</dt><dd>Der Eintrag ist öffentlich nicht mehr sichtbar. Frag bei Bedarf nach, ob die Stelle die Angaben intern weiter verwendet.</dd></div>
+</dl>
+<p>Bei einer vorläufigen Einschränkung kann die weitere Verwendung zum Beispiel ruhen, bis die Stelle einen streitigen Eintrag geprüft hat. Frag dann nach dem Ergebnis der Prüfung. <a href="${gdpr}">Art. 17, 18 und 21 DSGVO</a> · <a href="${advertisingGuidance}">Datenschutzkonferenz zur Werbesperre</a></p>`,
       },
       {
         heading: 'Wenn ein Suchtreffer noch auftaucht',
         html: `<p>Ein Verzeichnis hat deine Telefonnummer entfernt. Sie steht weiterhin in der Vorschau eines Suchergebnisses. Öffne zuerst die Quellseite. Wenn die Nummer dort fehlt, kann die Suchvorschau veraltet sein. Dann kannst du bei Google eine Aktualisierung beantragen.</p>
-<p>Steht die Angabe weiter auf der Quellseite, kläre die Entfernung mit dem Betreiber. Für bestimmte persönliche Angaben kannst du zusätzlich eine Entfernung aus der Google-Suche beantragen. Die Quellseite ist dann weiterhin direkt erreichbar. <a href="https://support.google.com/websearch/answer/6349986?hl=de">Google-Hilfe zu veralteten Inhalten</a> · <a href="https://support.google.com/websearch/answer/9673730?hl=de">Google-Hilfe zum Entfernen privater Informationen</a></p>`,
+<p>Steht die Angabe weiter auf der verlinkten Seite, kläre die Veröffentlichung mit deren Betreiber. Für bestimmte persönliche Angaben kannst du zusätzlich eine Entfernung aus der Google-Suche beantragen. <a href="https://support.google.com/websearch/answer/6349986?hl=de">Google-Hilfe zu veralteten Inhalten</a> · <a href="https://support.google.com/websearch/answer/9673730?hl=de">Google-Hilfe zum Entfernen privater Informationen</a></p>`,
       },
       {
         heading: 'Was du bei einem neuen Eintrag prüfen kannst',
@@ -69,7 +73,7 @@ export const extraPages = {
       },
       {
         heading: 'Schauen, was andere von dir sehen',
-        html: `<p>Öffne dein berufliches Profil im ausgeloggten Zustand oder in einem privaten Browserfenster. Vergleiche die sichtbaren Angaben mit deinen Privatsphäre-Einstellungen. Prüfe zum Beispiel, ob eine alte Telefonnummer noch in einem Profiltext steht, obwohl du die Kontaktanzeige beschränkt hast.</p>
+        html: `<p>Öffne dein berufliches Profil, während du abgemeldet bist, oder nutze ein privates Browserfenster. Vergleiche die sichtbaren Angaben mit deinen Privatsphäre-Einstellungen. Prüfe zum Beispiel, ob eine alte Telefonnummer noch im Profiltext steht.</p>
 <p>Bei einem unerwünschten Treffer notierst du am besten die Seite und die betroffene Angabe. Wenn du die Angabe selbst veröffentlicht hast, kannst du sie an der Quelle ändern. Für Einträge in fremden Verzeichnissen hilft dir die Anleitung zur <a href="/wissen/datenbroker-loeschen">gezielten Löschanfrage</a>. <a href="https://support.google.com/accounts/answer/1228138?hl=de">Google-Hilfe zum Auffinden und Zuordnen eigener Suchtreffer</a></p>`,
       },
       {
@@ -88,8 +92,9 @@ export const extraPages = {
     sections: [
       {
         heading: 'Wie formuliere ich den Widerspruch gegen Direktwerbung?',
-        html: `<p>Nutze den Datenschutzkontakt des Anbieters und nenne das gewünschte Ergebnis. Du kannst etwa schreiben „Ich widerspreche der Verarbeitung meiner personenbezogenen Daten für Zwecke der Direktwerbung nach Artikel 21 Absatz 2 DSGVO. Bitte bestätigen Sie, für welche Angaben und Werbezwecke Sie den Widerspruch umgesetzt haben.“</p>
-<p>Der Widerspruch erfasst auch Profiling, soweit es mit der Direktwerbung zusammenhängt. Eine persönliche Begründung brauchst du für diesen Widerspruch nicht. <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679">DSGVO, Artikel 21 Absätze 2 und 3</a></p>`,
+        html: `<p>Schreibe an den Datenschutzkontakt des Anbieters. Dieses Beispiel kannst du für deine Angaben anpassen.</p>
+<blockquote><p>Ich widerspreche der Verarbeitung meiner personenbezogenen Daten für Direktwerbung nach Artikel 21 Absatz 2 DSGVO. Bitte bestätigen Sie, für welche Angaben und Werbezwecke Sie den Widerspruch umgesetzt haben.</p></blockquote>
+<p>Der Widerspruch gilt auch, wenn der Anbieter aus deinen Daten ein Profil für Direktwerbung erstellt. Eine persönliche Begründung ist dafür entbehrlich. <a href="${gdpr}">Artikel 21 Absätze 2 und 3 DSGVO</a></p>`,
       },
       {
         heading: 'Welche Angaben helfen dem Adresshändler bei der Suche?',
@@ -98,7 +103,7 @@ export const extraPages = {
       {
         heading: 'Was bedeutet eine bestätigte Werbesperre?',
         html: `<p>In der Bestätigung sollte stehen, welche Nutzung der Anbieter beendet hat. „Keine Postwerbung an diese Anschrift“ beschreibt einen anderen Umfang als „diese E-Mail-Adresse bleibt dauerhaft von unserem Kontaktverzeichnis ausgeschlossen“. Prüfe, ob die Antwort außerdem eine Löschung oder den Ausschluss bei künftigen Datenimporten zusagt.</p>
-<p>Wenn ein Anbieter eine <a href="/wissen/dauerhafte-sperre">dauerhafte Sperre für einen Datenbestand</a> anbietet, kann er einen begrenzten Abgleichseintrag für genau diesen Zweck behalten. Eine Löschbestätigung bezieht sich auf die Daten und den Bestand, die der Anbieter in seiner Antwort bezeichnet.</p>`,
+<p>Wenn ein Anbieter eine <a href="/wissen/dauerhafte-sperre">dauerhafte Sperre für einen Datenbestand</a> anbietet, kann er für diesen Zweck einen begrenzten Eintrag behalten. Eine Löschbestätigung bezieht sich auf die Daten und den Bestand, die der Anbieter in seiner Antwort bezeichnet. <a href="${advertisingGuidance}">Datenschutzkonferenz zu Werbesperren</a></p>`,
       },
       {
         heading: 'Was mache ich, wenn weiter Werbung ankommt?',
@@ -121,16 +126,16 @@ export const extraPages = {
       {
         heading: 'Wie nutzt ihr ein gemeinsames E-Mail-Postfach?',
         html: `<p>Wenn ein Eintrag eine gemeinsam genutzte Adresse nennt, beschreibt daneben den Namen oder die Fundstelle, die zu dir gehört. Einen Bestätigungscode kann jede Person mit Zugriff auf das Postfach empfangen. Für persönliche Antworten oder Zugangsdaten eignet sich ein eigenes Postfach.</p>
-<p>Wenn ein Anbieter begründete Zweifel an deiner Identität hat, kann er die dafür erforderlichen Angaben verlangen. Prüfe, welche Angabe im konkreten Fall zur Identifizierung beiträgt. <a href="https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32016R0679">DSGVO, Art. 12 Abs. 6</a></p>`,
+<p>Wenn ein Anbieter begründete Zweifel hat, ob du die betroffene Person bist, kann er dazu notwendige Angaben erfragen. Prüfe, welche Information bei der Zuordnung hilft. <a href="${gdpr}">Artikel 12 Absatz 6 DSGVO</a></p>`,
       },
       {
         heading: 'Wie könnt ihr einer erwachsenen Person helfen?',
         html: `<p>Frag die Person zuerst, wobei sie Hilfe möchte. Ihr könnt zum Beispiel gemeinsam den Eintrag finden und die Anfrage vorbereiten. Die Person prüft die Angaben und entscheidet, welche ihrer Daten sie übermitteln und löschen lassen möchte.</p>
-<p>Wenn du in ihrem Namen handeln sollst, klärt, für welchen Anbieter und welche Aufgabe die Bevollmächtigung gelten soll. Für Deutschland regelt das BGB, wie eine Vollmacht erteilt wird. <a href="https://www.gesetze-im-internet.de/bgb/__164.html">BGB, § 164</a> · <a href="https://www.gesetze-im-internet.de/bgb/__167.html">BGB, § 167</a></p>`,
+<p>Wenn du in ihrem Namen anfragen sollst, klärt gemeinsam, für welchen Anbieter und welchen Zweck die Vollmacht gilt. In der <a href="/familie">Vergissmich-Familiengruppe</a> unterschreibt jede Person ihren eigenen Auftrag. <a href="https://www.gesetze-im-internet.de/bgb/__167.html">§ 167 BGB zur Erteilung einer Vollmacht</a></p>`,
       },
       {
         heading: 'Welche Anschrift ist nach einem Umzug relevant?',
-        html: `<p>Wenn der Datenbroker dich noch unter einer alten Anschrift führt, kann diese bei der Zuordnung helfen. Nenne in deiner Anfrage den früheren Eintrag. Prüfe vorab, ob der Anbieter die neue Anschrift für die Bearbeitung braucht und ob eine Antwort per E-Mail möglich ist. So kann etwa eine Person nach einem Auszug ihren alten Eintrag bearbeiten lassen, während die übrigen Bewohner über ihre eigenen Einträge entscheiden.</p>`,
+        html: `<p>Nach einem Auszug kannst du die frühere Anschrift für die Suche nach deinem Eintrag angeben. Andere Bewohner entscheiden über ihre eigenen Einträge. Prüfe, ob der Anbieter für deine Anfrage auch die aktuelle Anschrift braucht oder per E-Mail antworten kann. <a href="/wissen/mehrere-anschriften">Mehr zu Löschanfragen nach einem Umzug</a>.</p>`,
       },
     ],
     related: ['/familie', '/sicherheit', '/wissen/mehrere-email-adressen'],
@@ -144,7 +149,7 @@ export const extraPages = {
       {
         heading: 'Welche E-Mail-Adressen sollte ich für die Suche angeben?',
         html: `<p>Beginne mit Adressen, die du tatsächlich für berufliche Profile, öffentliche Verzeichnisse oder Anmeldungen verwendet hast. Wenn ein Broker dein berufliches Profil unter <em>name@firma.example</em> führt, hilft genau diese Adresse bei der Suche. Eine private Anmeldeadresse kann einen anderen Eintrag betreffen.</p>
-<p>Bei einem alten Postfach ohne Zugriff kann der Dienst eine zusätzliche Adresse erst nach erfolgreicher Bestätigung verwenden. Eine Profil-URL kann für Anbieter hilfreich sein, deren Verfahren diese Angabe vorsieht.</p>`,
+<p>Für eine weitere Adresse in Vergissmich brauchst du Zugang zum Postfach, um den Code zu bestätigen. Bei einem öffentlichen Eintrag kann der genaue Link helfen, wenn der Anbieter eine Anfrage damit bearbeiten kann.</p>`,
       },
       {
         heading: 'Wie bestätige ich eine weitere E-Mail-Adresse?',
@@ -153,7 +158,7 @@ export const extraPages = {
       },
       {
         heading: 'Welche Adresse bekommt ein später aufgenommener Anbieter?',
-        html: `<p>Hast du die automatische Aufnahme künftig freigegebener Anbieter gewählt, verwendet der Dienst als E-Mail-Kennung ausschließlich deine bestätigte Konto-E-Mail. Verlangt ein neuer Anbieter eine geschäftliche Adresse, muss diese Konto-E-Mail auch als beruflich gekennzeichnet sein. Bei ausdrücklich ausgewählten Anbietern kann der Dienst weitere bestätigte Adressen nutzen, wenn deren Verfahren sie braucht.</p>`,
+        html: `<p>Wenn du neue freigegebene Anbieter automatisch aufnehmen lässt, darf Vergissmich für diese Anbieter deine bestätigte Konto-E-Mail verwenden. Braucht ein neuer Anbieter eine Arbeitsadresse, muss deine Konto-E-Mail als beruflich markiert sein. Bei Anbietern, die du selbst ausgewählt hast, kann Vergissmich zusätzlich bestätigte Adressen verwenden, wenn diese für die Anfrage gebraucht werden.</p>`,
       },
       {
         heading: 'Was passiert, wenn ich nach einer Löschung eine Adresse ergänze?',
@@ -161,5 +166,33 @@ export const extraPages = {
       },
     ],
     related: ['/wissen/berufliche-kontaktdaten', '/wissen/datenbroker-loeschen', '/sicherheit'],
+  },
+  '/wissen/mehrere-anschriften': {
+    title: 'Löschanfragen nach einem Umzug',
+    description: 'Erfahre, welche frühere Anschrift bei einer Löschanfrage hilft, wann mehrere Anfragen sinnvoll sind und wie du die Ergebnisse auseinanderhältst.',
+    intro: 'Wenn ein Adresshändler deine frühere Adresse gespeichert hat, kann genau diese Anschrift helfen, den Eintrag zu finden. Weitere Anschriften können zu eigenen Einträgen gehören.',
+    art: 'mailbox',
+    sections: [
+      {
+        heading: 'Welche Anschrift gehört zum Eintrag?',
+        html: `<p>Wenn du Werbepost noch über einen Nachsendeauftrag erhältst, schau auf den ursprünglichen Empfängeraufdruck. Stehen dort dein Name und die frühere Anschrift, kann der Anbieter anhand dieser Angaben nach dem Eintrag suchen. Bei einem öffentlichen Verzeichnis hilft auch der Link zur Seite.</p>
+<p>Prüfe, welche Angaben der Anbieter für die Suche benötigt. So kannst du zum Beispiel eine frühere Anschrift nennen und eine Antwort über einen geeigneten Kontaktweg erhalten. Bei begründeten Zweifeln kann der Anbieter notwendige zusätzliche Angaben zur Prüfung deiner Identität erfragen. <a href="${gdpr}">Artikel 12 Absatz 6 DSGVO</a></p>`,
+      },
+      {
+        heading: 'Wie behandelt Vergissmich mehrere Anschriften?',
+        html: `<p>Unter „Daten zur Löschung“ kannst du Anschriften hinzufügen, unter denen Anbieter dich führen könnten. Wenn für einen von dir ausgewählten Adresshändler ein geprüfter E-Mail-Weg mit Vollmacht freigegeben ist, kann Vergissmich die Anschriften einzeln bearbeiten. Der Anbieter erhält pro solcher Anfrage den Namen und die Anschrift, um die es geht.</p>
+<p>Beim gewählten Schutzrhythmus berücksichtigen wir bereits bearbeitete Anfragen und vorhandene Sperrbestätigungen. Geänderte oder entfernte Angaben werden bei neuen Anfragen berücksichtigt. Bereits zugestellte Nachrichten liegen beim Empfänger.</p>`,
+      },
+      {
+        heading: 'Woran erkennst du, welche Anschrift bearbeitet wurde?',
+        html: `<p>Schau in der Rückmeldung nach, auf welchen Eintrag sie sich bezieht. Bei einem Umzug können unterschiedliche Ergebnisse nebeneinanderstehen.</p>
+<dl class="guide-statuses">
+  <div><dt>Frühere Anschrift gesperrt</dt><dd>Der Anbieter hat sie im genannten Werbeverzeichnis dauerhaft ausgeschlossen.</dd></div>
+  <div><dt>Weitere Anschrift in Bearbeitung</dt><dd>Für diese Anschrift steht ein eigenes Ergebnis noch aus.</dd></div>
+</dl>
+<p>Eine Rückmeldung erscheint bei der betreffenden Anschrift, wenn sie sich eindeutig zuordnen lässt. <a href="/wissen/loeschbestaetigung-pruefen">So liest du eine Lösch- oder Sperrbestätigung.</a></p>`,
+      },
+    ],
+    related: ['/wissen/familie-datenschutz', '/wissen/dauerhafte-sperre', '/wissen/telefonbuch-eintrag-loeschen'],
   },
 };
