@@ -4041,5 +4041,114 @@
       "https://entyrix.com/api/v1/public/public-records-privacy-policy"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "registry-agency-commercial-bg",
+    "name": "Bulgarian Registry Agency · Handelsregister und Vereinsregister",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "BG"
+    ],
+    "route": "email",
+    "email": "gdpr@registryagency.bg",
+    "url": "https://portal.registryagency.bg/page/115",
+    "identifiers": [],
+    "agentPolicy": "Die Registerbehörde verweist auf ihren schriftlichen Musterantrag. Betroffene können ihn selbst oder durch eine ausdrücklich bevollmächtigte Person einreichen. Bei Vertretung ist die Vollmacht beizufügen. Für die E-Mail-Einreichung sind die bulgarischen Vorschriften zu elektronischen Dokumenten, Vertrauensdiensten, Verwaltung und Identifizierung einzuhalten. Die Behörde nimmt schriftliche Anträge auch auf Papier in ihren Dienststellen entgegen.",
+    "dispatch": "assisted",
+    "notes": "Die bulgarische Registerbehörde veröffentlicht unter anderem Satzungen, Gesellschaftsverträge und Einladungen an Gläubiger. Natürliche Personen können die Entfernung personenbezogener Angaben aus veröffentlichten Dokumenten beantragen, soweit deren Veröffentlichung über die gesetzliche Pflicht hinausgeht. Die von der Behörde ausdrücklich als gesetzlich zu veröffentlichend bezeichneten Namen sind von diesem Weg ausgenommen.",
+    "sources": [
+      "https://portal.registryagency.bg/page/115"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "cro-t1-ie",
+    "name": "Companies Registration Office · Irisches Unternehmensregister",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "IE"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://cro.ie/post-registration/company-post/officer-address-disclosure/",
+    "identifiers": [],
+    "agentPolicy": "Für die Ausnahme verlangt das Register den passenden Vorgang A1 oder B10 im CORE-Portal, das unterschriebene T1-Original und ein Unterstützungsschreiben der irischen Polizei mindestens im Rang Chief Superintendent. T1 fragt nach Name, Datum, Unterschrift, Art der begleitenden Unternehmensmeldung, vollständigem Unternehmensnamen und gegebenenfalls Registernummer. T1 und das Unterstützungsschreiben gehen im Original per Post an CRO. Das Formular verlangt die Unterschrift der betroffenen Amtsperson.",
+    "dispatch": "assisted",
+    "notes": "CRO führt das irische Unternehmensregister. Im Ausnahmeverfahren T1 kann bei einer neuen Meldung die Geschäftsanschrift anstelle der privaten Wohnanschrift eines Company Officers verwendet werden. Bereits registrierte Dokumente bleiben von T1 unberührt. Die genehmigte Ausnahme setzt voraus, dass die Wohnanschrift in späteren Meldungen weiterhin nicht angegeben wird.",
+    "sources": [
+      "https://cro.ie/post-registration/company-post/officer-address-disclosure/",
+      "https://www.cro.ie/wp-content/uploads/2024/04/T1-v1.2-fillable.pdf"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "ote-11888-gr",
+    "name": "OTE S.A. · 11888",
+    "category": "Telefonverzeichnis",
+    "regions": [
+      "GR"
+    ],
+    "route": "email",
+    "email": "customerprivacy@telekom.gr",
+    "url": "https://www.11888.gr/terms_of_use/privacy/",
+    "identifiers": [
+      "name",
+      "phone"
+    ],
+    "agentPolicy": "Die Datenschutzhinweise von 11888 nennen für die Ausübung von Betroffenenrechten den vollständigen Namen, die Anschlussnummer des Mobil- oder Festnetzanschlusses und eine Kopie des Ausweisdokuments. Die veröffentlichten Hinweise nennen keinen Standard für die Vertretung durch Dritte. Der Dienst klärt Vertretung und einen geeigneten Weg für einen erforderlichen Identitätsnachweis im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "OTE betreibt das griechische Telefonverzeichnis 11888. Zu veröffentlichten Anschlüssen lassen sich Name, Telefonnummer und Anschrift finden. In seinen aktuellen Festnetzbedingungen beschreibt OTE die Berichtigung oder Löschung eines Eintrags im einheitlichen Telefonverzeichnis auf Antrag des betroffenen Anschlussnutzers.",
+    "sources": [
+      "https://www.11888.gr/terms_of_use/privacy/",
+      "https://www.11888.gr/white-pages/",
+      "https://www.telekom.gr/pdf/TermsConditions/simvasi_tilefonikis_grammis.pdf#page=14"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "businesses-cy",
+    "name": "Businesses Cyprus · Businesses.cy",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "CY"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://businesses.cy/remove-listing",
+    "identifiers": [
+      "email"
+    ],
+    "agentPolicy": "Das Formular fragt nach Unternehmensname, Beziehung zum Unternehmen, Antwort-E-Mail und gewünschter Änderung oder Entfernung. Der Betreiber prüft die Verbindung zum Unternehmen. Die öffentlich zugänglichen Hinweise nennen keine bestimmte Form für eine Vollmacht. Bei Vertretung klärt der Dienst, wie sich die Verbindung zum Unternehmen und die Vertretungsbefugnis nachweisen lassen.",
+    "dispatch": "assisted",
+    "notes": "Businesses Cyprus veröffentlicht Kontaktdaten gewerblicher Betriebe im Gebiet unter Kontrolle der Republik Zypern, darunter Angaben, die bei Einzelunternehmen einer Person zugeordnet sein können. Bei bestätigter Entfernung setzt das Verzeichnis eine interne Sperrmarkierung, die laut Anbieter auch bei späteren Datenimporten eine erneute Aufnahme verhindert.",
+    "sources": [
+      "https://businesses.cy/remove-listing",
+      "https://businesses.cy/privacy",
+      "https://businesses.cy/bot"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "pol-ie",
+    "name": "Pol.ie · Polnische Betriebe in Irland",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "IE"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.pol.ie/en/contact",
+    "identifiers": [
+      "email"
+    ],
+    "agentPolicy": "Der Betreiber verweist für die Entfernung eines ohne Einwilligung eingestellten betrieblichen Eintrags auf sein Kontaktformular. Das Formular hat Felder für eine E-Mail-Adresse, einen Betreff und eine Nachricht. Ein pauschaler Vertretungsnachweis oder weitere verfügbare Pflichtkennungen gehen aus den veröffentlichten Hinweisen nicht hervor.",
+    "dispatch": "assisted",
+    "notes": "Pol.ie ist ein Branchenverzeichnis für polnische Betriebe in der Republik Irland und in Nordirland. Einträge enthalten öffentlich zugängliche Namen, Geschäftsadressen, Telefonnummern und E-Mail-Adressen. Der Betreiber beschreibt die Entfernung von Einträgen auf Anfrage und nennt für personenbezogene Daten bedingte Löschung, Einschränkung und Widerspruch.",
+    "sources": [
+      "https://www.pol.ie/en/contact",
+      "https://www.pol.ie/en",
+      "https://www.pol.ie/en/terms"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
