@@ -12,11 +12,17 @@ import { fileURLToPath } from 'node:url';
 
 const publicHost = 'privacy-site.example.invalid';
 const publicOrigin = 'https://' + publicHost;
+const guideIllustrations = {
+  '/wissen/datenbroker-datenverkauf': 'distribution',
+  '/wissen/loeschbestaetigung-pruefen': 'receipt',
+  '/wissen/datenschutz-sicherheitscheck': 'scan',
+};
 const publicPages = [
   '/', '/so-funktionierts', '/datenbroker', '/sicherheit', '/familie', '/wissen',
   '/wissen/datenbroker-loeschen', '/wissen/loeschrecht-dsgvo', '/wissen/dauerhafte-sperre',
   '/wissen/telefonbuch-eintrag-loeschen', '/wissen/berufliche-kontaktdaten',
   '/wissen/werbesperre-datenbroker', '/wissen/familie-datenschutz', '/wissen/mehrere-email-adressen',
+  ...Object.keys(guideIllustrations),
 ];
 
 async function startApi(t, configuredOrigin = '', environment = {}) {
@@ -173,7 +179,7 @@ test('local public pages issue no cookies and stay outside search indexing', { t
   assert.doesNotMatch(home.body, /<link[^>]+rel=["']canonical["']/i);
   assert.match(home.body, /<script type="module" src="\/landing-motion\.js"><\/script>/);
   assert.match(home.body, /data-pixel-scene aria-hidden="true"/);
-  assert.doesNotMatch((await call('/wissen')).body, /landing-motion\.js/);
+  assert.match((await call('/wissen')).body, /landing-motion\.js/);
   const robots = await call('/robots.txt');
   assert.equal(robots.status, 200);
   assert.match(robots.headers['content-type'], /^text\/plain\b/);
@@ -229,6 +235,11 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
     assert.ok(!descriptions.has(description), path);
     titles.add(title);
     descriptions.add(description);
+    if (guideIllustrations[path]) {
+      assert.match(page.body, /<meta property="og:type" content="article">/, path);
+      assert.match(page.body, new RegExp(`class="guide-pixel guide-pixel-${guideIllustrations[path]}" aria-hidden="true"`), path);
+      assert.equal([...page.body.matchAll(/<section aria-labelledby="teil-\d+">/g)].length, 3, path);
+    }
     for (const [, href] of page.body.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)) {
       if (href.startsWith('#')) continue;
       const link = new URL(href, publicOrigin + path);
@@ -250,6 +261,8 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
   for (const [path, type] of [
     ['/landing.css', /^text\/css\b/], ['/assets/pixel-postlicht.svg', /^image\/svg\+xml\b/],
     ['/landing-motion.js', /^text\/javascript\b/],
+    ['/flower-pointer.css', /^text\/css\b/],
+    ['/assets/cursor-blossom.png', /^image\/png\b/],
   ]) {
     const asset = await call(path, { headers });
     assert.equal(asset.status, 200, path);

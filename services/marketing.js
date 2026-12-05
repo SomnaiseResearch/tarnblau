@@ -61,7 +61,7 @@ const pages = {
       { heading: 'Verschlüsselte Ablage und begrenzte Zugriffe', html: `<p>Vergissmich legt sensible Inhalte wie Profile, Nachrichten und Vollmachten verschlüsselt ab. Passwörter werden als Hash gespeichert. Der ausgelagerte Broker-Worker bekommt nach der zentralen Freigabe den Versandinhalt für den einzelnen Auftrag. Er braucht keinen Zugriff auf die zentrale Datenbank.</p><p>Du kannst den Stand deines eigenen Auftrags im Konto sehen. In der Familiengruppe bleiben Profile, Nachrichten und Vollmachten bei der jeweiligen Person.</p>` },
       { heading: 'Auftrag pausieren oder widerrufen', html: `<p>Im Profil kannst du den Schutzauftrag pausieren oder widerrufen. Neue Übermittlungen werden an den aktuellen Auftrag gebunden. Bereits versandte Nachrichten bleiben Teil des dokumentierten Verlaufs.</p>${production ? '' : '<p>Die Demo verwendet Beispieldaten und ein lokales Testpostfach. Für einen Einblick in den Ablauf brauchst du dort keine persönlichen Daten.</p>'}` },
     ],
-    related: ['/so-funktionierts', '/familie', '/wissen/loeschrecht-dsgvo'],
+    related: ['/so-funktionierts', '/familie', '/wissen/datenschutz-sicherheitscheck'],
   },
   '/familie': {
     title: 'Datenschutz für deine Familie',
@@ -77,8 +77,8 @@ const pages = {
   },
   '/wissen': {
     title: 'Wissen über Datenbroker und Löschanfragen',
-    description: 'Verständliche Ratgeber zu Datenbrokern, DSGVO-Löschung, Werbesperren, Telefonbucheinträgen und beruflichen Kontaktdaten.',
-    intro: 'Was darfst du verlangen, welche Angaben helfen bei der Zuordnung und was bedeutet eine bestätigte Sperre? Hier findest du Antworten für konkrete Situationen.',
+    description: 'Verständliche Ratgeber zum Verkauf persönlicher Daten, zu Löschanfragen, Sperren, Telefonbucheinträgen und zur Sicherheit deiner Konten.',
+    intro: 'Erfahre, wie Datenbroker mit deinen Angaben arbeiten, was eine Löschbestätigung aussagt und wie du den Datenschutz für deine eigenen Konten überprüfst.',
     art: 'ranke',
   },
   '/wissen/datenbroker-loeschen': {
@@ -115,7 +115,7 @@ const pages = {
       { heading: 'Geltungsbereich und Kennungen prüfen', html: `<p>Schau auf die Bezeichnung des Verzeichnisses und die Angabe, mit der der Anbieter deinen Datensatz zuordnet. Eine bestätigte Sperre für deine frühere Arbeitsadresse sagt für sich genommen noch nichts über eine inzwischen verwendete Adresse aus.</p><p>Ein Anbieter kann einen begrenzten Abgleichwert behalten, um einen Ausschluss umzusetzen. Welche Daten er dafür verarbeitet und wie weit der Ausschluss reicht, ergibt sich aus seiner Bestätigung und den Datenschutzhinweisen.</p>` },
       { heading: 'Wie der Status im Schutzauftrag weiterwirkt', html: `<p>Vergissmich dokumentiert den genannten Geltungsbereich und eine zusätzlich bestätigte Löschung separat. Wenn ein Beleg bestimmten Angaben zugeordnet werden kann, bleiben die dauerhaft gesperrten Angaben bei späteren turnusmäßigen Anfragen als Ziele ausgenommen.</p><p>Für neue bestätigte Angaben kann eine eigene Anfrage laufen. In der Fallakte bleibt die frühere Sperre neben dem neuen Vorgang erkennbar.</p>` },
     ],
-    related: ['/wissen/werbesperre-datenbroker', '/wissen/loeschrecht-dsgvo', '/so-funktionierts'],
+    related: ['/wissen/werbesperre-datenbroker', '/wissen/loeschbestaetigung-pruefen', '/so-funktionierts'],
   },
   '/wissen/telefonbuch-eintrag-loeschen': {
     title: 'Einen Telefonbucheintrag löschen lassen',
@@ -158,6 +158,9 @@ const escape = (text) => String(text).replace(/[&<>"']/g, (character) => ({
 })[character]);
 
 function sprite(name, className = '') {
+  if (name === 'distribution' || name === 'receipt' || name === 'scan') {
+    return `<span class="guide-pixel guide-pixel-${name}" aria-hidden="true"><span></span></span>`;
+  }
   const [file, width, height] = art[name];
   return `<img class="sprite ${className}" src="/assets/${file}" width="${width}" height="${height}" alt="">`;
 }
@@ -183,6 +186,10 @@ function featureLink(path, label) {
   return `<a class="text-link" href="${path}">${label}</a>`;
 }
 
+function stepArt(glyph, accent) {
+  return `<div class="step-art" aria-hidden="true"><span class="step-symbol">${icon(glyph, 44)}<span>${icon(accent, 17)}</span></span></div>`;
+}
+
 function protectionPreview() {
   return `<div class="case-preview">
     <div class="case-preview-head">
@@ -192,7 +199,7 @@ function protectionPreview() {
     <div class="case-preview-row"><div><span>Frühere Arbeitsadresse</span><strong>mika@alt.example.invalid</strong></div><span class="preview-pill good">${icon('lock', 15)} Sperre bestätigt</span></div>
     <div class="case-preview-row"><div><span>Neue Arbeitsadresse</span><strong>mika@neu.example.invalid</strong></div><span class="preview-pill active">${icon('clock', 15)} Anfrage läuft</span></div>
     <p class="case-preview-note">${icon('calendar', 16)} Prüfung im gewählten Rhythmus</p>
-    ${sprite('ranke', 'preview-stem')}
+    <span class="preview-pixels" aria-hidden="true"></span>
   </div>`;
 }
 
@@ -207,7 +214,7 @@ function protectionDetails() {
     ${signals.map(([glyph, title, copy]) =>
       `<div class="case-preview-row"><div><strong>${title}</strong><span>${copy}</span></div>${icon(glyph, 16)}</div>`,
     ).join('')}
-    ${sprite('ranke', 'preview-stem')}
+    <span class="preview-pixels" aria-hidden="true"></span>
   </div>`;
 }
 
@@ -218,15 +225,15 @@ function closing() {
     : 'Die Demo zeigt den Ablauf mit Beispieldaten.';
   return `<section class="next-step" aria-labelledby="next-step-title">
     <div class="width next-step-inner"><div><h2 id="next-step-title">${title}</h2><p>${description}</p>${buttons()}</div>
-    ${sprite('mailbox', 'next-mailbox')}${sprite('swallow', 'next-swallow')}</div>
+    ${sprite('key', 'next-key')}</div>
   </section>`;
 }
 
-function articles(paths) {
+function articles(paths, headingTag = 'h3') {
   return `<div class="article-grid">${paths.map((path) => {
     const page = pages[path];
     return `<a class="article-link" href="${path}">${sprite(page.art)}
-      <div><h3>${escape(page.title)}</h3><p>${escape(page.description)}</p></div></a>`;
+      <div><${headingTag}>${escape(page.title)}</${headingTag}><p>${escape(page.description)}</p></div></a>`;
   }).join('')}</div>`;
 }
 
@@ -245,16 +252,15 @@ function home() {
         <img class="postlight" src="/assets/pixel-postlicht.svg" width="640" height="560" alt="" fetchpriority="high">
         ${sprite('swallow', 'hero-swallow')}${sprite('mailbox', 'hero-mailbox')}
         ${sprite('ranke', 'hero-stem')}
-        <span class="hero-companion" hidden></span>
       </div>
     </div>
   </section>
   <section class="width section workflow" aria-labelledby="workflow-title">
     <div class="section-head"><h2 id="workflow-title">Einmal einrichten. Schutz im Blick behalten.</h2>${featureLink('/so-funktionierts', 'Den Ablauf ansehen')}</div>
     <ol class="steps" role="list">
-      <li><div class="step-art">${sprite('key')}</div><h3>Angaben hinterlegen</h3><p>Ergänze die E-Mail-Adressen, Anschriften und Telefonnummern, die du prüfen lassen möchtest.</p></li>
-      <li><div class="step-art">${sprite('swallow')}</div><h3>Auftrag unterschreiben</h3><p>Mit deiner Vollmacht reicht Vergissmich die Anfragen über freigegebene Wege für dich ein.</p></li>
-      <li><div class="step-art">${sprite('mailbox')}</div><h3>Ergebnisse verfolgen</h3><p>Die Fallakte zeigt Rückmeldungen und die nächsten Prüfungen im Rhythmus von zwei oder drei Monaten.</p></li>
+      <li>${stepArt('user', 'plus')}<h3>Angaben hinterlegen</h3><p>Ergänze die E-Mail-Adressen, Anschriften und Telefonnummern, die du prüfen lassen möchtest.</p></li>
+      <li>${stepArt('file', 'stamp')}<h3>Auftrag unterschreiben</h3><p>Mit deiner Vollmacht reicht Vergissmich die Anfragen über freigegebene Wege für dich ein.</p></li>
+      <li>${stepArt('calendar', 'activity')}<h3>Ergebnisse verfolgen</h3><p>Die Fallakte zeigt Rückmeldungen und die nächsten Prüfungen im Rhythmus von zwei oder drei Monaten.</p></li>
     </ol>
   </section>
   <section class="evidence-section">
@@ -274,14 +280,14 @@ function home() {
     </div>
   </section>
   <section class="width family-feature" aria-labelledby="family-feature-title">
-    <div class="family-art" aria-hidden="true">${sprite('key')}${sprite('ranke')}</div>
+    <div class="family-art" aria-hidden="true"><span class="family-symbol"><span>${icon('user', 37)}</span>${icon('link', 25)}<span>${icon('user', 37)}</span></span></div>
     <div><h2 id="family-feature-title">Gemeinsamer Überblick. Eigene Konten.</h2>
     <p>Erwachsene in deiner Familie erteilen ihren eigenen Auftrag. Wer möchte, teilt in der Gruppe nur den zusammengefassten Schutzstatus.</p>
     ${featureLink('/familie', 'Familienfunktion kennenlernen')}</div>
   </section>
   <section class="width section knowledge-section" aria-labelledby="knowledge-title">
     <div class="section-head"><h2 id="knowledge-title">Datenschutz zum Nachlesen.</h2>${featureLink('/wissen', 'Alle Ratgeber')}</div>
-    ${articles(['/wissen/datenbroker-loeschen', '/wissen/loeschrecht-dsgvo', '/wissen/telefonbuch-eintrag-loeschen'])}
+    ${articles(['/wissen/datenbroker-datenverkauf', '/wissen/loeschbestaetigung-pruefen', '/wissen/datenschutz-sicherheitscheck'])}
   </section>
   <section class="width section questions" aria-labelledby="questions-title">
     <h2 id="questions-title">Häufige Fragen</h2>
@@ -307,7 +313,7 @@ function documentPage(path, page) {
     </div>
   </div>
   ${path === '/wissen'
-    ? `<section class="width section article-directory" aria-label="Ratgeber">${articles(guidePaths())}</section>`
+    ? `<section class="width section article-directory" aria-label="Ratgeber">${articles(guidePaths(), 'h2')}</section>`
     : `<div class="width article-layout">
         <nav class="article-index" aria-label="Auf dieser Seite"><p>Auf dieser Seite</p>
           ${page.sections.map(({ heading }, index) => `<a href="#teil-${index + 1}">${escape(heading)}</a>`).join('')}
@@ -333,11 +339,12 @@ function renderPage(path, origin) {
   <meta name="description" content="${escape(page.description)}">
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(page.description)}">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="${path.startsWith('/wissen/') ? 'article' : 'website'}">
   ${origin ? `<link rel="canonical" href="${escape(origin + path)}"><meta property="og:url" content="${escape(origin + path)}">` : '<meta name="robots" content="noindex,nofollow">'}
   <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
   <link rel="stylesheet" href="/landing.css">
-  ${path === '/' ? '<script type="module" src="/landing-motion.js"></script>' : ''}
+  <link rel="stylesheet" href="/flower-pointer.css">
+  <script type="module" src="/landing-motion.js"></script>
 </head>
 <body>
   <a class="skip" href="#inhalt">Zum Inhalt</a>
