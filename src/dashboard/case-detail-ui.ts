@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import { brokerOperation, countryName, formatDay, labelRoute, pixelIcon, routeIcon, statusStyle } from './presentation.ts';
+import { brokerOperation, caseStatusLabel, countryName, formatDay, labelRoute, pixelIcon, routeIcon, statusStyle } from './presentation.ts';
 import type {
   Broker, CaseDetail, DashboardCase, DashboardEvent, DashboardState, IdentifierCoverage, RecipientReport, RecipientRound,
 } from './types.ts';
@@ -26,7 +26,7 @@ const displayedFields: Readonly<Record<string, string>> = {
   profileUrl: 'Online-Profil',
 };
 
-const evidencedOutcomes = new Set(['confirmed', 'no_match', 'restricted', 'suppressed', 'declined']);
+const evidencedOutcomes = new Set(['confirmed', 'unlisted', 'no_match', 'restricted', 'suppressed', 'declined']);
 
 const requestStage: Readonly<Record<RecipientRound['requestStatus'], string>> = {
   voluntary: 'Der Anbieter hat von sich aus Angaben gemacht.',
@@ -52,7 +52,7 @@ export function brokerDetails(broker: Broker, hasPersonalRoute: boolean) {
 
 function badge(status: string, states: DetailContext['states']) {
   const [tone, glyph] = Object.hasOwn(statusStyle, status) ? statusStyle[status] : ['neutral', 'file'];
-  return html`<span class=${'pill ' + tone}>${pixelIcon(glyph, 13)}${states[status] || status}</span>`;
+  return html`<span class=${'pill ' + tone}>${pixelIcon(glyph, 13)}${caseStatusLabel(status, states)}</span>`;
 }
 
 function identifierStatus(coverage: readonly IdentifierCoverage[], states: DetailContext['states']) {
@@ -107,10 +107,11 @@ function recipientHistory(rounds: readonly RecipientRound[]) {
   </details>`;
 }
 
-function caseHint({ demo, mode, automatic }: DetailContext) {
+function caseHint({ demo, mode, automatic }: DetailContext, directory: boolean) {
   if (demo) return 'Die Angaben in diesem Beispiel veranschaulichen den Ablauf.';
   if (mode === 'test') return 'Lokaler Testvorgang. Die Nachrichten bleiben im Testpostfach.';
   if (mode === 'gmail') return 'Versand aus deinem verbundenen Postfach.';
+  if (directory) return 'Diese Anfrage betrifft die Veröffentlichung im öffentlichen Telefonverzeichnis.';
   return automatic ? 'Der Dienst bearbeitet deine Löschanfrage.' : 'Freigegebener Pilotvorgang.';
 }
 
@@ -119,7 +120,7 @@ function historyEvent(event: DashboardEvent, states: DetailContext['states']) {
   return html`<div class="event">
     <span class=${'item-icon ' + tone}>${pixelIcon(glyph, 15)}</span>
     <div>
-      <span class="event-title">${states[event.kind] || 'Wiedervorlage'}</span>
+      <span class="event-title">${caseStatusLabel(event.kind, states, 'Wiedervorlage')}</span>
       <span class="item-sub">${event.detail}</span>
       <span class="item-sub">${formatDay(event.at, true)}</span>
     </div>
@@ -138,7 +139,7 @@ export function caseDetails(detail: CaseDetail, request: DashboardCase, history:
       : null;
   return html`
     ${badge(request.status, context.states)}
-    <p class="hint">${caseHint(context)}</p>
+    <p class="hint">${caseHint(context, broker.removalScope === 'directory_listing')}</p>
     <dl class="facts">
       <dt>Angelegt</dt><dd>${formatDay(request.created, true)}</dd>
       <dt>Wiedervorlage</dt><dd>${request.due ? formatDay(request.due, true) : 'Noch kein Termin'}</dd>

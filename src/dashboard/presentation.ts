@@ -11,6 +11,7 @@ export const formatDay = (d: Date | string | number, full = false) =>
 
 export const statusStyle: Readonly<Record<string, readonly [string, string]>> = {
   confirmed: ['mint', 'shield'],
+  unlisted: ['blue', 'file'],
   sent: ['blue', 'send'],
   delivered: ['blue', 'inbox'],
   testing: ['slate', 'flask'],
@@ -30,6 +31,14 @@ export const statusStyle: Readonly<Record<string, readonly [string, string]>> = 
   cycle: ['slate', 'calendar'],
   deadline: ['amber', 'clock'],
 };
+
+export function unlistedLabel(language = document.documentElement.lang) {
+  return /^en(?:-|$)/i.test(language) ? 'Listing removed' : 'Eintrag entfernt';
+}
+
+export function caseStatusLabel(status: string, states: DashboardState['states'], fallback = status) {
+  return status === 'unlisted' ? unlistedLabel() : states[status] || fallback;
+}
 
 export const labelRoute = { email: 'E-Mail', form: 'Formular', portal: 'Portal' };
 export const routeIcon = { email: 'send', form: 'file', portal: 'link' };

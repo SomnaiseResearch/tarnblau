@@ -33,15 +33,23 @@ export function availableSetupModes(state: OfferState) {
   return modes;
 }
 
-export function authorizationTerms(state: OfferState, mode: SetupMode, continuing = false, notifyRecipients = false) {
+export function authorizationTerms(state: OfferState, mode: SetupMode, {
+  continuing = false, notifyRecipients = false, directory = false,
+}: { continuing?: boolean; notifyRecipients?: boolean; directory?: boolean } = {}) {
   if (mode === 'test') return state.authorizationTerms.test;
+  if (directory) {
+    if (notifyRecipients) return state.authorizationTerms[continuing ? 'directoryContinuingRecipients' : 'directoryRecipients'];
+    return state.authorizationTerms[continuing ? 'directoryContinuing' : 'directory'];
+  }
   if (notifyRecipients) return state.authorizationTerms[continuing ? 'continuingRecipients' : 'recipients'];
   return state.authorizationTerms[continuing ? 'continuing' : 'live'];
 }
 
 export function presentedRoutes(state: OfferState, country: string) {
   return (state.automaticRoutes ?? []).filter((route) => route.country === country)
-    .map(({ id, channel, identifiers }) => ({ id, channel, identifiers: [...identifiers].sort() }))
+    .map(({ id, channel, identifiers, removalScope }) => ({
+      id, channel, identifiers: [...identifiers].sort(), ...(removalScope ? { removalScope } : {}),
+    }))
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
@@ -68,19 +76,33 @@ export function canSelectWorkRoutes(state: OfferState, mode: SetupMode, primaryW
 type SetupChoice = ReturnType<typeof setupChoices>[number];
 
 export function setupChoiceKey({ broker, channel, identifiers }: SetupChoice) {
-  return JSON.stringify([broker.id, broker.name, channel, identifiers]);
+  return JSON.stringify([broker.id, broker.name, channel, identifiers, broker.removalScope]);
+}
+
+export function selectedDirectory(choices: readonly SetupChoice[], selected: ReadonlySet<FormDataEntryValue>) {
+  return choices.some(({ broker }) => selected.has(broker.id) && broker.removalScope === 'directory_listing');
 }
 
 export function setupOfferKey(state: OfferState, mode: SetupMode, country: string, invitePreview: PilotPreview | null) {
+  const choices = setupChoices(state, mode, country, invitePreview);
+  const hasDirectory = mode !== 'test' && choices.some(({ broker }) => broker.removalScope === 'directory_listing');
   return JSON.stringify([
     state.account, state.workspaceUnavailable, !!state.profile,
-    setupChoices(state, mode, country, invitePreview).map(setupChoiceKey).sort(),
+    choices.map(setupChoiceKey).sort(),
     mode === 'automatic' ? [
       presentedRoutes(state, country),
       state.linkedProfessional ?? 0,
-      authorizationTerms(state, mode, true),
-      authorizationTerms(state, mode, false, true),
-      authorizationTerms(state, mode, true, true),
+      authorizationTerms(state, mode, { continuing: true }),
+      authorizationTerms(state, mode, { notifyRecipients: true }),
+      authorizationTerms(state, mode, { continuing: true, notifyRecipients: true }),
+    ] : null,
+    hasDirectory ? [
+      authorizationTerms(state, mode, { directory: true }),
+      mode === 'automatic' ? [
+        authorizationTerms(state, mode, { directory: true, continuing: true }),
+        authorizationTerms(state, mode, { directory: true, notifyRecipients: true }),
+        authorizationTerms(state, mode, { directory: true, continuing: true, notifyRecipients: true }),
+      ] : null,
     ] : null,
     authorizationTerms(state, mode),
   ]);

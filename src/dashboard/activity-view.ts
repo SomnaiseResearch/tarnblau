@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { dashboardViews } from './navigation.ts';
-import { actionButton, formatDay, pixelIcon, statusStyle } from './presentation.ts';
+import { actionButton, caseStatusLabel, formatDay, pixelIcon, statusStyle } from './presentation.ts';
 import type { DashboardEvent, DashboardState } from './types.ts';
 
 type ActivityContext = Pick<DashboardState, 'cases' | 'brokers' | 'states'>;
@@ -25,7 +25,7 @@ export function eventList(events: readonly DashboardEvent[], { cases, brokers, s
     const request = cases.find(({ id }) => id === event.caseId);
     const broker = request && brokers.find(({ id }) => id === request.broker);
     const [tone, glyph] = Object.hasOwn(statusStyle, event.kind) ? statusStyle[event.kind] : ['slate', 'activity'];
-    const label = states[event.kind] || eventLabels[event.kind] || 'Aktivität';
+    const label = caseStatusLabel(event.kind, states, eventLabels[event.kind] || 'Aktivität');
     return html`
       <button class="event" type="button" data-case=${request?.id ?? nothing} data-nav=${request ? nothing : 'profile'}>
         <span class=${`item-icon ${tone}`}>${pixelIcon(glyph, 16)}</span>

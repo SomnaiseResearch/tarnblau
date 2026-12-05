@@ -93,14 +93,16 @@ const groups: { kind: Exclude<ProfileDataKind, 'advertisingId'>; label: string }
   { kind: 'phone', label: 'Telefonnummern' },
 ];
 
-function itemList(state: ProfileDataState): TemplateResult {
+function itemList(state: ProfileDataState, onlyAdditional: boolean): TemplateResult {
   return html`${groups.map(({ kind, label }) => {
     const items = (state.items ?? []).filter((item) => item.kind === kind);
+    if (onlyAdditional && !items.length) return nothing;
+    const showPrimary = !onlyAdditional && kind === 'email';
     return html`
       <h3>${label}</h3>
-      ${items.length || kind === 'email' ? html`
+      ${items.length || showPrimary ? html`
         <ul class="profile-data-list">
-          ${kind === 'email' ? html`<li><span><bdi>${state.primaryEmail}</bdi> <small>Konto-E-Mail</small></span></li>` : nothing}
+          ${showPrimary ? html`<li><span><bdi>${state.primaryEmail}</bdi> <small>Konto-E-Mail</small></span></li>` : nothing}
           ${repeat(items, (item) => item.id, (item) => html`
             <li>
               <span><bdi>${item.value}</bdi>
@@ -115,20 +117,27 @@ function itemList(state: ProfileDataState): TemplateResult {
   })}`;
 }
 
+export function profileContactFields(emailVerificationAvailable: boolean | undefined, onlyAdditional = false): TemplateResult {
+  return html`
+    <div data-profile-data-list ?data-show-additional-only=${onlyAdditional}></div>
+    ${emailVerificationAvailable ? linkedEmailForm() : html`<p class="hint">E-Mail-Bestätigung ist derzeit nicht verfügbar.</p>`}
+    <label class="field">Weitere Anschrift
+      <input type="text" data-profile-address maxlength="240" autocomplete="street-address">
+    </label>
+    <div class="actions">${button('address', 'Anschrift hinzufügen')}</div>
+    <label class="field">Weitere Telefonnummer
+      <input type="tel" data-profile-phone maxlength="36" autocomplete="tel" aria-describedby="profile-phone-hint">
+    </label>
+    <p class="hint" id="profile-phone-hint">Nummern aus deinem Wohnsitzland kannst du wie gewohnt eingeben. Für andere Länder oder ohne hinterlegten Wohnsitz gib die Vorwahl mit + ein.</p>
+    <div class="actions">${button('phone', 'Telefonnummer hinzufügen')}</div>
+  `;
+}
+
 function profileEditor(emailVerificationAvailable: boolean | undefined): TemplateResult {
   return html`
     <div data-profile-data-editor>
       <p>Wir verwenden deine Angaben nur, wenn der Datenbroker sie zur Zuordnung braucht.</p>
-      <div data-profile-data-list></div>
-      ${emailVerificationAvailable ? linkedEmailForm() : html`<p class="hint">E-Mail-Bestätigung ist derzeit nicht verfügbar.</p>`}
-      <label class="field">Weitere Anschrift
-        <input type="text" data-profile-address maxlength="240" autocomplete="street-address">
-      </label>
-      <div class="actions">${button('address', 'Anschrift hinzufügen')}</div>
-      <label class="field">Weitere Telefonnummer
-        <input type="tel" data-profile-phone maxlength="36" autocomplete="tel" placeholder="+49 …">
-      </label>
-      <div class="actions">${button('phone', 'Telefonnummer hinzufügen')}</div>
+      ${profileContactFields(emailVerificationAvailable)}
       ${advertisingIdForm()}
       <p class="hint" role="status" data-profile-status></p>
     </div>
@@ -149,8 +158,11 @@ function setStatus(editor: Element, area: StatusArea, message: string) {
 }
 
 export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptions) {
+  const renderRevision = new WeakMap<Element, number>();
+
   function showState(editor: Element, state: ProfileDataState, message?: string, updateVerification = true) {
     if (!editor.isConnected) return;
+    renderRevision.set(editor, (renderRevision.get(editor) ?? 0) + 1);
     const pending = editor.querySelector<HTMLElement>('[data-link-pending]');
     if (updateVerification && pending) {
       pending.hidden = !state.verification;
@@ -160,7 +172,7 @@ export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptio
     }
     if (state.items) {
       const list = editor.querySelector<HTMLElement>('[data-profile-data-list]');
-      if (list) renderTemplate(itemList(state), list);
+      if (list) renderTemplate(itemList(state, list.hasAttribute('data-show-additional-only')), list);
       const advertising = editor.querySelector<HTMLElement>('[data-advertising-list]');
       if (advertising) renderTemplate(advertisingIdList(state.items), advertising);
       onChange(state.items);
@@ -168,7 +180,10 @@ export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptio
   }
 
   async function load(editor: Element | null) {
-    if (editor) showState(editor, await api<ProfileDataState>('/api/profile-data'));
+    if (!editor) return;
+    const revision = renderRevision.get(editor);
+    const state = await api<ProfileDataState>('/api/profile-data');
+    if (renderRevision.get(editor) === revision) showState(editor, state);
   }
 
   async function saveAdvertisingId(editor: Element) {
@@ -243,7 +258,10 @@ export function createProfileDataUi({ api, modal, onChange }: ProfileDataUiOptio
         const input = selector<HTMLInputElement>('profile-' + operation);
         if (!input) return;
         const value = input.value;
-        const result = await api<ProfileDataState>('/api/profile-data', { action: 'add', kind: operation, value });
+        const country = operation === 'phone' ? editor.getAttribute('data-phone-country') : null;
+        const result = await api<ProfileDataState>('/api/profile-data', {
+          action: 'add', kind: operation, value, ...(country ? { country } : {}),
+        });
         if (input.value === value) input.value = '';
         showState(editor, result, undefined, false);
         setStatus(editor, 'profile-status', 'Angabe gespeichert.');

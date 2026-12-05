@@ -51,7 +51,7 @@ export interface ProfileDataState {
 }
 
 export type Broker = Pick<CatalogBroker,
-  'id' | 'name' | 'category' | 'route' | 'dispatch' | 'regions' | 'identifiers' | 'notes' | 'agentPolicy'
+  'id' | 'name' | 'category' | 'route' | 'dispatch' | 'regions' | 'identifiers' | 'notes' | 'agentPolicy' | 'removalScope'
 >;
 export type BrokerRoute = Broker['route'];
 
@@ -88,11 +88,15 @@ export interface AuthorizationTerms {
   paragraphs: string[];
 }
 
+type AuthorizationTermsKey = 'test' | 'live' | 'continuing' | 'recipients' | 'continuingRecipients'
+  | 'directory' | 'directoryContinuing' | 'directoryRecipients' | 'directoryContinuingRecipients';
+
 export interface AutomaticRoute {
   id: string;
   country: string;
   channel: 'email' | 'drp' | 'office';
   identifiers: string[];
+  removalScope?: Broker['removalScope'];
 }
 
 export interface PilotPreview {
@@ -106,7 +110,7 @@ export interface PilotPreview {
 
 export interface DashboardState {
   account?: { email: string; emailVerified: boolean } | null;
-  authorizationTerms: Partial<Record<'test' | 'live' | 'continuing' | 'recipients' | 'continuingRecipients', AuthorizationTerms | null>>;
+  authorizationTerms: Partial<Record<AuthorizationTermsKey, AuthorizationTerms | null>>;
   automatic: boolean;
   automaticDeliveryUnavailable?: boolean;
   automaticRoutes?: AutomaticRoute[];

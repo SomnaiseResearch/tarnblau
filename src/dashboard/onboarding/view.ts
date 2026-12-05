@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { countryName, pixelIcon } from '../presentation.ts';
-import { advertisingIdForm, linkedEmailForm } from '../profile-data-ui.ts';
+import { advertisingIdForm, profileContactFields } from '../profile-data-ui.ts';
 import type { AuthorizationTerms, Broker, DashboardState } from '../types.ts';
 import type { SetupMode } from './offer.ts';
 
@@ -14,6 +14,7 @@ export function signaturePanel(terms: AuthorizationTerms | undefined | null) {
 }
 
 export function onboardingForm(state: DashboardState, modes: readonly (readonly [SetupMode, string])[]) {
+  const canEditProfileData = state.account?.emailVerified && state.profileDataAvailable;
   const modeSelector = state.production && modes.length === 1
     ? html`<input type="hidden" name="sendMode" value=${modes[0][0]}>`
     : modes.length > 1
@@ -43,17 +44,28 @@ export function onboardingForm(state: DashboardState, modes: readonly (readonly 
       <p>Die gewählten Anbieter können diese Angaben zur Zuordnung brauchen. Ergänze, was auf dich zutrifft.</p>
       <label class="field" data-identifier="address">Postanschrift<input name="address" maxlength="240" autocomplete="street-address"></label>
       <label class="field" data-identifier="birthDate">Geburtsdatum<input type="date" name="birthDate" max=${new Date().toISOString().slice(0, 10)} autocomplete="bday"></label>
-      <label class="field" data-identifier="phone">Telefonnummer mit Ländervorwahl<input type="tel" name="phone" maxlength="36" placeholder="+49 …" autocomplete="tel"></label>
+      <label class="field" data-identifier="phone">Telefonnummer<input type="tel" name="phone" maxlength="36" autocomplete="tel">
+        <small>Für Nummern aus einem anderen Land gib die Vorwahl mit + ein.</small>
+      </label>
       <label class="field" data-identifier="profileUrl">Link zu deinem Eintrag beim Anbieter<input type="url" name="profileUrl" maxlength="512" placeholder="https://…"></label>
-      ${state.account?.emailVerified && state.profileDataAvailable ? html`<div data-identifier="advertisingId" data-profile-data-editor hidden>${advertisingIdForm()}</div>` : nothing}
+      ${canEditProfileData ? html`<div data-identifier="advertisingId" data-profile-data-editor hidden>${advertisingIdForm()}</div>` : nothing}
     </fieldset>
     <details id="on-work" hidden><summary>Berufliche Kontaktdaten · freiwillig</summary>
       <p class="hint">Diese Anbieter ordnen Anfragen einer beruflichen E-Mail-Adresse zu.</p>
       <label class="check"><input type="checkbox" name="workEmail">Die oben eingegebene E-Mail-Adresse nutze ich beruflich.</label>
-      <div id="linked-profile-setup" data-profile-data-editor hidden><p class="hint">Du kannst auch eine berufliche Adresse per Code bestätigen. Markiere sie dafür als beruflich.</p>
-        <p id="linked-work-count" class="hint" role="status"></p>${linkedEmailForm()}</div>
+      <p class="hint" data-on-work-email-hint hidden>Unter „Weitere Kontaktdaten“ kannst du eine berufliche E-Mail-Adresse bestätigen.</p>
+      <p id="linked-work-count" class="hint" role="status" hidden></p>
       <div id="on-work-targets"></div>
     </details>
+    ${canEditProfileData ? html`
+      <p id="setup-contact-hint" class="hint" hidden></p>
+      <details id="on-profile-entries" data-profile-data-editor hidden>
+        <summary>Weitere Kontaktdaten · freiwillig</summary>
+        <p class="hint">Hier kannst du weitere E-Mail-Adressen, Anschriften und Telefonnummern hinterlegen. Du kannst sie später im Profil verwalten.</p>
+        ${profileContactFields(state.emailVerificationAvailable, true)}
+        <p class="hint" role="status" data-profile-status></p>
+      </details>
+    ` : nothing}
     <div id="on-proof"></div>
     <div id="future-coverage" hidden>
       <label class="check"><input type="checkbox" name="futureBrokers" disabled aria-describedby="future-coverage-hint">
@@ -62,6 +74,7 @@ export function onboardingForm(state: DashboardState, modes: readonly (readonly 
     </div>
     <div id="recipient-consent" hidden><label class="check"><input type="checkbox" name="trackRecipients" disabled>Nach der Weitergabe meiner Daten fragen</label>
       <p class="hint">Bei E-Mail-Löschanfragen fragen wir mit, wen der Anbieter über die Löschung informiert hat.</p></div>
+    <p id="signature-scope-change" class="hint" role="status" hidden></p>
     <div id="on-signature"></div><p class="error" role="alert"></p>
     <div class="actions"><button class="btn primary" type="submit">${pixelIcon('shield', 16)}<span data-setup-submit-label>Unterschreiben und starten</span></button></div>
   </form><form id="onboarding-profile-entries"></form>`;

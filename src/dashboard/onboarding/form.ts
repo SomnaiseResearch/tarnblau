@@ -6,7 +6,7 @@ import { errorMessage } from '../types.ts';
 import type { ApiRequest, DashboardState, Modal, PilotPreview } from '../types.ts';
 import {
   authorizationTerms, availableSetupModes, canExtendCoverage, canSelectWorkRoutes, canWaitForCoverage,
-  presentedRoutes, setupChoiceKey, setupChoices, setupMode, setupOfferKey,
+  presentedRoutes, selectedDirectory, setupChoiceKey, setupChoices, setupMode, setupOfferKey,
 } from './offer.ts';
 import { additionalProof, brokerChoices, onboardingForm, signaturePanel } from './view.ts';
 
@@ -52,7 +52,7 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
     modal('Dein Schutzprofil', onboardingForm(state, modes));
     const form = $<HTMLFormElement>('#onboard-form');
     const entriesForm = $<HTMLFormElement>('#onboarding-profile-entries');
-    const linkedSetup = $('#linked-profile-setup', form);
+    const contactEditor = form.querySelector<HTMLDetailsElement>('#on-profile-entries');
     // Extra entries are saved independently and never get included in the signed profile payload.
     for (const entry of form.querySelectorAll('[data-profile-data-editor] :is(input, select)'))
       entry.setAttribute('form', entriesForm.id);
@@ -75,8 +75,18 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
     });
     const inviteButton = form.querySelector<HTMLButtonElement>('[data-act="check-invite"]');
     if (inviteButton) inviteButton.addEventListener('click', () => void checkInvite(form, inviteButton));
+    contactEditor?.addEventListener('toggle', () => {
+      if (contactEditor.open && !contactEditor.hidden) loadProfileEditor(contactEditor);
+    });
     updateTargets(form);
-    if (state.profileDataAvailable && state.emailVerificationAvailable) profileDataUi.load(linkedSetup).catch(() => {});
+  }
+
+  function loadProfileEditor(editor: HTMLElement) {
+    if (editor.dataset.loading || editor.dataset.loaded) return;
+    editor.dataset.loading = 'true';
+    void profileDataUi.load(editor)
+      .then(() => { editor.dataset.loaded = 'true'; }, () => {})
+      .finally(() => { delete editor.dataset.loading; });
   }
 
   async function checkInvite(form: HTMLFormElement, button: HTMLButtonElement) {
@@ -161,27 +171,42 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
     const available = setupChoices(state, mode, country, invitePreview);
     const choices = available.filter(({ broker }) => selected.has(broker.id));
     const selectableCount = available.filter(({ needsWork }) => !needsWork || canSelectWork).length;
-    const waitingSelected = canWaitForCoverage(state, mode, country, selectableCount) &&
-      $<HTMLInputElement>('input[name="futureBrokers"]', form).checked;
+    const continuing = $<HTMLInputElement>('input[name="futureBrokers"]', form).checked;
+    const notifyRecipients = $<HTMLInputElement>('input[name="trackRecipients"]', form).checked;
+    const waitingSelected = canWaitForCoverage(state, mode, country, selectableCount) && continuing;
     const needed = new Set(choices.flatMap(({ identifiers }) => identifiers));
+    const live = mode === 'automatic' || mode === 'live';
+    const contactEditor = form.querySelector<HTMLDetailsElement>('#on-profile-entries');
+    const canEditContacts = live && contactEditor !== null;
+    if (contactEditor) {
+      contactEditor.hidden = !canEditContacts;
+      contactEditor.dataset.phoneCountry = country === 'US-CA' ? 'US' : country;
+      if (canEditContacts && contactEditor.open) loadProfileEditor(contactEditor);
+    }
+    const contactHint = form.querySelector('#setup-contact-hint');
+    const directory = selectedDirectory(available, selected);
+    const dtmSelected = selected.has('dastelefonbuch');
+    if (contactHint instanceof HTMLElement) {
+      contactHint.hidden = !canEditContacts || (!needed.has('address') && !needed.has('phone') && !dtmSelected);
+      contactHint.textContent = dtmSelected
+        ? 'Wir bearbeiten die Rufnummern deiner privaten Telefonbucheinträge einzeln. Hinterlege unter „Weitere Kontaktdaten“ die Nummern, unter denen dein Eintrag in Das Telefonbuch oder Das Örtliche veröffentlicht ist.'
+        : 'Die ausgewählten Anbieter können Anschriften oder Telefonnummern zur Zuordnung benötigen. Du kannst sie unter „Weitere Kontaktdaten“ hinterlegen.';
+    }
     const fields = $('#setup-identifiers', form);
     for (const field of fields.querySelectorAll<HTMLElement>('[data-identifier]')) {
       const kind = field.dataset.identifier ?? '';
       const advertising = kind === 'advertisingId';
-      field.hidden = !needed.has(kind) || (advertising && mode !== 'automatic' && mode !== 'live');
+      const savedSeparately = canEditContacts && (kind === 'address' || kind === 'phone');
+      field.hidden = !needed.has(kind) || savedSeparately || (advertising && !live);
       for (const control of field.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'))
         control.disabled = field.hidden;
-      if (advertising && !field.hidden && !field.dataset.loading && !field.dataset.loaded) {
-        field.dataset.loading = 'true';
-        void profileDataUi.load(field)
-          .then(() => { field.dataset.loaded = 'true'; }, () => {})
-          .finally(() => { delete field.dataset.loading; });
-      }
+      if (advertising && !field.hidden) loadProfileEditor(field);
     }
     fields.hidden = !fields.querySelector('[data-identifier]:not([hidden])');
-    const linkedSetup = $('#linked-profile-setup', form);
-    linkedSetup.hidden = work.hidden || mode !== 'automatic' || !state.emailVerificationAvailable;
-    $('#linked-work-count', linkedSetup).textContent = linked
+    $('[data-on-work-email-hint]', form).hidden = !canEditContacts || mode !== 'automatic' || !state.emailVerificationAvailable;
+    const linkedCount = $('#linked-work-count', form);
+    linkedCount.hidden = !linked;
+    linkedCount.textContent = linked
       ? linked + (linked === 1 ? ' berufliche E-Mail bestätigt.' : ' berufliche E-Mails bestätigt.')
       : '';
     const personalCount = choices.filter(({ needsWork }) => !needsWork).length;
@@ -191,9 +216,29 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
     $('summary', work).textContent = workCount
       ? 'Berufliche Kontaktdaten · ' + workCount + ' ausgewählt'
       : 'Berufliche Kontaktdaten · freiwillig';
+    updateSignature(form, authorizationTerms(state, mode, { continuing, notifyRecipients, directory }),
+      live ? choices.map(({ broker }) => broker.id) : []);
     $<HTMLButtonElement>('button[type=submit]', form).disabled =
       (!selected.size && !waitingSelected) || form.dataset.submitting === 'true' ||
       !form.querySelector('[name="signatureName"]') || !!state.profile || !!state.workspaceUnavailable;
+  }
+
+  function updateSignature(
+    form: HTMLFormElement, terms: ReturnType<typeof authorizationTerms>, recipients: string[],
+  ) {
+    const signature = $('#on-signature', form);
+    const termsKey = JSON.stringify([terms ?? null, recipients.sort()]);
+    if (signature.dataset.terms === termsKey) return;
+    const hadSignature = !!form.querySelector<HTMLInputElement>('[name="signatureName"]')?.value;
+    renderTemplate(signaturePanel(terms), signature);
+    signature.dataset.terms = termsKey;
+    const signatureInput = form.querySelector<HTMLInputElement>('[name="signatureName"]');
+    if (signatureInput) signatureInput.value = '';
+    const scopeNote = $('#signature-scope-change', form);
+    if (hadSignature) {
+      scopeNote.hidden = false;
+      scopeNote.textContent = 'Der Umfang der Vollmacht wurde geändert. Prüfe ihn und unterschreibe erneut.';
+    }
   }
 
   function updateTargets(form: HTMLFormElement, retained?: ReadonlySet<FormDataEntryValue>) {
@@ -224,11 +269,10 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
       : 'Unterschreiben und starten';
     const notice = $<HTMLInputElement>('input[name="trackRecipients"]', form);
     const canTrack = automatic && euList.includes(country) && !!state.authorizationTerms.recipients &&
-      brokers.some(({ route }) => route === 'email');
+      brokers.some(({ route, removalScope }) => route === 'email' && removalScope !== 'directory_listing');
     $('#recipient-consent', form).hidden = !canTrack;
     notice.disabled = !canTrack;
     if (!canTrack) notice.checked = false;
-    const terms = authorizationTerms(state, mode, future.checked, notice.checked);
     const targets = $('#on-targets', form);
     const scope = JSON.stringify([mode, country, choices.map(({ broker, needsWork }) => [broker.id, needsWork])]);
     if (targets.dataset.scope) onboardingSelections.set(targets.dataset.scope, new Set(new FormData(form).getAll('brokers')));
@@ -242,15 +286,6 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
           ? 'Für deinen Wohnort ist der automatische Versand noch nicht verfügbar.'
           : 'Du gibst deine Angaben und Vollmacht einmal ab. Danach bearbeiten wir die Löschanfragen für dich.'
         : 'Testanfragen gehen nur an das Testpostfach von Vergissmich.';
-    const signature = $('#on-signature', form);
-    const termsKey = JSON.stringify(terms ?? null);
-    if (signature.dataset.terms !== termsKey) {
-      const entered = form.querySelector<HTMLInputElement>('[name="signatureName"]')?.value;
-      renderTemplate(signaturePanel(terms), signature);
-      signature.dataset.terms = termsKey;
-      const signatureInput = form.querySelector<HTMLInputElement>('[name="signatureName"]');
-      if (entered && signatureInput) signatureInput.value = entered;
-    }
     const pilotInput = form.querySelector<HTMLInputElement>('[name="pilotCode"]');
     if (pilotInput) {
       $('#pilot-field', form).hidden = !pilot;
@@ -314,17 +349,21 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
       const futureBrokers = data.futureBrokers === 'on';
       const trackRecipients = data.trackRecipients === 'on';
       const canSelectWork = canSelectWorkRoutes(state, selection, data.workEmail === 'on');
-      const selectableCount = setupChoices(state, selection, country, invitePreview).filter(({ needsWork }) => !needsWork || canSelectWork).length;
+      const offered = setupChoices(state, selection, country, invitePreview);
+      const selectableCount = offered.filter(({ needsWork }) => !needsWork || canSelectWork).length;
       const awaitingCoverage = !brokers.length && futureBrokers &&
         canWaitForCoverage(state, selection, country, selectableCount);
       if (!brokers.length && !awaitingCoverage) throw Error('Wähle mindestens einen passenden Anbieter aus.');
-      const terms = authorizationTerms(state, mode, futureBrokers, trackRecipients);
+      const terms = authorizationTerms(state, mode, {
+        continuing: futureBrokers, notifyRecipients: trackRecipients, directory: selectedDirectory(offered, new Set(brokers)),
+      });
       if (!terms) throw Error('Die Vollmacht ist gerade nicht verfügbar.');
       const { version, agent } = terms;
       const signature = { name: data.signatureName, version, agent };
-      const coverageChoice = selection === 'automatic' && futureBrokers ? {
+      const automaticChoice = selection === 'automatic' ? {
+        enrollment: 'automatic',
         presentedRoutes: presentedRoutes(state, country),
-        excludedBrokers: excludedSetupBrokers(form, country),
+        ...(futureBrokers ? { excludedBrokers: excludedSetupBrokers(form, country) } : {}),
       } : {};
       delete data.signatureName;
       const advertising = form.querySelector('[data-identifier="advertisingId"]:not([hidden])');
@@ -338,8 +377,7 @@ export function createOnboarding({ api, modal, workspace, profileDataUi, onCompl
         futureBrokers,
         trackRecipients,
         mode,
-        ...(selection === 'automatic' ? { enrollment: 'automatic' } : {}),
-        ...coverageChoice,
+        ...automaticChoice,
         ...(awaitingCoverage ? { awaitingCoverage: true } : {}),
         brokers,
         intervalMonths: Number(data.intervalMonths),

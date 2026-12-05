@@ -160,6 +160,10 @@ function searchModal() {
 function showRecoveryCode(code: string) {
   modal('Dein Wiederherstellungscode', recoveryCodeDialog(code, !!S.account));
 }
+function existingAuthorizationTerms() {
+  const directory = S.cases.some(({ broker }) => br(broker)?.removalScope === 'directory_listing');
+  return authorizationTerms(S, 'live', { directory });
+}
 let verifiedRenewalCode: string | null = null;
 let renewalRevision = 0;
 function clearRenewalPreview(form: HTMLFormElement) {
@@ -205,7 +209,7 @@ document.addEventListener('submit', async (ev) => {
   suppressRefresh = true;
   try {
     if (f.id === 'sign-existing-form') {
-      const terms = authorizationTerms(S, 'live');
+      const terms = existingAuthorizationTerms();
       if (!terms) throw Error('Der Versand durch den Dienst ist gerade nicht verfügbar.');
       const { version, agent } = terms;
       S = await api<DashboardState>('/api/authorization', { signature: { name: data.signatureName, version, agent } });
@@ -331,7 +335,7 @@ document.addEventListener('click', async (ev) => {
       return onboarding.open();
     }
     if (act === 'sign-existing') {
-      const terms = authorizationTerms(S, 'live');
+      const terms = existingAuthorizationTerms();
       if (!terms) return showToast('Der Versand durch den Dienst ist gerade nicht verfügbar.');
       return modal('Deine Vollmacht', existingSignatureForm(signaturePanel(terms)));
     }

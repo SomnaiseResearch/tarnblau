@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { eventList } from './activity-view.ts';
 import { casesTable, isOpenCase } from './cases-view.ts';
-import { actionButton, beforeFirstProvider, deliveryNotice, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
+import { actionButton, beforeFirstProvider, deliveryNotice, formatDay, pilotExpired, pixelIcon, unlistedLabel } from './presentation.ts';
 import type { DashboardState } from './types.ts';
 
 type OverviewState = Pick<DashboardState, 'setupRequired' | 'demo' | 'mandate' | 'signatureRequired' | 'pilotValidUntil' |
@@ -86,6 +86,7 @@ export function overviewView(state: OverviewState, period: number) {
   const notice = deliveryNotice(state);
   const confirmed = state.cases.filter(({ status, erasureConfirmed }) =>
     status === 'confirmed' || (status === 'suppressed' && erasureConfirmed)).length;
+  const unlisted = state.cases.filter(({ status }) => status === 'unlisted').length;
   const open = state.cases.filter(isOpenCase).length;
   const percent = total ? Math.round((confirmed / total) * 100) : 0;
   const stats = [
@@ -94,6 +95,10 @@ export function overviewView(state: OverviewState, period: number) {
     { key: 'confirmed', glyph: 'shield', tone: 'mint', label: 'Löschungen', count: confirmed,
       note: state.mode === 'gmail' ? 'Belege erfasst' : 'vom Broker bestätigt' },
   ];
+  if (unlisted) stats.push({
+    key: 'unlisted', glyph: 'file', tone: 'blue', label: unlistedLabel(), count: unlisted,
+    note: 'in öffentlichen Verzeichnissen',
+  });
   return html`
     <section class="hero">${heroImage}
       <div class="hero-copy">
@@ -105,7 +110,7 @@ export function overviewView(state: OverviewState, period: number) {
       </div>
     </section>
     ${notice ? html`<p class="notice">${notice}</p>` : nothing}
-    <section class="stats" aria-label="Kennzahlen">
+    <section class="stats" ?data-directory-stat=${unlisted > 0} aria-label="Kennzahlen">
       ${stats.map(({ key, glyph, tone, label, count, note }) => html`
         <button class="stat" type="button" data-filter=${key}>
           <span class="row"><span class="stat-label">${label}</span><span class=${`stat-icon ${tone}`}>${pixelIcon(glyph, 24)}</span></span>

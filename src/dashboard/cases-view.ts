@@ -1,12 +1,15 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { actionButton, brokerInitials, deliveryNotice, formatDay, labelRoute, pixelIcon, statusStyle } from './presentation.ts';
+import {
+  actionButton, brokerInitials, caseStatusLabel, deliveryNotice, formatDay, labelRoute, pixelIcon, statusStyle, unlistedLabel,
+} from './presentation.ts';
 import type { DashboardCase, DashboardState } from './types.ts';
 
 const filters = [
   { key: 'all', label: 'Alle', glyph: 'db' },
   { key: 'open', label: 'In Bearbeitung', glyph: 'send' },
   { key: 'confirmed', label: 'Bestätigt', glyph: statusStyle.confirmed[1] },
+  { key: 'unlisted', label: unlistedLabel(), glyph: statusStyle.unlisted[1] },
   { key: 'no_match', label: 'Kein Treffer', glyph: statusStyle.no_match[1] },
   { key: 'declined', label: 'Abgelehnt', glyph: statusStyle.declined[1] },
   { key: 'restricted', label: 'Werbesperre', glyph: statusStyle.restricted[1] },
@@ -35,7 +38,7 @@ export function casesTable(cases: readonly DashboardCase[], { brokers, states }:
             <td><button class="broker-btn" type="button" data-case=${request.id}>
               <span class="broker-mark" aria-hidden="true">${brokerInitials(name)}</span>${name}
             </button></td>
-            <td><span class=${`pill ${tone}`}>${pixelIcon(glyph, 13)}${states[request.status] || request.status}</span>
+            <td><span class=${`pill ${tone}`}>${pixelIcon(glyph, 13)}${caseStatusLabel(request.status, states)}</span>
               ${request.replyPending ? html`<span class="item-sub">Antwort wird geprüft</span>` : nothing}</td>
             <td>${formatDay(request.updated)}</td>
             <td class="secondary">${broker ? labelRoute[broker.route] : '—'}</td>
@@ -50,13 +53,16 @@ export function casesView(state: CaseContext & Pick<DashboardState, 'awaitingCov
   if (!notice && state.awaitingCoverage && !state.cases.length && !state.paused && state.futureCoverage !== false)
     return html`<section class="card"><h2>Wartet auf freigegebene Anbieter</h2>
       <p>Hier siehst du die Löschanfragen, sobald wir deinen ersten Anbieter aufnehmen.</p></section>`;
+  const hasUnlisted = state.cases.some(({ status }) => status === 'unlisted');
+  const visibleFilters = hasUnlisted ? filters : filters.filter(({ key }) => key !== 'unlisted');
+  const activeFilter = filter === 'unlisted' && !hasUnlisted ? 'all' : filter;
   const cases = state.cases.filter((request) =>
-    filter === 'all' || (filter === 'open' ? isOpenCase(request) : request.status === filter));
+    activeFilter === 'all' || (activeFilter === 'open' ? isOpenCase(request) : request.status === activeFilter));
   return html`
     ${notice ? html`<p class="notice">${notice}</p>` : nothing}
     <div class="tools">
-      <div class="tabs">${filters.map(({ key, label, glyph }) => html`
-        <button class="tab" type="button" data-filter=${key} aria-pressed=${key === filter}>${pixelIcon(glyph, 14)}${label}</button>`)}</div>
+      <div class="tabs">${visibleFilters.map(({ key, label, glyph }) => html`
+        <button class="tab" type="button" data-filter=${key} aria-pressed=${key === activeFilter}>${pixelIcon(glyph, 14)}${label}</button>`)}</div>
       ${actionButton('export', 'Verlauf exportieren', 'download')}
     </div>
     ${casesTable(cases, state)}`;
