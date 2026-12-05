@@ -14,6 +14,7 @@ import { identityFor, production, publicOrigin, type HttpBindings } from './envi
 import { readJson, rejectRequest } from './request.ts';
 import { accountSummary, sessionCookie } from './session.ts';
 import { availableWorkspace, currentState } from './workspace-state.ts';
+import { eventSyncHeader } from '../../src/shared/event-sync.ts';
 
 type WorkspaceBindings = { Variables: HttpBindings['Variables'] & {
   space: SpaceRow;
@@ -79,7 +80,7 @@ workspaceRoutes.use('*', async (c, next) => {
   return next();
 });
 
-workspaceRoutes.get('/state', respondWithState);
+workspaceRoutes.get('/state', (c) => c.json(currentState(c.var.space.id, c.var.account, c.req.header(eventSyncHeader))));
 workspaceRoutes.get('/authorization', (c) => {
   const signed = storedAuthorization(c.var.space.id);
   if (!signed) rejectRequest('Für dieses Profil liegt keine unterschriebene Vollmacht vor.', 404);

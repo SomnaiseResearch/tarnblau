@@ -199,8 +199,35 @@ CREATE TRIGGER IF NOT EXISTS jobs_set_reopened_ready_time
     UPDATE jobs SET next_at=CAST(ROUND(unixepoch('subsec') * 1000) AS INTEGER) WHERE id=NEW.id;
   END;
 CREATE INDEX IF NOT EXISTS events_space_at ON events(space,at);
+CREATE INDEX IF NOT EXISTS events_space_id ON events(space,id);
 CREATE INDEX IF NOT EXISTS events_case_reference ON events(case_id) WHERE case_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS events_deadlines_by_case ON events(case_id,at) WHERE kind='deadline';
+CREATE TABLE IF NOT EXISTS event_history_revisions (
+  space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE,
+  revision BLOB NOT NULL CHECK(length(revision)=16)
+);
+CREATE TRIGGER IF NOT EXISTS events_history_after_delete
+  AFTER DELETE ON events BEGIN
+    INSERT INTO event_history_revisions(space,revision)
+    SELECT id,randomblob(16) FROM spaces WHERE id=OLD.space
+    ON CONFLICT(space) DO UPDATE SET revision=excluded.revision;
+  END;
+CREATE TRIGGER IF NOT EXISTS events_history_after_update
+  AFTER UPDATE ON events BEGIN
+    INSERT INTO event_history_revisions(space,revision)
+    SELECT id,randomblob(16) FROM spaces WHERE id IN (OLD.space,NEW.space)
+    ON CONFLICT(space) DO UPDATE SET revision=excluded.revision;
+  END;
+-- log() appends with a generated ID. Explicit inserts and replacements may land below a cursor.
+CREATE TRIGGER IF NOT EXISTS events_history_before_non_append
+  BEFORE INSERT ON events WHEN NEW.id>0 AND (
+    EXISTS (SELECT 1 FROM events WHERE space=NEW.space AND id>=NEW.id) OR
+    EXISTS (SELECT 1 FROM events WHERE id=NEW.id)
+  ) BEGIN
+    INSERT INTO event_history_revisions(space,revision)
+    SELECT id,randomblob(16) FROM spaces WHERE id IN (NEW.space,(SELECT space FROM events WHERE id=NEW.id))
+    ON CONFLICT(space) DO UPDATE SET revision=excluded.revision;
+  END;
 CREATE INDEX IF NOT EXISTS cases_followup_due ON cases(due) WHERE due IS NOT NULL;
 CREATE INDEX IF NOT EXISTS active_spaces_next_run ON spaces(next_run,id)
   WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run IS NOT NULL;
@@ -336,8 +363,12 @@ export function unseal<T = unknown>(value: string): T {
   d.setAuthTag(buf.subarray(12, 28));
   return JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'));
 }
-export function transaction<T>(fn: () => T): T {
-  db.exec('BEGIN IMMEDIATE');
+export function readTransaction<T>(fn: () => T): T {
+  return db.isTransaction ? fn() : transaction(fn, 'read');
+}
+
+export function transaction<T>(fn: () => T, mode: 'write' | 'read' = 'write'): T {
+  db.exec(mode === 'read' ? 'BEGIN DEFERRED' : 'BEGIN IMMEDIATE');
   try {
     const result = fn();
     db.exec('COMMIT');

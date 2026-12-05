@@ -220,7 +220,18 @@ export function session(cookie: string | null | undefined, canCreate = true) {
   });
   return { space: own(id), token };
 }
-export function snapshot(id: string) {
+function snapshotEvents(id: string, window?: { after: number; through: number }): EventRow[] {
+  if (!window) return db
+    .prepare('SELECT id,case_id AS caseId,kind,detail,at FROM events WHERE space=? ORDER BY at DESC,id DESC')
+    .all(id) as EventRow[];
+  if (window.after === window.through) return [];
+  return db.prepare(`
+    SELECT id,case_id AS caseId,kind,detail,at FROM events
+    WHERE space=? AND id>? AND id<=? ORDER BY at DESC,id DESC
+  `).all(id, window.after, window.through) as EventRow[];
+}
+
+export function snapshot(id: string, eventWindow?: { after: number; through: number }) {
   const s = own(id);
   if (!s) problem('Arbeitsbereich fehlt.', 401);
   const cases = db
@@ -232,10 +243,7 @@ export function snapshot(id: string) {
     `,
     )
     .all(id) as CaseSummaryRow[];
-  const eventRows = db
-    .prepare('SELECT id,case_id AS caseId,kind,detail,at FROM events WHERE space=? ORDER BY at DESC,id DESC')
-    .all(id) as EventRow[];
-  const events = eventRows.map((v) => ({ ...v, detail: unseal<string>(v.detail) }));
+  const events = snapshotEvents(id, eventWindow).map((v) => ({ ...v, detail: unseal<string>(v.detail) }));
   const profile = s.profile ? unseal<Profile>(s.profile) : null;
   const signed = db.prepare('SELECT signed_at,revision FROM authorizations WHERE space=?').get(s.id) as
     { signed_at: string; revision: number } | undefined;

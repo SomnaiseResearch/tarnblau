@@ -1,6 +1,7 @@
 import { keyed } from 'lit/directives/keyed.js';
 import { html, nothing, render as renderTemplate } from 'lit';
 import type { TemplateResult } from 'lit';
+import { eventSyncHeader, eventSyncVersion } from '../shared/event-sync.ts';
 import { familyInvitationFromFragment, takeFamilyInvitation } from '../shared/family-invitation.ts';
 import {
   deleteAccountForm, disconnectGmailDialog, existingSignatureForm, gmailDisconnectedLocally, intervalForm,
@@ -14,6 +15,7 @@ import type { CaseFilter } from './cases-view.ts';
 import { candidateDetails, catalogPage, isCatalogMode } from './catalog-view.ts';
 import type { CatalogMode } from './catalog-view.ts';
 import { createFamilyUi } from './family-ui.ts';
+import { completeWorkspaceDelta, sameEventHistory, sameWorkspaceCatalog, stateEventCursor } from './event-history.ts';
 import { readAuthorizationProof, requiredElement as $, textFields } from './forms.ts';
 import { createProfileDataUi } from './profile-data-ui.ts';
 import { profilePage as profilePageTemplate, unavailableWorkspace as unavailableWorkspaceTemplate } from './profile-page.ts';
@@ -28,7 +30,7 @@ import { overviewView } from './overview-view.ts';
 import { pixelIcon, formatDay as day } from './presentation.ts';
 import type {
   BrokerCatalog, CaseDetail,
-  DashboardState, PilotPreview,
+  DashboardState, DashboardStateResponse, PilotPreview,
 } from './types.ts';
 
 const dialog = () => $<HTMLDialogElement>('#dialog');
@@ -46,6 +48,7 @@ let S: DashboardState,
   catalog: BrokerCatalog | null = null,
   lastFocus: Element | null = null;
 let suppressRefresh = false;
+let sessionEnded = false;
 const br = (id: string) => S.brokers.find((b) => b.id === id);
 const row = (id: string | null) => S.cases.find((c) => c.id === id);
 let toastTimer: ReturnType<typeof setTimeout>;
@@ -56,19 +59,23 @@ function showToast(msg: string) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
 }
-async function api<Result>(url: string, body?: Readonly<Record<string, unknown>>): Promise<Result> {
+async function api<Result>(url: string, body?: Readonly<Record<string, unknown>>, headers?: Record<string, string>): Promise<Result> {
   const path = new URL(url, location.origin);
   const requiresAccount = location.pathname === '/app' && !path.pathname.startsWith('/api/auth/');
   if (requiresAccount) path.searchParams.set('account', 'required');
   if (location.pathname === '/demo' && (path.pathname === '/api/state' || path.pathname.startsWith('/api/cases/')))
     path.searchParams.set('demo', 'public');
   const options: RequestInit = body === undefined
-    ? {}
+    ? { headers }
     : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   if (document.documentElement.dataset.publicDemo === 'true') options.credentials = 'omit';
   const res = await fetch(path, options);
   const json: unknown = await res.json();
-  if (res.status === 401 && requiresAccount) location.replace('/anmelden');
+  if (res.status === 401 && requiresAccount) {
+    sessionEnded = true;
+    if (S) delete S.eventSync;
+    location.replace('/anmelden');
+  }
   if (!res.ok) {
     const detail = json && typeof json === 'object' && 'error' in json && json.error;
     throw Object.assign(Error(typeof detail === 'string' ? detail : 'Anfrage fehlgeschlagen.'), { status: res.status });
@@ -493,23 +500,28 @@ const onboarding = createOnboarding({
 });
 
 function workspaceRefreshKey(state: DashboardState) {
-  return JSON.stringify([
-    state.events[0], state.nextRun, state.paused, state.family, state.account, state.profile,
-    state.automaticRoutes, state.authorizationTerms, state.pilotAvailable, state.pilotBrokers,
-    state.awaitingCoverage, state.futureCoverage, state.mandateAgentChanged, state.automaticDeliveryUnavailable,
-    state.pilotValidUntil, state.linkedProfessional, state.intervalMonths, state.workspaceUnavailable,
-  ]);
+  const { events: _events, eventSync: _eventSync, brokers: _brokers, ...fields } = state;
+  return JSON.stringify(fields);
 }
 
 function canPollWorkspace() {
-  return !!S && (!S.demo || !!S.account?.emailVerified) && !S.workspaceUnavailable &&
+  return !sessionEnded && !!S && (!S.demo || !!S.account?.emailVerified) && !S.workspaceUnavailable &&
     !suppressRefresh && !onboarding.pending && !document.hidden && !dialog().open;
+}
+
+function fetchWorkspace(cursor?: string) {
+  return api<DashboardStateResponse>('/api/state', undefined, location.pathname === '/app'
+    ? { [eventSyncHeader]: cursor ?? String(eventSyncVersion) } : undefined);
+}
+
+function completeWorkspace(response: DashboardStateResponse): response is DashboardState {
+  return response.eventSync?.kind !== 'delta' && Array.isArray(response.brokers);
 }
 
 async function start() {
   try {
-    const [state, collection] = await Promise.all([api<DashboardState>('/api/state'), api<BrokerCatalog>('/api/catalog')]);
-    S = state;
+    const [state, collection] = await Promise.all([fetchWorkspace(), api<BrokerCatalog>('/api/catalog')]);
+    S = completeWorkspace(state) ? state : await api<DashboardState>('/api/state');
     catalog = collection;
     let familyInvitation: string | null = null;
     if (S.account?.emailVerified && !S.workspaceUnavailable) {
@@ -540,12 +552,25 @@ async function start() {
     setInterval(async () => {
       if (polling || !canPollWorkspace()) return;
       const previous = S;
+      const previousModal = modalRevision;
+      const stillCurrent = () => S === previous && modalRevision === previousModal && canPollWorkspace();
       polling = true;
       try {
-        const fresh = await api<DashboardState>('/api/state');
-        if (S !== previous || !canPollWorkspace()) return;
-        const changed = workspaceRefreshKey(fresh) !== workspaceRefreshKey(previous);
-        S = fresh;
+        const cursor = stateEventCursor(previous);
+        const fresh = await fetchWorkspace(cursor);
+        if (!stillCurrent()) return;
+        const compatibleDelta = !!cursor && !!stateEventCursor(fresh) && fresh.eventSync?.kind === 'delta';
+        let next: DashboardState;
+        if (compatibleDelta) next = completeWorkspaceDelta(fresh, previous);
+        else if (completeWorkspace(fresh)) next = fresh;
+        else {
+          next = await api<DashboardState>('/api/state');
+          if (!stillCurrent()) return;
+        }
+        const eventsChanged = compatibleDelta ? fresh.events.length > 0 : !sameEventHistory(previous.events ?? [], next.events ?? []);
+        const changed = eventsChanged || !sameWorkspaceCatalog(previous.brokers, next.brokers) ||
+          workspaceRefreshKey(next) !== workspaceRefreshKey(previous);
+        S = next;
         if (changed) render();
       } catch {} finally {
         polling = false;

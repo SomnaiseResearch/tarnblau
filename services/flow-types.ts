@@ -1,4 +1,5 @@
 import type { CaseRecord, DeliveryKind, DeliveryMode, DeliveryStage } from './engine-types.ts';
+export type { DashboardEvent as EventRow } from '../src/shared/event-sync.ts';
 
 export type SpaceRow = {
   id: string;
@@ -19,14 +20,6 @@ export type CaseSqlRow = Pick<CaseRecord, keyof CaseRecord>;
 export type CaseSummaryRow = Omit<CaseSqlRow, 'space'> & {
   erasureConfirmed: number;
   replyPending: number;
-};
-
-export type EventRow = {
-  id: number;
-  caseId: string | null;
-  kind: string;
-  detail: string;
-  at: string;
 };
 
 export type DocumentRow = {

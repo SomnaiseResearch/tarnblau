@@ -36,7 +36,7 @@ COPY services ./services
 COPY public ./public
 COPY --from=web-build /app/public/build ./public/build
 COPY src/account/copy.ts src/account/render.ts ./src/account/
-COPY src/shared/icons.ts src/shared/broker-catalog.ts ./src/shared/
+COPY src/shared/icons.ts src/shared/broker-catalog.ts src/shared/event-sync.ts ./src/shared/
 COPY data ./data
 RUN chmod 0644 ./data/candidates.json
 USER node

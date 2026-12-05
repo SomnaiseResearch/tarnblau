@@ -1,5 +1,7 @@
 import type { TemplateResult } from 'lit';
 import type { Broker as CatalogBroker } from '../shared/broker-catalog.ts';
+import type { DashboardEvent, EventSync } from '../shared/event-sync.ts';
+export type { DashboardEvent } from '../shared/event-sync.ts';
 
 export interface FamilyState {
   role: 'manager' | 'member' | 'applicant' | null;
@@ -74,14 +76,6 @@ export interface DashboardCase {
   partnerPending?: boolean;
 }
 
-export interface DashboardEvent {
-  id: number;
-  caseId: string | null;
-  kind: string;
-  at: string;
-  detail: string;
-}
-
 export interface AuthorizationTerms {
   version: number;
   agent: string;
@@ -121,6 +115,7 @@ export interface DashboardState {
   demo: boolean;
   emailVerificationAvailable?: boolean;
   events: DashboardEvent[];
+  eventSync?: EventSync;
   family?: FamilyState;
   futureCoverage: boolean | null;
   gmailConnected: boolean;
@@ -148,6 +143,8 @@ export interface DashboardState {
   states: Record<string, string>;
   workspaceUnavailable?: boolean;
 }
+
+export type DashboardStateResponse = Omit<DashboardState, 'brokers'> & { brokers?: Broker[] };
 
 export interface Suppression {
   scope: string;
