@@ -12,25 +12,26 @@ import { mayRequestRecipientNotice, openRecipientFollowup, recipientFollowupOpen
 import { brokerById, db, log, seal, setStatus, unseal } from './store.js';
 
 const claimSql = (modeCondition) => `SELECT j.*,c.space,c.broker,c.status FROM jobs j JOIN cases c ON c.id=j.case_id
-  JOIN spaces s ON s.id=c.space WHERE j.stage IN ('waiting','leased') AND j.next_at<=?
+  JOIN spaces s ON s.id=c.space WHERE j.stage IN ('waiting','leased') AND j.next_at<=@at
   AND ${modeCondition} AND s.paused=0 AND s.mandate IS NOT NULL
+  AND (j.mode<>'live' OR NOT EXISTS (SELECT 1 FROM broker_send_cooldown WHERE retry_at>@at))
   AND (j.mode<>'live' OR EXISTS (SELECT 1 FROM authorizations a WHERE a.space=s.id))
   AND (j.mode<>'gmail' OR EXISTS (SELECT 1 FROM gmail_connections g WHERE g.space=c.space AND g.grant_data IS NOT NULL))
   AND ((j.kind='initial' AND c.status='queued') OR
-    (j.kind='followup' AND c.status IN ${awaitingReplySql} AND (c.due IS NULL OR c.due<=?)
+    (j.kind='followup' AND c.status IN ${awaitingReplySql} AND (c.due IS NULL OR c.due<=@due)
       AND NOT ${pendingMailReply}) OR
     (j.kind='recipient-followup' AND ${openRecipientFollowup}))
   ORDER BY j.next_at,j.rowid LIMIT 1`;
-const singleModeClaim = db.prepare(claimSql('j.mode=?'));
-const mixedModeClaim = db.prepare(claimSql('j.mode IN (?,?,?)'));
+const singleModeClaim = db.prepare(claimSql('j.mode=@first'));
+const mixedModeClaim = db.prepare(claimSql('j.mode IN (@first,@second,@third)'));
 
 // Reserve under the same write lock that verifies the job and its scope.
 export function reserveDelivery(modes, at = Date.now()) {
   const [first, second = first, third = second] = modes;
   const due = new Date(at).toISOString();
   const job = modes.length === 1
-    ? singleModeClaim.get(at, first, due)
-    : mixedModeClaim.get(at, first, second, third, due);
+    ? singleModeClaim.get({ at, first, due })
+    : mixedModeClaim.get({ at, first, second, third, due });
   if (!job) return null;
   const lease = randomUUID();
   const leaseUntil = at + 60000;
@@ -47,6 +48,10 @@ export function leasedDelivery(id, lease) {
     .get(id, lease);
 }
 
+export function brokerCooldownUntil(at = Date.now()) {
+  return db.prepare('SELECT retry_at FROM broker_send_cooldown WHERE retry_at>?').get(at)?.retry_at ?? 0;
+}
+
 function revisableInitialDraft(job, remote) {
   if (job.kind !== 'initial' || job.tries !== 0) return false;
   const { frozen, accepted, tracked, released } = db.prepare(`
@@ -59,6 +64,7 @@ function revisableInitialDraft(job, remote) {
 }
 
 export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remote = false) {
+  if (brokerCooldownUntil(at)) return null;
   const space = db
     .prepare(
       `
@@ -158,6 +164,7 @@ export function acceptDelivery(job, receiptId) {
   if (job.mode === 'live') {
     recordOfficeEmail(job.id, 'submitted');
     db.prepare('INSERT OR IGNORE INTO provider_receipts(receipt,job) VALUES(?,?)').run(receiptId, job.id);
+    db.prepare('DELETE FROM broker_send_cooldown WHERE retry_at<=?').run(Date.now());
   }
   if (job.kind === 'recipient-followup') {
     log(c.space, c.id, 'recipient-followup', 'Der Versanddienst hat die Nachfrage zur Empfängerauskunft angenommen.');
@@ -181,12 +188,35 @@ export function acceptDelivery(job, receiptId) {
   }
   return true;
 }
+
+function deferThrottledBrokerMail(job, retryAfterMs, at) {
+  const previous = db.prepare('SELECT retry_at,level FROM broker_send_cooldown').get();
+  // Responses from requests already in flight share the current cooldown level.
+  const level = previous?.retry_at > at ? previous.level : Math.min(8, (previous?.level ?? -1) + 1);
+  const retryAt = Math.max(previous?.retry_at ?? 0, at + Math.max(retryAfterMs, 1000 * 2 ** level));
+  const deferred = db.prepare(`
+    UPDATE jobs SET stage='waiting',lease=NULL,next_at=?,tries=MAX(0,tries-1) WHERE id=? AND lease=?
+  `).run(retryAt, job.id, job.lease);
+  if (!deferred.changes) return;
+  db.prepare(`
+    INSERT INTO broker_send_cooldown(id,retry_at,level) VALUES(1,?,?)
+    ON CONFLICT(id) DO UPDATE SET retry_at=excluded.retry_at,level=excluded.level
+  `).run(retryAt, level);
+}
+
 export function rejectDelivery(job, error, at = Date.now()) {
+  if (job.mode === 'live' && Number.isSafeInteger(error.retryAfterMs) && error.retryAfterMs > 0) {
+    deferThrottledBrokerMail(job, error.retryAfterMs, at);
+    return;
+  }
   if (error.waitForConnection) {
+    const retryAt = job.mode === 'live' ? Math.max(at + 5000, brokerCooldownUntil(at)) : at + 5000;
     db.prepare(
       `UPDATE jobs SET stage='waiting',lease=NULL,next_at=?,tries=MAX(0,tries-1),
-        first_attempt=CASE WHEN tries<=1 THEN NULL ELSE first_attempt END WHERE id=? AND lease=?`,
-    ).run(at + 5000, job.id, job.lease);
+        first_attempt=CASE WHEN tries<=1 AND NOT EXISTS (
+          SELECT 1 FROM broker_delivery_leases l WHERE l.job=jobs.id AND l.released_at IS NOT NULL
+        ) THEN NULL ELSE first_attempt END WHERE id=? AND lease=?`,
+    ).run(retryAt, job.id, job.lease);
     return;
   }
   const done = error.permanent || job.tries >= 4;

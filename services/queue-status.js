@@ -117,6 +117,8 @@ function readStatus(runtime, snapshot) {
         COUNT(*) FILTER (WHERE failed_at IS NOT NULL) AS failed
       FROM broker_mail_evidence
     `).get();
+    const cooldownTable = db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='broker_send_cooldown'").get();
+    const throttledUntil = cooldownTable && db.prepare('SELECT retry_at FROM broker_send_cooldown WHERE retry_at>?').get(at);
     db.exec('COMMIT');
 
     function age(queue, state) {
@@ -142,6 +144,7 @@ function readStatus(runtime, snapshot) {
       sampledAt,
       dispatch: Object.fromEntries(['live', 'gmail', 'test'].map((mode) => [mode, queueStatus(mode, ledger)])),
       brokerDeliveryEvidence: evidence,
+      brokerDeliveryPausedUntil: throttledUntil ? new Date(throttledUntil.retry_at).toISOString() : null,
       brokerReplies: queueStatus('brokerReplies', ['held', 'manual', 'closed']),
       drp: queueStatus('drp', ['held', 'review', 'terminal']),
       accountMail: queueStatus('accountMail', ['expired', 'accepted', 'failed']),

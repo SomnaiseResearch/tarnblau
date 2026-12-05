@@ -109,6 +109,9 @@ CREATE INDEX IF NOT EXISTS broker_replies_ready ON broker_replies(stage,next_at)
 CREATE INDEX IF NOT EXISTS broker_replies_by_job ON broker_replies(job);
 CREATE TABLE IF NOT EXISTS broker_delivery_envelopes (
   job TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, payload TEXT NOT NULL, provider_key TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS broker_send_cooldown (
+  id INTEGER PRIMARY KEY CHECK(id=1), retry_at INTEGER NOT NULL, level INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS broker_delivery_leases (
   lease_hash TEXT PRIMARY KEY, job TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
   worker TEXT NOT NULL, result_hash TEXT, released_at INTEGER);

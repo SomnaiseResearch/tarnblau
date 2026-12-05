@@ -32,6 +32,7 @@ async function send(config, grant) {
     const receipt = await sendBrokerMail(payload, grant.id, config.key);
     return isReceiptId(receipt?.id) ? { outcome: 'accepted', receipt: receipt.id } : { outcome: 'retry' };
   } catch (error) {
+    if (error.retryAfterMs !== undefined) return { outcome: 'throttled', retryAfterMs: error.retryAfterMs };
     return { outcome: error.permanent ? 'failed' : 'retry' };
   }
 }

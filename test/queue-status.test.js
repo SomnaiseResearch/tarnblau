@@ -69,6 +69,7 @@ test('Status liest bestätigte WAL-Daten, gruppiert Status und zeigt ausschließ
   `).run(at + 120_000, 'fake-account@example.invalid', at - 60_000);
   db.prepare('INSERT INTO profile_retry(space,next_at) VALUES(?,?)')
     .run('test-private-space', at - 60_000);
+  db.prepare('INSERT INTO broker_send_cooldown(id,retry_at,level) VALUES(1,?,0)').run(at + 120_000);
 
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -98,6 +99,7 @@ test('Status liest bestätigte WAL-Daten, gruppiert Status und zeigt ausschließ
     assert.equal(status.dispatch.gmail.due.count, 0);
     assert.equal(status.dispatch.test.due.count, 1);
     assert.deepEqual(status.brokerDeliveryEvidence, { delivered: 1, failed: 0 });
+    assert.equal(status.brokerDeliveryPausedUntil, new Date(at + 120_000).toISOString());
     assert.equal(status.brokerReplies.due.count, 1);
     assert.equal(status.brokerReplies.due.undated, 0);
     assert.equal(status.drp.expiredLeases.count, 1);

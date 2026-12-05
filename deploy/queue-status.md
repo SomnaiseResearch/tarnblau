@@ -9,6 +9,7 @@ node services/queue-status.js
 - `due` zählt fällige Aufträge. Die Versandabfrage berücksichtigt Pause, Mandat und die grundlegende Kanalberechtigung. Der Worker prüft die fallbezogenen Freigaben weiterhin beim Reservieren und Senden.
 - `expiredLeases` zählt Reservierungen nach Ablauf der Lease. `oldestKnownDelaySeconds` gibt die Sekunden seit der ältesten bekannten Fälligkeit oder seit dem ältesten Lease-Ablauf an. `undated` zählt historische Einträge ohne bekannten Zeitstempel.
 - `accepted` zählt die Annahme durch den jeweiligen Versandweg. Bestätigte Zustellungen und Fehler des Live-Versands stehen in `brokerDeliveryEvidence`. Diese Summen beziehen sich auf die im aktuellen Datenbestand vorhandene Historie.
+- `brokerDeliveryPausedUntil` zeigt die gemeinsame Versandsperre in UTC, solange eine Drosselung des Maildienstes aktiv ist.
 
 Alle Werte stammen aus derselben SQLite-Lesetransaktion. Die Ausgabe enthält Zeitpunkte, Dauern und Anzahlen. Die Live-Abfrage nutzt vorhandene WAL- und SHM-Dateien. SQLite nutzt die SHM-Datei zur Koordination mit schreibenden Prozessen. Die Abfrage öffnet den Datenbestand schreibgeschützt und verwendet keinen Datenschlüssel und keine Netzwerkverbindung.
 

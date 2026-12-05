@@ -24,6 +24,7 @@ delete process.env.PRIVACY_INBOUND_DOMAIN;
 const { db } = await import('../services/store.js');
 const { storedAuthorization } = await import('../services/authorization.js');
 const { dispatchServer } = await import('../services/dispatch-api.js');
+const { brokerDeliveryTick } = await import('../services/broker-worker.js');
 const {
   session,
   createProfile,
@@ -164,6 +165,106 @@ test('Fällige Wiederholungen und abgelaufene Leases kommen vor neu eingereihten
     assert.equal((await claim('north')).id, queued.id);
     assert.ok(queued.next_at >= at);
   } finally {
+    for (const space of spaces) cleanup(space);
+  }
+});
+
+test('Eine Drosselung hält beide Worker an und der Auftrag behält Referenz und Inhalt', async () => {
+  const spaces = [];
+  const network = globalThis.fetch;
+  const providerCalls = [];
+  let submittedResult;
+  try {
+    spaces.push((await enroll('throttled-other-worker')).space);
+    const otherLease = await claim('south');
+    spaces.push((await enroll('throttled-first-request')).space);
+    const config = { origin, name: 'north', token: tokens.north, key: provider, providerKey: fingerprintKey(provider) };
+    globalThis.fetch = async (target, options) => {
+      if (target === 'https://api.resend.com/emails') {
+        providerCalls.push({ key: options.headers['Idempotency-Key'], body: options.body });
+        if (providerCalls.length === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
+        if (providerCalls.length === 2) return new Response(null, { status: 429 });
+        return Response.json({ id: 'synthetic-throttled-receipt' });
+      }
+      if (target === origin + '/result') submittedResult = JSON.parse(options.body);
+      return network(target, options);
+    };
+
+    const started = Date.now();
+    assert.equal(await brokerDeliveryTick(config), true);
+    const jobId = providerCalls[0].key;
+    const job = () => db.prepare('SELECT stage,next_at,tries,first_attempt FROM jobs WHERE id=?').get(jobId);
+    const shared = () => db.prepare('SELECT retry_at,level FROM broker_send_cooldown').get();
+    const first = job();
+    assert.equal(submittedResult.outcome, 'throttled');
+    assert.equal(submittedResult.retryAfterMs, 30_000);
+    assert.equal(first.stage, 'waiting');
+    assert.equal(first.tries, 0);
+    assert.ok(first.next_at >= started + 30_000);
+    assert.equal(shared().retry_at, first.next_at);
+    const replay = submittedResult;
+    assert.equal((await gateway('/permit', otherLease, 'south')).status, 409);
+    assert.equal((await gateway('/result', { ...otherLease, outcome: 'throttled', retryAfterMs: 2000 }, 'south')).status, 409);
+
+    assert.equal((await gateway('/result', replay)).status, 200);
+    assert.deepEqual(job(), first);
+    assert.equal((await gateway('/result', { ...replay, retryAfterMs: 28_000 })).status, 409);
+    assert.equal((await gateway('/result', { ...replay, retryAfterMs: 86_400_001 })).status, 400);
+
+    spaces.push((await enroll('throttled-new-request')).space);
+    assert.equal((await gateway('/claim', {}, 'south')).status, 204);
+    assert.equal(await brokerDeliveryTick(config), false);
+    assert.equal(providerCalls.length, 1);
+
+    const resume = () => {
+      const past = Date.now() - 10_000;
+      db.prepare('UPDATE broker_send_cooldown SET retry_at=?').run(past);
+      db.prepare('UPDATE jobs SET next_at=? WHERE id=?').run(past, jobId);
+    };
+    resume();
+    const resumed = Date.now();
+    assert.equal(await brokerDeliveryTick(config), true);
+    assert.equal(shared().level, 1);
+    assert.ok(shared().retry_at >= resumed + 2000);
+    assert.equal(job().first_attempt, first.first_attempt);
+    resume();
+    assert.equal(await brokerDeliveryTick(config), true);
+    assert.equal(job().stage, 'done');
+    assert.equal(job().first_attempt, first.first_attempt);
+    assert.equal(shared(), undefined);
+    assert.deepEqual(providerCalls, [providerCalls[0], providerCalls[0], providerCalls[0]]);
+  } finally {
+    globalThis.fetch = network;
+    db.prepare('DELETE FROM broker_send_cooldown').run();
+    for (const space of spaces) cleanup(space);
+  }
+});
+
+test('Direkter Broker-Versand berücksichtigt dieselbe dauerhafte Versandpause', async () => {
+  const saved = process.env.PRIVACY_DISPATCH_KEYS;
+  delete process.env.PRIVACY_DISPATCH_KEYS;
+  process.env.RESEND_API_KEY = provider;
+  const spaces = [];
+  const network = globalThis.fetch;
+  try {
+    spaces.push((await enroll('direct-throttling')).space);
+    spaces.push((await enroll('direct-waits')).space);
+    let attempts = 0;
+    globalThis.fetch = async (target) => {
+      assert.equal(target, 'https://api.resend.com/emails');
+      attempts++;
+      return new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
+    };
+    assert.equal(await tick(), true);
+    assert.equal(await tick(), false);
+    assert.equal(attempts, 1);
+    const queued = db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE mode='live' AND stage='waiting' AND tries=0").get();
+    assert.equal(queued.n, 2);
+  } finally {
+    globalThis.fetch = network;
+    process.env.PRIVACY_DISPATCH_KEYS = saved;
+    delete process.env.RESEND_API_KEY;
+    db.prepare('DELETE FROM broker_send_cooldown').run();
     for (const space of spaces) cleanup(space);
   }
 });

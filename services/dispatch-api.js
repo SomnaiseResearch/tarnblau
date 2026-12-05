@@ -4,14 +4,16 @@ import { db, digest, transaction } from './store.js';
 import {
   acceptDelivery,
   authorizeBrokerEnvelope,
+  brokerCooldownUntil,
   leasedDelivery,
   rejectDelivery,
   reserveDelivery,
 } from './delivery.js';
 import { brokerSender, deliveryIdFormat, dispatchGatewayConfig, verifyWorker } from './dispatch-config.js';
-import { isReceiptId } from './resend-delivery.js';
+import { isReceiptId, maxResendRetryAfterMs, minResendRetryAfterMs } from './resend-delivery.js';
 
 function claim(worker, providerKey) {
+  if (brokerCooldownUntil()) return null;
   return transaction(() => {
     const at = Date.now();
     const job = reserveDelivery(['live'], at);
@@ -69,15 +71,19 @@ function releasePayload(worker, { id, lease }, providerKey) {
   });
 }
 function acceptResult(worker, input) {
-  const { id, lease, outcome } = input;
+  const { id, lease, outcome, retryAfterMs } = input;
+  const throttled = outcome === 'throttled';
   if (
     !leaseIdsValid(id, lease) ||
-    !['accepted', 'retry', 'failed', 'not-started'].includes(outcome) ||
-    (outcome === 'accepted' ? !isReceiptId(input.receipt) : input.receipt !== undefined)
+    !['accepted', 'retry', 'failed', 'not-started', 'throttled'].includes(outcome) ||
+    (outcome === 'accepted' ? !isReceiptId(input.receipt) : input.receipt !== undefined) ||
+    (throttled
+      ? !Number.isSafeInteger(retryAfterMs) || retryAfterMs < minResendRetryAfterMs || retryAfterMs > maxResendRetryAfterMs
+      : retryAfterMs !== undefined)
   )
     return 400;
   const leaseHash = digest(lease);
-  const resultHash = digest(JSON.stringify([outcome, input.receipt ?? null]));
+  const resultHash = digest(JSON.stringify([outcome, throttled ? retryAfterMs : input.receipt ?? null]));
   return transaction(() => {
     const entry = db
       .prepare(
@@ -101,6 +107,7 @@ function acceptResult(worker, input) {
       rejectDelivery(attempt, {
         permanent: outcome === 'failed',
         waitForConnection: outcome === 'not-started',
+        retryAfterMs,
       });
     db.prepare('UPDATE broker_delivery_leases SET result_hash=? WHERE lease_hash=?').run(
       resultHash,
