@@ -4421,6 +4421,10 @@
     "identifiers": [
       "email"
     ],
+    "privateEmailMatch": {
+      "rights": "https://mydata.zecible.fr/faq",
+      "lookup": "https://mydata.zecible.fr/"
+    },
     "agentPolicy": "MyData nennt diese E-Mail-Adresse als Kontakt für Datenschutzrechte einschließlich Löschung und Widerspruch. Das Suchformular ordnet Bestandsdaten wahlweise über die private E-Mail-Adresse oder die Mobilnummer zu. Öffentlich beschrieben sind die Identitätsprüfung und die Suche mit einer Kennung pro Formularabfrage. Ob eine Vollmacht, ein Antwortpostfach des Dienstes oder mehrere gespeicherte Adressen in einem Schreiben akzeptiert werden, ist offen.",
     "dispatch": "assisted",
     "notes": "Note Bleue vermietet und verkauft französische Adressdateien für Werbung an Privatpersonen und Unternehmen. Das Portal erlaubt die Zuordnung und einen Löschantrag. Widerspruch gegen Direktwerbung und Löschung sind eigene Rechte. Die AGB verpflichten Abnehmer bestimmter Dateien, Änderungen und Löschungen regelmäßig abzugleichen. Daraus folgt keine dauerhaft bestätigte Werbesperre für die einzelne Adresse.",
@@ -4446,6 +4450,10 @@
     "identifiers": [
       "email"
     ],
+    "privateEmailMatch": {
+      "rights": "https://contest-fr.tagadamedia.com/about/rgpd",
+      "lookup": "https://subscription-fr.tagadamedia.com/"
+    },
     "agentPolicy": "Die französische Erklärung nennt E-Mail an den Datenschutzbeauftragten ausdrücklich für Löschanträge und Widersprüche. Sie dokumentiert die ursprüngliche Gewinnspiel-E-Mail-Adresse als Suchkennung im Abmeldezentrum. Der Anbieter kann vor der Bearbeitung die Identität prüfen. Weitere erforderliche Angaben im Mailverfahren, die stellvertretende Einreichung und die gemeinsame Bearbeitung mehrerer Adressen sind öffentlich nicht beschrieben.",
     "dispatch": "assisted",
     "notes": "Tagadamedia erhebt private Kontaktdaten bei Gewinnspielen und gibt sie nach Einwilligung an benannte Werbepartner weiter. Das Abmeldezentrum ordnet Werbeeinwilligungen über die bei der Teilnahme verwendete E-Mail-Adresse zu. Dortiges Abmelden und eine Löschung beim Anbieter sind getrennte Verfahren. Empfänger können für ihre eigenen Bestände selbst verantwortlich sein.",
@@ -4453,6 +4461,62 @@
       "https://contest-fr.tagadamedia.com/about/rgpd",
       "https://subscription-fr.tagadamedia.com/",
       "https://contest-fr.tagadamedia.com/partners"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "ividence-newsli-fr",
+    "name": "Ividence SASU · Newsli-Media-Newsletter",
+    "category": "Werbedaten",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "privacy@ividence.com",
+    "url": "https://newsli-media.fr/home/politique-de-confidentialite/",
+    "identifiers": [
+      "email"
+    ],
+    "privateEmailMatch": {
+      "rights": "https://newsli-media.fr/home/politique-de-confidentialite/",
+      "lookup": "https://newsli-media.fr/"
+    },
+    "requestScope": "Ividence's own Newsli Media editorial newsletters, including its co-branded and white-label editions",
+    "agentPolicy": "Die französische Datenschutzerklärung nennt privacy@ividence.com für Löschung und Widerspruch. Das Abmeldeformular auf der Newsli-Media-Startseite verwendet eine einzelne E-Mail-Adresse aus dem Newsletterbestand. Ob Ividence eine Vollmacht, ein Antwortpostfach des Dienstes oder mehrere Adressen pro Löschantrag akzeptiert, ist öffentlich offen.",
+    "dispatch": "assisted",
+    "notes": "Die Zuordnung betrifft die von Ividence herausgegebenen Newsli-Media-Newsletter mit Werbung. Ividence erhält dafür private Kontaktdaten von Partnern, beispielsweise aus Gewinnspielen, und ist für den Versand gemeinsam mit ihnen verantwortlich. Die Abmeldung aus diesem Newsletterbestand ist ein anderer Vorgang als Löschung oder Werbewiderspruch. Für Verlagsnewsletter und die separate Anzeigenplattform gelten andere Verfahren und Zuständigkeiten.",
+    "sources": [
+      "https://newsli-media.fr/home/politique-de-confidentialite/",
+      "https://newsli-media.fr/",
+      "https://newsli-media.fr/home/mentions-legales/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "loudingads-es",
+    "name": "LoudingAds S.L. · Werbe- und Verbraucherlisten",
+    "category": "Adresshandel",
+    "regions": [
+      "ES"
+    ],
+    "route": "email",
+    "email": "info@loudingads.com",
+    "url": "https://loudingads.com/pp.html",
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "privateEmailMatch": {
+      "rights": "https://loudingads.com/pp.html",
+      "lookup": "https://loudingads.com/pp.html"
+    },
+    "requestScope": "consumer advertising records for which LoudingAds S.L. is the controller",
+    "agentPolicy": "Abschnitt 3 der spanischen Datenschutzerklärung nennt Vor- und Nachname sowie die E-Mail-Adresse des betroffenen Kontos für die Zuordnung. Abschnitt 4 nennt info@loudingads.com für die Ausübung der Rechte, unter anderem Löschung und Widerspruch. Abschnitt 6 erlaubt weitere Identitätsnachweise, falls nötig. Ob LoudingAds eine Vollmacht, ein Antwortpostfach des Dienstes oder mehrere Adressen pro Antrag akzeptiert, ist öffentlich offen.",
+    "dispatch": "assisted",
+    "notes": "LoudingAds verwaltet Werbelisten. Dieses Verfahren betrifft Verbraucherdaten, für die die spanische LoudingAds S.L. verantwortlich ist. Werbeabmeldung per E-Mail-Link, Widerspruch gegen Direktwerbung und Löschung des Bestands sind unterschiedliche Vorgänge. Für fremdverwaltete Listen entscheidet der jeweilige Verantwortliche.",
+    "sources": [
+      "https://loudingads.com/pp.html",
+      "https://loudingads.com/"
     ],
     "checkedAt": "2026-12-05"
   },

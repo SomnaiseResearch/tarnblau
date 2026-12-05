@@ -20,6 +20,7 @@ const broker = z.strictObject({
   checkedAt: z.iso.date(),
   removalScope: z.literal('directory_listing').optional(),
   phoneEmailMatch: source.optional(),
+  privateEmailMatch: z.strictObject({ rights: source, lookup: source }).optional(),
   postalEmailMatch: source.optional(),
   advertisingIdEmailMatch: source.optional(),
   advertisingIdPlatform: z.boolean().optional(),
@@ -48,6 +49,11 @@ const broker = z.strictObject({
     entry.identifiers.length !== 2 || !entry.identifiers.includes('name') || !entry.identifiers.includes('phone') ||
     !entry.sources.includes(entry.phoneEmailMatch)
   )) invalid('phoneEmailMatch', 'Für diesen Weg sind Name, Rufnummer und ein Beleg zum öffentlichen Verzeichniseintrag erforderlich.');
+  if (entry.privateEmailMatch && (
+    entry.route !== 'email' || !entry.email || entry.dispatch !== 'assisted' || !entry.identifiers.includes('email') ||
+    entry.identifiers.some((field) => field !== 'email' && field !== 'name') ||
+    !entry.sources.includes(entry.privateEmailMatch.rights) || !entry.sources.includes(entry.privateEmailMatch.lookup)
+  )) invalid('privateEmailMatch', 'Für den privaten Mailabgleich fehlen der betreute E-Mail-Weg oder die Belege zum Recht und zur Zuordnung.');
   if (entry.postalEmailMatch && (entry.route !== 'email' || !entry.identifiers.includes('address') || !entry.sources.includes(entry.postalEmailMatch)))
     invalid('postalEmailMatch', 'Für den Adressabgleich fehlt ein belegter E-Mail-Weg.');
 });

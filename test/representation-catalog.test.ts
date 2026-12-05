@@ -69,22 +69,40 @@ test('Telefonverzeichnis-Routen unterscheiden belegten Mailabgleich und betreute
   assert.ok(callerId.sources.includes('https://www.truecaller.com/privacy-policy-eu'));
 });
 
-test('Französische Verbraucher-Werbelisten behalten private Suchadresse und manuelle Verfahrensprüfung', () => {
+test('Europäische Verbraucher-Werbelisten belegen private Suchadresse und getrennten Rechteweg ohne Versandfreigabe', () => {
   const entries = brokerCatalog.parse(JSON.parse(readFileSync(new URL('../data/brokers.json', import.meta.url), 'utf8')));
   const routes = [
-    { id: 'zecible-note-bleue-fr', email: 'confidentialite@zecible.fr', lookup: 'https://mydata.zecible.fr/' },
-    { id: 'tagadamedia-fr', email: 'dpo@tagadamedia.com', lookup: 'https://subscription-fr.tagadamedia.com/' },
+    {
+      id: 'zecible-note-bleue-fr', region: 'FR', category: 'Adresshandel', email: 'confidentialite@zecible.fr',
+      identifiers: ['email'], rights: 'https://mydata.zecible.fr/faq', lookup: 'https://mydata.zecible.fr/',
+    },
+    {
+      id: 'tagadamedia-fr', region: 'FR', category: 'Adresshandel', email: 'dpo@tagadamedia.com',
+      identifiers: ['email'], rights: 'https://contest-fr.tagadamedia.com/about/rgpd',
+      lookup: 'https://subscription-fr.tagadamedia.com/',
+    },
+    {
+      id: 'ividence-newsli-fr', region: 'FR', category: 'Werbedaten', email: 'privacy@ividence.com',
+      identifiers: ['email'], rights: 'https://newsli-media.fr/home/politique-de-confidentialite/', lookup: 'https://newsli-media.fr/',
+    },
+    {
+      id: 'loudingads-es', region: 'ES', category: 'Adresshandel', email: 'info@loudingads.com',
+      identifiers: ['name', 'email'], rights: 'https://loudingads.com/pp.html', lookup: 'https://loudingads.com/pp.html',
+    },
   ];
-  for (const { id, email, lookup } of routes) {
+  for (const { id, region, category, email, identifiers, rights, lookup } of routes) {
     const entry = entries.find((item) => item.id === id);
     assert.ok(entry, id);
-    assert.deepEqual(entry.regions, ['FR'], id);
-    assert.deepEqual(entry.identifiers, ['email'], id);
+    assert.deepEqual(entry.regions, [region], id);
+    assert.equal(entry.category, category, id);
+    assert.deepEqual(entry.identifiers, identifiers, id);
     assert.equal(entry.dispatch, 'assisted', id);
     assert.equal(entry.route, 'email', id);
     assert.equal(entry.email, email, id);
+    assert.equal(entry.url, rights, id);
+    assert.deepEqual(entry.privateEmailMatch, { rights, lookup }, id);
     assert.ok(entry.sources.includes(lookup), id);
-    assert.ok(entry.sources.includes(entry.url), id);
+    assert.ok(entry.sources.includes(rights), id);
     assert.equal(entry.suppression, undefined, id);
   }
 });
