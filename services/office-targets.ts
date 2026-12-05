@@ -2,6 +2,7 @@ import { latestSingleTargetOfficeTask } from './broker-reply-queue.ts';
 import { coverageStatuses, lastSubmittedOfficeTarget } from './identifier-rounds.ts';
 import { identifierKeys, identifierTargetEntries, identifiersForBroker, withinIdentifierScope } from './identifiers.ts';
 import { db, seal, unseal } from './store.ts';
+import { privateEmailRoute } from './office-mail-policy.ts';
 import type { Broker, IdentifierValues, MailDraft, Profile } from './engine-types.ts';
 
 type CycleEntry = { key: string; values: IdentifierValues };
@@ -31,10 +32,13 @@ function currentTargets(caseId: string, broker: Broker, profile: Profile): Cycle
   const { values, missing } = identifiersForBroker(broker, profile);
   if (missing.length) return [];
   const coverage = coverageStatuses(caseId);
+  const singlePrivateEmail = privateEmailRoute(broker);
   const entries: CycleEntry[] = [];
   for (const { field, key, value } of identifierTargetEntries(values)) {
     if (coverage.get(key) === 'suppressed') continue;
-    if (field === 'advertisingId' && broker.identifiers.length === 1)
+    if (field === 'email' && singlePrivateEmail)
+      entries.push({ key, values: { email: value } });
+    else if (field === 'advertisingId' && broker.identifiers.length === 1)
       entries.push({ key, values: { advertisingId: value } });
     else if (field === 'address' && typeof values.name === 'string')
       entries.push({ key, values: { name: values.name, address: value } });
@@ -77,7 +81,7 @@ export function matchesOfficeTarget(
   payload: Pick<MailDraft, 'identifierKeys' | 'targetedIdentifierKeys'>,
   pinnedTarget: string | null,
 ) {
-  if (broker.identifiers.includes('advertisingId') && !pinnedTarget) return false;
+  if ((privateEmailRoute(broker) || broker.identifiers.includes('advertisingId')) && !pinnedTarget) return false;
   return currentTargets(caseId, broker, profile).some(({ key, values }) =>
     (!pinnedTarget || pinnedTarget === key) &&
     withinIdentifierScope(payload.identifierKeys, new Set(identifierKeys(values)), true) &&

@@ -10,6 +10,12 @@ const california = {
   subject: 'California privacy request to delete personal information',
   text: 'The California resident identified in this request asks you to delete the corresponding personal information under California Civil Code section 1798.105, as applicable.',
 };
+const privateEmailSources = new Map<string, readonly string[]>([
+  ['tagadamedia-fr', ['https://contest-fr.tagadamedia.com/about/rgpd', 'https://subscription-fr.tagadamedia.com/']],
+  ['zecible-note-bleue-fr', ['https://mydata.zecible.fr/faq', 'https://mydata.zecible.fr/']],
+]);
+
+export const privateEmailRoute = (broker: Broker) => privateEmailSources.has(broker.id);
 
 export function deviceEmailRoute(broker: Broker) {
   return broker.dispatch === 'assisted' && broker.route === 'email' && !!broker.email &&
@@ -19,6 +25,13 @@ export function deviceEmailRoute(broker: Broker) {
 
 export function officeMailRequest(broker: Broker | undefined, country: string) {
   if (!broker || broker.id === 'abis' || broker.route !== 'email' || !broker.email) return null;
+  const privateSources = privateEmailSources.get(broker.id);
+  if (privateSources && (
+    !eu.includes(country) || !matches(broker, country) ||
+    broker.dispatch !== 'assisted' || broker.category !== 'Adresshandel' ||
+    broker.identifiers.length !== 1 || broker.identifiers[0] !== 'email' ||
+    !headerEmail.test(broker.email) || !privateSources.every((source) => broker.sources.includes(source))
+  )) return null;
   if (broker.identifiers.includes('advertisingId') && (!deviceEmailRoute(broker) || !eu.includes(country))) return null;
   if (eu.includes(country)) return gdpr;
   if (country === 'US-CA' && broker.agentEmailRegions?.includes(country)) return california;
@@ -27,9 +40,15 @@ export function officeMailRequest(broker: Broker | undefined, country: string) {
 
 export function canAutomateOfficeMail(
   broker: Broker | undefined, country: string,
-  { postalAddressEvidence, advertisingIdEvidence }: { postalAddressEvidence?: unknown; advertisingIdEvidence?: unknown } = {},
+  { postalAddressEvidence, advertisingIdEvidence, acceptsServiceReply }: {
+    postalAddressEvidence?: unknown;
+    advertisingIdEvidence?: unknown;
+    acceptsServiceReply?: unknown;
+  } = {},
 ) {
   if (!broker?.email || !officeMailRequest(broker, country)) return false;
+  if (privateEmailRoute(broker))
+    return acceptsServiceReply === true && postalAddressEvidence === undefined && advertisingIdEvidence === undefined;
   if (advertisingIdEvidence !== undefined)
     return postalAddressEvidence === undefined && eu.includes(country) && matches(broker, country) &&
       deviceEmailRoute(broker) && headerEmail.test(broker.email) && advertisingIdEvidence === broker.advertisingIdEmailMatch;

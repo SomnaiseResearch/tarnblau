@@ -1,4 +1,4 @@
-import { deviceEmailRoute } from './office-mail-policy.ts';
+import { deviceEmailRoute, privateEmailRoute } from './office-mail-policy.ts';
 import { approvedDrpConfiguration, queueDrp, requestDrpCancellation } from './drp.ts';
 import { queueOffice, officeFollowup, officeIdentifiers } from './office.ts';
 import {
@@ -596,7 +596,7 @@ export function recordReplyInTransaction(
 }
 
 function singleTargetRouteReady(space: string, broker: Broker, profile: Profile, timestamp: number) {
-  if (deviceEmailRoute(broker)) return officeScopeAllows(space, profile, broker, timestamp);
+  if (deviceEmailRoute(broker) || privateEmailRoute(broker)) return officeScopeAllows(space, profile, broker, timestamp);
   return broker.identifiers.includes('address') && officeAutomationAllows(space, profile, broker, timestamp);
 }
 

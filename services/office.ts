@@ -4,7 +4,7 @@ import { brokerById, db, digest, log, now, seal, setStatus, transaction, unseal 
 import {
   brokerRequestProfile, officeScopeAllows, officeEnabled, pilotTransportReady, officeAutomationAllows, officeAutomationBrokers,
 } from './pilot.ts';
-import { deviceEmailRoute, officeMailRequest } from './office-mail-policy.ts';
+import { deviceEmailRoute, officeMailRequest, privateEmailRoute } from './office-mail-policy.ts';
 import { authorizationAttachment } from './authorization.ts';
 import { identifierLines, identifierKeys } from './identifiers.ts';
 import { cancelUndeliveredIdentifierRound, identifiersForRound } from './identifier-rounds.ts';
@@ -71,6 +71,15 @@ function readOfficeDraft(sealed: unknown): PreviousOfficeMail['payload'] | null 
   return { to: payload.to, subject: payload.subject, identifierKeys: keys, targetedIdentifierKeys: targets };
 }
 
+function privateEmailScopeAvailable(broker: Broker, space: string, profile: Profile) {
+  if (!privateEmailRoute(broker)) return true;
+  if (!officeMailRequest(broker, profile.country)) return false;
+  const verified = db.prepare(`
+    SELECT a.email FROM accounts a JOIN account_email_verifications v ON v.account=a.id WHERE a.space=?
+  `).get(space)?.email;
+  return typeof verified === 'string' && unseal<string>(verified) === profile.email;
+}
+
 function checkedCase(id: string) {
   if (!officeEnabled()) reject('Die betreute Einreichung ist in diesem Betrieb deaktiviert.');
   const c = loadCase(id);
@@ -81,7 +90,7 @@ function checkedCase(id: string) {
   const content: unknown = document?.content;
   if (!document || typeof content !== 'string' || !content)
     reject('Für diesen Vorgang fehlt die unterschriebene Vollmacht.');
-  if (!broker || !officeScopeAllows(c.space, profile, broker))
+  if (!broker || !officeScopeAllows(c.space, profile, broker) || !privateEmailScopeAvailable(broker, c.space, profile))
     reject('Kontaktweg, aktuelle Freigabe und Mandatsende prüfen.');
   const authorization: MailDocument = { filename: document.filename, content };
   return { c, profile, broker, authorization, primaryOnly };
@@ -119,13 +128,13 @@ type OfficeIdentifiers = {
 };
 
 export function officeIdentifiers(caseId: string, broker: Broker, profile: Profile, kind?: OfficeTaskKind): OfficeIdentifiers {
-  const device = broker.identifiers.length === 1 && broker.identifiers[0] === 'advertisingId';
-  const latest = device && kind === undefined ? latestOfficeTask(caseId) : undefined;
-  if (device && (kind === 'followup' || latest?.kind === 'followup' || latest?.stage === 'submitted'))
+  const single = privateEmailRoute(broker) || (broker.identifiers.length === 1 && broker.identifiers[0] === 'advertisingId');
+  const latest = single && kind === undefined ? latestOfficeTask(caseId) : undefined;
+  if (single && (kind === 'followup' || latest?.kind === 'followup' || latest?.stage === 'submitted'))
     return { values: {}, missing: [], targetsRemoved: false, deviceFollowup: true };
   const { values, missing, targeted, targets } = identifiersForRound(caseId, broker, profile);
   return {
-    values: device ? officeCycleEntries(caseId, broker, profile, targets)[0]?.values ?? {} : values,
+    values: single ? officeCycleEntries(caseId, broker, profile, targets)[0]?.values ?? {} : values,
     missing, targetsRemoved: targeted && !targets.length, deviceFollowup: false,
   };
 }
@@ -214,7 +223,8 @@ function queueReviewedEmail(
   const { c, profile, broker, primaryOnly } = checkedCase(task.case_id);
   const isInitial = task.kind === 'initial';
   const { values: allValues, missing, targeted, targets } = identifiersForRound(c.id, broker, profile);
-  const single = isInitial && (deviceEmailRoute(broker) || automatic && broker.identifiers.includes('address'));
+  const privateEmail = privateEmailRoute(broker);
+  const single = isInitial && (privateEmail || deviceEmailRoute(broker) || automatic && broker.identifiers.includes('address'));
   const targetEntries = single ? officeCycleEntries(c.id, broker, profile, targets) : [];
   const singleTarget = targetEntries[0];
   const values = singleTarget?.values ?? allValues;
@@ -250,6 +260,7 @@ function queueReviewedEmail(
     identifierKeys: isInitial || primaryOnly ? identifierKeys(values) : priorPayload?.identifierKeys,
     targetedIdentifierKeys: isInitial ? sentTargets : primaryOnly ? undefined : priorPayload?.targetedIdentifierKeys,
     ...(requestRecipients ? { recipientNoticeRequested: true } : {}),
+    ...(!isInitial && privateEmail ? { attachments: [] } : {}),
     subject: isInitial && broker.requestSubject
       ? broker.requestSubject
       : (isInitial ? request.subject : 'Follow-up regarding privacy request') + ' [' + c.id + ']',
@@ -314,7 +325,8 @@ export function approvedOfficeEmail(
   identifiers: IdentifierDraft,
   at: number,
 ) {
-  if (!officeEnabled() || !officeScopeAllows(job.space, profile, broker, at)) return false;
+  if (!officeEnabled() || !officeScopeAllows(job.space, profile, broker, at) ||
+      !privateEmailScopeAvailable(broker, job.space, profile)) return false;
   const approval = job.kind === 'recipient-followup'
     ? db.prepare(`
       SELECT o.automatic,NULL AS postal_target FROM recipient_requests q JOIN office_outbox o ON o.job=q.initial_job
@@ -326,15 +338,16 @@ export function approvedOfficeEmail(
       WHERE o.job=? AND t.case_id=? AND t.stage='queued_delivery'
     `).get(job.id, job.case_id);
   if (!approval) return false;
+  const singleMail = privateEmailRoute(broker) || deviceEmailRoute(broker);
   if (approval.automatic === 0) {
-    if (job.kind !== 'initial' || !deviceEmailRoute(broker)) return true;
+    if (job.kind !== 'initial' || !singleMail) return true;
     return typeof approval.postal_target === 'string' &&
       matchesOfficeTarget(job.case_id, broker, profile, identifiers, approval.postal_target);
   }
   if (approval.automatic !== 1) return false;
   if (!officeAutomationAllows(job.space, profile, broker, at)) return false;
   const target = approval.postal_target;
-  return job.kind !== 'initial' || (!broker.identifiers.includes('address') && !deviceEmailRoute(broker)) ||
+  return job.kind !== 'initial' || (!broker.identifiers.includes('address') && !singleMail) ||
     ((target === null || typeof target === 'string') && matchesOfficeTarget(job.case_id, broker, profile, identifiers, target));
 }
 
@@ -373,7 +386,8 @@ export function processOfficeAutomation(after = 0) {
         cancelUndeliveredIdentifierRound({ id: task.case_id, space });
         continue;
       }
-      const single = task.kind === 'initial' && (broker.identifiers.includes('address') || deviceEmailRoute(broker));
+      const single = task.kind === 'initial' &&
+        (broker.identifiers.includes('address') || deviceEmailRoute(broker) || privateEmailRoute(broker));
       if (single && officeCycleTargets(task.case_id) && !officeCycleEntries(task.case_id, broker, profile, current.targets).length)
         stopOfficeCycle(task.case_id);
       if (held) {

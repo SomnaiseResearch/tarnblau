@@ -20,6 +20,7 @@ export interface PublishedRoute extends PolicyRoute {
   postalAddressEvidence?: string;
   advertisingIdEvidence?: string;
   futureCoverage?: true;
+  acceptsServiceReply?: true;
 }
 
 export interface AutomaticPolicyDocument {

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { privateEmailRoute } from './office-mail-policy.ts';
 import { approvedOfficeEmail, recordOfficeEmail } from './office.ts';
 import { brokerRequestProfile, pilotAllows, pilotExpiry } from './pilot.ts';
 import { brokerSender } from './dispatch-config.ts';
@@ -151,7 +152,8 @@ export function authorizeBrokerEnvelope(
   const stored = db
     .prepare('SELECT payload,provider_key FROM broker_delivery_envelopes WHERE job=?')
     .get(job.id) as { payload: string; provider_key: string } | undefined;
-  const attachments = job.kind === 'recipient-followup' ? [] : body.attachments ?? [signed];
+  const referenceOnly = job.kind === 'recipient-followup' || (job.kind === 'followup' && privateEmailRoute(broker));
+  const attachments = referenceOnly ? [] : body.attachments ?? [signed];
   if (stored) {
     const payload = unseal<BrokerEnvelope>(stored.payload);
     if (
