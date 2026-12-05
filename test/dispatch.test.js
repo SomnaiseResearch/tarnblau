@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 import { fingerprintKey } from '../services/dispatch-config.js';
 
@@ -88,6 +89,30 @@ const gateway = (path, fields, worker = 'north', token = tokens[worker]) =>
   });
 const claim = async (worker) => (await gateway('/claim', {}, worker)).json();
 const permit = async (grant, worker) => (await gateway('/permit', grant, worker)).json();
+
+test('Leere Abholung braucht keine Schreibsperre, fällige Aufträge werden einmal reserviert', async () => {
+  const writer = new DatabaseSync(join(runtime, 'workspace.sqlite'));
+  const { timeout } = db.prepare('PRAGMA busy_timeout').get();
+  try {
+    db.exec('PRAGMA busy_timeout=0');
+    writer.exec('BEGIN IMMEDIATE');
+    assert.equal((await gateway('/claim', {})).status, 204);
+  } finally {
+    writer.close();
+    db.exec(`PRAGMA busy_timeout=${timeout}`);
+  }
+
+  const { space, caseId } = await enroll('ready-after-idle');
+  try {
+    const responses = await Promise.all([gateway('/claim', {}, 'north'), gateway('/claim', {}, 'south')]);
+    assert.deepEqual(responses.map(({ status }) => status).sort(), [200, 204]);
+    const { id } = await responses.find(({ status }) => status === 200).json();
+    assert.equal(db.prepare('SELECT case_id FROM jobs WHERE id=?').get(id).case_id, caseId);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM broker_delivery_leases WHERE job=?').get(id).count, 1);
+  } finally {
+    cleanup(space);
+  }
+});
 
 test('Worker erhält erst nach erneuter Prüfung Inhalt, und Widerruf zwischen Reservierung und Freigabe greift', async () => {
   const { space } = await enroll('withdrawal');

@@ -11,7 +11,7 @@ import { identifierKeys, identifiersForBroker, withinIdentifierScope } from './i
 import { mayRequestRecipientNotice, openRecipientFollowup, recipientFollowupOpen } from './recipient-notices.js';
 import { brokerById, db, log, seal, setStatus, unseal } from './store.js';
 
-const claimSql = (modeCondition) => `SELECT j.*,c.space,c.broker,c.status FROM jobs j JOIN cases c ON c.id=j.case_id
+const claimCandidates = (modeCondition) => `FROM jobs j JOIN cases c ON c.id=j.case_id
   JOIN spaces s ON s.id=c.space WHERE j.stage IN ('waiting','leased') AND j.next_at<=@at
   AND ${modeCondition} AND s.paused=0 AND s.mandate IS NOT NULL
   AND (j.mode<>'live' OR NOT EXISTS (SELECT 1 FROM broker_send_cooldown WHERE retry_at>@at))
@@ -20,10 +20,16 @@ const claimSql = (modeCondition) => `SELECT j.*,c.space,c.broker,c.status FROM j
   AND ((j.kind='initial' AND c.status='queued') OR
     (j.kind='followup' AND c.status IN ${awaitingReplySql} AND (c.due IS NULL OR c.due<=@due)
       AND NOT ${pendingMailReply}) OR
-    (j.kind='recipient-followup' AND ${openRecipientFollowup}))
+    (j.kind='recipient-followup' AND ${openRecipientFollowup}))`;
+const claimSql = (modeCondition) => `SELECT j.*,c.space,c.broker,c.status ${claimCandidates(modeCondition)}
   ORDER BY j.next_at,j.rowid LIMIT 1`;
 const singleModeClaim = db.prepare(claimSql('j.mode=@first'));
 const mixedModeClaim = db.prepare(claimSql('j.mode IN (@first,@second,@third)'));
+const dueLiveClaim = db.prepare(`SELECT 1 ${claimCandidates("j.mode='live'")} LIMIT 1`);
+
+export function hasDueLiveDelivery(at = Date.now()) {
+  return !!dueLiveClaim.get({ at, due: new Date(at).toISOString() });
+}
 
 // Reserve under the same write lock that verifies the job and its scope.
 export function reserveDelivery(modes, at = Date.now()) {

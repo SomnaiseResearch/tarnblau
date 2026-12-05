@@ -4,7 +4,7 @@ import { db, digest, transaction } from './store.js';
 import {
   acceptDelivery,
   authorizeBrokerEnvelope,
-  brokerCooldownUntil,
+  hasDueLiveDelivery,
   leasedDelivery,
   rejectDelivery,
   reserveDelivery,
@@ -14,7 +14,8 @@ import { isReceiptId, maxResendRetryAfterMs, minResendRetryAfterMs } from './res
 import { listenAddress, serveHealth } from './production-health.js';
 
 function claim(worker, providerKey) {
-  if (brokerCooldownUntil()) return null;
+  // Avoid a write lock on idle polls. A positive read is checked again inside the reservation transaction.
+  if (!hasDueLiveDelivery()) return null;
   return transaction(() => {
     const at = Date.now();
     const job = reserveDelivery(['live'], at);
