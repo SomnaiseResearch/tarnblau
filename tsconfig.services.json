@@ -9,5 +9,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["services/**/*.ts", "scripts/check-services.ts", "deploy/forward.ts"]
+  "include": ["services/**/*.ts", "scripts/check-services.ts", "scripts/import-catalog.ts", "deploy/forward.ts"]
 }
