@@ -3269,5 +3269,137 @@
       "https://itis.siol.net/Page_LegalNotices.aspx"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "tiresias-gr",
+    "name": "TIRESIAS S.A. · Banking Information Systems",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "GR"
+    ],
+    "route": "email",
+    "email": "customerservice@tiresias.gr",
+    "url": "https://www.tiresias.gr/el/idiotes/exypiretisi-koinou/",
+    "identifiers": [
+      "name",
+      "address",
+      "phone"
+    ],
+    "agentPolicy": "Tiresias nimmt das offizielle Berichtigungs- oder Löschformular auch von einer rechtmäßig bevollmächtigten Person per E-Mail entgegen. Das Formular fragt nach Vor- und Nachname, Vatersname, Steuer- und Ausweisnummer, Anschrift und Telefon. Belege zum konkreten Löschgrund sind beizufügen. Antworten auf E-Mail-Anträge kommen per Einschreiben. Für Schecks, Wechsel und Zahlungsbefehle verlangt Tiresias die Originalunterlagen per Post. Der Dienst klärt die Vertretung und erforderlichen Nachweise im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Die griechische Auskunftei führt u. a. Daten zu Zahlungsausfällen, Krediten, Insolvenzen und Hypotheken. Löschmöglichkeiten und Aufbewahrung hängen vom jeweiligen Datenbestand ab.",
+    "sources": [
+      "https://www.tiresias.gr/el/idiotes/exypiretisi-koinou/",
+      "https://www.tiresias.gr/media/w1elhsh5/e-ek-02-1-aitisi-fysikou-prosopou-15.pdf",
+      "https://www.tiresias.gr/media/kljhbcbb/2024-10-geniki-politiki-epexergasias-prosopikon-dedomenon_en-final.pdf"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "golden-guide-xo-gr",
+    "name": "Golden Guide · Χρυσός Οδηγός · xo.gr",
+    "category": "Berufsverzeichnis",
+    "regions": [
+      "GR"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.xo.gr/oroi-chrisis-kai-politiki-prostasias-dedomenon/",
+    "identifiers": [],
+    "agentPolicy": "Abschnitt 15 der Datenschutzbedingungen nennt Antragsformulare für Löschung oder Berichtigung sowie für die Nichtweitergabe von Daten aus der Datenbank. Das ausgefüllte Formular geht an die dort angegebene Adresse. Der Dienst prüft beim konkreten Eintrag die nötigen Angaben und ob eine Vertretung möglich ist.",
+    "dispatch": "assisted",
+    "notes": "Golden Guide veröffentlicht griechische Berufs- und Unternehmenseinträge mit Namen und Kontaktdaten. Die in den Bedingungen separat beschriebene Löschung eines xo.gr-Nutzerkontos betrifft das Konto und seine Bewertungen.",
+    "sources": [
+      "https://www.xo.gr/oroi-chrisis-kai-politiki-prostasias-dedomenon/",
+      "https://www.xo.gr/help-faq/",
+      "https://corporate.xo.gr/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "artemis-credit-bureau-cy",
+    "name": "Artemis Credit Bureau",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "CY"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://artemis.com.cy/en/products/credit-report/",
+    "identifiers": [],
+    "agentPolicy": "Artemis behandelt Löschung über den Berichtigungsantrag. Für Privatpersonen nennt der Anbieter das zugehörige Formular im Original mit fallbezogenen Nachweisen, per Post oder Kurier beziehungsweise vor Ort. Für die Vorsprache nennt Artemis einen Identitätsnachweis. Der Dienst prüft den Nachweis der Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Der zyprische Datenaustausch führt Identitätsdaten, Kreditverträge, Bonitätswerte und bestimmte Angaben zu Gerichtsverfahren, Schecks und Insolvenzen. Die Richtlinie beschreibt die auf einer gesetzlichen Verpflichtung beruhende Verarbeitung und den dafür geltenden Berichtigungsweg.",
+    "sources": [
+      "https://www.artemis.com.cy/en/artemis-bureau-privacy-notice/",
+      "https://artemis.com.cy/en/products/credit-report/",
+      "https://www.artemis.com.cy/en/individuals-businesses/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "paginas-amarelas-pt",
+    "name": "Páginas Amarelas S.A. · pai.pt",
+    "category": "Berufsverzeichnis",
+    "regions": [
+      "PT"
+    ],
+    "route": "email",
+    "email": "dpo@paginasamarelas.pt",
+    "url": "https://www.pai.pt/info/privacy-policy",
+    "identifiers": [],
+    "agentPolicy": "Die Datenschutzrichtlinie nennt den DPO-Kontakt sowie das Recht auf Löschung und Widerspruch gegen die kommerzielle Nutzung. Der Dienst ordnet die Anfrage dem konkreten Verzeichniseintrag zu und klärt erforderliche Angaben und Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Das portugiesische Berufs- und Branchenverzeichnis zeigt auch namentliche Einträge von Berufstätigen. Der Betreiber verarbeitet u. a. Namen, Anschriften, Telefonnummern und E-Mail-Adressen. Die Richtlinie beschreibt Ausnahmen bei Vertrags- und gesetzlichen Pflichten.",
+    "sources": [
+      "https://www.pai.pt/info/privacy-policy",
+      "https://www.pai.pt/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "assilea-bdcr-it",
+    "name": "Assilea · Banca Dati Centrale Rischi (BDCR)",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "IT"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.assilea.it/richiestaWebBDCR.do",
+    "identifiers": [
+      "name",
+      "address",
+      "email"
+    ],
+    "agentPolicy": "Abschnitt q der BDCR-Datenschutzinformation nennt das Portal sowie italienische zertifizierte E-Mail (PEC) und Post für Löschung, Berichtigung und Widerspruch. Der schriftliche Antrag benötigt Vor- und Nachname, Anschrift, Steuerkennung, Ausweisnachweis und einen Rückkanal. Das Portal benötigt eine E-Mail-Adresse. Eine beauftragte Person muss die Vollmacht, eigene Nachweise und eine Erklärung zu Interessenkonflikten vorlegen.",
+    "dispatch": "assisted",
+    "notes": "Die italienische Leasing-Auskunftei verarbeitet positive und negative Angaben zu Finanzierung, Zahlungsverhalten sowie Zahlungsausfällen. Löschung kommt nach den in der Datenschutzinformation beschriebenen Voraussetzungen in Betracht.",
+    "sources": [
+      "https://www.assilea.it/jsp/servizi/BDCR/privacy/informativa.do",
+      "https://www.assilea.it/richiestaWebBDCR.do",
+      "https://www.assilea.it/jsp/servizi/BDCR/struttura/che_cos_e.do"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "yellow-pages-malta",
+    "name": "Yellow Pages (Malta) Ltd · Yellow",
+    "category": "Berufsverzeichnis",
+    "regions": [
+      "MT"
+    ],
+    "route": "email",
+    "email": "dpo@yellow.com.mt",
+    "url": "https://www.yellow.com.mt/corporate/legal/privacy-policy/",
+    "identifiers": [],
+    "agentPolicy": "Yellow nennt in seiner Datenschutzerklärung Löschung, Berichtigung und Widerspruch sowie den Datenschutzkontakt. Die Erklärung enthält keine verbindliche Liste von Pflichtkennungen. Der Dienst klärt die Zuordnung zum Eintrag und die Annahme der Vollmacht.",
+    "dispatch": "assisted",
+    "notes": "Yellow verarbeitet auf Malta und Gozo Namen, berufliche Angaben, Anschriften, E-Mail-Adressen und Telefonnummern. Es bezieht berufliche Daten auch aus öffentlichen Quellen und kann Identität, Anschrift und Kontaktdaten aus Verzeichniseinträgen an Suchdienste und weitere Websites übermitteln.",
+    "sources": [
+      "https://www.yellow.com.mt/corporate/legal/privacy-policy/",
+      "https://careers.yellow.com.mt/privacy-policy-recruitment"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
