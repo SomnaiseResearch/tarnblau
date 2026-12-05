@@ -4,13 +4,22 @@ import { familyState } from '../family.ts';
 import { own, snapshot } from '../flow.ts';
 import { availableAutomaticRoutes } from '../pilot.ts';
 import { linkedProfessionalCount } from '../profile-data.ts';
-import { production } from './environment.ts';
+import type { Context } from 'hono';
+import { identityFor, production, type HttpBindings } from './environment.ts';
+import { rejectRequest } from './request.ts';
 import { accountSummary } from './session.ts';
 
 export function availableWorkspace(account: ReturnType<typeof activeAccount>) {
   const workspace = production && account ? own(account.space) : null;
   const unavailable = !!(workspace && !workspace.demo && workspace.mode !== 'live');
   return { workspace, unavailable };
+}
+
+export function workspaceIdentity(c: Context<HttpBindings>) {
+  const identity = identityFor(c);
+  if (availableWorkspace(identity.account).unavailable)
+    rejectRequest('Dieses Schutzprofil ist hier nicht verfügbar.', 409);
+  return identity;
 }
 
 export function currentState(space: string, account: ReturnType<typeof activeAccount>) {

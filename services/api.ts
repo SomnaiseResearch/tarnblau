@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { serve } from '@hono/node-server';
-import { verificationAvailable, verificationSeconds } from './account-verification.ts';
 import { finishGmailConnection } from './gmail.ts';
 import { providerEvent } from './inbound.ts';
 import { acceptPartner } from './partner.ts';
@@ -11,24 +10,15 @@ import { demoAvailable } from './demo-config.ts';
 import { readFile } from 'node:fs/promises';
 import { join, extname, resolve, sep } from 'node:path';
 import { root } from './store.ts';
-import {
-  addProfileData, beginLinkedEmail, profileDataState,
-  removeProfileData, resendLinkedEmail, verifyLinkedEmail,
-} from './profile-data.ts';
-import { profileDataAction } from './profile-data-contract.ts';
-import {
-  approveFamilyRequest, cancelFamilyRequest, createFamily, familyState, inviteFamilyMember, joinFamily, leaveFamily,
-  previewFamilyInvite, removeFamilyMember, revokeFamilyInvite, setFamilySharing,
-} from './family.ts';
 import { publicDemoCase, publicDemoState } from './flow.ts';
 import { identityFor, production, publicOrigin, type HttpBindings } from './http/environment.ts';
-import { availableWorkspace } from './http/workspace-state.ts';
+import { profileDataRoutes } from './http/profile-data.ts';
+import { familyRoutes } from './http/family.ts';
 import { workspaceRoutes } from './http/workspace.ts';
 import { accountPaths } from '../src/account/copy.ts';
 import { renderAccount } from '../src/account/render.ts';
 import { authenticate } from './http/auth.ts';
-import { errorResponse, readBody, readJson, rejectRequest as problem, setLanguage } from './http/request.ts';
-import { sessionCookie } from './http/session.ts';
+import { errorResponse, readBody, rejectRequest as problem, setLanguage } from './http/request.ts';
 
 const pub = join(root, 'public'),
   port = Number(process.env.PORT || 4387);
@@ -191,65 +181,8 @@ app.post('/api/partner/*', async (c) => {
 
 app.all('/api/auth/*', (c) => authenticate(c, c.get('path').slice(10), identityFor(c)));
 
-app.all('/api/profile-data', async (c) => {
-  const { getCookie, dataVerificationName, secure, account } = identityFor(c);
-  const { unavailable } = availableWorkspace(account);
-  if (unavailable) problem('Dieses Schutzprofil ist hier nicht verfügbar.', 409);
-  const method = c.req.method;
-  const browser = getCookie(dataVerificationName);
-  if (method === 'GET') return c.json({
-    ...profileDataState(account, browser), emailVerificationAvailable: verificationAvailable(),
-  });
-  if (method !== 'POST') problem('Methode nicht verfügbar.', 405);
-  const raw = await readJson(c, 2048);
-  if (!account?.emailVerified) problem('Melde dich mit einer bestätigten Konto-E-Mail an.', 401);
-  const parsed = profileDataAction.safeParse(raw);
-  if (!parsed.success) problem(parsed.error.issues[0]?.message ?? 'Prüfe deine Eingaben.');
-  const input = parsed.data;
-  if (input.action === 'add') return c.json(addProfileData(account, input.kind, input.value));
-  if (input.action === 'remove') return c.json(removeProfileData(account, input.id));
-  if (input.action === 'resend') return c.json(resendLinkedEmail(account, browser));
-  if (input.action === 'verify') {
-    const result = verifyLinkedEmail(account, browser, input.code);
-    c.header('Set-Cookie', sessionCookie(dataVerificationName, '', 0, secure));
-    return c.json(result);
-  }
-  const linked = beginLinkedEmail(account, input.email, input.professional);
-  if ('browser' in linked && linked.browser) {
-    const { browser: token, ...result } = linked;
-    c.header('Set-Cookie', sessionCookie(dataVerificationName, token, verificationSeconds, secure));
-    return c.json(result, 202);
-  }
-  return c.json(linked);
-});
-
-app.all('/api/family', async (c) => {
-  const { account } = identityFor(c);
-  const { unavailable } = availableWorkspace(account);
-  if (unavailable) problem('Dieses Schutzprofil ist hier nicht verfügbar.', 409);
-  const method = c.req.method;
-  if (method === 'GET') return c.json(familyState(account));
-  if (method !== 'POST') problem('Methode nicht verfügbar.', 405);
-  const input = await readJson(c, 2048);
-  type FamilyActionResult = ReturnType<typeof familyState>
-    | ReturnType<typeof inviteFamilyMember>
-    | ReturnType<typeof previewFamilyInvite>;
-  const actions = new Map<string, () => FamilyActionResult>([
-    ['create', () => createFamily(account)],
-    ['invite', () => inviteFamilyMember(account)],
-    ['preview', () => previewFamilyInvite(account, input)],
-    ['join', () => joinFamily(account, input)],
-    ['approve', () => approveFamilyRequest(account, input)],
-    ['cancel-request', () => cancelFamilyRequest(account)],
-    ['share', () => setFamilySharing(account, input)],
-    ['remove', () => removeFamilyMember(account, input)],
-    ['revoke', () => revokeFamilyInvite(account, input)],
-    ['leave', () => leaveFamily(account)],
-  ]);
-  const action = typeof input.action === 'string' ? actions.get(input.action) : undefined;
-  if (!action) problem('Unbekannte Aktion.', 400);
-  return c.json(action());
-});
+app.route('/api/profile-data', profileDataRoutes);
+app.route('/api/family', familyRoutes);
 
 app.route('/api', workspaceRoutes);
 app.all('*', publicPage);
