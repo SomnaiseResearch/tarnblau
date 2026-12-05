@@ -3165,5 +3165,109 @@
       "https://www.adriana.ro/confidentialitate"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "entity-ee",
+    "name": "Confia OÜ · Entity.ee",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "EE"
+    ],
+    "route": "email",
+    "email": "info@entity.ee",
+    "url": "https://entity.ee/andmete-eemaldamine",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Der Antrag nennt den Namen wie angezeigt und den Link oder die Kennung des betroffenen Eintrags. Ein Widerspruch erläutert die persönliche Situation. Entity.ee kann die Identität prüfen. Der Dienst klärt die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Entity.ee veröffentlicht Informationen aus dem estnischen Unternehmensregister zu Personen mit Unternehmensbezug. Die Richtlinie beschreibt Widerspruch, Einschränkung und Löschung. Eine Entfernung betrifft die Anzeige bei Entity.ee. Änderungen im amtlichen Register laufen über den Registerführer.",
+    "sources": [
+      "https://entity.ee/andmete-eemaldamine",
+      "https://entity.ee/andmekaitsetingimused",
+      "https://entity.ee/kasutustingimused"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "rekvizitai-lt",
+    "name": "UAB Verslo žinios · Rekvizitai.lt",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "LT"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://rekvizitai.vz.lt/kontaktai/",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Rekvizitai verlangt einen unterschriebenen Antrag mit Namen und Antwortkontakt. Bei Vertretung kommen die Angaben des Vertreters und die Vollmacht oder eine Kopie hinzu. Für das Kontaktformular nennt die Richtlinie eine Firmen-E-Mail mit benanntem Vertreter. Für den Postweg verlangt sie eine beglaubigte Kopie des Identitätsnachweises.",
+    "dispatch": "assisted",
+    "notes": "Rekvizitai veröffentlicht Namen, berufliche Kontaktdaten und Funktionen von Personen mit Unternehmensbezug. Die Richtlinie beschreibt Löschung und Widerspruch. Der Dienst prüft den benötigten Vertretungsnachweis und den passenden Einreichungsweg für den konkreten Fall.",
+    "sources": [
+      "https://rekvizitai.vz.lt/privatumo-politika/",
+      "https://rekvizitai.vz.lt/kontaktai/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "kib-lv",
+    "name": "AS Kredītinformācijas birojs · KIB",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "LV"
+    ],
+    "route": "email",
+    "email": "info@kib.lv",
+    "url": "https://www.kib.lv/wp-content/uploads/Personas_datu_apstrades_pazinojums.pdf#page=5",
+    "identifiers": [],
+    "agentPolicy": "KIB nimmt Datenschutzanträge per E-Mail entgegen und empfiehlt eine sichere elektronische Signatur. Bei Bedarf fordert KIB einen zusätzlichen Identitätsnachweis an. Der Dienst prüft die Vertretung und den Nachweis im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "KIB sammelt Angaben zum Zahlungsverhalten aus Banken, Unternehmen und Registern. Die Richtlinie beschreibt Löschung bei Vorliegen der gesetzlichen Voraussetzungen und Widerspruch gegen Verarbeitung für Marketing oder auf Grundlage berechtigter Interessen. Über den Antrag entscheidet KIB anhand des konkreten Datenbestands.",
+    "sources": [
+      "https://www.kib.lv/wp-content/uploads/Personas_datu_apstrades_pazinojums.pdf#page=5",
+      "https://www.kib.lv/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "cribis-sk",
+    "name": "CRIF – Slovak Credit Bureau · CRIBIS Universalregister",
+    "category": "Wirtschaftsauskunft",
+    "regions": [
+      "SK"
+    ],
+    "route": "email",
+    "email": "dpo.sk@crif.com",
+    "url": "https://www.cribis.sk/ochrana-osobnych-udajov/",
+    "identifiers": [],
+    "agentPolicy": "Der slowakische Verantwortliche nennt seinen Datenschutzkontakt und die Rechtsgrundlagen für Löschung und Widerspruch. Der Dienst klärt die minimal notwendigen Kennungen und die Annahme der Vollmacht im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Das CRIBIS Universalregister verarbeitet Angaben zu Selbstständigen, Unternehmensverbindungen und Zahlungsverhalten aus öffentlichen und vertraglich bereitgestellten Quellen. Der Eintrag deckt den Bestand des slowakischen Universalregisters ab.",
+    "sources": [
+      "https://www.cribis.sk/ochrana-osobnych-udajov/",
+      "https://www3.cribis.sk/en/personal-data-rights"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "tsmedia-tis-si",
+    "name": "TSmedia d.o.o. · Telefonski imenik Slovenije",
+    "category": "Telefonverzeichnis",
+    "regions": [
+      "SI"
+    ],
+    "route": "email",
+    "email": "imenik@tsmedia.si",
+    "url": "https://itis.siol.net/Page_LegalNotices.aspx",
+    "identifiers": [],
+    "agentPolicy": "TSmedia beschreibt einen E-Mail-Kanal für Änderungen, Löschung und Widerspruch gegen die Aufnahme in das Telefonverzeichnis. Der Dienst klärt, welche Daten den konkreten Eintrag zuordnen und wie die Vertretung nachzuweisen ist.",
+    "dispatch": "assisted",
+    "notes": "Das slowenische Telefonverzeichnis enthält von Telekommunikationsanbietern übermittelte Kontaktdaten von Teilnehmenden. Die Bedingungen beschreiben die kostenlose Entfernung eines Eintrags und den Widerspruch gegen eine Veröffentlichung. Teilnehmende können ihre Angaben auch beim ursprünglichen Telefonanbieter ändern lassen.",
+    "sources": [
+      "https://itis.siol.net/Page_LegalNotices.aspx"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
