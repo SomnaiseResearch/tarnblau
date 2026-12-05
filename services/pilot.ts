@@ -5,6 +5,19 @@ import { authorizationAttachment, authorizationTerms, isAuthorizationPdf, stored
 import { canAutomateOfficeMail } from './office-mail-policy.ts';
 import { identifiersForBroker, professionalAddress } from './identifiers.ts';
 import { withProfileData } from './profile-data.ts';
+import type { ActiveAccount } from './accounts.ts';
+import type { Broker, MailDocument, MailDraft, Profile } from './engine-types.ts';
+import type {
+  AutomaticPolicy,
+  AutomaticPolicyDocument,
+  AutomaticScope,
+  InvitationScope,
+  PilotAuthorization,
+  PilotProof,
+  PilotScope,
+  PolicyRoute,
+  PublishedRoute,
+} from './pilot-types.ts';
 import {
   brokerById,
   countries,
@@ -19,16 +32,50 @@ import {
   unseal,
 } from './store.ts';
 
-export function pilotError(message, status = 400) {
+interface AutomaticPolicyRow {
+  valid_until: number;
+  document: string;
+}
+
+interface AutomaticSweepRow {
+  next_scan: number;
+  after_job: number;
+  through_job: number | null;
+}
+
+interface HeldDraftRow {
+  id: string;
+  space: string;
+  broker: string;
+  profile: string;
+  scope: string;
+  payload: string;
+}
+
+interface ScopeRow {
+  scope: string;
+}
+
+interface EffectiveScopeRow extends ScopeRow {
+  space: string;
+  valid_until: number | null;
+}
+
+export function pilotError(message: string, status = 400) {
   return Object.assign(new Error(message), { status });
 }
 
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const emailPattern = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const proofPattern = /^[a-f0-9]{64}$/;
-const identityOf = (email) => privateIndex('pilot email v1', email);
-function routeDigest(broker) {
-  const descriptor = [broker.email, broker.route, broker.dispatch, [...broker.identifiers].sort()];
+const identityOf = (email: string) => privateIndex('pilot email v1', email);
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item: unknown) => typeof item === 'string');
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function routeDigest(broker: Broker) {
+  const descriptor: unknown[] = [broker.email, broker.route, broker.dispatch, [...broker.identifiers].sort()];
   if (broker.dispatch === 'assisted') descriptor.push(broker.url, broker.agentPolicy, broker.regions);
   if (broker.suppression) descriptor.push(broker.suppression);
   if (broker.requestScope) descriptor.push(broker.requestScope);
@@ -46,23 +93,28 @@ export const officeEnabled = () => process.env.PRIVACY_OFFICE_ENABLED === '1';
 export const pilotEnrollmentReady = () =>
   !!authorizationTerms('live') && (pilotTransportReady() || officeEnabled() || drpConfigured());
 
-function automaticPolicy(at) {
+function automaticPolicy(at: number): AutomaticPolicy | null {
   const row = db
     .prepare('SELECT valid_until,document FROM automatic_policy WHERE id=1 AND valid_until>?')
-    .get(at);
+    .get(at) as AutomaticPolicyRow | undefined;
   if (!row) return null;
-  const policy = unseal(row.document);
+  const policy = unseal<AutomaticPolicyDocument>(row.document);
   return policy.agent === authorizationTerms('live')?.agent
     ? { ...policy, revision: policy.revision ?? digest(row.document), validUntil: row.valid_until }
     : null;
 }
 
-function approvedRoute(broker, country, channel) {
+function approvedRoute(broker: Broker | undefined, country: string, channel: unknown): PolicyRoute | null {
   if (!broker || !matches(broker, country)) return null;
   if (channel === 'drp') {
     const target = drpTarget(broker, country);
     return target
-      ? { id: broker.id, channel, fingerprint: target.fingerprint, identifiers: target.fields }
+      ? {
+          id: broker.id,
+          channel,
+          fingerprint: target.fingerprint,
+          identifiers: target.fields.filter((field) => field === 'name' || field === 'email'),
+        }
       : null;
   }
   if (channel === 'office' && broker.dispatch === 'assisted' && broker.url)
@@ -85,8 +137,9 @@ function approvedRoute(broker, country, channel) {
   return null;
 }
 
-function routeAvailable(route, country) {
+function routeAvailable(route: PublishedRoute, country: string) {
   const broker = brokerById.get(route.id);
+  if (!broker) return false;
   const valid = approvedRoute(broker, country, route.channel);
   if (!valid || valid.fingerprint !== route.fingerprint) return false;
   if (route.postalAddressEvidence !== undefined &&
@@ -95,40 +148,44 @@ function routeAvailable(route, country) {
   return route.channel === 'office' ? officeEnabled() : drpConfigured();
 }
 
-function fitsContinuingAuthorization(broker, country, route) {
-  return eu.includes(country) && ['Geschäftskontakte', 'Adresshandel'].includes(broker?.category) &&
+function fitsContinuingAuthorization(
+  broker: Broker | undefined,
+  country: string,
+  route: Pick<PublishedRoute, 'channel' | 'autoSubmit'>,
+): broker is Broker {
+  return !!broker && eu.includes(country) && ['Geschäftskontakte', 'Adresshandel'].includes(broker.category) &&
     (route.channel === 'email' || (route.channel === 'office' && route.autoSubmit === 'email')) &&
-    canAutomateOfficeMail(broker, country);
+    canAutomateOfficeMail(broker, country, undefined);
 }
 
-function primaryIdentity({ name, email, workEmail, country }) {
+function primaryIdentity({ name, email, workEmail, country }: Profile): Profile {
   return { name, email, workEmail, country };
 }
 
-export function brokerRequestProfile(space, brokerId, profile) {
+export function brokerRequestProfile(space: string, brokerId: string, profile: Profile) {
   const saved = db.prepare(`
     SELECT p.scope FROM pilot_scopes p JOIN automatic_coverage a ON a.space=p.space WHERE p.space=?
-  `).get(space);
-  const primaryOnly = !!(saved && unseal(saved.scope).routes.some(
-    ({ id, coveredBy }) => id === brokerId && coveredBy,
-  ));
+  `).get(space) as ScopeRow | undefined;
+  const scope = saved && unseal<PilotScope>(saved.scope);
+  const primaryOnly = !!(scope?.automatic && scope.routes.some(({ id, coveredBy }) => id === brokerId && coveredBy));
   return { profile: primaryOnly ? primaryIdentity(profile) : withProfileData(space, profile), primaryOnly };
 }
 
-export function publishAutomaticPolicy(input, at = Date.now()) {
+export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
   const agent = authorizationTerms('live')?.agent;
-  const validUntil = typeof input.validUntil === 'string' ? Date.parse(input.validUntil) : NaN;
-  if (!agent || !Number.isFinite(validUntil) || validUntil <= at || !Array.isArray(input.routes))
+  const publication = isRecord(input) ? input : {};
+  const validUntil = typeof publication.validUntil === 'string' ? Date.parse(publication.validUntil) : NaN;
+  if (!agent || !Number.isFinite(validUntil) || validUntil <= at || !Array.isArray(publication.routes))
     throw pilotError(
       'Eine Vertretungsorganisation, ein künftiges Freigabeende und die geprüften Wege werden benötigt.',
     );
-  const routes = input.routes.flatMap((entry) => {
+  const routes = publication.routes.flatMap((entry: unknown): PublishedRoute[] => {
     const {
       broker, channel, countries, evidence, acceptsOnlineMandate, autoSubmit, futureCoverage,
       postalAddressEvidence, acceptsServiceReply,
-    } = entry || {};
+    } = isRecord(entry) ? entry : {};
     if (
-      !Array.isArray(countries) ||
+      !isStringList(countries) ||
       !countries.length ||
       typeof evidence !== 'string' ||
       !evidence.trim() ||
@@ -137,16 +194,20 @@ export function publishAutomaticPolicy(input, at = Date.now()) {
     )
       throw pilotError('Für jeden Weg werden Länder und ein Beleg zur Vertretung benötigt.');
     return countries.map((country) => {
-      const provider = brokerById.get(broker);
+      const provider = typeof broker === 'string' ? brokerById.get(broker) : undefined;
       const approval = approvedRoute(provider, country, channel);
-      if (!approval) throw pilotError('Ein Empfänger oder Vertretungsweg passt nicht zum ausgewählten Land.');
+      if (!provider || !approval)
+        throw pilotError('Ein Empfänger oder Vertretungsweg passt nicht zum ausgewählten Land.');
       if (autoSubmit !== undefined && (
-        autoSubmit !== 'email' || channel !== 'office' ||
+        autoSubmit !== 'email' || approval.channel !== 'office' ||
+        (postalAddressEvidence !== undefined && typeof postalAddressEvidence !== 'string') ||
         !canAutomateOfficeMail(provider, country, postalAddressEvidence)
       )) throw pilotError('Dieser Weg ist für die automatische E-Mail-Einreichung nicht geeignet.');
-      if (postalAddressEvidence !== undefined && (autoSubmit !== 'email' || acceptsServiceReply !== true))
+      if (postalAddressEvidence !== undefined && (
+        typeof postalAddressEvidence !== 'string' || autoSubmit !== 'email' || acceptsServiceReply !== true
+      ))
         throw pilotError('Für Anschriften muss der Anbieter Antworten an den Dienst ausdrücklich akzeptieren.');
-      if (futureCoverage === true && !fitsContinuingAuthorization(provider, country, { channel, autoSubmit }))
+      if (futureCoverage === true && !fitsContinuingAuthorization(provider, country, { channel: approval.channel, autoSubmit }))
         throw pilotError('Dieser Weg passt nicht zur fortlaufenden Vollmacht.');
       if ((approval.inlineMandate || autoSubmit === 'email' || futureCoverage === true) && acceptsOnlineMandate !== true)
         throw pilotError('Die Annahme der Online-Vollmacht muss für diesen Weg ausdrücklich bestätigt sein.');
@@ -185,7 +246,13 @@ export function availableAutomaticRoutes(at = Date.now()) {
     .map(({ id, country, channel, identifiers }) => ({ id, country, channel, identifiers }));
 }
 
-export function automaticScopeRoute(scope, broker, at, space, policy = automaticPolicy(at)) {
+export function automaticScopeRoute(
+  scope: AutomaticScope,
+  broker: Broker,
+  at: number,
+  space: string,
+  policy = automaticPolicy(at),
+): PublishedRoute | null {
   const pinned = scope.routes.find(({ id }) => id === broker.id);
   if (!policy || scope.agent !== policy.agent || !pinned) return null;
   if (!verifiedAutomaticEmail(space, scope.email)) return null;
@@ -202,11 +269,11 @@ export function automaticScopeRoute(scope, broker, at, space, policy = automatic
   return route;
 }
 
-function verifiedAutomaticEmail(space, expected) {
+function verifiedAutomaticEmail(space: string, expected: string) {
   const account = db.prepare(`
     SELECT a.email FROM accounts a JOIN account_email_verifications v ON v.account=a.id WHERE a.space=?
-  `).get(space);
-  return !!account && unseal(account.email) === expected;
+  `).get(space) as { email: string } | undefined;
+  return !!account && unseal<string>(account.email) === expected;
 }
 const heldInitialMail = "stage='scope_blocked' AND mode='live' AND kind='initial'";
 const sweepState = db.prepare('SELECT * FROM automatic_mail_sweep WHERE id=1 AND revision=?');
@@ -237,60 +304,63 @@ const storeSweep = db.prepare(`
 export function scheduleAutomaticMail(at = Date.now()) {
   if (!pilotTransportReady()) return false;
   const active = automaticPolicy(at);
-  if (!active?.routes.some(({ channel }) => channel === 'email') ||
-    sweepState.get(active.revision)?.next_scan > at) return false;
+  if (!active?.routes.some(({ channel }) => channel === 'email')) return false;
+  const activeSweep = sweepState.get(active.revision) as AutomaticSweepRow | undefined;
+  if (activeSweep && activeSweep.next_scan > at) return false;
   return transaction(() => {
     const policy = automaticPolicy(at);
     if (!policy?.routes.some(({ channel }) => channel === 'email')) return false;
-    const progress = sweepState.get(policy.revision);
-    if (progress?.next_scan > at) return false;
-    const through = progress?.through_job ?? sweepUpperBound.get().last ?? 0;
+    const progress = sweepState.get(policy.revision) as AutomaticSweepRow | undefined;
+    if (progress && progress.next_scan > at) return false;
+    const through = progress?.through_job ?? (sweepUpperBound.get() as { last: number | null }).last ?? 0;
     const limit = 50;
-    const page = sweepPage.all(progress?.after_job ?? 0, through, limit);
+    const page = sweepPage.all(progress?.after_job ?? 0, through, limit) as { sequence: number; id: string }[];
     const permitted = new Set(policy.routes.filter(({ channel }) => channel === 'email').map(({ id }) => id));
     const stamp = new Date(at).toISOString();
     for (const { id } of page) {
-      const current = heldDraft.get(id);
+      const current = heldDraft.get(id) as HeldDraftRow | undefined;
       if (!current || !permitted.has(current.broker)) continue;
       const broker = brokerById.get(current.broker);
-      const signed = authorizationAttachment(current.space, current.broker);
+      const signed: MailDocument | null = authorizationAttachment(current.space, current.broker);
       if (!broker || !signed) continue;
-      const scope = unseal(current.scope);
+      const scope = unseal<PilotScope>(current.scope);
       if (!scope.automatic) continue;
-      const payload = unseal(current.payload);
-      const { profile } = brokerRequestProfile(current.space, broker.id, unseal(current.profile));
+      const payload = unseal<MailDraft>(current.payload);
+      const { profile } = brokerRequestProfile(current.space, broker.id, unseal<Profile>(current.profile));
       if (payload.to !== broker.email || !matchesScope(
         scope, profile, broker, payload.attachments?.[0]?.content ?? signed.content, at, false, current.space, policy,
       )) continue;
       db.prepare("UPDATE jobs SET stage='waiting',tries=0,first_attempt=NULL,next_at=0 WHERE id=?").run(id);
       setStatus(current, 'queued', 'Der Dienst hat den Versandweg erneut freigegeben.', stamp);
     }
-    const more = page.length === limit && page.at(-1).sequence < through;
+    const last = page.at(-1)?.sequence ?? 0;
+    const more = page.length === limit && last < through;
     // Repeat completed sweeps later for newly held drafts and profiles that were paused.
-    if (more) storeSweep.run(policy.revision, page.at(-1).sequence, through, 0);
+    if (more) storeSweep.run(policy.revision, last, through, 0);
     else storeSweep.run(policy.revision, 0, null, at + 120000);
     return more;
   });
 }
 
 // Called with the verified session from the API, inside the profile transaction.
-export function consumeAutomaticEnrollment(space, profile, brokers, account, authorization, at = Date.now()) {
-  const stored =
-    account &&
-    db
-      .prepare(
-        `
+export function consumeAutomaticEnrollment(
+  space: string,
+  profile: Profile,
+  brokers: readonly Broker[],
+  account: Pick<ActiveAccount, 'id' | 'sessionHash'> | null | undefined,
+  authorization: PilotAuthorization | null,
+  at = Date.now(),
+) {
+  const stored = account && (db.prepare(`
     SELECT a.email FROM accounts a JOIN account_email_verifications v ON v.account=a.id
     JOIN account_sessions x ON x.account=a.id
     WHERE a.id=? AND a.space=? AND x.token_hash=? AND x.expires>?
-  `,
-      )
-      .get(account.id, space, account.sessionHash, at);
-  if (!stored || unseal(stored.email) !== profile.email)
+  `).get(account.id, space, account.sessionHash, at) as { email: string } | undefined);
+  if (!stored || unseal<string>(stored.email) !== profile.email)
     throw pilotError('Für den automatischen Start wird die bestätigte Konto-E-Mail benötigt.', 403);
   const policy = automaticPolicy(at);
   if (!policy) throw pilotError('Der Versand durch den Dienst ist derzeit nicht freigegeben.', 409);
-  const routes = brokers.map((broker) => {
+  const routes: AutomaticScope['routes'] = brokers.map((broker) => {
     const approved = policy.routes.find(({ id, country }) => id === broker.id && country === profile.country);
     if (!approved || !routeAvailable(approved, profile.country))
       throw pilotError(
@@ -306,7 +376,7 @@ export function consumeAutomaticEnrollment(space, profile, brokers, account, aut
   if (db.prepare('SELECT 1 FROM pilot_scopes WHERE identity=?').get(identity))
     throw pilotError('Für diese Adresse ist bereits ein Schutzauftrag vorhanden.', 409);
   const { name, email, country } = profile;
-  const scope = { name, email, country, routes, automatic: true, agent: policy.agent };
+  const scope: AutomaticScope = { name, email, country, routes, automatic: true, agent: policy.agent };
   if (authorization?.coverageCountry === country) {
     const chosen = new Set(brokers.map(({ id }) => id));
     scope.coverage = {
@@ -327,7 +397,7 @@ export function consumeAutomaticEnrollment(space, profile, brokers, account, aut
 }
 
 // Called in the same transaction that plans the cases for the returned providers.
-export function expandAutomaticCoverage(at) {
+export function expandAutomaticCoverage(at: number) {
   if (!pilotTransportReady()) return { expanded: [], more: false };
   const policy = automaticPolicy(at);
   if (!policy?.routes.some((route) => route.futureCoverage)) return { expanded: [], more: false };
@@ -338,14 +408,14 @@ export function expandAutomaticCoverage(at) {
     JOIN pilot_scopes p ON p.space=s.id
     WHERE a.enabled=1 AND a.checked_policy IS NOT ? AND s.paused=0 AND s.mandate IS NOT NULL AND s.mode='live'
     ORDER BY a.space LIMIT ?
-  `).all(revision, limit);
-  const expanded = [];
+  `).all(revision, limit) as { id: string; profile: string; scope: string }[];
+  const expanded: { space: string; profile: Profile; additions: Broker[] }[] = [];
   for (const row of due) {
     const { id: space } = row;
     db.prepare('UPDATE automatic_coverage SET checked_policy=? WHERE space=?').run(revision, space);
-    const scope = unseal(row.scope);
-    const profile = primaryIdentity(unseal(row.profile));
-    const authorization = storedAuthorization(space);
+    const scope = unseal<PilotScope>(row.scope);
+    const profile = primaryIdentity(unseal<Profile>(row.profile));
+    const authorization: PilotAuthorization | null = storedAuthorization(space);
     if (
       !scope.automatic || !scope.coverage || !authorization ||
       scope.coverage.authorization !== authorization.id || authorization.coverageCountry !== scope.country ||
@@ -353,12 +423,13 @@ export function expandAutomaticCoverage(at) {
       profile.country !== scope.country || profile.name !== scope.name || profile.email !== scope.email ||
       !verifiedAutomaticEmail(space, profile.email)
     ) continue;
+    const cases = db.prepare('SELECT broker FROM cases WHERE space=?').all(space) as { broker: string }[];
     const existing = new Set([
       ...scope.coverage.excluded,
       ...scope.routes.map(({ id }) => id),
-      ...db.prepare('SELECT broker FROM cases WHERE space=?').all(space).map(({ broker }) => broker),
+      ...cases.map(({ broker }) => broker),
     ]);
-    const additions = [];
+    const additions: Broker[] = [];
     for (const route of policy.routes) {
       if (route.country !== scope.country || !route.futureCoverage || existing.has(route.id)) continue;
       const broker = brokerById.get(route.id);
@@ -378,64 +449,66 @@ export function expandAutomaticCoverage(at) {
   return { expanded, more: due.length === limit };
 }
 
-export function makePilotInvite(input, at = Date.now()) {
+export function makePilotInvite(value: unknown, at = Date.now()) {
+  const input = isRecord(value) ? value : {};
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const country = input.country;
-  const validUntil = Date.parse(input.validUntil);
+  const validUntil = typeof input.validUntil === 'string' ? Date.parse(input.validUntil) : NaN;
   if (
     !name ||
     name.length > 120 ||
     /[\x00-\x1f\x7f]/.test(name) ||
     email.length > 200 ||
     !emailPattern.test(email) ||
+    typeof country !== 'string' ||
     !countries.includes(country) ||
-    typeof input.validUntil !== 'string' ||
     !Number.isFinite(validUntil) ||
     validUntil <= at
   )
     throw pilotError(
       'Geprüfter Name, E-Mail, unterstützter Wohnsitz und künftiges Mandatsende werden benötigt.',
     );
-  if (
-    !Array.isArray(input.brokers) ||
-    !input.brokers.length ||
-    new Set(input.brokers).size !== input.brokers.length
-  )
+  const brokers = input.brokers;
+  if (!isStringList(brokers) || !brokers.length || new Set(brokers).size !== brokers.length)
     throw pilotError('Gib die eindeutigen Broker-IDs der geprüften Versandwege an.');
   const drpIds = input.drp ?? [];
   if (
-    !Array.isArray(drpIds) ||
+    !isStringList(drpIds) ||
     new Set(drpIds).size !== drpIds.length ||
-    drpIds.some((id) => !input.brokers.includes(id))
+    drpIds.some((id) => !brokers.includes(id))
   )
     throw pilotError('Wähle für den Partnerweg zugelassene Empfänger aus dem Auftrag.');
   const inlineIds = input.inlineMandateBrokers ?? [];
   if (
-    !Array.isArray(inlineIds) ||
+    !isStringList(inlineIds) ||
     new Set(inlineIds).size !== inlineIds.length ||
     inlineIds.some(
       (id) =>
-        !input.brokers.includes(id) ||
+        !brokers.includes(id) ||
         drpIds.includes(id) ||
         brokerById.get(id)?.dispatch !== 'signed_mandate',
     )
   )
     throw pilotError('Gib nur geprüfte signaturpflichtige E-Mail-Wege für die Online-Vollmacht an.');
-  const reviewedMandates = input.reviewedMandates ?? {};
-  if (typeof reviewedMandates !== 'object' || Array.isArray(reviewedMandates))
+  const suppliedMandates = input.reviewedMandates ?? {};
+  if (!isRecord(suppliedMandates))
     throw pilotError('Geprüfte Dokumente müssen der jeweiligen Broker-ID zugeordnet sein.');
-  for (const [id, content] of Object.entries(reviewedMandates)) {
+  const reviewedMandates: Record<string, string> = {};
+  for (const [id, content] of Object.entries(suppliedMandates)) {
     if (
-      !input.brokers.includes(id) ||
+      !brokers.includes(id) ||
       brokerById.get(id)?.dispatch !== 'signed_mandate' ||
       inlineIds.includes(id) ||
       drpIds.includes(id) ||
+      typeof content !== 'string' ||
       !isAuthorizationPdf(content)
     )
       throw pilotError('Für geprüfte Zusatzdokumente wird eine passende PDF und Broker-ID benötigt.');
+    reviewedMandates[id] = content;
   }
-  const routes = input.brokers.map((id) => {
+  const documentHashes = isRecord(input.documentHashes) ? input.documentHashes : {};
+  const routes: InvitationScope['routes'] = brokers.map((id) => {
     const broker = brokerById.get(id);
     if (drpIds.includes(id)) {
       const target = drpTarget(broker, country);
@@ -456,10 +529,11 @@ export function makePilotInvite(input, at = Date.now()) {
     )
       throw pilotError('Mindestens ein Empfänger hat für diesen Wohnsitz keinen freigegebenen E-Mail-Weg.');
     const prepared = reviewedMandates[id];
+    const suppliedHash = documentHashes[id];
     const documentHash = prepared
       ? digest(Buffer.from(prepared, 'base64'))
-      : (input.documentHashes?.[id] ?? null);
-    if (prepared && input.documentHashes?.[id] && documentHash !== input.documentHashes[id])
+      : (typeof suppliedHash === 'string' ? suppliedHash : null);
+    if (prepared && suppliedHash && documentHash !== suppliedHash)
       throw pilotError('Geprüftes Dokument und Prüfabdruck stimmen nicht überein.');
     const inlineMandate = inlineIds.includes(id);
     if (broker.dispatch === 'signed_mandate' && !inlineMandate && !proofPattern.test(documentHash || ''))
@@ -475,20 +549,20 @@ export function makePilotInvite(input, at = Date.now()) {
   });
   const token = randomBytes(32).toString('base64url');
   const identity = identityOf(email);
-  const scope = { name, email, country, validUntil, routes, reviewedMandates };
+  const scope: InvitationScope = { name, email, country, validUntil, routes, reviewedMandates };
   const expires = Math.min(at + 48 * 3600000, validUntil);
   transaction(() => {
     db.prepare('DELETE FROM pilot_invites WHERE expires<=?').run(at);
     const existing = db
       .prepare('SELECT space,scope,valid_until FROM effective_pilot_scopes WHERE identity=?')
-      .get(identity);
+      .get(identity) as EffectiveScopeRow | undefined;
     if (input.renew === true) {
-      if (!existing || validUntil <= existing.valid_until)
+      if (!existing || validUntil <= (existing.valid_until ?? 0))
         throw pilotError(
           'Die Verlängerung benötigt einen bestehenden Pilotauftrag und ein späteres Ende.',
           409,
         );
-      const original = unseal(existing.scope);
+      const original = unseal<PilotScope>(existing.scope);
       if (original.automatic)
         throw pilotError(
           'Für dieses Schutzprofil erneuert der Dienst den Versandweg über die allgemeinen Freigaben.',
@@ -524,15 +598,15 @@ export function makePilotInvite(input, at = Date.now()) {
   return { token, expires };
 }
 
-function findInvite(code, at = Date.now()) {
+function findInvite(code: unknown, at = Date.now()) {
   if (typeof code !== 'string' || !tokenPattern.test(code)) return null;
   const tokenHash = digest(code);
   const row = db
     .prepare('SELECT identity,scope FROM pilot_invites WHERE token_hash=? AND expires>?')
-    .get(tokenHash, at);
-  return row ? { tokenHash, identity: row.identity, scope: unseal(row.scope) } : null;
+    .get(tokenHash, at) as (ScopeRow & { identity: string }) | undefined;
+  return row ? { tokenHash, identity: row.identity, scope: unseal<InvitationScope>(row.scope) } : null;
 }
-export function pilotRenewalSpace(code) {
+export function pilotRenewalSpace(code: unknown) {
   return findInvite(code)?.scope.renewSpace ?? null;
 }
 
@@ -565,7 +639,16 @@ export function previewPilotInvite(code: unknown, renewSpace: string | null = nu
   };
 }
 
-function matchesScope(scope, profile, broker, attachment, at, includeAssisted = false, space = null, policy) {
+function matchesScope(
+  scope: PilotScope,
+  profile: Profile,
+  broker: Broker,
+  attachment: string | null | undefined,
+  at: number,
+  includeAssisted = false,
+  space: string | null = null,
+  policy?: AutomaticPolicy | null,
+): boolean {
   if (
     (!scope.automatic && scope.validUntil <= at) ||
     profile.email !== scope.email ||
@@ -575,7 +658,7 @@ function matchesScope(scope, profile, broker, attachment, at, includeAssisted = 
   )
     return false;
   const route = scope.automatic
-    ? automaticScopeRoute(scope, broker, at, space, policy)
+    ? space && automaticScopeRoute(scope, broker, at, space, policy)
     : scope.routes.find(({ id }) => id === broker.id);
   if (!route) return false;
   if (route.channel === 'drp')
@@ -589,7 +672,7 @@ function matchesScope(scope, profile, broker, attachment, at, includeAssisted = 
     typeof attachment === 'string' &&
     (route.inlineMandate
       ? !!space && authorizationAttachment(space, broker.id)?.content === attachment
-      : digest(Buffer.from(attachment, 'base64')) === route.documentHash)
+      : 'documentHash' in route && digest(Buffer.from(attachment, 'base64')) === route.documentHash)
   );
 }
 
@@ -599,13 +682,18 @@ function legacyBrokerIds() {
     .map((id) => id.trim())
     .filter(Boolean);
 }
-function legacyAllows(profile, broker, attachment, at) {
+function legacyAllows(
+  profile: Profile,
+  broker: Broker,
+  attachment: string | null | undefined,
+  at: number,
+): boolean {
   return (
     eu.includes(profile.country) &&
-    profile.workEmail &&
+    !!profile.workEmail &&
     profile.email === process.env.PRIVACY_PILOT_EMAIL?.trim().toLowerCase() &&
     profile.name === process.env.PRIVACY_PILOT_NAME &&
-    Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) > at &&
+    Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL ?? '') > at &&
     legacyBrokerIds().includes(broker.id) &&
     (broker.dispatch === 'mandate' ||
       (broker.dispatch === 'signed_mandate' &&
@@ -617,13 +705,20 @@ export function legacyPilotBrokers() {
   return pilotTransportReady() &&
     process.env.PRIVACY_PILOT_EMAIL &&
     process.env.PRIVACY_PILOT_NAME &&
-    Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) > Date.now()
+    Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL ?? '') > Date.now()
     ? legacyBrokerIds()
     : [];
 }
 
 // Called within the same transaction that creates the participant's profile and jobs.
-export function consumePilotInvite(space, profile, code, brokers, proof, at = Date.now()) {
+export function consumePilotInvite(
+  space: string,
+  profile: Profile,
+  code: unknown,
+  brokers: readonly Broker[],
+  proof: PilotProof | null | undefined,
+  at = Date.now(),
+) {
   const invitation = findInvite(code, at);
   if (
     !pilotEnrollmentReady() ||
@@ -634,7 +729,7 @@ export function consumePilotInvite(space, profile, code, brokers, proof, at = Da
     })
   )
     throw pilotError('Für diesen Auftrag ist kein freigegebener Versand durch den Dienst eingerichtet.');
-  const attachment = (broker) =>
+  const attachment = (broker: Broker): string | undefined =>
     proof?.broker === broker.id
       ? proof.content
       : (invitation?.scope.reviewedMandates?.[broker.id] ??
@@ -674,37 +769,54 @@ export function consumePilotInvite(space, profile, code, brokers, proof, at = Da
   );
   db.prepare('DELETE FROM pilot_invites WHERE token_hash=?').run(tokenHash);
 }
-function storeReviewedDocuments(space, routes, documents, proof) {
+function storeReviewedDocuments(
+  space: string,
+  routes: InvitationScope['routes'],
+  documents: InvitationScope['reviewedMandates'],
+  proof: PilotProof | null | undefined,
+) {
   const save = db.prepare('INSERT OR REPLACE INTO documents(space,broker,pdf) VALUES(?,?,?)');
   for (const { id } of routes) {
     if (documents?.[id] && id !== proof?.broker) save.run(space, id, seal(documents[id]));
   }
 }
 
-export function pilotAllows(space, profile, broker, attachment, at = Date.now()) {
+export function pilotAllows(
+  space: string,
+  profile: Profile,
+  broker: Broker,
+  attachment: string | null | undefined,
+  at = Date.now(),
+) {
   if (!pilotTransportReady()) return false;
-  const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space);
+  const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space) as ScopeRow | undefined;
   return entry
-    ? matchesScope(unseal(entry.scope), profile, broker, attachment, at, false, space)
+    ? matchesScope(unseal<PilotScope>(entry.scope), profile, broker, attachment, at, false, space)
     : legacyAllows(profile, broker, attachment, at);
 }
 export function pilotExpiry(space: string, isLive: boolean): number | null {
   if (!isLive) return null;
   const entry = db.prepare('SELECT valid_until FROM effective_pilot_scopes WHERE space=?').get(space) as
-    { valid_until: number } | undefined;
-  return entry ? entry.valid_until : (Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) || null);
+    Pick<EffectiveScopeRow, 'valid_until'> | undefined;
+  return entry ? entry.valid_until : (Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL ?? '') || null);
 }
 
 // Called inside the profile transaction. The new document or the already approved copy must match.
-export function consumePilotRenewal(space, profile, input, getDocument, at = Date.now()) {
+export function consumePilotRenewal(
+  space: string,
+  profile: Profile,
+  input: { pilotCode?: unknown; proof?: PilotProof | null },
+  getDocument: (brokerId: string) => string | null | undefined,
+  at = Date.now(),
+) {
   const invitation = findInvite(input.pilotCode, at);
   if (!pilotEnrollmentReady() || !invitation || invitation.scope.renewSpace !== space)
     throw pilotError('Ein gültiger Verlängerungscode für diesen Arbeitsbereich wird benötigt.', 403);
   const { scope, tokenHash, identity } = invitation;
   const entry = db
     .prepare('SELECT valid_until FROM effective_pilot_scopes WHERE space=? AND identity=?')
-    .get(space, identity);
-  if (!entry || scope.validUntil <= entry.valid_until)
+    .get(space, identity) as Pick<EffectiveScopeRow, 'valid_until'> | undefined;
+  if (!entry || scope.validUntil <= (entry.valid_until ?? 0))
     throw pilotError('Die Gültigkeit wurde bereits aktualisiert.', 409);
   for (const route of scope.routes) {
     const broker = brokerById.get(route.id);
@@ -731,26 +843,26 @@ export function consumePilotRenewal(space, profile, input, getDocument, at = Dat
   db.prepare('DELETE FROM pilot_invites WHERE token_hash=?').run(tokenHash);
 }
 
-export function officeScopeAllows(space, profile, broker, at = Date.now()) {
-  const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space);
+export function officeScopeAllows(space: string, profile: Profile, broker: Broker | undefined, at = Date.now()) {
+  const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space) as ScopeRow | undefined;
   if (!entry || broker?.dispatch !== 'assisted') return false;
-  const scope = unseal(entry.scope);
+  const scope = unseal<PilotScope>(entry.scope);
   return (
     scope.routes.find((r) => r.id === broker.id)?.channel !== 'drp' &&
     matchesScope(scope, profile, broker, null, at, true, space)
   );
 }
 
-export function officeAutomationBrokers(at) {
+export function officeAutomationBrokers(at: number) {
   return [...new Set((automaticPolicy(at)?.routes ?? [])
     .filter((route) => route.channel === 'office' && route.autoSubmit === 'email').map(({ id }) => id))];
 }
 
-export function officeAutomationAllows(space, profile, broker, at = Date.now()) {
+export function officeAutomationAllows(space: string, profile: Profile, broker: Broker, at = Date.now()) {
   if (!pilotTransportReady()) return false;
-  const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space);
+  const entry = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space) as ScopeRow | undefined;
   if (!entry) return false;
-  const scope = unseal(entry.scope);
+  const scope = unseal<PilotScope>(entry.scope);
   if (!scope.automatic || !matchesScope(scope, profile, broker, null, at, true, space)) return false;
   const route = automaticScopeRoute(scope, broker, at, space);
   return route?.autoSubmit === 'email' && canAutomateOfficeMail(broker, profile.country, route.postalAddressEvidence);
