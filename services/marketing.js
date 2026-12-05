@@ -163,7 +163,7 @@ function sprite(name, className = '') {
 }
 
 function logo() {
-  return '<a class="brand-home" href="/" aria-label="Vergissmich · Startseite"><img src="/assets/mark.svg" width="38" height="38" alt="">Vergissmich</a>';
+  return '<a class="brand-home" href="/" aria-label="Vergissmich · Startseite"><img src="/assets/mark.svg" width="38" height="38" alt=""><span>Vergissmich</span></a>';
 }
 
 function menuLinks(path) {
@@ -241,10 +241,11 @@ function home() {
         <p>Du hinterlegst deine Angaben und unterschreibst einmal. Vergissmich übernimmt freigegebene Löschanfragen und zeigt dir, was Anbieter bestätigen.</p>
         ${buttons()}
       </div>
-      <div class="hero-scene" aria-hidden="true">
+      <div class="hero-scene" data-pixel-scene aria-hidden="true">
         <img class="postlight" src="/assets/pixel-postlicht.svg" width="640" height="560" alt="" fetchpriority="high">
         ${sprite('swallow', 'hero-swallow')}${sprite('mailbox', 'hero-mailbox')}
         ${sprite('ranke', 'hero-stem')}
+        <span class="hero-companion" hidden></span>
       </div>
     </div>
   </section>
@@ -336,6 +337,7 @@ function renderPage(path, origin) {
   ${origin ? `<link rel="canonical" href="${escape(origin + path)}"><meta property="og:url" content="${escape(origin + path)}">` : '<meta name="robots" content="noindex,nofollow">'}
   <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
   <link rel="stylesheet" href="/landing.css">
+  ${path === '/' ? '<script type="module" src="/landing-motion.js"></script>' : ''}
 </head>
 <body>
   <a class="skip" href="#inhalt">Zum Inhalt</a>

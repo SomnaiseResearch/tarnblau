@@ -171,6 +171,9 @@ test('local public pages issue no cookies and stay outside search indexing', { t
   assert.equal(home.headers['x-robots-tag'], 'noindex');
   assert.equal(home.headers['set-cookie'], undefined);
   assert.doesNotMatch(home.body, /<link[^>]+rel=["']canonical["']/i);
+  assert.match(home.body, /<script type="module" src="\/landing-motion\.js"><\/script>/);
+  assert.match(home.body, /data-pixel-scene aria-hidden="true"/);
+  assert.doesNotMatch((await call('/wissen')).body, /landing-motion\.js/);
   const robots = await call('/robots.txt');
   assert.equal(robots.status, 200);
   assert.match(robots.headers['content-type'], /^text\/plain\b/);
@@ -246,6 +249,7 @@ test('the configured HTTPS origin alone controls the public canonicals and sitem
   assert.match(head.headers['content-security-policy'], /default-src 'self'/);
   for (const [path, type] of [
     ['/landing.css', /^text\/css\b/], ['/assets/pixel-postlicht.svg', /^image\/svg\+xml\b/],
+    ['/landing-motion.js', /^text\/javascript\b/],
   ]) {
     const asset = await call(path, { headers });
     assert.equal(asset.status, 200, path);
