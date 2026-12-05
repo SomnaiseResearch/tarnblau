@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { familyCard } from './family-ui.ts';
-import { beforeFirstProvider, countryName, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
+import { beforeFirstProvider, countryName, deliveryNotice, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
 import { profileDataCard } from './profile-data-ui.ts';
 import type { DashboardState } from './types.ts';
 
@@ -36,14 +36,15 @@ function profileExtras(state: DashboardState) {
 
 function mandateStatus(state: DashboardState, expired: boolean) {
   if (!state.mandate) return 'Widerrufen';
+  if (state.mandateAgentChanged) return 'Versand nach Betreiberwechsel gestoppt';
   if (state.signatureRequired) return 'Unterschrift fehlt';
+  if (state.paused) return 'Pausiert';
   if (beforeFirstProvider(state)) {
-    if (state.paused) return 'Pausiert';
     if (state.futureCoverage === false) return 'Automatische Aufnahme ausgeschaltet';
     if (state.awaitingCoverage) return 'Wartet auf freigegebene Anbieter';
   }
+  if (state.automaticDeliveryUnavailable) return 'Versand wartet auf Freigabe';
   if (expired) return 'Mandat abgelaufen';
-  if (state.paused) return 'Pausiert';
   if (state.mode === 'gmail' && !state.gmailConnected) return 'Verbindung ausstehend';
   return 'Aktiv';
 }
@@ -95,9 +96,11 @@ export function profilePage(state: DashboardState) {
   if (!profile) return html`${accountSettings(state)}`;
   const beforeFirst = beforeFirstProvider(state);
   const expired = pilotExpired(state);
-  const canSchedule = state.mandate && !expired && !beforeFirst;
-  const nextRunVisible = canSchedule && state.cases.length > 0 && !state.paused && !state.signatureRequired &&
+  const canSchedule = state.mandate && !expired && !state.mandateAgentChanged;
+  const waitingForRelease = state.automaticDeliveryUnavailable && !state.mandateAgentChanged;
+  const nextRunVisible = canSchedule && !waitingForRelease && state.cases.length > 0 && !state.paused && !state.signatureRequired &&
     (state.mode !== 'gmail' || state.gmailConnected);
+  const notice = deliveryNotice(state);
   const mode = {
     test: 'Lokales Testpostfach',
     live: state.automatic ? 'Versand durch den Dienst' : 'Freigegebener Pilot',
@@ -120,13 +123,14 @@ export function profilePage(state: DashboardState) {
           <dt>Betrieb</dt><dd>${mode}</dd>
           <dt>Status</dt><dd>${mandateStatus(state, expired)}</dd>
           <dt>Rhythmus</dt><dd>Alle ${state.intervalMonths || 3} Monate</dd>
-          ${beforeFirst ? nothing : html`<dt>Nächster Lauf</dt><dd>${state.nextRun && nextRunVisible ? formatDay(state.nextRun, true) : '–'}</dd>`}
-          ${state.pilotValidUntil && !beforeFirst ? html`<dt>Mandat gültig bis</dt><dd>${formatDay(state.pilotValidUntil, true)}</dd>` : nothing}
-          ${typeof state.futureCoverage === 'boolean' ? html`<dt>Neue Anbieter</dt>
+          ${beforeFirst || waitingForRelease || state.mandateAgentChanged ? nothing : html`<dt>Nächster Lauf</dt><dd>${state.nextRun && nextRunVisible ? formatDay(state.nextRun, true) : '–'}</dd>`}
+          ${state.pilotValidUntil && !beforeFirst && !state.mandateAgentChanged ? html`<dt>Mandat gültig bis</dt><dd>${formatDay(state.pilotValidUntil, true)}</dd>` : nothing}
+          ${typeof state.futureCoverage === 'boolean' && !state.mandateAgentChanged ? html`<dt>Neue Anbieter</dt>
             <dd>${state.futureCoverage ? 'Automatische Aufnahme' : 'Aufnahme ausgeschaltet'}</dd>` : nothing}
           ${typeof state.recipientTracking === 'boolean' ? html`<dt>Empfängerauskunft</dt>
             <dd>${state.recipientTracking ? 'Eingeschaltet' : 'Ausgeschaltet'}</dd>` : nothing}
         </dl>
+        ${notice ? html`<p class="notice">${notice}</p>` : nothing}
         <div class="actions">
           ${state.signedAt ? html`<a class="btn" href="/api/authorization" download>${pixelIcon('download', 16)}Vollmacht als PDF</a>` : nothing}
           ${state.signatureRequired ? button('sign-existing', 'Vollmacht unterschreiben', 'stamp', true) : nothing}
@@ -134,11 +138,11 @@ export function profilePage(state: DashboardState) {
             ${button('interval', 'Rhythmus ändern', 'calendar')}
             ${button('pause', state.paused ? 'Fortsetzen' : 'Pausieren', 'clock')}
           ` : nothing}
-          ${state.mandate && (canSchedule || beforeFirst) ? button('withdraw', 'Auftrag widerrufen', 'stamp') : nothing}
-          ${typeof state.futureCoverage === 'boolean'
+          ${state.mandate && (canSchedule || beforeFirst || notice) ? button('withdraw', 'Auftrag widerrufen', 'stamp') : nothing}
+          ${typeof state.futureCoverage === 'boolean' && !state.mandateAgentChanged
             ? button('coverage', state.futureCoverage ? 'Aufnahme ausschalten' : 'Aufnahme einschalten')
             : nothing}
-          ${typeof state.recipientTracking === 'boolean'
+          ${typeof state.recipientTracking === 'boolean' && !state.mandateAgentChanged
             ? button('recipient-tracking', 'Empfängerauskunft ' + (state.recipientTracking ? 'ausschalten' : 'einschalten'))
             : nothing}
           ${state.pilotCanRenew ? button('renew-pilot', 'Pilotmandat verlängern', 'calendar') : nothing}

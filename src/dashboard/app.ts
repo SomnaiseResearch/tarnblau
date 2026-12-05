@@ -74,7 +74,7 @@ async function api<Result>(url: string, body?: Readonly<Record<string, unknown>>
   if (res.status === 401 && requiresAccount) location.replace('/anmelden');
   if (!res.ok) {
     const detail = json && typeof json === 'object' && 'error' in json && json.error;
-    throw Error(typeof detail === 'string' ? detail : 'Anfrage fehlgeschlagen.');
+    throw Object.assign(Error(typeof detail === 'string' ? detail : 'Anfrage fehlgeschlagen.'), { status: res.status });
   }
   return json as Result;
 }
@@ -150,6 +150,7 @@ function render() {
 }
 let invitePreview: PilotPreview | null = null;
 const onboardingSelections = new Map<string, Set<FormDataEntryValue>>();
+const onboardingExclusions = new Map<string, string[]>();
 
 function canExtendCoverage(country: string) {
   return !!S.account?.emailVerified && !!S.authorizationTerms.continuing && euList.includes(country);
@@ -158,16 +159,17 @@ function canExtendCoverage(country: string) {
 function canWaitForCoverage(mode: string, country: string, availableCount: number) {
   return mode === 'automatic' && availableCount === 0 && canExtendCoverage(country);
 }
-function currentTerms(mode: string, continuing = false, notifyRecipients = false) {
+function currentTerms(mode: string, continuing = false, notifyRecipients = false, state = S) {
   if (mode === 'live') {
-    if (notifyRecipients) return S.authorizationTerms[continuing ? 'continuingRecipients' : 'recipients'];
-    return S.authorizationTerms[continuing ? 'continuing' : 'live'];
+    if (notifyRecipients) return state.authorizationTerms[continuing ? 'continuingRecipients' : 'recipients'];
+    return state.authorizationTerms[continuing ? 'continuing' : 'live'];
   }
-  return S.authorizationTerms.test;
+  return state.authorizationTerms.test;
 }
 function onboarding() {
   invitePreview = null;
   onboardingSelections.clear();
+  onboardingExclusions.clear();
   const automaticAvailable = !!S.automaticRoutes?.length;
   const canWait = S.countries.some(canExtendCoverage);
   const modes: [string, string][] = [];
@@ -188,31 +190,116 @@ function onboarding() {
   for (const entry of form.querySelectorAll('[data-profile-data-editor] :is(input, select)'))
     entry.setAttribute('form', entriesForm.id);
   entriesForm.addEventListener('submit', (event) => event.preventDefault());
-  $('input[name="workEmail"]', form).addEventListener('change', updateTargets);
+  $('input[name="workEmail"]', form).addEventListener('change', () => updateTargets());
   updateTargets();
   if (S.profileDataAvailable && S.emailVerificationAvailable) profileDataUi.load(linkedSetup).catch(() => {});
 }
-function setupChoices(mode: string, country: string) {
+function presentedRoutes(state: DashboardState, country: string) {
+  return (state.automaticRoutes ?? []).filter((route) => route.country === country)
+    .map(({ id, channel, identifiers }) => ({ id, channel, identifiers: [...identifiers].sort() }))
+    .sort((left, right) => left.id.localeCompare(right.id));
+}
+function setupChoices(mode: string, country: string, state = S) {
   const automatic = mode === 'automatic';
-  const approved = new Map((S.automaticRoutes || [])
-    .filter((route) => route.country === country).map((route) => [route.id, route]));
-  const pilot = new Set(invitePreview?.brokers || S.pilotBrokers);
-  return S.brokers
+  const approved = new Map(presentedRoutes(state, country).map((route) => [route.id, route]));
+  const pilot = new Set(invitePreview?.brokers || state.pilotBrokers);
+  return state.brokers
     .filter(({ id, regions }) => fits({ regions }, country) &&
       (automatic ? approved.has(id) : mode !== 'live' || pilot.has(id)))
     .map((broker) => {
       const partner = mode === 'live' && invitePreview?.drpBrokers?.includes(broker.id);
-      const identifiers = automatic ? (approved.get(broker.id)?.identifiers ?? []) : partner ? ['email'] : broker.identifiers;
+      const offeredRoute = automatic ? approved.get(broker.id) : undefined;
+      const identifiers = automatic ? (offeredRoute?.identifiers ?? []) : partner ? ['email'] : broker.identifiers;
       const needsWork = identifiers.includes('workEmail') || (mode === 'live' && !invitePreview);
-      return { broker, identifiers, needsWork };
+      return { broker, identifiers, needsWork, channel: offeredRoute?.channel ?? broker.route };
     });
 }
 function canSelectWorkRoutes(mode: string, primaryWorkEmail: boolean) {
   return primaryWorkEmail || (mode === 'automatic' && !!S.linkedProfessional);
 }
 
+function setupMode(form: HTMLFormElement) {
+  return form.querySelector<HTMLInputElement | HTMLSelectElement>('[name="sendMode"]')?.value || (S.production ? 'automatic' : 'test');
+}
+
+function excludedSetupBrokers(form: HTMLFormElement, country: string) {
+  const excluded = new Set(onboardingExclusions.get(country));
+  for (const input of form.querySelectorAll<HTMLInputElement>('input[name="brokers"]:enabled')) {
+    if (input.checked) excluded.delete(input.value);
+    else excluded.add(input.value);
+  }
+  return S.brokers.filter((broker) => excluded.has(broker.id) && fits(broker, country)).map(({ id }) => id);
+}
+
+type SetupChoice = ReturnType<typeof setupChoices>[number];
+
+function setupChoiceKey({ broker, channel, identifiers }: SetupChoice) {
+  return JSON.stringify([broker.id, broker.name, channel, identifiers]);
+}
+
+function setupOfferKey(state: DashboardState, mode: string, country: string) {
+  return JSON.stringify([
+    state.account, state.workspaceUnavailable, !!state.profile,
+    setupChoices(mode, country, state).map(setupChoiceKey).sort(),
+    mode === 'automatic' ? [
+      presentedRoutes(state, country),
+      state.linkedProfessional ?? 0,
+      currentTerms('live', true, false, state),
+      currentTerms('live', false, true, state),
+      currentTerms('live', true, true, state),
+    ] : null,
+    currentTerms(mode === 'automatic' ? 'live' : mode, false, false, state),
+  ]);
+}
+
+async function refreshSetupOffer(form: HTMLFormElement) {
+  const fresh = await api<DashboardState>('/api/state');
+  if (!form.isConnected || !dialog().open) return 'closed';
+  const mode = setupMode(form);
+  const country = $<HTMLSelectElement>('#on-country', form).value;
+  const changed = setupOfferKey(S, mode, country) !== setupOfferKey(fresh, mode, country);
+  if (!changed) {
+    S = fresh;
+    return 'same';
+  }
+  const previous = new Map(setupChoices(mode, country).map((choice) => [choice.broker.id, setupChoiceKey(choice)]));
+  const selected = new Set(new FormData(form).getAll('brokers'));
+  const retained = new Set<FormDataEntryValue>();
+  for (const choice of setupChoices(mode, country, fresh)) {
+    const id = choice.broker.id;
+    if (selected.has(id) && previous.get(id) === setupChoiceKey(choice)) retained.add(id);
+  }
+  if (mode === 'automatic') onboardingExclusions.set(country, excludedSetupBrokers(form, country));
+  S = fresh;
+  render();
+  const signature = form.querySelector<HTMLInputElement>('[name="signatureName"]');
+  if (signature) signature.value = '';
+  $<HTMLInputElement>('[name="futureBrokers"]', form).checked = false;
+  $<HTMLInputElement>('[name="trackRecipients"]', form).checked = false;
+  updateTargets(retained);
+  if (mode === 'automatic') {
+    const list = form.querySelector<HTMLDetailsElement>('#on-targets details');
+    if (list) list.open = true;
+    const work = $<HTMLDetailsElement>('#on-work', form);
+    if (!work.hidden) work.open = true;
+  }
+  const error = $('.error', form);
+  error.tabIndex = -1;
+  error.textContent = fresh.profile || fresh.workspaceUnavailable
+    ? 'Dein Schutzprofil hat sich geändert. Schließe dieses Fenster, um den aktuellen Stand zu sehen.'
+    : 'Versandwege oder Vollmacht wurden aktualisiert. Prüfe die Auswahl und unterschreibe erneut. Deine persönlichen Eingaben sind weiterhin eingetragen.';
+  error.focus();
+  return 'updated';
+}
+
+function submissionKey(data: FormData) {
+  return JSON.stringify(Array.from(data, ([key, value]) => [
+    key, typeof value === 'string' ? value : value.name ? [value.name, value.lastModified, value.size, value.type] : [],
+  ]));
+}
+
 function updateSetupFields(form: HTMLFormElement) {
-  const mode = form.querySelector<HTMLInputElement | HTMLSelectElement>('[name="sendMode"]')?.value || 'test';
+  const mode = setupMode(form);
   const work = $<HTMLDetailsElement>('#on-work', form);
   const linked = mode === 'automatic' ? S.linkedProfessional || 0 : 0;
   const canSelectWork = canSelectWorkRoutes(mode, $<HTMLInputElement>('input[name="workEmail"]', form).checked);
@@ -256,12 +343,13 @@ function updateSetupFields(form: HTMLFormElement) {
     ? 'Berufliche Kontaktdaten · ' + workCount + ' ausgewählt'
     : 'Berufliche Kontaktdaten · freiwillig';
   $<HTMLButtonElement>('button[type=submit]', form).disabled =
-    (!selected.size && !waitingSelected) || form.dataset.submitting === 'true';
+    (!selected.size && !waitingSelected) || form.dataset.submitting === 'true' ||
+    !form.querySelector('[name="signatureName"]') || !!S.profile || !!S.workspaceUnavailable;
 }
-function updateTargets() {
+function updateTargets(retained?: ReadonlySet<FormDataEntryValue>) {
   const f = document.querySelector<HTMLFormElement>('#onboard-form');
   if (!f) return;
-  const mode = f.querySelector<HTMLInputElement | HTMLSelectElement>('[name="sendMode"]')?.value || (S.production ? 'automatic' : 'test');
+  const mode = setupMode(f);
   const pilot = mode === 'live';
   const automatic = mode === 'automatic';
   const live = pilot || automatic;
@@ -295,7 +383,8 @@ function updateTargets() {
   const targets = $('#on-targets');
   const scope = JSON.stringify([mode, country, choices.map(({ broker, needsWork }) => [broker.id, needsWork])]);
   if (targets.dataset.scope) onboardingSelections.set(targets.dataset.scope, new Set(new FormData(f).getAll('brokers')));
-  const checked = onboardingSelections.get(scope) ?? new Set(personal.map(({ broker }) => broker.id));
+  const checked = retained ?? onboardingSelections.get(scope) ?? new Set(personal.map(({ broker }) => broker.id));
+  if (retained) onboardingSelections.set(scope, new Set(retained));
   const isOpen = targets.querySelector('details')?.open;
   $('[data-setup-notice]', f).textContent = waitingAvailable
     ? 'Du kannst den Schutzauftrag jetzt unterschreiben. Wir starten, sobald ein passender Anbieter freigegeben ist.'
@@ -305,7 +394,7 @@ function updateTargets() {
         : 'Du gibst deine Angaben und Vollmacht einmal ab. Danach bearbeiten wir die Löschanfragen für dich.'
       : 'Testanfragen gehen nur an das Testpostfach von Vergissmich.';
   const signature = $('#on-signature');
-  const termsKey = terms ? terms.version + ':' + terms.agent : '';
+  const termsKey = JSON.stringify(terms ?? null);
   if (signature.dataset.terms !== termsKey) {
     const entered = f.querySelector<HTMLInputElement>('[name="signatureName"]')?.value;
     renderTemplate(signaturePanel(terms), signature);
@@ -345,10 +434,7 @@ function updateTargets() {
   const work = $<HTMLDetailsElement>('#on-work', f);
   work.hidden = professional.length === 0;
   workEmail.disabled = work.hidden;
-  if (work.hidden) {
-    work.open = false;
-    workEmail.checked = false;
-  }
+  if (work.hidden) work.open = false;
   renderTemplate(brokerChoices(professional, checked), $('#on-work-targets', work));
   renderTemplate(additionalProof(eligibleProof), $('#on-proof', f));
   updateSetupFields(f);
@@ -404,10 +490,8 @@ document.addEventListener('submit', async (ev) => {
   )
     return;
   ev.preventDefault();
+  if (f.dataset.submitting === 'true') return;
   const form = new FormData(f);
-  const excludedBrokers = Array.from(f.querySelectorAll<HTMLInputElement>(
-    'input[name="brokers"]:enabled:not(:checked)',
-  ), ({ value }) => value);
   const submittedRenewalRevision = renewalRevision;
   const data: Record<string, string> = {};
   for (const [field, value] of form) if (typeof value === 'string') data[field] = value;
@@ -416,6 +500,11 @@ document.addEventListener('submit', async (ev) => {
   f.dataset.submitting = 'true';
   suppressRefresh = true;
   try {
+    if (f.id === 'onboard-form') {
+      if (await refreshSetupOffer(f) !== 'same') return;
+      if (submissionKey(form) !== submissionKey(new FormData(f)))
+        throw Error('Deine Angaben wurden während der Prüfung geändert. Prüfe sie und sende das Formular erneut ab.');
+    }
     if (f.id === 'sign-existing-form') {
       const terms = currentTerms('live');
       if (!terms) throw Error('Der Versand durch den Dienst ist gerade nicht verfügbar.');
@@ -496,6 +585,10 @@ document.addEventListener('submit', async (ev) => {
       if (!terms) throw Error('Die Vollmacht ist gerade nicht verfügbar.');
       const { version, agent } = terms;
       const signature = { name: data.signatureName, version, agent };
+      const coverageChoice = selection === 'automatic' && futureBrokers ? {
+        presentedRoutes: presentedRoutes(S, country),
+        excludedBrokers: excludedSetupBrokers(f, country),
+      } : {};
       delete data.signatureName;
       const advertising = f.querySelector('[data-identifier="advertisingId"]:not([hidden])');
       if (advertising) await profileDataUi.saveAdvertisingId(advertising);
@@ -509,7 +602,7 @@ document.addEventListener('submit', async (ev) => {
         trackRecipients,
         mode,
         ...(selection === 'automatic' ? { enrollment: 'automatic' } : {}),
-        ...(selection === 'automatic' && futureBrokers ? { excludedBrokers: awaitingCoverage ? [] : excludedBrokers } : {}),
+        ...coverageChoice,
         ...(awaitingCoverage ? { awaitingCoverage: true } : {}),
         brokers: bs,
         intervalMonths: Number(data.intervalMonths),
@@ -526,12 +619,20 @@ document.addEventListener('submit', async (ev) => {
       showToast('Rhythmus gespeichert.');
     }
   } catch (err) {
+    if (f.id === 'onboard-form' && f.isConnected && dialog().open &&
+      err instanceof Error && 'status' in err && (err.status === 409 || err.status === 400)) {
+      try {
+        if (await refreshSetupOffer(f) !== 'same') return;
+      } catch {
+        // Keep the original error if the updated offer cannot be read.
+      }
+    }
     const el = f.querySelector('.error');
     if (el) el.textContent = errorMessage(err);
     else showToast(errorMessage(err));
   } finally {
     delete f.dataset.submitting;
-    if (f.id === 'onboard-form' && f.isConnected) updateSetupFields(f);
+    if (f.id === 'onboard-form' && f.isConnected && dialog().open) updateSetupFields(f);
     else button.disabled = false;
     suppressRefresh = false;
   }
@@ -719,7 +820,7 @@ document.addEventListener('click', async (ev) => {
       return showToast(S.paused ? 'Auftrag pausiert.' : 'Auftrag fortgesetzt.');
     }
     if (act === 'interval')
-      return modal('Schutzlauf planen', intervalForm(S.intervalMonths));
+      return modal('Schutzlauf planen', intervalForm(S.intervalMonths, S.awaitingCoverage));
     if (act === 'coverage') {
       S = await api<DashboardState>('/api/coverage', { enabled: !S.futureCoverage });
       render();
@@ -768,6 +869,21 @@ const profileDataUi = createProfileDataUi({
     if (form && linked !== previous) updateTargets();
   },
 });
+
+function workspaceRefreshKey(state: DashboardState) {
+  return JSON.stringify([
+    state.events[0], state.nextRun, state.paused, state.family, state.account, state.profile,
+    state.automaticRoutes, state.authorizationTerms, state.pilotAvailable, state.pilotBrokers,
+    state.awaitingCoverage, state.futureCoverage, state.mandateAgentChanged, state.automaticDeliveryUnavailable,
+    state.pilotValidUntil, state.linkedProfessional, state.intervalMonths, state.workspaceUnavailable,
+  ]);
+}
+
+function canPollWorkspace() {
+  return !!S && (!S.demo || !!S.account?.emailVerified) && !S.workspaceUnavailable &&
+    !suppressRefresh && !document.hidden && !dialog().open;
+}
+
 async function start() {
   try {
     const [state, collection] = await Promise.all([api<DashboardState>('/api/state'), api<BrokerCatalog>('/api/catalog')]);
@@ -798,18 +914,20 @@ async function start() {
             : 'Gmail ließ sich nicht verbinden. Bitte erneut versuchen.',
       );
     }
+    let polling = false;
     setInterval(async () => {
-      if (!S || (S.demo && !S.account?.emailVerified) || S.workspaceUnavailable || suppressRefresh || document.hidden || dialog().open) return;
+      if (polling || !canPollWorkspace()) return;
+      const previous = S;
+      polling = true;
       try {
         const fresh = await api<DashboardState>('/api/state');
-        if (
-          JSON.stringify([fresh.events[0], fresh.nextRun, fresh.paused, fresh.family]) !==
-          JSON.stringify([S.events[0], S.nextRun, S.paused, S.family])
-        ) {
-          S = fresh;
-          render();
-        }
-      } catch {}
+        if (S !== previous || !canPollWorkspace()) return;
+        const changed = workspaceRefreshKey(fresh) !== workspaceRefreshKey(previous);
+        S = fresh;
+        if (changed) render();
+      } catch {} finally {
+        polling = false;
+      }
     }, 3500);
   } catch (err) {
     renderWorkspace($('#content'), html`<h1>Arbeitsbereich nicht erreichbar</h1><p>${errorMessage(err)}</p><a href="/">Erneut laden</a>`);

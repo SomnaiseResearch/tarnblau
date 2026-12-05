@@ -60,8 +60,17 @@ export function brokerOperation(broker: Broker, hasPersonalRoute: boolean) {
   return hasPersonalRoute ? 'Aus eigenem Gmail-Postfach' : 'Betreutes Verfahren';
 }
 
-export const pilotExpired = (state: Pick<DashboardState, 'mode' | 'pilotValidUntil'>) =>
-  state.mode === 'live' && (!state.pilotValidUntil || state.pilotValidUntil <= Date.now());
+export const pilotExpired = (state: Pick<DashboardState, 'awaitingCoverage' | 'mode' | 'pilotValidUntil'>) =>
+  state.mode === 'live' && !state.awaitingCoverage && (!state.pilotValidUntil || state.pilotValidUntil <= Date.now());
+
+export function deliveryNotice(state: Pick<DashboardState, 'mandate' | 'mandateAgentChanged' | 'automaticDeliveryUnavailable'>) {
+  if (!state.mandate) return null;
+  if (state.mandateAgentChanged)
+    return 'Deine Vollmacht gilt für den früheren Betreiber. Der Dienst hat die Übermittlung gestoppt. Im Profil kannst du deine Daten exportieren oder den Auftrag widerrufen.';
+  if (state.automaticDeliveryUnavailable)
+    return 'Der Versand wartet auf eine neue Freigabe. Deine bisherigen Anfragen und Antworten bleiben sichtbar.';
+  return null;
+}
 
 export const beforeFirstProvider = (state: Pick<DashboardState, 'automatic' | 'cases' | 'mode'>) =>
   state.mode === 'live' && state.automatic && state.cases.length === 0;

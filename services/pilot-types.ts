@@ -74,6 +74,7 @@ export interface AutomaticScope extends ScopeIdentity {
 export interface AutomaticEnrollmentChoice {
   awaitingCoverage: boolean;
   excludedBrokers?: readonly string[];
+  presentedRoutes?: unknown;
 }
 
 export type PilotScope = ManualScope | AutomaticScope;

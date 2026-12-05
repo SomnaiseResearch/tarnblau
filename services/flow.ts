@@ -50,6 +50,7 @@ import {
   storedAuthorization,
 } from './authorization.ts';
 import {
+  automaticProtectionStatus,
   brokerRequestProfile,
   consumePilotInvite,
   consumeAutomaticEnrollment,
@@ -236,6 +237,7 @@ export function snapshot(id: string) {
   const automatic = !!db.prepare('SELECT 1 FROM automatic_scopes WHERE space=?').get(s.id);
   const coverage = db.prepare('SELECT enabled FROM automatic_coverage WHERE space=?').get(s.id);
   const awaitingCoverage = !!s.mandate && !!coverage && cases.length === 0;
+  const protection = automaticProtectionStatus(s.id, cases.length > 0);
   const validUntil = awaitingCoverage ? null : pilotExpiry(s.id, s.mode === 'live');
   const recipientTracking = db.prepare('SELECT enabled FROM recipient_tracking WHERE space=?').get(s.id);
   return {
@@ -254,6 +256,7 @@ export function snapshot(id: string) {
     },
     mode: s.mode,
     automatic,
+    ...protection,
     awaitingCoverage,
     futureCoverage: coverage && s.mandate ? !!coverage.enabled : null,
     recipientTracking: recipientTracking && s.mandate ? !!recipientTracking.enabled : null,
@@ -336,7 +339,8 @@ export async function createProfile(space: string, input: Record<string, unknown
       problem('Für diesen Auftrag stehen die ausgewählten Gmail-Verfahren nicht zur Verfügung.');
     if (authorization) saveAuthorization(space, authorization);
     if (automatic) consumeAutomaticEnrollment(
-      space, withProfileData(space, profile), eligible, account, authorization, { awaitingCoverage, excludedBrokers },
+      space, withProfileData(space, profile), eligible, account, authorization,
+      { awaitingCoverage, excludedBrokers, presentedRoutes: input.presentedRoutes },
     );
     else if (mode === 'live') consumePilotInvite(space, profile, input.pilotCode, eligible, proof);
     if (proof)

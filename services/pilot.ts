@@ -268,6 +268,12 @@ export function automaticScopeRoute(
   const pinned = scope.routes.find(({ id }) => id === broker.id);
   if (!policy || scope.agent !== policy.agent || !pinned) return null;
   if (!verifiedAutomaticEmail(space, scope.email)) return null;
+  return currentAutomaticRoute(scope, pinned, broker, policy);
+}
+
+function currentAutomaticRoute(
+  scope: AutomaticScope, pinned: AutomaticScope['routes'][number], broker: Broker, policy: AutomaticPolicy,
+): PublishedRoute | null {
   const route = policy.routes.find(
     (r) =>
       r.id === broker.id &&
@@ -286,6 +292,44 @@ function verifiedAutomaticEmail(space: string, expected: string) {
     SELECT a.email FROM accounts a JOIN account_email_verifications v ON v.account=a.id WHERE a.space=?
   `).get(space) as { email: string } | undefined;
   return !!account && unseal<string>(account.email) === expected;
+}
+
+export function automaticProtectionStatus(space: string, hasCases: boolean, at = Date.now()) {
+  const entry = db.prepare(`
+    SELECT p.scope,s.profile FROM automatic_scopes a JOIN pilot_scopes p ON p.space=a.space
+    JOIN spaces s ON s.id=a.space WHERE a.space=? AND s.demo=0 AND s.mode='live' AND s.mandate IS NOT NULL
+  `).get(space);
+  if (typeof entry?.scope !== 'string' || typeof entry.profile !== 'string')
+    return { automaticDeliveryUnavailable: false, mandateAgentChanged: false };
+
+  const authorization = storedAuthorization(space);
+  const agent = authorizationTerms('live')?.agent;
+  const mandateAgentChanged = !!agent && !!authorization?.agent && authorization.agent !== agent;
+  if (!hasCases) return { automaticDeliveryUnavailable: false, mandateAgentChanged };
+
+  const scope = unseal<PilotScope>(entry.scope);
+  const profile = unseal<Profile>(entry.profile);
+  const policy = automaticPolicy(at);
+  if (!scope.automatic || !authorization || !policy || authorization.agent !== scope.agent || scope.agent !== policy.agent ||
+      profile.name !== scope.name || profile.email !== scope.email || profile.country !== scope.country ||
+      !verifiedAutomaticEmail(space, scope.email))
+    return { automaticDeliveryUnavailable: true, mandateAgentChanged };
+
+  let linkedProfile: Profile | undefined;
+  const usableRoute = scope.routes.some((pinned) => {
+    const broker = brokerById.get(pinned.id);
+    const route = broker && currentAutomaticRoute(scope, pinned, broker, policy);
+    if (!broker || !route) return false;
+    if (pinned.coveredBy) {
+      if (pinned.coveredBy !== authorization.id || scope.coverage?.authorization !== authorization.id ||
+          authorization.coverageCountry !== scope.country) return false;
+    } else if (!authorization.brokers.includes(pinned.id)) return false;
+    if (route.channel === 'drp') return true;
+    if (route.autoSubmit === 'email' && !pilotTransportReady()) return false;
+    const submittedProfile = pinned.coveredBy ? primaryIdentity(profile) : (linkedProfile ??= withProfileData(space, profile));
+    return !identifiersForBroker(broker, submittedProfile).missing.length;
+  });
+  return { automaticDeliveryUnavailable: !usableRoute, mandateAgentChanged };
 }
 const heldInitialMail = "stage='scope_blocked' AND mode='live' AND kind='initial'";
 const sweepState = db.prepare('SELECT * FROM automatic_mail_sweep WHERE id=1 AND revision=?');
@@ -354,6 +398,21 @@ export function scheduleAutomaticMail(at = Date.now()) {
   });
 }
 
+function routesMatchPresentation(value: unknown, offered: readonly PublishedRoute[]) {
+  if (!Array.isArray(value) || value.length !== offered.length) return false;
+  const remaining = new Map(offered.map((route) => [route.id, route]));
+  for (const shown of value as unknown[]) {
+    if (!isRecord(shown) || Object.keys(shown).length !== 3 || typeof shown.id !== 'string') return false;
+    const route = remaining.get(shown.id);
+    if (!route || shown.channel !== route.channel || !isStringList(shown.identifiers)) return false;
+    const identifiers = new Set(shown.identifiers);
+    if (identifiers.size !== shown.identifiers.length || identifiers.size !== route.identifiers.length ||
+        !route.identifiers.every((field) => identifiers.has(field))) return false;
+    remaining.delete(shown.id);
+  }
+  return remaining.size === 0;
+}
+
 // Called with the verified session from the API, inside the profile transaction.
 export function consumeAutomaticEnrollment(
   space: string,
@@ -381,6 +440,8 @@ export function consumeAutomaticEnrollment(
   const agent = authorizationTerms('live')?.agent;
   if (!agent) throw pilotError('Die Vertretung durch den Dienst ist derzeit nicht eingerichtet.', 409);
   const continuing = authorization && authorization.coverageCountry === profile.country && authorization.agent === agent;
+  if (continuing && choice.presentedRoutes !== undefined && !routesMatchPresentation(choice.presentedRoutes, offeredRoutes))
+    throw pilotError('Die verfügbaren Anbieter oder ihre Angaben haben sich geändert. Lade die Auswahl erneut.', 409);
   if (choice.awaitingCoverage) {
     if (brokers.length || !continuing || !eu.includes(profile.country))
       throw pilotError('Bitte unterschreibe den fortlaufenden EU-Schutzauftrag.');

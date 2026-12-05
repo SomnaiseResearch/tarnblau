@@ -108,6 +108,7 @@ export interface DashboardState {
   account?: { email: string; emailVerified: boolean } | null;
   authorizationTerms: Partial<Record<'test' | 'live' | 'continuing' | 'recipients' | 'continuingRecipients', AuthorizationTerms | null>>;
   automatic: boolean;
+  automaticDeliveryUnavailable?: boolean;
   automaticRoutes?: AutomaticRoute[];
   awaitingCoverage?: boolean;
   brokers: Broker[];
@@ -122,6 +123,7 @@ export interface DashboardState {
   intervalMonths: number;
   linkedProfessional?: number;
   mandate: number | null;
+  mandateAgentChanged?: boolean;
   mode: 'live' | 'gmail' | 'test';
   nextRun: string | null;
   paused: boolean;

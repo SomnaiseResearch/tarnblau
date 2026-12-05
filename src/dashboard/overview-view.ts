@@ -2,12 +2,12 @@ import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { eventList } from './activity-view.ts';
 import { casesTable, isOpenCase } from './cases-view.ts';
-import { actionButton, beforeFirstProvider, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
+import { actionButton, beforeFirstProvider, deliveryNotice, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
 import type { DashboardState } from './types.ts';
 
 type OverviewState = Pick<DashboardState, 'setupRequired' | 'demo' | 'mandate' | 'signatureRequired' | 'pilotValidUntil' |
   'paused' | 'mode' | 'gmailConnected' | 'nextRun' | 'profile' | 'automatic' | 'cases' | 'events' | 'brokers' | 'states' |
-  'awaitingCoverage' | 'futureCoverage'>;
+  'awaitingCoverage' | 'futureCoverage' | 'mandateAgentChanged' | 'automaticDeliveryUnavailable'>;
 
 const setupSteps = [
   { glyph: 'user', title: 'Daten eingeben', copy: 'Aus deinem Wohnsitz ergibt sich, welche Anbieter für dich relevant sind.' },
@@ -20,9 +20,11 @@ const heroImage = html`<img class="hero-img" src="/assets/vergissmeinnicht.webp"
 function cycleInfo(state: OverviewState) {
   if (state.demo) return 'Beispielrhythmus · Alle 3 Monate';
   if (!state.mandate) return 'Auftrag widerrufen';
+  if (state.mandateAgentChanged) return 'Versand nach Betreiberwechsel gestoppt';
   if (state.signatureRequired) return 'Wartet auf deine Unterschrift';
-  if (pilotExpired(state)) return 'Mandat abgelaufen';
   if (state.paused) return 'Schutzlauf pausiert';
+  if (state.automaticDeliveryUnavailable) return 'Versand wartet auf Freigabe';
+  if (pilotExpired(state)) return 'Mandat abgelaufen';
   if (state.mode === 'gmail' && !state.gmailConnected) return 'Wartet auf Gmail-Verbindung';
   return state.nextRun && state.cases.length ? 'Nächster Lauf am ' + formatDay(state.nextRun, true) : 'Schutz aktiv';
 }
@@ -32,12 +34,15 @@ function protectionStatus(state: OverviewState) {
   if (state.profile?.sample) return 'Automatischer Probelauf';
   if (state.mode === 'test') return 'Testbetrieb';
   if (state.mode === 'gmail') return 'Eigenes Postfach';
+  if (state.mandate && (state.mandateAgentChanged || state.automaticDeliveryUnavailable)) return 'Schutzauftrag';
   return state.automatic ? 'Automatischer Schutz' : 'Pilotbetrieb';
 }
 
 function firstProviderView(state: OverviewState) {
-  const waiting = !!state.mandate && !state.paused && state.awaitingCoverage && state.futureCoverage !== false;
+  const notice = deliveryNotice(state);
+  const waiting = !!state.mandate && !notice && !state.paused && state.awaitingCoverage && state.futureCoverage !== false;
   const status = !state.mandate ? 'Auftrag widerrufen'
+    : state.mandateAgentChanged ? 'Versand nach Betreiberwechsel gestoppt'
     : state.paused ? 'Schutzauftrag pausiert'
     : waiting ? 'Wartet auf freigegebene Anbieter'
     : state.futureCoverage === false ? 'Aufnahme ausgeschaltet' : 'Auftrag eingerichtet';
@@ -46,7 +51,7 @@ function firstProviderView(state: OverviewState) {
       <div class="hero-copy">
         <div class="eyebrow">Schutzstatus · ${status}</div>
         <h1 class="hero-title">${waiting ? 'Dein Schutzauftrag ist eingerichtet' : status}</h1>
-        ${waiting
+        ${notice ? html`<p>${notice}</p>` : waiting
           ? html`<p>Sobald ein passender Anbieter für deinen Wohnsitz freigegeben ist, nehmen wir ihn automatisch auf.</p>`
           : nothing}
         ${actionButton('profile', 'Auftrag verwalten', 'shield', true)}
@@ -78,6 +83,7 @@ export function overviewView(state: OverviewState, period: number) {
   if (state.awaitingCoverage || beforeFirstProvider(state)) return firstProviderView(state);
 
   const total = state.cases.length;
+  const notice = deliveryNotice(state);
   const confirmed = state.cases.filter(({ status, erasureConfirmed }) =>
     status === 'confirmed' || (status === 'suppressed' && erasureConfirmed)).length;
   const open = state.cases.filter(isOpenCase).length;
@@ -98,6 +104,7 @@ export function overviewView(state: OverviewState, period: number) {
         <div class="cycle-chip">${pixelIcon('calendar', 13)}${cycleInfo(state)}</div>
       </div>
     </section>
+    ${notice ? html`<p class="notice">${notice}</p>` : nothing}
     <section class="stats" aria-label="Kennzahlen">
       ${stats.map(({ key, glyph, tone, label, count, note }) => html`
         <button class="stat" type="button" data-filter=${key}>

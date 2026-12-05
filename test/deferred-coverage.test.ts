@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { after, beforeEach, test } from 'node:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { z } from 'zod';
 import { cookies, mailFetch, namedCookie, spawnApi, type AccountApiCall } from './helpers/account-http.ts';
-import { accountMailWire, brokerMailWire, stateWire } from './helpers/account-wire.ts';
+import { accountMailWire, brokerMailWire, familyInviteWire, stateWire } from './helpers/account-wire.ts';
 import { parseJson } from './helpers/http.ts';
 import { required, sqlText } from './helpers/sql.ts';
 
@@ -23,6 +24,11 @@ const { storedAuthorization } = await import('../services/authorization.ts');
 const { publishAutomaticPolicy } = await import('../services/pilot.ts');
 const { scheduleCoverage, scheduleCycles } = await import('../services/flow.ts');
 const { tick } = await import('../services/worker.ts');
+const { processOfficeAutomation } = await import('../services/office.ts');
+
+beforeEach(() => {
+  db.exec('DELETE FROM spaces; DELETE FROM account_limits; DELETE FROM automatic_policy;');
+});
 
 after(() => {
   globalThis.fetch = originalFetch;
@@ -160,4 +166,174 @@ test('Geprüftes Konto kann vor der ersten Freigabe unterschreiben, pausieren un
     scheduleCoverage(now());
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases').get()?.n, 1);
   }, { PRIVACY_DEPLOYMENT: 'production' });
+});
+
+test('Ein später freigegebener Verbraucher-Adresshändler erhält nur die bestätigte private Hauptadresse', async () => {
+  Object.assign(process.env, { PRIVACY_OFFICE_ENABLED: '1', RESEND_API_KEY: 'synthetic-provider-key',
+    PRIVACY_FROM: 'requests@example.invalid', PRIVACY_REPLY_TO: 'responses@example.invalid' });
+  const email = 'private-consumer@example.invalid';
+  await spawnApi(async (call) => {
+    const cookie = await signup(call, email);
+    const order = { ...pendingOrder(email), country: 'FR' };
+    const accepted = await call('/api/profile', order, cookie);
+    assert.equal(accepted.status, 200, accepted.body);
+    const state = parseJson(accepted.body, stateWire);
+    assert.equal(state.awaitingCoverage, true);
+    assert.deepEqual(state.cases, []);
+
+    const otherAddress = '3 exemple de rue, adresse de test';
+    assert.equal((await call('/api/profile-data', { action: 'add', kind: 'address', value: otherAddress }, cookie)).status, 200);
+    const space = sqlText(db.prepare('SELECT space FROM accounts').get(), 'space');
+    const pdf = required(storedAuthorization(space)).pdf;
+    const route = { broker: 'tagadamedia-fr', countries: ['FR'], channel: 'office', autoSubmit: 'email',
+      acceptsOnlineMandate: true, acceptsServiceReply: true, evidence: 'Synthetische Freigabe ausschließlich für diesen Test' };
+    const validUntil = new Date(Date.now() + 180 * 86400000).toISOString();
+    publishAutomaticPolicy({ validUntil, routes: [route] });
+    scheduleCoverage();
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases').get()?.n, 0);
+    assert.equal((await call('/api/pause', { paused: true }, cookie)).status, 200);
+    publishAutomaticPolicy({ validUntil, routes: [{ ...route, futureCoverage: true }] });
+    scheduleCoverage();
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases').get()?.n, 0);
+    assert.equal((await call('/api/pause', { paused: false }, cookie)).status, 200);
+    scheduleCoverage();
+    processOfficeAutomation();
+    let deliveries = 0;
+    globalThis.fetch = mailFetch(async (url, input) => {
+      assert.equal(url, 'https://api.resend.com/emails');
+      const mail = parseJson(input.body, brokerMailWire);
+      assert.equal(mail.to, 'dpo@tagadamedia.com');
+      assert.ok(mail.text.includes(email));
+      assert.ok(!mail.text.includes(otherAddress));
+      assert.deepEqual(mail.attachments, [{ filename: 'Vollmacht.pdf', content: pdf }]);
+      deliveries++;
+      return Response.json({ id: 'synthetic-fr-receipt' });
+    });
+    assert.equal(await tick(), true);
+    scheduleCoverage();
+    processOfficeAutomation();
+    await tick();
+    assert.equal(deliveries, 1);
+    const current = parseJson((await call('/api/state', undefined, cookie)).body, stateWire);
+    assert.equal(current.awaitingCoverage, false);
+    assert.deepEqual(current.cases.map(({ broker, status }) => ({ broker, status })), [{ broker: 'tagadamedia-fr', status: 'sent' }]);
+  }, { PRIVACY_DEPLOYMENT: 'production' });
+});
+
+test('Fortlaufende Beauftragung prüft das damals angezeigte Länderangebot innerhalb der Profiltransaktion', async () => {
+  Object.assign(process.env, { RESEND_API_KEY: 'synthetic-provider-key',
+    PRIVACY_FROM: 'requests@example.invalid', PRIVACY_REPLY_TO: 'responses@example.invalid' });
+  publish(['getprospect', 'hunter']);
+  await spawnApi(async (call) => {
+    const email = 'presentation-scope@example.invalid';
+    const cookie = await signup(call, email);
+    const before = parseJson((await call('/api/state', undefined, cookie)).body, stateWire);
+    const offered = required(before.automaticRoutes).filter(({ country }) => country === 'DE')
+      .map(({ id, channel, identifiers }) => ({ id, channel, identifiers }));
+    const order = { ...pendingOrder(email), awaitingCoverage: false, workEmail: true, brokers: ['getprospect'] };
+    assert.equal(offered.length, 2);
+
+    publish(['getprospect']);
+    const stale = await call('/api/profile', { ...order, presentedRoutes: offered }, cookie);
+    assert.equal(stale.status, 409, stale.body);
+    publish(['getprospect', 'hunter']);
+    const one = required(offered[0]);
+    const two = required(offered[1]);
+    for (const presentedRoutes of [
+      null, [one, one], [one, { ...two, channel: 'drp' }], [one, { ...two, identifiers: ['email'] }],
+      [one, { ...two, country: 'AT' }],
+    ]) {
+      const refused = await call('/api/profile', { ...order, presentedRoutes }, cookie);
+      assert.equal(refused.status, 409, refused.body);
+    }
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM authorizations').get()?.n, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pilot_scopes').get()?.n, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get()?.n, 0);
+
+    const accepted = await call('/api/profile', { ...order, excludedBrokers: ['hunter'],
+      presentedRoutes: [two, one].map(({ identifiers, ...route }) => ({ ...route, identifiers: [...identifiers].reverse() })),
+    }, cookie);
+    assert.equal(accepted.status, 200, accepted.body);
+    assert.deepEqual(parseJson(accepted.body, stateWire).cases.map(({ broker }) => broker), ['getprospect']);
+  }, { PRIVACY_DEPLOYMENT: 'production' });
+});
+
+test('Laufende und wartende Aufträge melden fehlende Wege und Betreiberwechsel ohne Übertragung der Vollmacht', async () => {
+  Object.assign(process.env, { RESEND_API_KEY: 'synthetic-provider-key',
+    PRIVACY_FROM: 'requests@example.invalid', PRIVACY_REPLY_TO: 'responses@example.invalid' });
+  let memberCookie = '';
+  let waitingCookie = '';
+  let managerCookie = '';
+  let pdf = '';
+  const memberEmail = 'active-status@example.invalid';
+  const familyWire = z.object({ members: z.array(z.object({ email: z.string(), summary: z.unknown() })),
+    invites: z.array(z.object({ id: z.string() })) });
+  const state = async (call: AccountApiCall, cookie: string) =>
+    parseJson((await call('/api/state', undefined, cookie)).body, stateWire);
+  const familySummary = async (call: AccountApiCall) => {
+    const family = parseJson((await call('/api/family', undefined, managerCookie)).body, familyWire);
+    return family.members.find(({ email }) => email === memberEmail)?.summary;
+  };
+  await spawnApi(async (call) => {
+    managerCookie = await signup(call, 'summary-manager@example.invalid');
+    memberCookie = await signup(call, memberEmail);
+    const waitingEmail = 'waiting-status@example.invalid';
+    waitingCookie = await signup(call, waitingEmail);
+    const pending = await call('/api/profile', { ...pendingOrder(waitingEmail), country: 'AT', presentedRoutes: [] }, waitingCookie);
+    assert.equal(pending.status, 200, pending.body);
+
+    assert.equal((await call('/api/family', { action: 'create' }, managerCookie)).status, 200);
+    const invitation = parseJson((await call('/api/family', { action: 'invite' }, managerCookie)).body, familyInviteWire);
+    assert.equal((await call('/api/family', { action: 'join', token: invitation.invitation.token,
+      shareSummary: true }, memberCookie)).status, 200);
+    const family = parseJson((await call('/api/family', undefined, managerCookie)).body, familyWire);
+    assert.equal((await call('/api/family', { action: 'approve', inviteId: required(family.invites[0]).id }, managerCookie)).status, 200);
+    assert.deepEqual(await familySummary(call), { active: false, open: 0, completed: 0 });
+
+    publish(['getprospect']);
+    const order = { ...pendingOrder(memberEmail), awaitingCoverage: false, workEmail: true, brokers: ['getprospect'] };
+    const started = await call('/api/profile', order, memberCookie);
+    assert.equal(started.status, 200, started.body);
+    assert.equal((await state(call, memberCookie)).automaticDeliveryUnavailable, false);
+    assert.deepEqual(await familySummary(call), { active: true, open: 1, completed: 0 });
+    pdf = (await call('/api/authorization', undefined, memberCookie)).body;
+
+    publish([]);
+    assert.equal((await state(call, memberCookie)).automaticDeliveryUnavailable, true);
+    assert.equal((await state(call, memberCookie)).mandateAgentChanged, false);
+    assert.deepEqual(await familySummary(call), { active: false, open: 1, completed: 0 });
+    publish(['hunter']);
+    assert.equal((await state(call, memberCookie)).automaticDeliveryUnavailable, true);
+    publish(['getprospect']);
+    assert.equal((await state(call, memberCookie)).automaticDeliveryUnavailable, false);
+    assert.deepEqual(await familySummary(call), { active: true, open: 1, completed: 0 });
+  }, { PRIVACY_DEPLOYMENT: 'production' });
+
+  const otherAgent = 'Andere Vertretung im Funktionstest';
+  process.env.PRIVACY_MANDATE_AGENT = otherAgent;
+  try {
+    publishAutomaticPolicy({ validUntil: new Date(Date.now() + 180 * 86400000).toISOString(), routes: [{
+      broker: 'getprospect', countries: ['DE', 'AT'], channel: 'email', evidence: 'Synthetische Folgefreigabe',
+      acceptsOnlineMandate: true, futureCoverage: true,
+    }] });
+    await spawnApi(async (call) => {
+      scheduleCoverage();
+      const active = await state(call, memberCookie);
+      assert.equal(active.automaticDeliveryUnavailable, true);
+      assert.equal(active.mandateAgentChanged, true);
+      assert.deepEqual(await familySummary(call), { active: false, open: 1, completed: 0 });
+      const waiting = await state(call, waitingCookie);
+      assert.equal(waiting.awaitingCoverage, true);
+      assert.equal(waiting.mandateAgentChanged, true);
+      assert.equal(waiting.automaticDeliveryUnavailable, false);
+      assert.deepEqual(waiting.cases, []);
+      assert.equal(waiting.nextRun, null);
+      assert.equal((await call('/api/authorization', undefined, memberCookie)).body, pdf);
+      assert.equal((await call('/api/export', undefined, memberCookie)).status, 200);
+      assert.equal((await call('/api/withdraw', {}, waitingCookie)).status, 200);
+      assert.equal((await state(call, waitingCookie)).mandateAgentChanged, false);
+    }, { PRIVACY_DEPLOYMENT: 'production' });
+  } finally {
+    process.env.PRIVACY_MANDATE_AGENT = agent;
+  }
 });

@@ -145,15 +145,17 @@ export function renewalProof(recipients: readonly Pick<Broker, 'id' | 'name'>[])
   `;
 }
 
-export function intervalForm(months: number) {
+export function intervalForm(months: number, awaitingCoverage = false) {
   return html`<form id="interval-form">
-    <label class="field">Rhythmus ab heute
+    <label class="field">${awaitingCoverage ? 'Rhythmus ab dem ersten Anbieter' : 'Rhythmus ab heute'}
       <select name="months">
         <option value="2" ?selected=${months === 2}>Alle 2 Monate</option>
         <option value="3" ?selected=${months === 3}>Alle 3 Monate</option>
       </select>
     </label>
-    <p class="hint">Abgeschlossene Anfragen werden erneut vorbereitet. Bei offenen E-Mail-Anfragen erfolgt eine Nachfrage zum bestehenden Vorgang.</p>
+    <p class="hint">${awaitingCoverage
+      ? 'Der Rhythmus beginnt, sobald wir deinen ersten Anbieter aufnehmen.'
+      : 'Abgeschlossene Anfragen werden erneut vorbereitet. Bei offenen E-Mail-Anfragen erfolgt eine Nachfrage zum bestehenden Vorgang.'}</p>
     <p class="error"></p>
     <button class="btn primary" type="submit">Rhythmus speichern</button>
   </form>`;

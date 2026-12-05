@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { actionButton, brokerInitials, formatDay, labelRoute, pixelIcon, statusStyle } from './presentation.ts';
+import { actionButton, brokerInitials, deliveryNotice, formatDay, labelRoute, pixelIcon, statusStyle } from './presentation.ts';
 import type { DashboardCase, DashboardState } from './types.ts';
 
 const filters = [
@@ -44,13 +44,16 @@ export function casesTable(cases: readonly DashboardCase[], { brokers, states }:
     </table></div>`;
 }
 
-export function casesView(state: CaseContext & Pick<DashboardState, 'awaitingCoverage' | 'cases' | 'futureCoverage' | 'paused'>, filter: CaseFilter) {
-  if (state.awaitingCoverage && !state.cases.length && !state.paused && state.futureCoverage !== false)
+export function casesView(state: CaseContext & Pick<DashboardState, 'awaitingCoverage' | 'cases' | 'futureCoverage' |
+  'paused' | 'mandate' | 'mandateAgentChanged' | 'automaticDeliveryUnavailable'>, filter: CaseFilter) {
+  const notice = deliveryNotice(state);
+  if (!notice && state.awaitingCoverage && !state.cases.length && !state.paused && state.futureCoverage !== false)
     return html`<section class="card"><h2>Wartet auf freigegebene Anbieter</h2>
       <p>Hier siehst du die Löschanfragen, sobald wir deinen ersten Anbieter aufnehmen.</p></section>`;
   const cases = state.cases.filter((request) =>
     filter === 'all' || (filter === 'open' ? isOpenCase(request) : request.status === filter));
   return html`
+    ${notice ? html`<p class="notice">${notice}</p>` : nothing}
     <div class="tools">
       <div class="tabs">${filters.map(({ key, label, glyph }) => html`
         <button class="tab" type="button" data-filter=${key} aria-pressed=${key === filter}>${pixelIcon(glyph, 14)}${label}</button>`)}</div>

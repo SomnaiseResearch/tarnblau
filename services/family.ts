@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { ActiveAccount } from './accounts.ts';
 import { terminalOutcomes } from './case-outcomes.ts';
 import { gmailConnected } from './gmail.ts';
-import { pilotExpiry } from './pilot.ts';
+import { automaticProtectionStatus, pilotExpiry } from './pilot.ts';
 import { db, digest, privateIndex, transaction, unseal } from './store.ts';
 
 db.exec(`
@@ -126,7 +126,8 @@ function protectionSummary(person: ProtectionRow, at: number): ProtectionSummary
     FROM cases WHERE space=?
   `).get(person.space) as { all_cases: number; completed: number };
   const active = counts.all_cases > 0 && !!person.mandate && !person.paused && (
-    person.mode === 'live' ? !!person.signed && (pilotExpiry(person.space, true) ?? 0) > at : gmailConnected(person.space)
+    person.mode === 'live' ? !!person.signed && (pilotExpiry(person.space, true) ?? 0) > at &&
+      !automaticProtectionStatus(person.space, true, at).automaticDeliveryUnavailable : gmailConnected(person.space)
   );
   return { active, open: counts.all_cases - counts.completed, completed: counts.completed };
 }
