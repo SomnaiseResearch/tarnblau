@@ -3645,5 +3645,134 @@
       "https://whoinireland.com/about/"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "brekiadata-es",
+    "name": "BREKIADATA S.L.",
+    "category": "Adresshandel",
+    "regions": [
+      "ES"
+    ],
+    "route": "email",
+    "email": "info@brekiadata.com",
+    "url": "https://www.brekiadata.com/privacidad/empresas-y-profesionales/",
+    "identifiers": [],
+    "agentPolicy": "Der Anbieter akzeptiert für den Ausschluss wahlweise die betroffene E-Mail-Adresse, Telefonnummer oder spanische Steuerkennung. Eine Begründung oder Ausweiskopie verlangt er dafür laut eigener Anleitung nicht. Wie er Anträge einer Vertretung prüft, gibt die Anleitung nicht vor. Der Dienst klärt dies im Einzelfall und verwendet zur Zuordnung eine passende Geschäfts-E-Mail oder Rufnummer, sofern vorhanden.",
+    "dispatch": "assisted",
+    "notes": "BrekiaData verkauft in Spanien Listen mit öffentlich verfügbaren Geschäfts- und Kontaktdaten von Unternehmen und Selbstständigen. Es nimmt Löschung und Widerspruch per E-Mail entgegen. Bei den laut Anbieter halbjährlichen Aktualisierungen aus öffentlichen Quellen können ausgeschlossene Daten erneut erscheinen.",
+    "sources": [
+      "https://www.brekiadata.com/privacidad/empresas-y-profesionales/",
+      "https://www.brekiadata.com/faq/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "birthday-se",
+    "name": "Birthday AB · Birthday.se",
+    "category": "Personensuche",
+    "regions": [
+      "SE"
+    ],
+    "route": "email",
+    "email": "info@birthday.se",
+    "url": "https://www.birthday.se/personuppgifter",
+    "identifiers": [],
+    "agentPolicy": "Birthday bittet um eine E-Mail für die Entfernung von Einträgen. Auf der offiziellen Seite stehen keine allgemeinen Pflichtkennungen und keine Bedingungen für die Vertretung. Der Dienst klärt eine verlangte Identitätsprüfung und berücksichtigt bei der Rückmeldung, ob der Anbieter eine Entfernung oder eine Änderung der Sichtbarkeit bestätigt.",
+    "dispatch": "assisted",
+    "notes": "Die schwedische Personensuche nutzt öffentlich zugängliche Angaben, vor allem aus der Bevölkerungsregistrierung. Birthday beschreibt die Entfernung aus der öffentlichen Suche und aus internen Systemen auf Antrag. Der Anbieter verweist für den publizistischen Teil auf seine schwedische Veröffentlichungsgenehmigung.",
+    "sources": [
+      "https://www.birthday.se/personuppgifter",
+      "https://www.birthday.se/integritet",
+      "https://www.polisforbundet.se/arbetsmiljo-rattshjalp/hot-och-vald-mot-poliser/minska-din-synlighet-pa-internet"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "hrok-osr-hr",
+    "name": "Hrok d.o.o. · OSR-Kreditregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "HR"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.hrok.hr/osr-korisnici/prituzbe",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Hrok verlangt für Beschwerden über das OSR-Register Vor- und Nachname, die kroatische Personenkennzahl OIB, den Namen des meldenden Finanzinstituts, die eindeutige Forderungsreferenz aus dem OSR-Bericht und die konkret beanstandeten Angaben. Die Anleitung nennt Webformular, E-Mail und Post. Die Annahme eines Vertretungsnachweises wird fallbezogen geklärt.",
+    "dispatch": "assisted",
+    "notes": "Hrok betreibt den Austausch kroatischer Kredit- und Zahlungsverpflichtungsdaten zwischen teilnehmenden Finanzinstituten. Hrok nimmt Beschwerden über fehlerhafte oder veraltete Registerdaten entgegen. Das meldende Institut prüft die beanstandeten Angaben und berichtigt sie bei Bedarf im OSR. Für Verarbeitungen in eigener Verantwortung nennt Hrok einen gesonderten Datenschutzkontakt.",
+    "sources": [
+      "https://www.hrok.hr/osr-korisnici/prituzbe",
+      "https://www.hrok.hr/osr-korisnici",
+      "https://www.hrok.hr/politika-privatnosti"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "biroul-de-credit-ro",
+    "name": "Biroul de Credit S.A.",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "RO"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://www.birouldecredit.ro/",
+    "identifiers": [],
+    "agentPolicy": "Löschung, Einschränkung und Widerspruch können über das persönliche Konto im Portal beantragt werden. Für die Einrichtung nennt der Anbieter eine bestätigte persönliche E-Mail-Adresse, Passwort, Registriercode per SMS oder auf Papier, die Personenkennzahl CNP, Name, Anschrift, Ort, Kreis und Telefonnummer. Das Portal verwendet persönliche Anmeldecodes. Der Dienst klärt eine mögliche Vertretung außerhalb dieser Anmeldung mit der zuständigen Stelle.",
+    "dispatch": "assisted",
+    "notes": "Die rumänische Auskunftei führt Angaben über Kreditanträge und laufende oder frühere Kreditbeziehungen mit teilnehmenden Instituten zusammen. Über eine Löschung oder einen Widerspruch gegen konkrete Daten entscheidet das Institut, das die beanstandeten Angaben eingetragen hat.",
+    "sources": [
+      "https://www.birouldecredit.ro/",
+      "https://www.birouldecredit.ro/wps/portal/landing/bdc_termeni_si_conditii/%21ut/p/z0/04_Sj9CPykssy0xPLMnMz0vMAfIjo8zijQ0tDAwMgw1MPUyMXQzM3AyMzAKNXIzdDQz1C7IdFQGpk38M/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "bisz-khr-hu",
+    "name": "BISZ Zrt. · KHR-Kreditregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "HU"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://bisz.hu/kifogas-benyujtasa/",
+    "identifiers": [],
+    "agentPolicy": "Für elektronische Einwände verweist BISZ auf Ügyfélkapu+ oder die DÁP-App. Beim schriftlichen Verfahren nennt BISZ Geburtsnamen, Geburtsdatum und -ort, Geburtsnamen der Mutter, Postanschrift, meldendes Institut, Vertragskennung, Begründung, Ort, Datum, Unterschrift sowie Namen, Adressen und Unterschriften zweier Zeugen. Eine Vertretung ist mit einer Vollmacht möglich, die ungarische Formerfordernisse erfüllt und die Weitergabe der betroffenen bankgeheimen Daten an die Vertretung ausdrücklich gestattet.",
+    "dispatch": "assisted",
+    "notes": "BISZ führt das ungarische KHR mit Angaben zu Kreditverträgen und Zahlungsstörungen. Der Rechteweg gilt für unrechtmäßig gespeicherte oder übernommene, ungenaue oder falsche Daten. Bei einem über BISZ eingereichten Einwand prüft das meldende Finanzinstitut den Eintrag.",
+    "sources": [
+      "https://bisz.hu/kifogas-benyujtasa/",
+      "https://bisz.hu/irjon-nekunk/",
+      "https://bisz.hu/wp-content/uploads/2026/01/Panaszkezelesi_szabalyzat_v16.pdf#page=5",
+      "https://bisz.hu/khr/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "krd-big-pl",
+    "name": "Krajowy Rejestr Długów BIG S.A.",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "PL"
+    ],
+    "route": "email",
+    "email": "sprzeciwy@krd.pl",
+    "url": "https://konsument.krd.pl/dokumenty/wniosek-o-usuniecie-lub-aktualizacje-informacji-gospodarczej-26-05-2020v2#page=1",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Das Formular für den Widerspruch verlangt bei Privatpersonen Name und PESEL, Angaben zum meldenden Gläubiger, Betrag und Rechtsgrund der Forderung, die gewünschte Änderung, eine Begründung, Belege und die Unterschrift. Antworten können an die Absenderadresse gehen. Bei Vertretung sieht das Formular eine beigefügte Vollmacht vor. Eine bestimmte elektronische Vollmachtsform ist darin nicht zugesagt.",
+    "dispatch": "assisted",
+    "notes": "Das polnische Schuldnerregister führt Forderungsdaten von meldenden Gläubigern über Verbraucher und Unternehmen. Ist ein Eintrag überholt oder unrichtig, beschreibt KRD die Aktualisierung oder Löschung über den Gläubiger und einen belegten Widerspruch an KRD. Der Weg bezieht sich auf den konkreten Eintrag.",
+    "sources": [
+      "https://konsument.krd.pl/dokumenty/wniosek-o-usuniecie-lub-aktualizacje-informacji-gospodarczej-26-05-2020v2#page=1",
+      "https://krd.pl/blog/wykreslenie-i-usuniecie-z-rejestru-krd-po-splacie",
+      "https://krd.pl/blog/krd-i-konsekwencje-wpisu-dla-dluznika"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
