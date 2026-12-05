@@ -1,9 +1,17 @@
+import { isRecord } from './validation.ts';
+import type { CaseRecord, MailDraft, Profile } from './engine-types.ts';
 import { randomUUID } from 'node:crypto';
 import { authorizationAttachment, storedAuthorization } from './authorization.ts';
 import { threadingHeaders } from './broker-mail-evidence.ts';
 import { identifierKeys, identifiersForBroker } from './identifiers.ts';
 import { brokerRequestProfile } from './pilot.ts';
 import { brokerById, db, eu, log, nextMonth, now, privateIndex, seal, transaction, unseal } from './store.ts';
+
+type Recipient = { name: string; status: 'named' | 'notified' };
+type RecipientReport = { kind: 'none' } | { kind: 'exception'; reason: string } |
+  { kind: 'recipients'; recipients: Recipient[] };
+type RecipientCursor = { erased_at: string; initial: string };
+type FollowupCase = RecipientCursor & { id: string; broker: string; space: string; profile: string; payload: string };
 
 export const recipientNoticeRequest =
   'If you erase the data under Article 17(1) GDPR, please take the steps required under Article 19 GDPR. Please identify the recipients to whom these data were disclosed and tell us which of them you notified of the erasure. If notification was impossible or would involve disproportionate effort, please let us know.';
@@ -26,11 +34,11 @@ export const openRecipientFollowup = `EXISTS (
   AND NOT EXISTS (SELECT 1 FROM case_recipient_reports r WHERE r.job=q.initial_job)
 )`;
 
-export function trackRecipientRequest(job) {
+export function trackRecipientRequest(job: string) {
   db.prepare('INSERT INTO recipient_requests(initial_job) VALUES(?)').run(job);
 }
 
-export function recordRecipientErasure(c, status, input, at = now()) {
+export function recordRecipientErasure(c: Pick<CaseRecord, 'id' | 'status'>, status: string, input: { erasureConfirmed?: unknown }, at = now()) {
   if (status !== 'confirmed' && !(status === 'suppressed' &&
     (c.status === 'confirmed' || input.erasureConfirmed === true))) return;
   db.prepare(`
@@ -41,14 +49,14 @@ export function recordRecipientErasure(c, status, input, at = now()) {
   `).run(at, c.id, c.id);
 }
 
-export function recipientFollowupOpen(job) {
+export function recipientFollowupOpen(job: string) {
   return !!db.prepare(`
     SELECT 1 FROM jobs j JOIN cases c ON c.id=j.case_id
     WHERE j.id=? AND ${openRecipientFollowup}
   `).get(job);
 }
 
-let lastScannedRecipientRequest;
+let lastScannedRecipientRequest: RecipientCursor | undefined;
 
 export function scheduleRecipientFollowups(at = now()) {
   const earliest = new Date(Date.parse(at) - 28 * 86400000).toISOString();
@@ -66,13 +74,13 @@ export function scheduleRecipientFollowups(at = now()) {
         AND NOT EXISTS (SELECT 1 FROM case_recipient_reports r WHERE r.job=origin.id)
         AND q.erased_at<=? AND (q.erased_at,q.initial_job)>(?,?)
       ORDER BY q.erased_at,q.initial_job LIMIT 40
-    `).all(earliest, lastScannedRecipientRequest?.erased_at ?? '', lastScannedRecipientRequest?.initial ?? '');
+    `).all(earliest, lastScannedRecipientRequest?.erased_at ?? '', lastScannedRecipientRequest?.initial ?? '') as FollowupCase[];
     for (const c of cases) {
       if (nextMonth(c.erased_at) > at) continue;
       const broker = brokerById.get(c.broker);
-      const base = unseal(c.profile);
+      const base = unseal<Profile>(c.profile);
       const { country } = base;
-      const original = unseal(c.payload);
+      const original = unseal<MailDraft>(c.payload);
       const headers = threadingHeaders(c.initial);
       if (!broker || broker.email !== original.to || !headers ||
         !mayRequestRecipientNotice(c.space, country, c.broker)) continue;
@@ -98,14 +106,14 @@ export function scheduleRecipientFollowups(at = now()) {
       log(c.space, c.id, 'recipient-followup-planned', 'Der Dienst hat eine Nachfrage zur ausstehenden Empfängerauskunft eingeplant.', at);
     }
     if (cases.length === 40) {
-      const { erased_at, initial } = cases.at(-1);
+      const { erased_at, initial } = cases[cases.length - 1];
       return { erased_at, initial };
     }
   });
   return !!lastScannedRecipientRequest;
 }
 
-export function mayRequestRecipientNotice(space, country, brokerId) {
+export function mayRequestRecipientNotice(space: string, country: string, brokerId: string) {
   if (!eu.includes(country)) return false;
   const preference = db.prepare('SELECT authorization_id FROM recipient_tracking WHERE space=? AND enabled=1').get(space);
   if (!preference) return false;
@@ -114,18 +122,18 @@ export function mayRequestRecipientNotice(space, country, brokerId) {
     !!authorizationAttachment(space, brokerId);
 }
 
-function problem(message, status = 400) {
+function problem(message: string, status = 400): never {
   throw Object.assign(new Error(message), { status });
 }
 
-function normalizeText(text, limit) {
+function normalizeText(text: unknown, limit: number) {
   return typeof text === 'string' && !/[\x00-\x1f\x7f]/.test(text) && text.length <= limit
     ? text.trim().normalize('NFC')
     : '';
 }
 
-export function normalizedRecipientReport(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) problem('Gib eine Empfängermeldung an.');
+export function normalizedRecipientReport(input: unknown): RecipientReport {
+  if (!isRecord(input)) problem('Gib eine Empfängermeldung an.');
   if (input.kind !== 'recipients' && input.recipients !== undefined)
     problem('Gib die Empfängerliste als eigene Meldung an.');
   if (input.kind === 'none') return { kind: 'none' };
@@ -137,10 +145,11 @@ export function normalizedRecipientReport(input) {
   if (input.kind !== 'recipients' || !Array.isArray(input.recipients) ||
       input.recipients.length === 0 || input.recipients.length > 40)
     problem('Gib die benannten Empfänger und ihren Meldestand an.');
-  const recipients = new Map();
-  for (const entry of input.recipients) {
-    const name = normalizeText(entry?.name, 160);
-    if (!name || name.includes('@') || !['named', 'notified'].includes(entry.status))
+  const recipients = new Map<string, Recipient>();
+  for (const entry of input.recipients as unknown[]) {
+    if (!isRecord(entry)) problem('Gib den Namen des Empfängers und seinen Meldestand an.');
+    const name = normalizeText(entry.name, 160);
+    if (!name || name.includes('@') || (entry.status !== 'named' && entry.status !== 'notified'))
       problem('Gib den Namen des Empfängers und an, ob er laut Anbieter benachrichtigt wurde.');
     const key = name.toLowerCase();
     if (recipients.get(key)?.status === 'notified') continue;
@@ -151,11 +160,11 @@ export function normalizedRecipientReport(input) {
 }
 
 // Keep reports attached to the original request, including reports returned in reply to a follow-up.
-export function recordRecipientReport(c, deliveryId, input, at = now()) {
+export function recordRecipientReport(c: Pick<CaseRecord, 'id' | 'space'>, deliveryId: unknown, input: unknown, at = now()) {
   if (typeof deliveryId !== 'string' || !/^[a-f0-9-]{36}$/.test(deliveryId))
     problem('Die Versandreferenz der Empfängermeldung fehlt.');
   const profile = db.prepare("SELECT profile FROM spaces WHERE id=? AND mode='live'").get(c.space)?.profile;
-  if (!profile || !eu.includes(unseal(profile).country))
+  if (typeof profile !== 'string' || !eu.includes(unseal<Profile>(profile).country))
     problem('Empfängermeldungen nach Artikel 19 werden hier nur für EU-Anfragen erfasst.', 409);
   const original = db.prepare(`
     SELECT initial.id FROM jobs incoming
@@ -179,7 +188,7 @@ export function recordRecipientReport(c, deliveryId, input, at = now()) {
   return { accepted: true, duplicate: !added.changes };
 }
 
-export function recipientHistory(caseId) {
+export function recipientHistory(caseId: string) {
   const rows = db.prepare(`
     SELECT j.id,j.stage,j.payload,p.job AS accepted,e.delivered_at,f.stage AS followup_stage,
       (s.mandate IS NOT NULL AND s.paused=0 AND COALESCE(t.enabled,0)=1) AS active
@@ -188,15 +197,16 @@ export function recipientHistory(caseId) {
     LEFT JOIN provider_receipts p ON p.job=j.id LEFT JOIN broker_mail_evidence e ON e.job=j.id
     LEFT JOIN recipient_requests q ON q.initial_job=j.id LEFT JOIN jobs f ON f.id=q.followup_job
     WHERE j.case_id=? AND j.mode='live' AND j.kind='initial' ORDER BY j.rowid DESC
-  `).all(caseId);
+  `).all(caseId) as { id: string; stage: string; payload: string; accepted: string | null;
+    delivered_at: string | null; active: number; followup_stage: string | null }[];
   const reports = db.prepare(`
     SELECT r.job,r.report,r.recorded_at FROM case_recipient_reports r JOIN jobs j ON j.id=r.job
     WHERE j.case_id=? ORDER BY r.id DESC
-  `).all(caseId);
+  `).all(caseId) as { job: string; report: string; recorded_at: string }[];
   return rows.flatMap((row, index) => {
     const items = reports.filter(({ job }) => job === row.id)
-      .map(({ report, recorded_at }) => ({ ...unseal(report), recordedAt: recorded_at }));
-    const requested = unseal(row.payload).recipientNoticeRequested === true;
+      .map(({ report, recorded_at }) => ({ ...unseal<RecipientReport>(report), recordedAt: recorded_at }));
+    const requested = unseal<MailDraft>(row.payload).recipientNoticeRequested === true;
     if (!requested && !items.length) return [];
     return [{
       current: index === 0,
@@ -204,7 +214,7 @@ export function recipientHistory(caseId) {
         : ['waiting', 'leased'].includes(row.stage) ? 'prepared' : 'held',
       deliveredAt: row.delivered_at,
       followupStatus: row.followup_stage === 'done' ? 'sent'
-        : !items.length && row.active && ['waiting', 'leased'].includes(row.followup_stage) ? 'prepared' : null,
+        : !items.length && row.active && (row.followup_stage === 'waiting' || row.followup_stage === 'leased') ? 'prepared' : null,
       reports: items,
     }];
   });

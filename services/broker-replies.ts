@@ -1,9 +1,10 @@
+import { isRecord } from './validation.ts';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { threadingHeaders } from './broker-mail-evidence.ts';
 import { latestMailRound } from './broker-reply-queue.ts';
 import { permitsNewOutcome } from './case-outcomes.ts';
-import { findReplyRule, isObject, replyFingerprints, replyRules } from './reply-templates.ts';
+import { findReplyRule, replyFingerprints, replyRules } from './reply-templates.ts';
 import type { ReplyRules } from './reply-templates.ts';
 import { retrieveReply, verifiedReplyParts } from './verified-reply.ts';
 import type { BrokerEnvelope, Profile } from './engine-types.ts';
@@ -145,7 +146,7 @@ export function pendingBrokerReplies() {
 }
 
 export function resolveBrokerReply(input: unknown) {
-  if (!isObject(input) || typeof input.id !== 'string') problem('Antwort-ID fehlt.');
+  if (!isRecord(input) || typeof input.id !== 'string') problem('Antwort-ID fehlt.');
   const id = input.id;
   return transaction(() => {
     const row = db.prepare(`${replyContext} WHERE r.id=? AND s.mandate IS NOT NULL`).get(id) as StoredReply | undefined;

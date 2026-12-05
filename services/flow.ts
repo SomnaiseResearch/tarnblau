@@ -5,7 +5,10 @@ import {
 } from './office-postal.ts';
 import { activeWorkspaceAccount } from './accounts.ts';
 import type { ActiveAccount } from './accounts.ts';
-import type { Broker, CaseRecord, DeliveryMode, Profile } from './engine-types.ts';
+import type { Broker, CaseRecord, DeliveryJob, DeliveryMode, MailDocument, MailDraft, Profile } from './engine-types.ts';
+import type {
+  BrokerReplyInput, CaseMailRow, CaseSqlRow, CaseSummaryRow, DocumentRow, EventRow, ExportMailRow, ReplySource, SpaceRow,
+} from './flow-types.ts';
 import { gmailAvailable, gmailConnected, forgetGmailInTransaction } from './gmail.ts';
 import {
   savePersonalSelection,
@@ -97,13 +100,14 @@ export const states = {
   review: 'Dienst prüft',
   remote_revoked: 'Beim Partner zurückgezogen',
 };
-export const own = (id) => db.prepare('SELECT * FROM spaces WHERE id=?').get(id);
+export const own = (id: string) =>
+  db.prepare('SELECT * FROM spaces WHERE id=?').get(id) as SpaceRow | undefined;
 const production = process.env.PRIVACY_DEPLOYMENT === 'production';
 const dayMs = 86400000;
 const demoPattern = [
   'confirmed', 'received', 'confirmed', 'action', 'confirmed', 'sent',
   'confirmed', 'no_match', 'suppressed', 'received', 'confirmed', 'action',
-];
+] as const;
 const demoNotes = {
   confirmed: 'Der Broker hat die Löschung bestätigt.',
   received: 'Der Eingang der Nachricht wurde bestätigt.',
@@ -113,8 +117,8 @@ const demoNotes = {
 };
 const demoSuppressionScope = 'Auskunftsdatenbank des Anbieters';
 
-function demoCase(broker, position, id, at) {
-  const ago = (days) => new Date(at - days * dayMs).toISOString();
+function demoCase(broker: string, position: number, id: string, at: number) {
+  const ago = (days: number) => new Date(at - days * dayMs).toISOString();
   const status = demoPattern[position % demoPattern.length];
   const created = ago(28 - (position % 10));
   const sent = ago(16 - (position % 9));
@@ -128,30 +132,35 @@ function demoCase(broker, position, id, at) {
   return { c: { id, broker, status, created, updated, due, erasureConfirmed: 0, replyPending: 0 }, events };
 }
 
-let demoSnapshot;
-export function publicDemoState(at = Date.now()) {
-  const day = Math.floor(at / dayMs) * dayMs;
-  if (demoSnapshot?.day !== day) {
-    const records = brokers.map((b, position) => demoCase(b.id, position, 'demo-' + b.id, day));
-    const byDate = (field) => (a, b) => b[field].localeCompare(a[field]);
-    demoSnapshot = {
-      day,
-      cases: new Map(records.map(({ c }) => [c.id, c])),
-      state: {
-        demo: true, readOnlyDemo: true, mode: 'test', profile: null, intervalMonths: 3,
-        cases: records.map(({ c }) => c).sort(byDate('updated')),
-        events: records.flatMap(({ events }) => events).map((event, index) => ({ id: index + 1, ...event }))
-          .sort(byDate('at')),
-        brokers, states, countries, personalRoutes,
-      },
-    };
-  }
-  return demoSnapshot.state;
+let demoSnapshot: ReturnType<typeof demoStateForDay> | undefined;
+
+function demoStateForDay(day: number) {
+  const records = brokers.map((b, position) => demoCase(b.id, position, 'demo-' + b.id, day));
+  return {
+    day,
+    cases: new Map(records.map(({ c }) => [c.id, c])),
+    state: {
+      demo: true, readOnlyDemo: true, mode: 'test' as const, profile: null, intervalMonths: 3,
+      cases: records.map(({ c }) => c).sort((a, b) => b.updated.localeCompare(a.updated)),
+      events: records.flatMap(({ events }) => events).map((event, index) => ({ id: index + 1, ...event }))
+        .sort((a, b) => b.at.localeCompare(a.at)),
+      brokers, states, countries, personalRoutes,
+    },
+  };
 }
 
-export function publicDemoCase(id) {
-  publicDemoState();
-  const c = demoSnapshot.cases.get(id);
+function cachedDemo(at: number) {
+  const day = Math.floor(at / dayMs) * dayMs;
+  if (demoSnapshot?.day !== day) demoSnapshot = demoStateForDay(day);
+  return demoSnapshot;
+}
+
+export function publicDemoState(at = Date.now()) {
+  return cachedDemo(at).state;
+}
+
+export function publicDemoCase(id: string) {
+  const c = cachedDemo(Date.now()).cases.get(id);
   if (!c) problem('Vorgang nicht gefunden.', 404);
   const suppression = c.status === 'suppressed'
     ? { scope: demoSuppressionScope, confirmedAt: c.updated, erasureConfirmed: false }
@@ -159,14 +168,14 @@ export function publicDemoCase(id) {
   return { broker: brokerById.get(c.broker), suppression, identifierCoverage: demoIdentifierCoverage(c) };
 }
 
-export function session(cookie, canCreate = true) {
-  if (/^[A-Za-z0-9_-]{43}$/.test(cookie || '')) {
-    const found = db.prepare('SELECT * FROM spaces WHERE session_hash=?').get(digest(cookie));
+export function session(cookie: string | null | undefined, canCreate = true) {
+  if (cookie && /^[A-Za-z0-9_-]{43}$/.test(cookie)) {
+    const found = db.prepare('SELECT * FROM spaces WHERE session_hash=?').get(digest(cookie)) as SpaceRow | undefined;
     if (found) {
       if (
         !found.demo ||
         !canCreate ||
-        db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(found.id).n === brokers.length
+        (db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(found.id) as { n: number }).n === brokers.length
       )
         return { space: found };
       db.prepare('DELETE FROM spaces WHERE id=? AND demo=1').run(found.id);
@@ -204,8 +213,9 @@ export function session(cookie, canCreate = true) {
   });
   return { space: own(id), token };
 }
-export function snapshot(id) {
+export function snapshot(id: string) {
   const s = own(id);
+  if (!s) problem('Arbeitsbereich fehlt.', 401);
   const cases = db
     .prepare(
       `
@@ -214,13 +224,14 @@ export function snapshot(id) {
       FROM cases c LEFT JOIN case_suppressions x ON x.case_id=c.id WHERE c.space=? ORDER BY c.updated DESC
     `,
     )
-    .all(id);
-  const events = db
+    .all(id) as CaseSummaryRow[];
+  const eventRows = db
     .prepare('SELECT id,case_id AS caseId,kind,detail,at FROM events WHERE space=? ORDER BY at DESC,id DESC')
-    .all(id)
-    .map((v) => ({ ...v, detail: unseal(v.detail) }));
-  const profile = s.profile ? unseal(s.profile) : null;
-  const signed = db.prepare('SELECT signed_at,revision FROM authorizations WHERE space=?').get(s.id);
+    .all(id) as EventRow[];
+  const events = eventRows.map((v) => ({ ...v, detail: unseal<string>(v.detail) }));
+  const profile = s.profile ? unseal<Profile>(s.profile) : null;
+  const signed = db.prepare('SELECT signed_at,revision FROM authorizations WHERE space=?').get(s.id) as
+    { signed_at: string; revision: number } | undefined;
   const validUntil = pilotExpiry(s.id, s.mode === 'live');
   const automatic = !!db.prepare('SELECT 1 FROM automatic_scopes WHERE space=?').get(s.id);
   const coverage = db.prepare('SELECT enabled FROM automatic_coverage WHERE space=?').get(s.id);
@@ -284,7 +295,7 @@ export async function createProfile(space: string, input: Record<string, unknown
   )
     problem('Bitte prüfe Name, E-Mail und Wohnsitz.');
   if (input.consent !== true) problem('Bitte bestätige den Auftrag für die ausgewählten Broker.');
-  const selected = new Set(Array.isArray(input.brokers) ? input.brokers : []);
+  const selected = new Set<unknown>(Array.isArray(input.brokers) ? input.brokers : []);
   const eligible = brokers.filter((b) => matches(b, profile.country) && selected.has(b.id));
   if (!eligible.length || selected.size !== eligible.length)
     problem('Bitte wähle mindestens einen passenden Broker.');
@@ -353,10 +364,10 @@ export async function createProfile(space: string, input: Record<string, unknown
 }
 export async function signExistingMandate(space: string, signature: unknown, account: ActiveAccount | null = null) {
   const s = own(space);
-  if (!s?.mandate || s.mode !== 'live' || storedAuthorization(space))
+  if (!s?.mandate || !s.profile || s.mode !== 'live' || storedAuthorization(space))
     problem('Für dieses Profil liegt kein offener Auftrag zur Unterschrift vor.', 409);
-  const eligible = db.prepare('SELECT broker AS id FROM cases WHERE space=?').all(space);
-  const authorization = await makeAuthorization(unseal(s.profile), s.mode, signature, eligible);
+  const eligible = db.prepare('SELECT broker AS id FROM cases WHERE space=?').all(space) as { id: string }[];
+  const authorization = await makeAuthorization(unseal<Profile>(s.profile), s.mode, signature, eligible);
   transaction(() => {
     if ((production || account) && !activeWorkspaceAccount(account, space))
       problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
@@ -367,21 +378,23 @@ export async function signExistingMandate(space: string, signature: unknown, acc
     log(space, null, 'profile', 'Vollmacht unterschrieben. Der Dienst übernimmt die beauftragten Anfragen.');
   });
 }
-export function pause(space, paused) {
+export function pause(space: string, paused: boolean) {
   transaction(() => {
     const s = own(space);
     if (!s || s.demo) problem('Lege zuerst dein eigenes Profil an.');
     if (!paused && !s.mandate) problem('Der Versandauftrag wurde widerrufen.');
-    if (!paused && s.mode === 'live' && pilotExpiry(space, true) <= Date.now())
+    if (!paused && s.mode === 'live' && (pilotExpiry(space, true) ?? 0) <= Date.now())
       problem('Das Mandat für den Pilotversand ist abgelaufen.');
     if (!!s.paused === paused) return;
     db.prepare('UPDATE spaces SET paused=? WHERE id=?').run(+paused, space);
     log(space, null, 'profile', paused ? 'Neue Versandaufträge pausiert.' : 'Verarbeitung fortgesetzt.');
   });
 }
-export function withdraw(space) {
+export function withdraw(space: string) {
   transaction(() => {
-    if (own(space).demo) problem('In der Demo liegt kein eigener Auftrag vor.');
+    const workspace = own(space);
+    if (!workspace) problem('Arbeitsbereich fehlt.', 401);
+    if (workspace.demo) problem('In der Demo liegt kein eigener Auftrag vor.');
     db.prepare('UPDATE spaces SET paused=1,mandate=NULL WHERE id=?').run(space);
     forgetGmailInTransaction(space);
     requestDrpCancellation(space);
@@ -390,34 +403,36 @@ export function withdraw(space) {
       DELETE FROM jobs WHERE stage='waiting' AND case_id IN (SELECT id FROM cases WHERE space=?)
       AND NOT (mode='live' AND tries>0 AND EXISTS (SELECT 1 FROM broker_delivery_envelopes e WHERE e.job=jobs.id))
     `).run(space);
-    for (const c of db.prepare("SELECT * FROM cases WHERE space=? AND status='queued'").all(space))
+    const queued = db.prepare("SELECT id,space FROM cases WHERE space=? AND status='queued'").all(space) as
+      Pick<CaseRecord, 'id' | 'space'>[];
+    for (const c of queued)
       setStatus(c, 'review', 'Auftrag widerrufen. Bereits begonnene Zustellungen können noch eintreffen.');
     log(space, null, 'profile', 'Auftrag widerrufen. Neue Sendungen sind gesperrt.');
   });
 }
-export function caseDetail(space, id) {
-  const c = db.prepare('SELECT * FROM cases WHERE id=? AND space=?').get(id, space);
+export function caseDetail(space: string, id: string) {
+  const c = db.prepare('SELECT * FROM cases WHERE id=? AND space=?').get(id, space) as CaseRecord | undefined;
   if (!c) problem('Vorgang nicht gefunden.', 404);
   const b = brokerById.get(c.broker),
     s = own(space);
+  if (!s) problem('Arbeitsbereich fehlt.', 401);
   const job = db.prepare(`
     SELECT j.payload,j.kind,p.job IS NOT NULL AS accepted,p.copies_removed_at AS copiesRemovedAt FROM jobs j
     LEFT JOIN provider_receipts p ON p.job=j.id
     WHERE j.case_id=? AND j.kind<>'recipient-followup' ORDER BY j.rowid DESC LIMIT 1
-  `).get(id);
-  const profile = s.profile && unseal(s.profile);
+  `).get(id) as CaseMailRow | undefined;
+  const profile = s.profile ? unseal<Profile>(s.profile) : null;
   const scope = profile && s.mode === 'live' && b ? brokerRequestProfile(space, b.id, profile) : null;
   let message = job && !job.copiesRemovedAt ? visibleMail(job.payload) : null;
-  if (job && scope?.primaryOnly && job.kind === 'initial' && !job.accepted) {
+  if (b && job && scope?.primaryOnly && job.kind === 'initial' && !job.accepted) {
     const { values, missing } = identifiersForBroker(b, scope.profile);
     const current = new Set(identifierKeys(values));
-    if (missing.length || !withinIdentifierScope(unseal(job.payload).identifierKeys, current, true))
+    if (missing.length || !withinIdentifierScope(unseal<MailDraft>(job.payload).identifierKeys, current, true))
       message = null;
   }
-  if (message?.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
   const partnerRequest = !!db.prepare('SELECT 1 FROM drp_requests WHERE case_id=? LIMIT 1').get(id);
   let preparation = null;
-  if (!s.demo && !message && !job?.copiesRemovedAt && !partnerRequest && b) {
+  if (!s.demo && !message && !job?.copiesRemovedAt && !partnerRequest && b && profile) {
     const p = scope?.profile ?? withProfileData(space, profile);
     const { values, missing } = identifiersForRound(c.id, b, p);
     const labels = {
@@ -448,36 +463,43 @@ export function caseDetail(space, id) {
   return { message, broker: b, preparation, partnerRequest, copiesRemovedAt: job?.copiesRemovedAt ?? null,
     suppression: suppressionDetails(c.id),
     previousSuppressions: pastSuppressions(c.id), recipientHistory: recipientHistory(c.id),
-    identifierCoverage: scope ? identifierCoverage(c, b, scope.profile, !!s.mandate && !s.paused && !!message)
+    identifierCoverage: scope && b ? identifierCoverage(c, b, scope.profile, !!s.mandate && !s.paused && !!message)
       : s.demo ? demoIdentifierCoverage(c) : [] };
 }
 
-function demoIdentifierCoverage(c) {
+function demoIdentifierCoverage(c: Pick<CaseRecord, 'broker' | 'status'>) {
   if (c.broker !== 'apollo') return [];
   return [
     { field: 'workEmail', value: 'lea.muster@beispiel.invalid', result: c.status === 'confirmed' ? 'confirmed' : null, requestOpen: false },
     { field: 'workEmail', value: 'lea.alt@beispiel.invalid', result: null, requestOpen: false },
   ];
 }
-const replySource = (s, source) =>
+const replySource = (s: SpaceRow, source: ReplySource) =>
   s.mode === 'test'
     ? 'Testantwort · '
     : s.mode === 'gmail' && source === 'dashboard'
       ? 'Von dir erfasste Brokerantwort · '
       : 'Geprüfte Brokerantwort · ';
-export function recordReply(space, id, input, source) {
+export function recordReply(space: string, id: unknown, input: BrokerReplyInput, source: ReplySource) {
   transaction(() => recordReplyInTransaction(space, id, input, source));
 }
 
-export function recordReplyInTransaction(space, id, input, source, receivedAt = now()) {
+export function recordReplyInTransaction(
+  space: string,
+  id: unknown,
+  input: BrokerReplyInput,
+  source: ReplySource,
+  receivedAt = now(),
+) {
   const allowed = ['received', 'action', ...terminalOutcomes, 'extended', 'recipients'];
   const status = clean(input.status, 24),
     note = clean(input.note, 400);
   if (!allowed.includes(status) || (status !== 'recipients' && !note)) problem('Status und Nachweis werden benötigt.');
+  if (typeof id !== 'string') problem('Vorgang nicht gefunden.', 404);
   const c = db.prepare('SELECT * FROM cases WHERE space=? AND id=?').get(space, id) as CaseRecord | undefined;
   if (!c) problem('Vorgang nicht gefunden.', 404);
   const s = own(space);
-  if (s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
+  if (!s || s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
     problem('Für diesen Vorgang ist nur eine belegte Betreiberprüfung möglich.', 403);
   if (s.mode === 'live' && status !== 'recipients' && input.deliveryId === undefined && postalReplyNeedsReference(id))
     problem('Für diesen Anschriftenvorgang wird die Versandreferenz benötigt.', 409);
@@ -487,9 +509,10 @@ export function recordReplyInTransaction(space, id, input, source, receivedAt = 
   if (input.recipientReport !== undefined || status === 'recipients') {
     if (s.mode !== 'live' || !['operator', 'verified_mail'].includes(source))
       problem('Empfängerangaben werden aus belegten Broker-Antworten übernommen.', 403);
-    const ref = input.deliveryId ?? db.prepare(
+    const initial = db.prepare(
       "SELECT id FROM jobs WHERE case_id=? AND kind='initial' ORDER BY rowid DESC LIMIT 1",
-    ).get(id)?.id;
+    );
+    const ref = input.deliveryId ?? (initial.get(id) as { id: string } | undefined)?.id;
     recordRecipientReport(c, ref, input.recipientReport);
     if (status === 'recipients') return;
   }
@@ -537,11 +560,11 @@ export function recordReplyInTransaction(space, id, input, source, receivedAt = 
   }
 }
 
-function postalAutomationReady(space, broker, profile, timestamp) {
+function postalAutomationReady(space: string, broker: Broker, profile: Profile, timestamp: number) {
   return broker.identifiers.includes('address') && officeAutomationAllows(space, profile, broker, timestamp);
 }
 
-function planCase(space, profile, b, mode, existing: CaseRecord | null = null) {
+function planCase(space: string, profile: Profile, b: Broker, mode: DeliveryMode, existing: CaseRecord | null = null) {
   const id = existing?.id || randomUUID(),
     at = now();
   const submittedProfile = mode === 'live' ? brokerRequestProfile(space, b.id, profile).profile
@@ -554,9 +577,9 @@ function planCase(space, profile, b, mode, existing: CaseRecord | null = null) {
   const canIdentify = !missing.length;
   const proof =
     mode !== 'gmail' && b.dispatch === 'signed_mandate'
-      ? db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(space, b.id)
+      ? db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(space, b.id) as DocumentRow | undefined
       : null;
-  const standardAuthorization = mode === 'gmail' ? null : authorizationAttachment(space, b.id);
+  const standardAuthorization: MailDocument | null = mode === 'gmail' ? null : authorizationAttachment(space, b.id);
   const signedForTest = mode === 'test' && profile.sample;
   const requestRecipients = mode === 'live' && !proof && mayRequestRecipientNotice(space, profile.country, b.id);
   const personal = mode === 'gmail' ? authorizedPersonalRoute(space, profile, b.id) : null;
@@ -602,12 +625,12 @@ function planCase(space, profile, b, mode, existing: CaseRecord | null = null) {
     if (task && postalAutomationReady(space, b, submittedProfile, Date.parse(at)) && !postalCycleTargets(id))
       rememberPostalCycle(id, postalCycleEntries(id, b, submittedProfile, targets));
   }
-  if (!auto) return;
+  if (!auto || !b.email) return;
   const { name: individual, ...contactValues } = values;
   const identifiers = identifierLines(contactValues);
   const deliveryId = randomUUID();
-  const payload = personal
-    ? personalMessage(personal, profile, id)
+  const payload: MailDraft = personal
+    ? { ...personalMessage(personal, profile, id), to: b.email }
     : {
         to: b.email,
         ...(mode === 'live' ? { identifierKeys: identifierKeys(values) } : {}),
@@ -630,7 +653,7 @@ function planCase(space, profile, b, mode, existing: CaseRecord | null = null) {
           'Transmission reference: ' + deliveryId,
         ].join('\n'),
       };
-  if (proof) payload.attachments = [{ filename: 'Authorization.pdf', content: unseal(proof.pdf) }];
+  if (proof) payload.attachments = [{ filename: 'Authorization.pdf', content: unseal<string>(proof.pdf) }];
   else if (standardAuthorization) payload.attachments = [standardAuthorization];
   db.prepare('INSERT INTO jobs(id,case_id,mode,payload) VALUES(?,?,?,?)').run(
     deliveryId,
@@ -640,11 +663,11 @@ function planCase(space, profile, b, mode, existing: CaseRecord | null = null) {
   );
   if (requestRecipients) trackRecipientRequest(deliveryId);
 }
-export function changeInterval(space, months) {
-  if (![2, 3].includes(months)) problem('Wähle zwei oder drei Monate.');
+export function changeInterval(space: string, months: unknown) {
+  if (months !== 2 && months !== 3) problem('Wähle zwei oder drei Monate.');
   transaction(() => {
     const s = own(space);
-    if (s.demo || !s.mandate || (s.mode === 'live' && pilotExpiry(space, true) <= Date.now()))
+    if (!s || s.demo || !s.mandate || (s.mode === 'live' && (pilotExpiry(space, true) ?? 0) <= Date.now()))
       problem('Ein aktiver Auftrag wird benötigt.');
     if (s.interval_months === months) return;
     const next = nextMonth(now(), months);
@@ -652,7 +675,7 @@ export function changeInterval(space, months) {
     log(space, null, 'cycle', 'Neuer Prüfrhythmus: alle ' + months + ' Monate ab heute.');
   });
 }
-export function changeAutomaticCoverage(space, enabled) {
+export function changeAutomaticCoverage(space: string, enabled: unknown) {
   if (typeof enabled !== 'boolean') problem('Gib an, ob weitere Anbieter aufgenommen werden sollen.');
   transaction(() => {
     if (!own(space)?.mandate || !storedAuthorization(space)?.coverageCountry)
@@ -665,7 +688,7 @@ export function changeAutomaticCoverage(space, enabled) {
       : 'Die Aufnahme weiterer Anbieter wurde ausgeschaltet.');
   });
 }
-export function changeRecipientTracking(space, enabled) {
+export function changeRecipientTracking(space: string, enabled: unknown) {
   if (typeof enabled !== 'boolean') problem('Gib an, ob nach Empfängern gefragt werden soll.');
   transaction(() => {
     const signed = storedAuthorization(space);
@@ -693,7 +716,7 @@ export function scheduleCoverage(at = now()) {
   });
 }
 
-export function scheduleChangedMail(after = 0) {
+export function scheduleChangedMail(after = 0): number {
   const limit = 50;
   return transaction(() => {
     // Replace unsent drafts only. A released payload can have reached the provider before a worker reports back.
@@ -712,13 +735,13 @@ export function scheduleChangedMail(after = 0) {
         AND (NOT EXISTS (SELECT 1 FROM broker_delivery_envelopes e WHERE e.job=j.id)
           OR EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id))
       ORDER BY j.rowid LIMIT ?
-    `).all(after, limit) as unknown as (CaseRecord & {
+    `).all(after, limit) as (CaseSqlRow & {
       profile: string; sequence: number; draft: string; task: string | null;
     })[];
     for (const c of cases) {
       const broker = brokerById.get(c.broker);
       if (!broker) continue;
-      const profile = unseal(c.profile);
+      const profile = unseal<Profile>(c.profile);
       const current = identifiersForRound(c.id, broker, brokerRequestProfile(c.space, broker.id, profile).profile);
       if (current.targeted && !current.targets.length) {
         db.prepare('DELETE FROM jobs WHERE id=?').run(c.draft);
@@ -731,17 +754,18 @@ export function scheduleChangedMail(after = 0) {
       if (c.task) db.prepare("UPDATE office_tasks SET stage='ready' WHERE id=? AND stage='unclear'").run(c.task);
       else planCase(c.space, profile, broker, 'live', c);
     }
-    return cases.length === limit ? cases.at(-1).sequence : 0;
+    return cases.length === limit ? (cases.at(-1)?.sequence ?? 0) : 0;
   });
 }
 
-function mayPlanMailRound(c, broker, profile, timestamp) {
-  const signed = authorizationAttachment(c.space, broker.id);
+function mayPlanMailRound(c: CaseRecord, broker: Broker, profile: Profile, timestamp: number) {
+  const signed: MailDocument | null = authorizationAttachment(c.space, broker.id);
   if (broker.route !== 'email' || !broker.email || !signed) return false;
   if (officeScopeAllows(c.space, profile, broker, timestamp)) return true;
   if (!eu.includes(profile.country)) return false;
-  const reviewed = db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(c.space, broker.id);
-  const proof = reviewed ? unseal(reviewed.pdf) : signed.content;
+  const reviewed = db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(c.space, broker.id) as
+    DocumentRow | undefined;
+  const proof = reviewed ? unseal<string>(reviewed.pdf) : signed.content;
   return pilotAllows(c.space, profile, broker, proof, timestamp);
 }
 
@@ -753,13 +777,13 @@ export function scheduleProfileRetries(at = now()) {
       SELECT s.id,s.profile FROM profile_retry q JOIN spaces s ON s.id=q.space
       WHERE q.next_at<=? AND s.mode='live' AND s.mandate IS NOT NULL AND s.paused=0
       ORDER BY q.next_at,s.id LIMIT ?
-    `).all(timestamp, limit);
+    `).all(timestamp, limit) as { id: string; profile: string }[];
     for (const { id, profile: sealed } of requests) {
-      const base = unseal(sealed);
+      const base = unseal<Profile>(sealed);
       const cases = db.prepare(`
         SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?
         AND c.status IN ('confirmed','no_match','restricted','suppressed')
-      `).all(id) as unknown as (CaseRecord & { replyPending: number })[];
+      `).all(id) as (CaseSqlRow & { replyPending: number })[];
       let held = false;
       for (const c of cases) {
         const broker = brokerById.get(c.broker);
@@ -804,17 +828,18 @@ export function scheduleCycles(at = now()) {
          AND (mode<>'gmail' OR EXISTS (SELECT 1 FROM gmail_connections g WHERE g.space=spaces.id AND g.grant_data IS NOT NULL))
          ORDER BY next_run,id LIMIT ?`,
       )
-      .all(at, limit);
+      .all(at, limit) as SpaceRow[];
     for (const s of due) {
-      const p = unseal(s.profile),
+      if (!s.profile) continue;
+      const p = unseal<Profile>(s.profile),
         mode = s.mode;
-      if (mode === 'live' && pilotExpiry(s.id, true) <= Date.parse(at)) {
+      if (mode === 'live' && (pilotExpiry(s.id, true) ?? 0) <= Date.parse(at)) {
         db.prepare('UPDATE spaces SET next_run=NULL WHERE id=?').run(s.id);
         log(s.id, null, 'profile', 'Mandat abgelaufen. Der nächste Versandlauf wurde ausgesetzt.', at);
         continue;
       }
       const currentCases = db.prepare(`SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?`)
-        .all(s.id) as unknown as (CaseRecord & { replyPending: number })[];
+        .all(s.id) as (CaseSqlRow & { replyPending: number })[];
       const cases = new Map(currentCases.map((c) => [c.broker, c]));
       for (const b of brokers.filter((b) => matches(b, p.country))) {
         const c = cases.get(b.id);
@@ -825,7 +850,7 @@ export function scheduleCycles(at = now()) {
             requestProfileRetry(s.id, Date.parse(at));
             continue;
           }
-          const suppressed = mode === 'live' ? coverageStatuses(c.id) : new Map();
+          const suppressed = mode === 'live' ? coverageStatuses(c.id) : new Map<string, string>();
           const hasProtectedIdentifiers = [...suppressed.values()].includes('suppressed');
           if (c.status === 'suppressed' && !hasProtectedIdentifiers) continue;
           const postal = mode === 'live' && postalAutomationReady(c.space, b, p, Date.parse(at));
@@ -848,9 +873,12 @@ export function scheduleCycles(at = now()) {
   });
 }
 
-export function scheduleDueFollowups(at = now(), after = null) {
+export function scheduleDueFollowups(
+  at = now(),
+  after: { id: string; due: string } | null = null,
+): { id: string; due: string } | null {
   const timestamp = Date.parse(at);
-  const legacyExpiry = Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) || 0;
+  const legacyExpiry = Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL ?? '') || 0;
   const limit = 50;
   return transaction(() => {
     const cases = db
@@ -874,24 +902,26 @@ export function scheduleDueFollowups(at = now(), after = null) {
       ORDER BY c.due,c.id LIMIT ?
     `,
       )
-      .all(at, after?.due ?? '', after?.id ?? '', legacyExpiry, timestamp, limit);
+      .all(at, after?.due ?? '', after?.id ?? '', legacyExpiry, timestamp, limit) as
+      (CaseSqlRow & { due: string; profile: string })[];
     for (const c of cases) {
       const broker = brokerById.get(c.broker);
-      if (broker) followUp(c, broker, at, unseal(c.profile));
+      if (broker) followUp(c, broker, at, unseal<Profile>(c.profile));
     }
-    if (cases.length !== limit) return null;
-    const { id, due } = cases.at(-1);
-    return { id, due };
+    const last = cases.length === limit ? cases.at(-1) : undefined;
+    return last ? { id: last.id, due: last.due } : null;
   });
 }
 
-function followUp(c, b, at, profile) {
+function followUp(c: CaseRecord, b: Broker, at: string, profile: Profile) {
   if (c.due && c.due > at) return;
   if (b.dispatch === 'assisted' && db.prepare('SELECT 1 FROM office_tasks WHERE case_id=?').get(c.id)) {
     officeFollowup(c, at);
     return;
   }
-  const last = db.prepare("SELECT rowid,* FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1").get(c.id);
+  const last = db.prepare(
+    "SELECT id,kind,stage,mode,payload FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1",
+  ).get(c.id) as Pick<DeliveryJob, 'id' | 'kind' | 'stage' | 'mode' | 'payload'> | undefined;
   if (!last) {
     officeFollowup(c, at);
     return;
@@ -900,7 +930,7 @@ function followUp(c, b, at, profile) {
   if (last.kind === 'followup') {
     const recent = db
       .prepare("SELECT at FROM events WHERE case_id=? AND kind='followup' ORDER BY id DESC LIMIT 1")
-      .get(c.id);
+      .get(c.id) as Pick<EventRow, 'at'> | undefined;
     const reviewAt = recent ? nextMonth(recent.at) : null;
     if (reviewAt && reviewAt > at) {
       db.prepare('UPDATE cases SET due=? WHERE id=?').run(reviewAt, c.id);
@@ -914,14 +944,14 @@ function followUp(c, b, at, profile) {
     return;
   }
   const id = randomUUID(),
-    payload = unseal(last.payload);
+    payload = unseal<MailDraft>(last.payload);
   const personal = last.mode === 'gmail' ? authorizedPersonalRoute(c.space, profile, b.id) : null;
-  if (last.mode === 'gmail' && !personal) {
+  if (!b.email || (last.mode === 'gmail' && !personal)) {
     setStatus(c, 'review', 'Der offizielle Kontaktweg hat sich seit deinem Auftrag geändert.');
     return;
   }
-  const reminder = personal
-    ? personalMessage(personal, profile, c.id, last.id)
+  const reminder: MailDraft = personal
+    ? { ...personalMessage(personal, profile, c.id, last.id), to: b.email }
     : {
         to: b.email,
         subject: 'Follow-up regarding privacy request [' + c.id + ']',
@@ -960,41 +990,42 @@ function followUp(c, b, at, profile) {
 }
 
 function validateProof(proof: unknown, eligible: (Broker | undefined)[]): asserts proof is { broker: string; content: string } | undefined {
-  if (!proof) return;
+  if (proof === undefined) return;
   if (
-    typeof proof !== 'object' || !('broker' in proof) || !('content' in proof) ||
+    !proof || typeof proof !== 'object' || !('broker' in proof) || !('content' in proof) ||
     typeof proof.broker !== 'string' || typeof proof.content !== 'string' ||
-    !eligible.some((b) => b?.id === proof.broker && b.dispatch === 'signed_mandate') ||
+    !eligible.some((b) => b && b.id === proof.broker && b.dispatch === 'signed_mandate') ||
     !isAuthorizationPdf(proof.content)
   )
     problem('Bitte eine unterschriebene PDF bis 512 KB für den ausgewählten Anbieter wählen.');
 }
-export function supplement(space, input) {
+export function supplement(space: string, input: { address?: unknown; workEmail?: unknown; proof?: unknown }) {
   transaction(() => {
     const s = own(space);
-    if (!s || s.demo || !s.mandate || s.mode !== 'test')
+    if (!s?.profile || s.demo || !s.mandate || s.mode !== 'test')
       problem('Ergänzungen sind für aktive lokale Testprofile möglich.');
-    const p = unseal(s.profile),
+    const p = unseal<Profile>(s.profile),
       address = clean(input.address || '', 240);
-    const cases = db.prepare('SELECT * FROM cases WHERE space=?').all(space) as unknown as CaseRecord[];
+    const cases = db.prepare('SELECT * FROM cases WHERE space=?').all(space) as CaseSqlRow[];
+    const proof = input.proof || undefined;
     validateProof(
-      input.proof,
+      proof,
       cases.map((c) => brokerById.get(c.broker)),
     );
-    if (!address && !input.proof && !(input.workEmail === true && !p.workEmail))
+    if (!address && !proof && !(input.workEmail === true && !p.workEmail))
       problem('Bitte eine zusätzliche Angabe auswählen.');
     if (address) p.address = address;
     if (input.workEmail === true) p.workEmail = true;
     db.prepare('UPDATE spaces SET profile=? WHERE id=?').run(seal(p), space);
-    if (input.proof)
+    if (proof)
       db.prepare('INSERT OR REPLACE INTO documents(space,broker,pdf) VALUES(?,?,?)').run(
         space,
-        input.proof.broker,
-        seal(input.proof.content),
+        proof.broker,
+        seal(proof.content),
       );
     for (const c of cases.filter((c) => ['action', 'review'].includes(c.status))) {
       const b = brokerById.get(c.broker);
-      if (!['mandate', 'signed_mandate'].includes(b.dispatch) || !p.workEmail || !eu.includes(p.country))
+      if (!b || !['mandate', 'signed_mandate'].includes(b.dispatch) || !p.workEmail || !eu.includes(p.country))
         continue;
       if (
         b.dispatch === 'signed_mandate' &&
@@ -1007,12 +1038,13 @@ export function supplement(space, input) {
   });
 }
 
-function visibleMail(payload) {
-  const { identifierKeys, targetedIdentifierKeys, recipientNoticeRequested, ...message } = unseal(payload);
-  return message;
+function visibleMail(payload: string) {
+  const { identifierKeys, targetedIdentifierKeys, recipientNoticeRequested, attachments, ...message } =
+    unseal<MailDraft>(payload);
+  return { ...message, ...(attachments ? { attachments: attachments.map(({ filename }) => ({ filename })) } : {}) };
 }
 
-export function exportSpace(space) {
+export function exportSpace(space: string) {
   const { demo, mode, profile, mandate, nextRun, intervalMonths, paused, cases, events } = snapshot(space);
   const jobs = db
     .prepare(
@@ -1020,16 +1052,17 @@ export function exportSpace(space) {
        FROM jobs j JOIN cases c ON c.id=j.case_id LEFT JOIN provider_receipts p ON p.job=j.id
     WHERE c.space=? ORDER BY j.rowid`,
     )
-    .all(space);
+    .all(space) as ExportMailRow[];
   const messages = jobs.map(({ payload, copiesRemovedAt, ...job }) => {
     const message = visibleMail(payload);
-    if (message.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
     return { ...job, ...(copiesRemovedAt ? { copiesRemovedAt } : {}), message };
   });
-  const documents = db
+  const documentRows = db
     .prepare('SELECT broker,pdf FROM documents WHERE space=?')
-    .all(space)
-    .map((d) => ({ broker: d.broker, mime: 'application/pdf', encoding: 'base64', content: unseal(d.pdf) }));
+    .all(space) as (DocumentRow & { broker: string })[];
+  const documents = documentRows.map(
+    (d) => ({ broker: d.broker, mime: 'application/pdf', encoding: 'base64', content: unseal<string>(d.pdf) }),
+  );
   const authorization = storedAuthorization(space);
   return {
     exportedAt: now(),
@@ -1051,7 +1084,7 @@ export function exportSpace(space) {
         ...(c.status === 'suppressed' ? { suppression: suppressionDetails(c.id) } : {}),
         previousSuppressions: pastSuppressions(c.id),
         recipientHistory: recipientHistory(c.id),
-        identifierCoverage: scope ? identifierCoverage(c, broker, scope.profile, !!mandate && !paused)
+        identifierCoverage: scope && broker ? identifierCoverage(c, broker, scope.profile, !!mandate && !paused)
           : demo ? demoIdentifierCoverage(c) : [],
       };
     }),
@@ -1061,18 +1094,22 @@ export function exportSpace(space) {
   };
 }
 
-export function renewPilot(space, input, actor = 'account') {
+export function renewPilot(
+  space: string,
+  input: { consent?: unknown; pilotCode?: unknown; proof?: unknown },
+  actor: 'account' | 'service' = 'account',
+) {
   const fromService = actor === 'service';
   if (!fromService && input.consent !== true) problem('Bitte bestätige die Verlängerung des Schutzauftrags.');
   transaction(() => {
     const s = own(space);
-    if (s?.mode !== 'live' || !s.mandate)
+    if (s?.mode !== 'live' || !s.mandate || !s.profile)
       problem('Verlängerung ist für einen bestehenden Pilotauftrag möglich.', 409);
-    const cases = db.prepare('SELECT * FROM cases WHERE space=?').all(space) as unknown as CaseRecord[];
+    const cases = db.prepare('SELECT * FROM cases WHERE space=?').all(space) as CaseSqlRow[];
     if (fromService) {
       const signed = storedAuthorization(space);
       if (
-        (signed?.version ?? 0) < 2 ||
+        !signed || signed.version < 2 ||
         signed.agent !== authorizationTerms('live')?.agent ||
         signed.brokers.length !== cases.length ||
         cases.some(({ broker }) => !signed.brokers.includes(broker))
@@ -1082,10 +1119,10 @@ export function renewPilot(space, input, actor = 'account') {
           409,
         );
     }
-    const proof = input.proof;
+    const proof = input.proof || undefined;
     validateProof(proof, cases.map((c) => brokerById.get(c.broker)).filter(Boolean));
-    const profile = unseal(s.profile);
-    consumePilotRenewal(space, profile, input, (broker) => {
+    const profile = unseal<Profile>(s.profile);
+    consumePilotRenewal(space, profile, { pilotCode: input.pilotCode, proof }, (broker) => {
       if (proof?.broker === broker) return proof.content;
       const doc = db.prepare('SELECT pdf FROM documents WHERE space=? AND broker=?').get(space, broker) as
         { pdf: string } | undefined;
@@ -1111,9 +1148,10 @@ export function renewPilot(space, input, actor = 'account') {
             ) AS attempted
           FROM jobs j WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1
         `)
-        .get(c.id);
-      if (last?.stage === 'scope_blocked' && c.status === 'review' && last.kind === 'initial' && !last.attempted)
-        planCase(space, profile, brokerById.get(c.broker), 'live', c);
+        .get(c.id) as (Pick<DeliveryJob, 'stage' | 'kind'> & { attempted: number }) | undefined;
+      const broker = brokerById.get(c.broker);
+      if (broker && last?.stage === 'scope_blocked' && c.status === 'review' && last.kind === 'initial' && !last.attempted)
+        planCase(space, profile, broker, 'live', c);
     }
     log(
       space,
@@ -1124,7 +1162,7 @@ export function renewPilot(space, input, actor = 'account') {
   });
 }
 
-export function renewPilotByService(pilotCode) {
+export function renewPilotByService(pilotCode: unknown) {
   const space = pilotRenewalSpace(pilotCode);
   if (!space) problem('Ein gültiger Verlängerungscode wird benötigt.', 403);
   renewPilot(space, { pilotCode }, 'service');

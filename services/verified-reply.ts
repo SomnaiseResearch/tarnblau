@@ -1,5 +1,5 @@
+import { isRecord } from './validation.ts';
 import { isBrokerReplyId } from './broker-reply-queue.ts';
-import { isObject } from './reply-templates.ts';
 import type { ReplyParts } from './reply-templates.ts';
 
 export async function retrieveReply(receipt: string, key: string): Promise<unknown> {
@@ -26,13 +26,13 @@ export async function retrieveReply(receipt: string, key: string): Promise<unkno
 interface Correlation { receipt: string; address: string; sender: string; original: string }
 
 export function verifiedReplyParts(mail: unknown, context: Correlation): ReplyParts | null {
-  if (!isObject(mail) || mail.object !== 'email' || mail.id !== context.receipt ||
+  if (!isRecord(mail) || mail.object !== 'email' || mail.id !== context.receipt ||
       !Array.isArray(mail.to) || mail.to.length !== 1 || typeof mail.to[0] !== 'string' ||
       mail.to[0].trim().toLowerCase() !== context.address ||
       [mail.cc, mail.bcc].some(list => list !== undefined && (!Array.isArray(list) || list.length > 0)) ||
       typeof mail.from !== 'string' || mail.from.toLowerCase() !== context.sender.toLowerCase() ||
-      !isObject(mail.authentication) || mail.authentication.dkim !== 'pass' || mail.authentication.dmarc !== 'pass' ||
-      !Array.isArray(mail.attachments) || mail.attachments.length || !isObject(mail.headers)) return null;
+      !isRecord(mail.authentication) || mail.authentication.dkim !== 'pass' || mail.authentication.dmarc !== 'pass' ||
+      !Array.isArray(mail.attachments) || mail.attachments.length || !isRecord(mail.headers)) return null;
 
   const thread = Object.entries(mail.headers).filter(([name]) => name.toLowerCase() === 'in-reply-to');
   if (thread.length !== 1 || thread[0][1] !== context.original) return null;

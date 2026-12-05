@@ -1,3 +1,4 @@
+import { isRecord } from './validation.ts';
 import { brokerById, digest } from './store.ts';
 import { normalizedRecipientReport } from './recipient-notices.ts';
 
@@ -22,8 +23,6 @@ export type ReplyRules = Map<string, RuleSet>;
 
 const supported = new Set(['received', 'confirmed', 'no_match', 'restricted', 'suppressed', 'recipients']);
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-export const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 const normalized = (text: string) => text.replaceAll('\r\n', '\n').trim();
 export const replyFingerprint = (text: unknown) =>
   typeof text === 'string' && text.trim() ? digest(normalized(text)) : null;
@@ -36,12 +35,12 @@ export function replyRules(raw: string | undefined): ReplyRules {
   const result: ReplyRules = new Map();
   if (!raw) return result;
   const config: unknown = JSON.parse(raw);
-  if (!isObject(config) || typeof config.validUntil !== 'string' || !Array.isArray(config.rules))
+  if (!isRecord(config) || typeof config.validUntil !== 'string' || !Array.isArray(config.rules))
     throw new Error('Ungültige Regeln für eingehende Broker-Antworten.');
   const expires = Date.parse(config.validUntil);
   if (!Number.isFinite(expires)) throw new Error('Ungültiges Ablaufdatum für Broker-Antworten.');
   for (const candidate of config.rules as unknown[]) {
-    if (!isObject(candidate)) throw new Error('Ungültige Regel für Broker-Antworten.');
+    if (!isRecord(candidate)) throw new Error('Ungültige Regel für Broker-Antworten.');
     const { broker, status, textSha256, htmlSha256 = null, subjectSha256, referenceMode,
       suppressionScope, erasureConfirmed, recipientReport } = candidate;
     if (typeof broker !== 'string' || !brokerById.get(broker)?.email ||
