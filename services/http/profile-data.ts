@@ -24,7 +24,8 @@ profileDataRoutes.all('/', async (c) => {
   const parsed = profileDataAction.safeParse(raw);
   if (!parsed.success) rejectRequest(parsed.error.issues[0]?.message ?? 'Prüfe deine Eingaben.');
   const input = parsed.data;
-  if (input.action === 'add') return c.json(addProfileData(account, input.kind, input.value));
+  if (input.action === 'add') return c.json(addProfileData(account, input.kind, input.value,
+    input.kind === 'phone' ? input.country : undefined));
   if (input.action === 'remove') return c.json(removeProfileData(account, input.id));
   if (input.action === 'resend') return c.json(resendLinkedEmail(account, browser));
   if (input.action === 'verify') {

@@ -1,5 +1,6 @@
 import { privateIndex } from './store.ts';
 import type { Broker, DeliveryMode, IdentifierField, IdentifierValues, Profile } from './engine-types.ts';
+import { normalizePhone, phoneInputMaxLength } from './phone.ts';
 
 function invalid(message: string): never {
   throw Object.assign(new Error(message), { status: 400 });
@@ -47,7 +48,7 @@ function profileLink(value: string | undefined, broker: Pick<Broker, 'url'>) {
 type ProfileIdentifiers = Pick<Profile, 'workEmail' | 'address' | 'birthDate' | 'phone' | 'profileUrl'>;
 
 export function setupIdentifiers(
-  input: Partial<Record<keyof ProfileIdentifiers, unknown>>,
+  input: Partial<Record<keyof ProfileIdentifiers | 'country' | 'phoneCountry', unknown>>,
   brokers: Pick<Broker, 'identifiers' | 'url'>[],
   mode: DeliveryMode,
 ): ProfileIdentifiers {
@@ -72,12 +73,8 @@ export function setupIdentifiers(
     }
   }
   if (fields.has('phone')) {
-    const phone = readField(input.phone, 36, 'Telefonnummer').replace(/[ ()-]/g, '');
-    if (phone) {
-      if (!/^\+[1-9]\d{6,14}$/.test(phone))
-        invalid('Bitte gib die Telefonnummer mit Ländervorwahl an, zum Beispiel +43 oder +49.');
-      result.phone = phone;
-    }
+    const phone = readField(input.phone, phoneInputMaxLength, 'Telefonnummer');
+    if (phone) result.phone = normalizePhone(phone, input.phoneCountry, input.country);
   }
   if (fields.has('profileUrl')) {
     const inputUrl = readField(input.profileUrl, 512, 'Link zum Profil');

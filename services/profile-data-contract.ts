@@ -9,7 +9,8 @@ const addProfileValue = z.discriminatedUnion('kind', [
   z.object({
     action: z.literal('add'),
     kind: z.literal('phone'),
-    value: z.string({ error: 'Gib die Telefonnummer mit Ländervorwahl ein.' }),
+    value: z.string({ error: 'Gib eine vollständige Telefonnummer ein.' }),
+    country: z.string({ error: 'Wähle das Land der Telefonnummer.' }).max(5).optional(),
   }),
   z.object({
     action: z.literal('add'),

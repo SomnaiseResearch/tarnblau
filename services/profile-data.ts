@@ -6,6 +6,7 @@ import { db, log, now, privateIndex, seal, transaction, unseal } from './store.t
 import { requestProfileRetry } from './identifier-rounds.ts';
 import { normalizeAdvertisingId } from './advertising-id.ts';
 import type { AdvertisingId, Profile } from './engine-types.ts';
+import { normalizePhone, samePhoneTarget } from './phone.ts';
 
 type Session = ActiveAccount | null | undefined;
 type ProfileValueData =
@@ -100,6 +101,15 @@ export function profileDataState(account: Session, browser?: string | null, at =
 function lookup(space: string, kind: ProfileValueKind, value: string) {
   return privateIndex('profile data ' + space + ':' + kind, value);
 }
+
+export function linkedPhoneExists(space: string, canonical: string) {
+  const rows = db.prepare("SELECT value FROM profile_values WHERE space=? AND kind='phone'").iterate(space);
+  for (const { value } of rows) {
+    if (typeof value === 'string' && samePhoneTarget(unseal<string>(value), canonical)) return true;
+  }
+  return false;
+}
+
 function remember(space: string, item: ProfileValueData, professional = false) {
   const { kind, value } = item;
   const key = lookup(space, kind, value);
@@ -155,26 +165,25 @@ export function verifyLinkedEmail(account: Session, browser: string | null | und
   return profileDataState(account);
 }
 
-function readProfileValue(kind: unknown, raw: unknown): ProfileValueData {
+function readProfileValue(kind: unknown, raw: unknown, explicitCountry?: unknown, residence?: string): ProfileValueData {
   if (kind === 'advertisingId') return { kind, ...readAdvertisingId(raw) };
-  const value = typeof raw === 'string' && !/[\x00-\x1f\x7f]/.test(raw) ? raw.trim() : '';
+  if (kind === 'phone') return { kind, value: normalizePhone(raw, explicitCountry, residence) };
   if (kind === 'address') {
+    const value = typeof raw === 'string' && !/[\x00-\x1f\x7f]/.test(raw) ? raw.trim() : '';
     if (!value || value.length > 240) problem('Gib eine vollständige Anschrift ein.', 400);
     return { kind, value };
-  }
-  if (kind === 'phone') {
-    const normalized = value.replace(/[ ()-]/g, '');
-    if (!/^\+[1-9]\d{6,14}$/.test(normalized)) problem('Gib die Telefonnummer mit Ländervorwahl ein.', 400);
-    return { kind, value: normalized };
   }
   problem('Diese Angabe kann nicht ergänzt werden.', 400);
 }
 
-export function addProfileData(account: Session, kind: unknown, raw: unknown) {
+export function addProfileData(account: Session, kind: unknown, raw: unknown, country?: unknown) {
   requireProfileOwner(account);
-  const item = readProfileValue(kind, raw);
   transaction(() => {
     requireProfileOwner(account);
+    const profile = kind === 'phone' ? loadProfile(account.space) : null;
+    const item = readProfileValue(kind, raw, country, profile?.country);
+    if (item.kind === 'phone' && ((profile?.phone && samePhoneTarget(profile.phone, item.value)) ||
+        linkedPhoneExists(account.space, item.value))) return;
     remember(account.space, item);
   });
   return profileDataState(account);

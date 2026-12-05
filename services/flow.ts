@@ -26,7 +26,7 @@ import {
   identifierCoverage, identifiersForRound, lastSubmittedIdentifiers, recordIdentifierOutcome, requestProfileRetry,
 } from './identifier-rounds.ts';
 import { threadingHeaders } from './broker-mail-evidence.ts';
-import { profileValues, withProfileData } from './profile-data.ts';
+import { linkedPhoneExists, profileValues, withProfileData } from './profile-data.ts';
 import {
   mayRequestRecipientNotice, recipientHistory, recipientNoticeRequest,
   recordRecipientErasure, recordRecipientReport, trackRecipientRequest,
@@ -335,6 +335,7 @@ export async function createProfile(space: string, input: Record<string, unknown
       problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
     const s = own(space);
     if (!s?.demo) problem('Dieser Arbeitsbereich besitzt bereits ein Profil.', 409);
+    if (profile.phone && linkedPhoneExists(space, profile.phone)) delete profile.phone;
     if (mode === 'gmail' && (!gmailAvailable() || proof || !savePersonalSelection(space, profile, eligible)))
       problem('Für diesen Auftrag stehen die ausgewählten Gmail-Verfahren nicht zur Verfügung.');
     if (authorization) saveAuthorization(space, authorization);
