@@ -1,3 +1,4 @@
+import { visibleEvidenceEvents } from './identifier-evidence.ts';
 import { clean, problem } from './validation.ts';
 export { problem } from './validation.ts';
 export { recordReply, recordReplyInTransaction } from './cases/replies.ts';
@@ -68,6 +69,7 @@ import {
 import {
   db,
   digest,
+  readTransaction,
   transaction,
   brokers,
   brokerById,
@@ -172,7 +174,9 @@ export function publicDemoCase(id: string) {
   const suppression = c.status === 'suppressed'
     ? { scope: demoSuppressionScope, confirmedAt: c.updated, erasureConfirmed: false }
     : null;
-  return { broker: brokerById.get(c.broker), suppression, identifierCoverage: demoIdentifierCoverage(c) };
+  const { status, due, updated, replyPending } = c;
+  return { broker: brokerById.get(c.broker), suppression, identifierCoverage: demoIdentifierCoverage(c),
+    currentCase: { status, due, updated, replyPending } };
 }
 
 export function session(cookie: string | null | undefined, canCreate = true) {
@@ -462,7 +466,12 @@ export function withdraw(space: string) {
   });
 }
 export function caseDetail(space: string, id: string) {
-  const c = db.prepare('SELECT * FROM cases WHERE id=? AND space=?').get(id, space) as CaseRecord | undefined;
+  return readTransaction(() => readCaseDetail(space, id));
+}
+
+function readCaseDetail(space: string, id: string) {
+  const c = db.prepare(`SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.id=? AND c.space=?`)
+    .get(id, space) as (CaseRecord & { replyPending: number }) | undefined;
   if (!c) problem('Vorgang nicht gefunden.', 404);
   const b = brokerById.get(c.broker),
     s = own(space);
@@ -516,18 +525,21 @@ export function caseDetail(space: string, id: string) {
     ].join('\n');
     preparation = { missing: missing.map((k) => labels[k] || k), text, channel: b.route };
   }
+  const coverage = scope && b ? identifierCoverage(c, b, scope.profile, !!s.mandate && !s.paused && !!message) : [];
+  const { status, due, updated, replyPending } = c;
   return { message, broker: b, preparation, partnerRequest, copiesRemovedAt: job?.copiesRemovedAt ?? null,
+    currentCase: { status, due, updated, replyPending },
     suppression: suppressionDetails(c.id),
     previousSuppressions: pastSuppressions(c.id), recipientHistory: recipientHistory(c.id),
-    identifierCoverage: scope && b ? identifierCoverage(c, b, scope.profile, !!s.mandate && !s.paused && !!message)
-      : s.demo ? demoIdentifierCoverage(c) : [] };
+    identifierCoverage: s.demo ? demoIdentifierCoverage(c) : coverage,
+    evidenceEvents: visibleEvidenceEvents(space, c.id, coverage) };
 }
 
 function demoIdentifierCoverage(c: Pick<CaseRecord, 'broker' | 'status'>) {
   if (c.broker !== 'apollo') return [];
   return [
-    { field: 'workEmail', value: 'lea.muster@beispiel.invalid', result: c.status === 'confirmed' ? 'confirmed' : null, requestOpen: false },
-    { field: 'workEmail', value: 'lea.alt@beispiel.invalid', result: null, requestOpen: false },
+    { field: 'workEmail', value: 'lea.muster@beispiel.invalid', result: c.status === 'confirmed' ? 'confirmed' : null, requestOpen: false, history: [] },
+    { field: 'workEmail', value: 'lea.alt@beispiel.invalid', result: null, requestOpen: false, history: [] },
   ];
 }
 function singleTargetRouteReady(space: string, broker: Broker, profile: Profile, timestamp: number) {

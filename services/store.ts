@@ -87,6 +87,16 @@ CREATE TABLE IF NOT EXISTS case_suppression_history (
   scope TEXT NOT NULL, confirmed_at TEXT NOT NULL, erased INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS suppressions_by_case ON case_suppression_history(case_id,id);
+CREATE TABLE IF NOT EXISTS case_identifier_history (
+  id INTEGER PRIMARY KEY,
+  case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  identifier_key TEXT NOT NULL,
+  status TEXT NOT NULL,
+  event_id INTEGER REFERENCES events(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS identifier_history_by_case ON case_identifier_history(case_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS identifier_history_event ON case_identifier_history(case_id,identifier_key,event_id);
+CREATE UNIQUE INDEX IF NOT EXISTS identifier_history_baseline ON case_identifier_history(case_id,identifier_key) WHERE event_id IS NULL;
 CREATE TABLE IF NOT EXISTS case_identifier_results (
   case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, identifier_key TEXT NOT NULL,
   status TEXT NOT NULL, PRIMARY KEY(case_id,identifier_key)
@@ -168,6 +178,10 @@ CREATE TABLE IF NOT EXISTS gmail_send_attempts (job TEXT PRIMARY KEY REFERENCES 
 CREATE TABLE IF NOT EXISTS office_tasks (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, kind TEXT NOT NULL, stage TEXT NOT NULL, created TEXT NOT NULL, claim_hash TEXT, operator_started INTEGER NOT NULL DEFAULT 0);
 CREATE UNIQUE INDEX IF NOT EXISTS office_active_task ON office_tasks(case_id) WHERE stage IN ('ready','claimed');
 CREATE TABLE IF NOT EXISTS office_outbox (job TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, task TEXT UNIQUE NOT NULL REFERENCES office_tasks(id) ON DELETE CASCADE, automatic INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS office_directory_submissions (
+  task TEXT PRIMARY KEY REFERENCES office_tasks(id) ON DELETE CASCADE, target TEXT NOT NULL, evidence TEXT, submitted_at TEXT,
+  CHECK ((evidence IS NULL) = (submitted_at IS NULL))
+);
 CREATE TABLE IF NOT EXISTS drp_requests (
   id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
   configuration TEXT NOT NULL, stage TEXT NOT NULL, remote_id TEXT, verification TEXT, next_at INTEGER NOT NULL,
@@ -175,6 +189,11 @@ CREATE TABLE IF NOT EXISTS drp_requests (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS drp_active ON drp_requests(case_id) WHERE stage IN ('ready','sending','open','review');
 CREATE INDEX IF NOT EXISTS drp_due ON drp_requests(stage,next_at,lease_until);
+CREATE INDEX IF NOT EXISTS drp_by_case ON drp_requests(case_id);
+CREATE TABLE IF NOT EXISTS drp_request_targets (
+  request_id TEXT PRIMARY KEY NOT NULL REFERENCES drp_requests(id) ON DELETE CASCADE,
+  identifier_key TEXT NOT NULL CHECK(length(identifier_key)=64 AND identifier_key NOT GLOB '*[^a-f0-9]*')
+);
 CREATE TABLE IF NOT EXISTS drp_tokens (configuration TEXT PRIMARY KEY, credential TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS drp_pair_leases (configuration TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS documents (space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, broker TEXT NOT NULL, pdf TEXT NOT NULL, PRIMARY KEY(space,broker));
@@ -379,17 +398,18 @@ export function transaction<T>(fn: () => T, mode: 'write' | 'read' = 'write'): T
   }
 }
 export function log(space: string, cid: string | null, kind: string, detail: string, at = now()) {
-  db.prepare('INSERT INTO events(space,case_id,kind,detail,at) VALUES (?,?,?,?,?)').run(
+  const event = db.prepare('INSERT INTO events(space,case_id,kind,detail,at) VALUES (?,?,?,?,?)').run(
     space,
     cid,
     kind,
     seal(detail),
     at,
   );
+  return Number(event.lastInsertRowid);
 }
 export function setStatus(c: { id: string; space: string }, status: string, detail: string, at = now()) {
   db.prepare('UPDATE cases SET status=?,updated=? WHERE id=?').run(status, at, c.id);
-  log(c.space, c.id, status, detail, at);
+  return log(c.space, c.id, status, detail, at);
 }
 export const brokers = brokerCatalog.parse(JSON.parse(readFileSync(join(root, 'data/brokers.json'), 'utf8')));
 export const brokerById = new Map(brokers.map((b) => [b.id, b]));

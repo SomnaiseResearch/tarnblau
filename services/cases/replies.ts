@@ -5,7 +5,7 @@ import { clean, problem } from '../validation.ts';
 import { applySuppressionOutcome, permitsNewOutcome, supportsOutcome, terminalOutcomes } from '../case-outcomes.ts';
 import { finishOfficeTarget, officeReplyNeedsReference, stopOfficeCycle } from '../office-targets.ts';
 import { finishIdentifierRound, recordIdentifierOutcome } from '../identifier-rounds.ts';
-import { matchesCurrentDelivery } from '../broker-reply-queue.ts';
+import { currentDirectorySubmission, matchesCurrentDelivery } from '../broker-reply-queue.ts';
 import { initialReviewDeadline } from '../followup-clock.ts';
 import { recordRecipientErasure, recordRecipientReport } from '../recipient-notices.ts';
 
@@ -38,11 +38,12 @@ export function recordReplyInTransaction(
   if (!s || s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
     problem('Für diesen Vorgang ist nur eine belegte Betreiberprüfung möglich.', 403);
   if (!supportsOutcome(brokerById.get(c.broker), status)) problem('Dieser Anbieter bearbeitet keine Verzeichniseinträge.');
+  const manual = s.mode === 'live' && c.broker === 'dastelefonbuch' ? currentDirectorySubmission(c.id) : null;
   if (s.mode === 'live' && status !== 'recipients' && input.deliveryId === undefined &&
-      (status === 'unlisted' || officeReplyNeedsReference(id)))
+      (manual || status === 'unlisted' || officeReplyNeedsReference(id)))
     problem('Für diese einzelne Anfrage wird die Versandreferenz benötigt.', 409);
   if (s.mode === 'live' && status !== 'recipients' && input.deliveryId !== undefined &&
-      !matchesCurrentDelivery(id, input.deliveryId))
+      !(manual ? source === 'operator' && input.deliveryId === manual.id : matchesCurrentDelivery(id, input.deliveryId)))
     problem('Beleg passt nicht zum aktuellen Versand.', 409);
   if (input.recipientReport !== undefined || status === 'recipients') {
     if (s.mode !== 'live' || !['operator', 'verified_mail'].includes(source))
@@ -76,13 +77,13 @@ export function recordReplyInTransaction(
     return;
   }
   const detail = replySource(s, source) + note;
-  if (!applySuppressionOutcome(c, status, input, detail)) {
-    setStatus(c, status === 'action' && s.mode === 'live' ? 'review' : status, detail);
-  }
+  const at = now();
+  const events = applySuppressionOutcome(c, status, input, detail, at) ??
+    [setStatus(c, status === 'action' && s.mode === 'live' ? 'review' : status, detail, at)];
   if (status === 'received' && !c.due)
     db.prepare('UPDATE cases SET due=? WHERE id=?').run(initialReviewDeadline(c.space, receivedAt), id);
   if (terminalOutcomes.includes(status)) {
-    finishCaseReply(c, status, input, now());
+    finishCaseReply(c, status, input, at, events);
     if (source === 'operator')
       db.prepare(
         "UPDATE drp_requests SET stage='terminal',verification=NULL WHERE case_id=? AND stage='review'",
@@ -90,8 +91,8 @@ export function recordReplyInTransaction(
   }
 }
 
-export function finishCaseReply(c: CaseRecord, status: string, input: { erasureConfirmed?: unknown }, at: string) {
-  recordIdentifierOutcome(c, status);
+export function finishCaseReply(c: CaseRecord, status: string, input: { erasureConfirmed?: unknown }, at: string, events: readonly number[]) {
+  recordIdentifierOutcome(c, status, true, events);
   if (status === 'declined') stopOfficeCycle(c.id);
   else finishOfficeTarget(c.id);
   recordRecipientErasure(c, status, input, at);

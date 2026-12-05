@@ -13,6 +13,17 @@ export const pendingMailReply = `EXISTS (
   WHERE rj.case_id=c.id AND rj.kind<>'recipient-followup' AND rj.rowid>=${latestMailRound} AND r.stage<>'closed'
 )`;
 
+export function currentDirectorySubmission(caseId: string) {
+  const row = db.prepare(`
+    SELECT t.id,s.target,s.evidence FROM cases c
+    JOIN office_tasks t ON t.id=${latestSingleTargetOfficeTask}
+    JOIN office_directory_submissions s ON s.task=t.id
+    WHERE c.id=? AND c.broker='dastelefonbuch' AND t.stage='submitted' AND s.submitted_at IS NOT NULL
+  `).get(caseId);
+  return row && typeof row.id === 'string' && typeof row.target === 'string' && typeof row.evidence === 'string'
+    ? { id: row.id, target: row.target, evidence: row.evidence } : null;
+}
+
 export function matchesCurrentDelivery(caseId: unknown, deliveryId: unknown): boolean {
   return typeof caseId === 'string' && typeof deliveryId === 'string' && !!db.prepare(`
     SELECT 1 FROM jobs j JOIN cases c ON c.id=j.case_id JOIN provider_receipts p ON p.job=j.id

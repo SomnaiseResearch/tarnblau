@@ -10,7 +10,8 @@ import { identifierLines, identifierKeys, withinIdentifierScope } from './identi
 import { cancelUndeliveredIdentifierRound, identifiersForRound } from './identifier-rounds.ts';
 import { matchesOfficeTarget, officeCycleEntries, officeCycleTargets, rememberOfficeCycle, stopOfficeCycle } from './office-targets.ts';
 import { threadingHeaders } from './broker-mail-evidence.ts';
-import { advanceAfterFollowup } from './followup-clock.ts';
+import { currentDirectorySubmission } from './broker-reply-queue.ts';
+import { advanceAfterFollowup, initialReviewDeadline } from './followup-clock.ts';
 import { suppressionRequest } from './case-outcomes.ts';
 import { mayRequestRecipientNotice, recipientNoticeRequest, trackRecipientRequest } from './recipient-notices.ts';
 import type { SQLOutputValue } from 'node:sqlite';
@@ -189,25 +190,48 @@ function previousOfficeRequest(caseId: string): PreviousOfficeMail | null {
   return typeof row?.id === 'string' ? originalOfficeMail(row.id) : null;
 }
 
+function pendingDirectoryTarget(taskId: string) {
+  const target = db.prepare(`
+    SELECT target FROM office_directory_submissions WHERE task=? AND submitted_at IS NULL
+  `).get(taskId)?.target;
+  return typeof target === 'string' ? target : null;
+}
+
 export function claimOfficeTask(id: unknown) {
   if (typeof id !== 'string' || !id) reject('Für diesen Vorgang liegt kein aktiver Auftrag vor.');
   return transaction(() => {
     const { c, broker, profile, authorization } = checkedCase(id);
+    const directory = directoryPhoneRoute(broker);
     const task = readOfficeTask(db
       .prepare(
         `
       SELECT id,case_id,kind FROM office_tasks WHERE case_id=? AND stage IN ('ready','unclear')
         AND NOT EXISTS(SELECT 1 FROM office_tasks WHERE case_id=? AND stage IN ('claimed','queued_delivery'))
+        AND (?=0 OR NOT EXISTS(SELECT 1 FROM office_outbox o WHERE o.task=office_tasks.id))
       ORDER BY stage='ready' DESC,rowid DESC LIMIT 1
     `,
       )
-      .get(id, id));
+      .get(id, id, +directory));
     if (!task) reject('Der Vorgang ist bereits übernommen oder noch nicht zur Einreichung eingeplant.');
+    const prior = directory && task.kind === 'followup' ? currentDirectorySubmission(c.id) : null;
+    const selection = officeIdentifiers(c.id, broker, profile, task.kind);
+    if (directory && task.kind === 'initial') {
+      const { targets } = identifiersForRound(c.id, broker, profile);
+      const entries = officeCycleEntries(c.id, broker, profile, targets);
+      const pinned = pendingDirectoryTarget(task.id);
+      const entry = pinned ? entries.find(({ key }) => key === pinned) : entries[0];
+      if (!pinned && !entry) reject('Für diesen Eintrag fehlt eine betroffene Rufnummer.');
+      if (entry && !pinned) {
+        db.prepare('INSERT INTO office_directory_submissions(task,target) VALUES(?,?)').run(task.id, entry.key);
+        if (!officeCycleTargets(c.id)) rememberOfficeCycle(c.id, entries);
+      }
+      // An uncertain earlier submission keeps its original target even if the user later removes it.
+      selection.values = entry?.values ?? {};
+      if (!entry && !selection.missing.includes('phone')) selection.missing.push('phone');
+    } else if (selection.targetsRemoved) reject('Die vorgesehenen Angaben wurden aus dem Profil entfernt.');
     const code = randomBytes(32).toString('base64url');
     db.prepare("UPDATE office_tasks SET stage='claimed',claim_hash=?,operator_started=1 WHERE id=?")
       .run(digest(code), task.id);
-    const { values, missing, targetsRemoved } = officeIdentifiers(c.id, broker, profile, task.kind);
-    if (targetsRemoved) reject('Die vorgesehenen Angaben wurden aus dem Profil entfernt.');
     return {
       taskId: task.id,
       caseId: id,
@@ -218,9 +242,10 @@ export function claimOfficeTask(id: unknown) {
       contact: broker.route === 'email' ? broker.email : null,
       channel: broker.route,
       representation: broker.agentPolicy,
-      identifiers: values,
-      missing,
+      identifiers: selection.values,
+      missing: selection.missing,
       authorization,
+      ...(prior ? { previousSubmission: { deliveryId: prior.id, evidence: unseal<string>(prior.evidence) } } : {}),
     };
   });
 }
@@ -239,7 +264,9 @@ function queueReviewedEmail(
   const referenceOnly = !isInitial && (privateEmail || directory);
   const single = isInitial && (singleIdentifierOfficeMail(broker) || automatic && broker.identifiers.includes('address'));
   const targetEntries = single ? officeCycleEntries(c.id, broker, profile, targets) : [];
-  const singleTarget = targetEntries[0];
+  const manualDirectory = directory && !automatic && isInitial;
+  const pinned = manualDirectory ? pendingDirectoryTarget(task.id) : null;
+  const singleTarget = manualDirectory ? targetEntries.find(({ key }) => key === pinned) : targetEntries[0];
   const values = singleTarget?.values ?? allValues;
   const earlier = previous ?? (referenceOnly ? previousOfficeRequest(c.id) : null);
   const priorPayload = earlier?.payload;
@@ -343,6 +370,7 @@ function queueReviewedEmail(
   );
   db.prepare('INSERT INTO office_outbox(job,task,automatic,postal_target) VALUES(?,?,?,?)')
     .run(id, task.id, +automatic, singleTarget?.key ?? null);
+  if (directory && isInitial) db.prepare('DELETE FROM office_directory_submissions WHERE task=?').run(task.id);
   if (requestRecipients) trackRecipientRequest(id);
   db.prepare("UPDATE office_tasks SET stage='queued_delivery',claim_hash=NULL WHERE id=?").run(task.id);
   log(c.space, c.id, 'office', 'Vertretung und Versandweg geprüft · ' + note);
@@ -500,6 +528,21 @@ export function finishOfficeTask(input: unknown) {
     // An already sent request can still be recorded after a pause or the mandate ending.
     const c = loadCase(task.case_id);
     if (!c) reject('Der Vorgang wurde entfernt.');
+    const directoryInitial = c.broker === 'dastelefonbuch' && task.kind === 'initial';
+    if (directoryInitial && result === 'submitted') {
+      if (!['review', 'action'].includes(c.status)) reject('Der Vorgang wartet nicht auf eine Einreichung.');
+      const at = now();
+      const entry = db.prepare(`
+        UPDATE office_directory_submissions SET evidence=?,submitted_at=? WHERE task=? AND submitted_at IS NULL
+      `).run(seal(note), at, task.id);
+      if (!entry.changes) reject('Für diese Einreichung fehlt die bei der Übernahme festgelegte Rufnummer.');
+      db.prepare("UPDATE office_tasks SET stage='submitted',claim_hash=NULL WHERE id=?").run(task.id);
+      setStatus(c, 'sent', 'Der Dienst hat den Widerspruch gegen die Veröffentlichung eingereicht.', at);
+      db.prepare('UPDATE cases SET due=? WHERE id=?').run(initialReviewDeadline(c.space, at), c.id);
+      return { caseId: c.id, stage: 'submitted' as const, deliveryId: task.id };
+    }
+    if (directoryInitial && result === 'return')
+      db.prepare('DELETE FROM office_directory_submissions WHERE task=? AND submitted_at IS NULL').run(task.id);
     db.prepare('UPDATE office_tasks SET stage=?,claim_hash=NULL WHERE id=?').run(stage, task.id);
     if (result === 'submitted') {
       if (task.kind === 'initial') stopOfficeCycle(c.id);

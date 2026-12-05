@@ -5,6 +5,8 @@ import { authorizationAttachment } from './authorization.ts';
 import { db, brokerById, log, nextMonth, seal, setStatus, transaction, unseal } from './store.ts';
 import { automaticScopeRoute } from './pilot.ts';
 import { applySuppressionOutcome } from './case-outcomes.ts';
+import { saveIdentifierOutcome } from './identifier-evidence.ts';
+import { identifierKeys } from './identifiers.ts';
 import {
   drpTarget,
   isDrpToken,
@@ -133,7 +135,11 @@ function terminalStatus(outcome: DrpOutcome): boolean {
   );
 }
 
-function updateStatus(row: DrpRequest, outcome: DrpOutcome, at: number): void {
+function recordDrpEvidence(c: CaseIdentity, identifier: string, status: string, eventIds: readonly number[]) {
+  if (eventIds.length) saveIdentifierOutcome(c, identifier, status, eventIds);
+}
+
+function updateStatus(row: DrpRequest, outcome: DrpOutcome, at: number, submittedTarget?: string): void {
   transaction(() => {
     const s = db.prepare('SELECT mandate FROM spaces WHERE id=?').get(row.space);
     if (!s) return;
@@ -169,36 +175,40 @@ function updateStatus(row: DrpRequest, outcome: DrpOutcome, at: number): void {
         row.lease,
       );
     if (!updated.changes) return;
+    if (submittedTarget) db.prepare(`
+      INSERT INTO drp_request_targets(request_id,identifier_key) VALUES(?,?)
+      ON CONFLICT(request_id) DO NOTHING
+    `).run(row.id, submittedTarget);
     if (pendingCancel) return;
     const c = caseFor(row);
+    const outcomeAt = new Date(at).toISOString();
+    const detail = {
+      sent: 'Der Partnerdienst hat den Löschantrag entgegengenommen.',
+      received: 'Der Partner hat den Eingang beim Verantwortlichen bestätigt.',
+      confirmed: 'Der Partner meldet den Löschantrag als erfüllt.',
+      remote_revoked: 'Der Partner hat die Rücknahme des Löschantrags bestätigt.',
+      review: verifying
+        ? 'Der Partner stellt besondere Anforderungen an die Identitätsprüfung. Der Dienst klärt den Vertretungsweg.'
+        : 'Der Partnerstatus benötigt eine Prüfung.',
+      no_match: 'Der Partner meldet, dass sich kein passender Datensatz zuordnen lässt.',
+      declined: 'Der Partner hat den Löschantrag abgelehnt.',
+    }[currentStatus];
+    const identifier = ['confirmed', 'no_match', 'declined'].includes(currentStatus)
+      ? db.prepare('SELECT identifier_key FROM drp_request_targets WHERE request_id=?').get(row.id)?.identifier_key
+      : null;
     if (db.prepare('SELECT status FROM cases WHERE id=?').get(c.id)?.status === 'suppressed') {
-      if (currentStatus === 'confirmed')
-        applySuppressionOutcome(
-          { ...c, status: 'suppressed' },
-          'confirmed',
-          {},
-          'Der Partner meldet den Löschantrag als erfüllt.',
-          new Date(at).toISOString(),
-        );
+      const events = currentStatus === 'confirmed'
+        ? applySuppressionOutcome({ ...c, status: 'suppressed' }, 'confirmed', {}, detail, outcomeAt)
+        : null;
+      if (typeof identifier === 'string' && row.last_status !== eventCode)
+        recordDrpEvidence(c, identifier, currentStatus,
+          events?.length ? events : [log(c.space, c.id, currentStatus, detail, outcomeAt)]);
       return;
     }
-    if (row.last_status !== eventCode)
-      setStatus(
-        c,
-        currentStatus,
-        {
-          sent: 'Der Partnerdienst hat den Löschantrag entgegengenommen.',
-          received: 'Der Partner hat den Eingang beim Verantwortlichen bestätigt.',
-          confirmed: 'Der Partner meldet den Löschantrag als erfüllt.',
-          remote_revoked: 'Der Partner hat die Rücknahme des Löschantrags bestätigt.',
-          review: verifying
-            ? 'Der Partner stellt besondere Anforderungen an die Identitätsprüfung. Der Dienst klärt den Vertretungsweg.'
-            : 'Der Partnerstatus benötigt eine Prüfung.',
-          no_match: 'Der Partner meldet, dass sich kein passender Datensatz zuordnen lässt.',
-          declined: 'Der Partner hat den Löschantrag abgelehnt.',
-        }[currentStatus],
-        new Date(at).toISOString(),
-      );
+    if (row.last_status !== eventCode) {
+      const event = setStatus(c, currentStatus, detail, outcomeAt);
+      if (typeof identifier === 'string') recordDrpEvidence(c, identifier, currentStatus, [event]);
+    }
     if (terminal) db.prepare('UPDATE cases SET due=NULL WHERE id=?').run(c.id);
     else if (Number.isFinite(outcome.expected))
       db.prepare('UPDATE cases SET due=? WHERE id=?').run(new Date(outcome.expected).toISOString(), c.id);
@@ -265,6 +275,7 @@ export async function processDrp(at = Date.now()): Promise<boolean> {
     const token = unseal<unknown>(encodedToken);
     if (!isDrpToken(token)) throw new Error('Der gespeicherte Partnerzugang ist ungültig.');
     let response: unknown;
+    let submittedTarget: string | undefined;
     const current = db.prepare('SELECT mandate,paused FROM spaces WHERE id=?').get(row.space);
     if (!current) return true;
     if (remoteId === null) {
@@ -294,6 +305,7 @@ export async function processDrp(at = Date.now()): Promise<boolean> {
         );
       });
       if (!changed) return true;
+      submittedTarget = identifierKeys({ email: profile.email })[0];
       submitting = true;
       response = await startRemote(target, token, row.id, profile);
     } else {
@@ -314,7 +326,7 @@ export async function processDrp(at = Date.now()): Promise<boolean> {
       throw new Error('Der Partner hat die Rücknahme noch nicht bestätigt.');
     if (result.status === 'open' && row.last_status?.startsWith('in_progress:'))
       throw new Error('Der Partner meldet einen älteren Status.');
-    updateStatus(row, result, at);
+    updateStatus(row, result, at, submittedTarget);
   } catch (error) {
     if (unauthorized(error) && pairing && encodedToken)
       db.prepare('DELETE FROM drp_tokens WHERE configuration=? AND credential=?').run(pairing, encodedToken);

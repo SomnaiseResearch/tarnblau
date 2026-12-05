@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isRecord } from '../services/validation.ts';
+import type { Profile } from '../services/engine-types.ts';
 import { required, sqlNumber, sqlText } from './helpers/sql.ts';
 
 const runtime = mkdtempSync(join(tmpdir(), 'privacy-drp-'));
@@ -28,7 +29,9 @@ const partner = {
   verificationOrigins: [verifyOrigin],
 };
 process.env.PRIVACY_DATA = runtime;
-const { db, nextMonth, unseal } = await import('../services/store.ts');
+const { db, nextMonth, runtime: storeRuntime, seal, unseal } = await import('../services/store.ts');
+assert.equal(storeRuntime, runtime, 'Die DRP-Tests müssen ihren eigenen Datenpfad geöffnet haben.');
+const { identifierKeys } = await import('../services/identifiers.ts');
 const { session, createProfile, caseDetail, scheduleCycles, snapshot, withdraw } = await import(
   '../services/flow.ts'
 );
@@ -89,6 +92,9 @@ const ownCase = (workspace: Workspace) => required(snapshot(workspace.id).cases[
 const requests = ({ caseId }: Workspace) =>
   db.prepare('SELECT * FROM drp_requests WHERE case_id=? ORDER BY rowid').all(caseId);
 const pending = (workspace: Workspace) => required(requests(workspace).at(-1));
+const targetOf = (workspace: Workspace) =>
+  db.prepare('SELECT identifier_key FROM drp_request_targets WHERE request_id=?').get(sqlText(pending(workspace), 'id'));
+const detailOf = ({ id, caseId }: Workspace) => caseDetail(id, caseId);
 async function advance(workspace: Workspace) {
   assert.equal(await processDrp(Math.max(Date.now(), sqlNumber(pending(workspace), 'next_at'))), true);
 }
@@ -168,6 +174,11 @@ test('Registrierter Dienst sendet datensparsam und eröffnet erst nach Abschluss
   assert.equal(ownCase(workspace).status, 'sent');
   const first = pending(workspace);
   assert.equal(first.remote_id, 'PIP_1');
+  assert.equal(sqlText(targetOf(workspace), 'identifier_key'), identifierKeys({ email: profile.email })[0]);
+  assert.deepEqual(detailOf(workspace).identifierCoverage, [
+    { field: 'email', value: profile.email, result: null, requestOpen: true, history: [] },
+  ]);
+  assert.deepEqual(detailOf(workspace).evidenceEvents, []);
   const pairing = required(calls[0].claim);
   const claim = required(calls[1].claim);
   assert.equal(pairing['agent-id'], agent);
@@ -207,17 +218,93 @@ test('Registrierter Dienst sendet datensparsam und eröffnet erst nach Abschluss
   await advance(workspace);
   assert.equal(ownCase(workspace).status, 'confirmed');
   assert.equal(ownCase(workspace).due, null);
+  const { identifierCoverage, evidenceEvents } = detailOf(workspace);
+  const fulfilled = required(evidenceEvents[0]);
+  assert.equal(fulfilled.caseId, workspace.caseId);
+  assert.equal(fulfilled.kind, 'confirmed');
+  assert.deepEqual(identifierCoverage, [
+    { field: 'email', value: profile.email, result: 'confirmed', requestOpen: false,
+      history: [{ status: 'confirmed', at: fulfilled.at, eventId: fulfilled.id }] },
+  ]);
+  assert.ok(!fulfilled.detail.includes(profile.email));
   scheduleCycles(required(snapshot(workspace.id).nextRun));
   assert.equal(ownCase(workspace).status, 'queued');
   assert.notEqual(pending(workspace).id, first.id);
   assert.equal(caseDetail(workspace.id, workspace.caseId).preparation, null);
   globalThis.fetch = original;
   await advance(workspace);
+  assert.deepEqual(detailOf(workspace).identifierCoverage, [{ ...identifierCoverage[0], requestOpen: true }]);
   assert.equal(calls.filter(({ path }) => path.startsWith('/v1/agent/')).length, 1);
   assert.equal(
     calls.filter(({ method, path }) => method === 'POST' && path.endsWith('data-rights-request')).length,
     2,
   );
+  globalThis.fetch = async (...args) => {
+    const payload: unknown = await (await original(...args)).json();
+    assert.ok(isRecord(payload));
+    return Response.json({ ...payload, status: 'denied', reason: 'no_match' });
+  };
+  await advance(workspace);
+  const latest = detailOf(workspace);
+  assert.deepEqual(latest.identifierCoverage.flatMap(({ history }) => history.map(({ status }) => status)), ['no_match', 'confirmed']);
+  assert.deepEqual(latest.evidenceEvents.map(({ kind }) => kind), ['no_match', 'confirmed']);
+  assert.equal(await processDrp(sqlNumber(pending(workspace), 'next_at')), false);
+  assert.deepEqual(detailOf(workspace).evidenceEvents, latest.evidenceEvents);
+});
+
+test('Partnerbeleg bleibt an die gesendete Hauptadresse gebunden, auch bei einem Formularanbieter', async () => {
+  process.env.PRIVACY_DRP_PARTNERS = JSON.stringify({ quadress: partner });
+  const workspace = await enrolled(approve({ brokers: ['quadress'] }));
+  const newEmail = 'new-primary@example.invalid';
+  const stored = unseal<Profile>(sqlText(db.prepare('SELECT profile FROM spaces WHERE id=?').get(workspace.id), 'profile'));
+  const replaceProfile = (email: string) => {
+    db.prepare('UPDATE spaces SET profile=? WHERE id=?').run(seal({
+      ...stored, email, workEmail: true, address: 'Später erfasster synthetischer Testweg',
+    }), workspace.id);
+  };
+  const calls = partnerServer({
+    submit: (result) => {
+      replaceProfile(newEmail);
+      return Response.json(result);
+    },
+    poll: (result) => Response.json({ ...result, status: 'fulfilled' }),
+  });
+  await advance(workspace);
+  assert.equal(required(calls[1].claim).email, profile.email);
+  assert.notEqual(sqlText(targetOf(workspace), 'identifier_key'), newEmail);
+  assert.equal(sqlText(targetOf(workspace), 'identifier_key'), identifierKeys({ email: profile.email })[0]);
+  assert.deepEqual(detailOf(workspace).identifierCoverage, []);
+  await advance(workspace);
+  assert.equal(ownCase(workspace).status, 'confirmed');
+  assert.deepEqual(detailOf(workspace).identifierCoverage, []);
+  assert.deepEqual(detailOf(workspace).evidenceEvents, []);
+  replaceProfile(profile.email);
+  const detail = detailOf(workspace);
+  const event = required(detail.evidenceEvents[0]);
+  assert.deepEqual(detail.identifierCoverage, [
+    { field: 'email', value: profile.email, result: 'confirmed', requestOpen: false,
+      history: [{ status: 'confirmed', at: event.at, eventId: event.id }] },
+  ]);
+});
+
+test('Altanfragen ohne festgehaltenes Ziel und unklare Endzustände erhalten keinen nachträglichen Kennungsbeleg', async () => {
+  const legacy = await enrolled();
+  partnerServer({ poll: (result) => Response.json({ ...result, status: 'fulfilled' }) });
+  await advance(legacy);
+  db.prepare('DELETE FROM drp_request_targets WHERE request_id=?').run(sqlText(pending(legacy), 'id'));
+  await advance(legacy);
+  assert.equal(ownCase(legacy).status, 'confirmed');
+  assert.deepEqual(detailOf(legacy).identifierCoverage, []);
+  assert.deepEqual(detailOf(legacy).evidenceEvents, []);
+
+  const unclear = await enrolled(approve({ email: 'expired@example.invalid' }));
+  partnerServer({ poll: (result) => Response.json({ ...result, status: 'expired' }) });
+  await advance(unclear);
+  await advance(unclear);
+  assert.equal(ownCase(unclear).status, 'review');
+  assert.deepEqual(detailOf(unclear).evidenceEvents, []);
+  assert.deepEqual(detailOf(unclear).identifierCoverage.map(({ result, requestOpen, history }) => [result, requestOpen, history]),
+    [[null, false, []]]);
 });
 
 test('Persönliche Partnerprüfung bleibt beim Dienst, während Statusprüfungen automatisch weiterlaufen', async () => {
@@ -257,6 +344,7 @@ test('Persönliche Partnerprüfung bleibt beim Dienst, während Statusprüfungen
   await advance(workspace);
   assert.equal(ownCase(workspace).status, 'review');
   assert.equal(pending(workspace).failures, 1);
+  assert.deepEqual(detailOf(workspace).evidenceEvents, []);
   changeStatus = null;
   expires = new Date(Date.now() - 60000).toISOString();
   await advance(workspace);
@@ -306,13 +394,15 @@ test('Unklare Einreichung und abgelaufene Versandreservierung erzeugen keinen zw
   assert.equal(calls.length, 2);
   assert.equal(ownCase(workspace).status, 'review');
   assert.equal(ownCase(interrupted).status, 'review');
+  assert.equal(targetOf(workspace), undefined);
+  assert.equal(targetOf(interrupted), undefined);
   const rows = execFileSync(
     process.execPath,
     [fileURLToPath(new URL('../services/worklist.ts', import.meta.url))],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', env: { ...process.env, PRIVACY_DATA: runtime } },
   );
-  assert.ok(rows.includes(sqlText(pending(workspace), 'id')));
-  assert.ok(rows.includes(sqlText(pending(interrupted), 'id')));
+  assert.ok(rows.includes(sqlText(pending(workspace), 'id')), rows);
+  assert.ok(rows.includes(sqlText(pending(interrupted), 'id')), rows);
   assert.ok(!rows.includes(profile.email));
 });
 

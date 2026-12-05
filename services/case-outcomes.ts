@@ -59,7 +59,7 @@ export function applySuppressionOutcome(
   note: string,
   at = now(),
 ) {
-  if (status !== 'suppressed' && (c.status !== 'suppressed' || status !== 'confirmed')) return false;
+  if (status !== 'suppressed' && (c.status !== 'suppressed' || status !== 'confirmed')) return null;
   const { id, space } = c;
   if (typeof id !== 'string' || typeof space !== 'string') throw new Error('Ungültiger Vorgang.');
   if (status === 'suppressed') {
@@ -76,13 +76,13 @@ export function applySuppressionOutcome(
       at,
       +erased,
     );
-    if (erased && c.status !== 'confirmed') log(space, id, 'confirmed', note, at);
-    setStatus({ id, space }, 'suppressed', note, at);
-    return true;
+    const events = [];
+    if (erased && c.status !== 'confirmed') events.push(log(space, id, 'confirmed', note, at));
+    events.push(setStatus({ id, space }, 'suppressed', note, at));
+    return events;
   }
   const changed = db
     .prepare('UPDATE case_suppressions SET erased=1 WHERE case_id=? AND erased=0')
     .run(id);
-  if (changed.changes) log(space, id, 'confirmed', note, at);
-  return true;
+  return changed.changes ? [log(space, id, 'confirmed', note, at)] : [];
 }

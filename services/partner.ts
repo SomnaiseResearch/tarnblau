@@ -80,11 +80,11 @@ export function acceptPartner(
     const at = now();
     const note = 'Signierte Rückmeldung · ' + noteText;
     if (body.recipientReport !== undefined) recordRecipientReport(c, body.deliveryId, body.recipientReport, at);
-    if (!applySuppressionOutcome(c, body.status, body, note, at))
-      setStatus(c, body.status === 'action' ? 'review' : body.status, note, at);
+    const events = applySuppressionOutcome(c, body.status, body, note, at) ??
+      [setStatus(c, body.status === 'action' ? 'review' : body.status, note, at)];
     if (body.status === 'received' && !c.due)
       db.prepare('UPDATE cases SET due=? WHERE id=?').run(nextMonth(at), c.id);
-    if (terminalOutcomes.includes(body.status)) finishCaseReply(c, body.status, body, at);
+    if (terminalOutcomes.includes(body.status)) finishCaseReply(c, body.status, body, at, events);
     return { accepted: true };
   });
 }

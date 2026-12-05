@@ -1,7 +1,8 @@
 import type { Broker, CaseRecord, MailDraft, Profile } from './engine-types.ts';
 import { db, now, seal, setStatus, unseal } from './store.ts';
+import { identifierHistory, saveIdentifierOutcome } from './identifier-evidence.ts';
 import { terminalOutcomes } from './case-outcomes.ts';
-import { latestMailRound } from './broker-reply-queue.ts';
+import { currentDirectorySubmission, latestMailRound } from './broker-reply-queue.ts';
 import {
   identifierKeys, identifierTargetEntries, identifierTargets, identifiersForBroker, selectIdentifiers, withinIdentifierScope,
 } from './identifiers.ts';
@@ -44,29 +45,28 @@ function requestedKeys({ identifierKeys: keysInMail, targetedIdentifierKeys }: P
 }
 
 export function lastSubmittedIdentifiers(caseId: string) {
+  const manual = currentDirectorySubmission(caseId);
+  if (manual) return [manual.target];
   const last = latestIdentifierRequest(caseId);
   if (last?.stage !== 'done' || last.mode !== 'live' || !last.receipt) return null;
   return requestedKeys(unseal<MailDraft>(last.payload));
 }
 
 export function lastSubmittedOfficeTarget(caseId: string) {
+  const manual = currentDirectorySubmission(caseId);
+  if (manual) return manual.target;
   const last = latestIdentifierRequest(caseId);
   return last?.stage === 'done' && last.mode === 'live' && last.receipt ? last.postal_target : null;
 }
 
-export function recordIdentifierOutcome(c: Pick<CaseRecord, 'id' | 'space'>, status: string, wake = true) {
+export function recordIdentifierOutcome(c: Pick<CaseRecord, 'id' | 'space'>, status: string, wake = true, events: readonly number[] = []) {
   if (!terminalOutcomes.includes(status)) return;
   const round = identifierRound(c.id);
   const sent = lastSubmittedIdentifiers(c.id);
   // Only an outcome for a submitted message can establish the coverage of its identifiers.
   if (sent) {
-    const evidence = db.prepare(`
-      INSERT INTO case_identifier_results(case_id,identifier_key,status) VALUES(?,?,?)
-      ON CONFLICT(case_id,identifier_key) DO UPDATE SET status=excluded.status
-      WHERE case_identifier_results.status<>'suppressed'
-    `);
     const targets = round ? sent.filter((key) => round.targets.includes(key)) : sent;
-    for (const key of targets) evidence.run(c.id, key, status);
+    for (const key of targets) saveIdentifierOutcome(c, key, status, events);
     if (wake) requestProfileRetry(c.space);
   }
 }
@@ -77,12 +77,37 @@ export function coverageStatuses(caseId: string) {
   return new Map(rows.map(({ identifier_key, status }) => [identifier_key, status]));
 }
 
+function identifierCoverageEntry(
+  { field, value, key }: ReturnType<typeof identifierTargetEntries>[number],
+  requestOpen: boolean,
+  results: ReadonlyMap<string, string>,
+  history: ReturnType<typeof identifierHistory>,
+) {
+  const result = results.get(key) ?? null;
+  return {
+    field, value, result, requestOpen,
+    history: history.get(key) ?? (result === null ? [] : [{ status: result, at: null, eventId: null }]),
+  };
+}
+
 // Match only current profile values against the case's stored evidence and latest explicit targets.
 export function identifierCoverage(c: Pick<CaseRecord, 'id' | 'status'>, broker: Broker, profile: Profile, canQueue: boolean) {
+  const drpTargets = db.prepare(`
+    SELECT t.identifier_key,d.stage FROM drp_requests d JOIN drp_request_targets t ON t.request_id=d.id
+    WHERE d.case_id=?
+  `).all(c.id);
+  const results = coverageStatuses(c.id);
+  if (drpTargets.length) {
+    const [email] = identifierTargetEntries({ email: profile.email });
+    const matching = drpTargets.filter(({ identifier_key }) => identifier_key === email.key);
+    if (!matching.length) return [];
+    const pending = ['sent', 'delivered', 'received'].includes(c.status) && matching.some(({ stage }) => stage === 'open');
+    return [identifierCoverageEntry(email, pending, results, identifierHistory(c.id))];
+  }
+  const manual = broker.id === 'dastelefonbuch' ? currentDirectorySubmission(c.id) : null;
   const last = latestIdentifierRequest(c.id);
   const payload: Partial<MailDraft> = last?.mode === 'live' ? unseal<MailDraft>(last.payload) : {};
-  const targets = requestedKeys(payload);
-  const results = coverageStatuses(c.id);
+  const targets = manual ? [manual.target] : requestedKeys(payload);
   if (!targets?.length && !results.size) return [];
   const { values, missing } = identifiersForBroker(broker, profile);
   const currentOfficeJob = broker.dispatch === 'assisted' && db.prepare(`
@@ -91,13 +116,12 @@ export function identifierCoverage(c: Pick<CaseRecord, 'id' | 'status'>, broker:
   `).get(c.id)?.job;
   const queued = canQueue && !missing.length && c.status === 'queued' && (last?.stage === 'waiting' || last?.stage === 'leased') &&
     withinIdentifierScope(payload.identifierKeys, new Set(identifierKeys(values)), !payload.targetedIdentifierKeys);
-  const awaiting = ['sent', 'delivered', 'received'].includes(c.status) && last?.stage === 'done' &&
-    !!last.receipt && !last.failed_at;
-  const correspondsToCurrentRoute = broker.dispatch !== 'assisted' || (!!last && currentOfficeJob === last.id);
+  const awaiting = ['sent', 'delivered', 'received'].includes(c.status) &&
+    (manual !== null || (last?.stage === 'done' && !!last.receipt && !last.failed_at));
+  const correspondsToCurrentRoute = manual !== null || broker.dispatch !== 'assisted' || (!!last && currentOfficeJob === last.id);
   const open = new Set(correspondsToCurrentRoute && (queued || awaiting) ? targets : null);
-  return identifierTargetEntries(values).map(({ field, value, key }) => ({
-    field, value, result: results.get(key) ?? null, requestOpen: open.has(key),
-  }));
+  const history = identifierHistory(c.id);
+  return identifierTargetEntries(values).map((entry) => identifierCoverageEntry(entry, open.has(entry.key), results, history));
 }
 
 export function beginIdentifierRound(c: Pick<CaseRecord, 'id' | 'status'>, targets: string[]) {
