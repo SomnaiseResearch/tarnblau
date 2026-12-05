@@ -1,7 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 const data = (name) => JSON.parse(readFileSync(new URL('../data/' + name, import.meta.url)));
+test('Ein verändertes Quellarchiv lässt das zuletzt veröffentlichte Verzeichnis intakt', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'catalog-integrity-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const archive = join(dir, 'source.tar.gz');
+  const output = join(dir, 'published.json');
+  const previous = JSON.stringify({ revision: 'previous-reviewed-version' });
+  writeFileSync(archive, 'Unbekannte Quelle');
+  writeFileSync(output, previous);
+
+  const importer = fileURLToPath(new URL('../scripts/import-catalog.ts', import.meta.url));
+  const result = spawnSync(process.execPath, [importer, '--archive', archive, '--output', output], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Prüfsumme/);
+  assert.equal(readFileSync(output, 'utf8'), previous);
+});
 test('Automatische Routen haben einen belegten Empfänger und minimale bekannte Identifikatoren', () => {
   const brokers = data('brokers.json');
   assert.equal(new Set(brokers.map((b) => b.id)).size, brokers.length);
