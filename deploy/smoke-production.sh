@@ -20,10 +20,12 @@ export PRIVACY_ACCOUNT_RESEND_KEY_SOURCE="$fixture/secrets/account.key"
 export PRIVACY_DISPATCH_KEYS_SOURCE="$fixture/secrets/dispatch.json"
 export PRIVACY_RESEND_INBOUND_KEY_SOURCE="$fixture/secrets/unused-inbound.key"
 export PRIVACY_API_HOST_PORT=0 PRIVACY_DISPATCH_HOST_PORT=0
+export PRIVACY_APPLICATION_IMAGE="vergissmich-application:$project"
 
 cleanup() {
   if (( $? != 0 )); then "${compose[@]}" logs --tail=20 >&2 || true; fi
   "${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
+  docker image rm "$PRIVACY_APPLICATION_IMAGE" >/dev/null 2>&1 || true
   rm -rf -- "$fixture"
 }
 trap cleanup EXIT

@@ -17,7 +17,7 @@ x-container: &container
 
 x-application: &application
   <<: *container
-  image: vergissmich-application:production
+  image: ${PRIVACY_APPLICATION_IMAGE:-vergissmich-application:production}
   pull_policy: never
   environment: &process-env
     PRIVACY_DEPLOYMENT: production
