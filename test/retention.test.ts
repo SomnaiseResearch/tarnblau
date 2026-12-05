@@ -1,3 +1,5 @@
+import type { DeliveryMode, MailDraft } from '../services/engine-types.ts';
+import { required, sqlNumber, sqlText } from './helpers/sql.ts';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -24,32 +26,32 @@ after(() => {
 });
 
 const dayMs = 86400000;
-const timestamp = (at, age) => new Date(at - age * dayMs).toISOString();
+const timestamp = (at: number, age: number) => new Date(at - age * dayMs).toISOString();
 const insertSpace = db.prepare(`
   INSERT INTO spaces(id,session_hash,demo,profile,mandate,paused,mode,created) VALUES(?,?,?,?,?,?,?,?)
 `);
 const getSpace = db.prepare('SELECT * FROM spaces WHERE id=?');
-function space(id, created, {
+function space(id: string, created: string, {
   sessionHash = 'synthetic-session-' + id, demo = 1, profile = null, mandate = null, paused = 0, mode = 'test',
-} = {}) {
+}: { sessionHash?: string | null; demo?: number; profile?: string | null; mandate?: number | null; paused?: number; mode?: DeliveryMode } = {}) {
   insertSpace.run(id, sessionHash, demo, profile, mandate, paused, mode, created);
 }
 
-function account(id, spaceId) {
+function account(id: string, spaceId: string) {
   db.prepare('INSERT INTO accounts VALUES(?,?,?,?,?)')
     .run(id, spaceId, 'synthetic-account-index-' + id, seal(id + '@example.invalid'), 'synthetic-fixture-password');
 }
 
-function demoCase(id, spaceId, at) {
+function demoCase(id: string, spaceId: string, at: string) {
   db.prepare("INSERT INTO cases(id,space,broker,status,created,updated,due) VALUES(?,?,'apollo','received',?,?,?)")
     .run(id, spaceId, at, at, at);
   db.prepare("INSERT INTO events(space,case_id,kind,detail,at) VALUES(?,?,'received',?,?)")
     .run(spaceId, id, seal('Synthetischer Demo-Eingang'), at);
 }
 
-function verificationCode(browser) {
-  return unseal(db.prepare('SELECT mail FROM account_verification_intents WHERE browser_hash=?')
-    .get(digest(browser)).mail).code;
+function verificationCode(browser: string) {
+  return unseal<{ code: string }>(sqlText(db.prepare('SELECT mail FROM account_verification_intents WHERE browser_hash=?')
+    .get(digest(browser)), 'mail')).code;
 }
 
 test('only conclusively accepted live mail copies expire in bounded batches', () => {
@@ -66,7 +68,7 @@ test('only conclusively accepted live mail copies expire in bounded batches', ()
     recipientNoticeRequested: true, attachments: [{ filename: 'Geprüfter Beleg.pdf', content: 'fixture' }] };
   const envelope = { ...draft, reply_to: 'case@reply.example.invalid' };
   const older = at - 90 * dayMs;
-  function fixture(id, { mode = 'live', stage = 'done', lease = null, accepted = older } = {}) {
+  function fixture(id: string, { mode = 'live', stage = 'done', lease = null, accepted = older }: { mode?: DeliveryMode; stage?: string; lease?: string | null; accepted?: number | null | false } = {}) {
     addJob.run(id, mode, seal(draft), stage, lease);
     addEnvelope.run(id, seal(envelope), 'synthetic-provider-key');
     if (accepted !== false) addReceipt.run('receipt-' + id, id, accepted);
@@ -79,8 +81,8 @@ test('only conclusively accepted live mail copies expire in bounded batches', ()
   fixture('uncertain-copy', { stage: 'waiting', accepted: false });
   fixture('other-channel', { mode: 'test' });
 
-  const count = () => db.prepare('SELECT COUNT(*) AS n FROM provider_receipts WHERE copies_removed_at IS NOT NULL').get().n;
-  const body = (id) => unseal(db.prepare('SELECT payload FROM jobs WHERE id=?').get(id).payload);
+  const count = () => sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM provider_receipts WHERE copies_removed_at IS NOT NULL').get(), 'n');
+  const body = (id: string) => unseal<Partial<MailDraft>>(sqlText(db.prepare('SELECT payload FROM jobs WHERE id=?').get(id), 'payload'));
   assert.equal(discardExpiredMailCopies(null, at), false);
   assert.equal(count(), 0);
   assert.equal(discardExpiredMailCopies(7, at), true);
@@ -90,11 +92,11 @@ test('only conclusively accepted live mail copies expire in bounded batches', ()
   assert.equal(body('old-copy-0').text, undefined);
   assert.deepEqual(body('old-copy-0').identifierKeys, draft.identifierKeys);
   assert.deepEqual(body('old-copy-0').attachments, draft.attachments);
-  const frozen = unseal(db.prepare("SELECT payload FROM broker_delivery_envelopes WHERE job='old-copy-0'").get().payload);
+  const frozen = unseal(sqlText(db.prepare("SELECT payload FROM broker_delivery_envelopes WHERE job='old-copy-0'").get(), 'payload'));
   assert.deepEqual(frozen, { to: draft.to, reply_to: envelope.reply_to });
   for (const id of ['legacy-copy', 'new-copy', 'failed-copy', 'done-with-lease', 'uncertain-copy', 'other-channel'])
     assert.equal(body(id).text, draft.text, id);
-  assert.equal(db.prepare("SELECT accepted_at FROM provider_receipts WHERE job='legacy-copy'").get().accepted_at, at);
+  assert.equal(sqlNumber(db.prepare("SELECT accepted_at FROM provider_receipts WHERE job='legacy-copy'").get(), 'accepted_at'), at);
   assert.equal(discardExpiredMailCopies(7, at + 7 * dayMs), false);
   assert.equal(body('legacy-copy').text, undefined);
   assert.equal(body('failed-copy').text, draft.text);
@@ -134,7 +136,7 @@ test('only expired guest demos are removed and ongoing signups retain their inte
   });
 
   assert.equal(discardExpiredGuestDemos(at), true);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM spaces WHERE id LIKE 'old-demo-%'").get().n, 2);
+  assert.equal(sqlNumber(db.prepare("SELECT count(*) AS n FROM spaces WHERE id LIKE 'old-demo-%'").get(), 'n'), 2);
   assert.equal(discardExpiredGuestDemos(at), false);
   assert.equal(discardExpiredGuestDemos(at), false);
   assert.equal(getSpace.get('signup-demo'), undefined);
@@ -144,10 +146,12 @@ test('only expired guest demos are removed and ongoing signups retain their inte
     'demo-in-grace', 'shared-preview', 'account-preview', 'guest-with-recovery',
     'guest-with-job', 'guest-with-paused-profile', 'signup-profile',
   ]) assert.ok(getSpace.get(id), id);
+  assert.ok('browser' in demoSignup && 'browser' in migratedSignup);
   assert.ok(activeAccount(verifyAccountEmail(demoSignup.browser, verificationCode(demoSignup.browser))));
   const migrated = activeAccount(verifyAccountEmail(migratedSignup.browser, verificationCode(migratedSignup.browser)));
+  assert.ok(migrated);
   assert.equal(migrated.space, 'signup-profile');
-  assert.equal(getSpace.get(migrated.space).session_hash, null);
+  assert.equal(required(getSpace.get(migrated.space)).session_hash, null);
 });
 
 test('parallel schedulers retire expired session and mail copies while keeping active grants', {
@@ -170,7 +174,7 @@ test('parallel schedulers retire expired session and mail copies while keeping a
     const challenge = db.prepare('INSERT INTO gmail_oauth VALUES(?,?,?,?,?,?)');
     for (const [id, expires, verifier] of [
       ['expired-gmail', now, seal('expired-challenge')], ['open-gmail', validUntil, ''],
-    ]) {
+    ] as const) {
       space(id, old, { sessionHash: 'gmail-guest-' + id, demo: 0, paused: 1, mode: 'gmail' });
       challenge.run('challenge-' + id, id, 'synthetic-browser', 'gmail-guest-' + id, expires, verifier);
       db.prepare('INSERT INTO gmail_connections VALUES(?,?,?)').run(id, 'synthetic-grant-' + id, seal({}));
@@ -189,7 +193,7 @@ test('parallel schedulers retire expired session and mail copies while keeping a
     { sessionHash: 'expiry-session-0', space: 'expiry-account' },
   );
   const signup = beginVerification(
-    { kind: 'signup', email: 'pending-retention@example.invalid' }, undefined, now,
+    { kind: 'signup', email: 'pending-retention@example.invalid', verifier: 'fixture-verifier', guestHash: null }, undefined, now,
   );
   const script = fileURLToPath(new URL('../services/scheduler.ts', import.meta.url));
   let diagnostics = '';
@@ -209,15 +213,15 @@ test('parallel schedulers retire expired session and mail copies while keeping a
              (SELECT count(*) FROM provider_receipts WHERE job='scheduler-mail' AND copies_removed_at IS NULL) AS n
     `);
     const deadline = performance.now() + 7000;
-    while (expired.get(now, now, now).n && performance.now() < deadline) await delay(50);
+    while (sqlNumber(expired.get(now, now, now), 'n') && performance.now() < deadline) await delay(50);
     assert.ok(schedulers.every(({ child }) => child.exitCode === null), diagnostics);
-    assert.equal(expired.get(now, now, now).n, 0);
-    const { payload } = db.prepare("SELECT payload FROM jobs WHERE id='scheduler-mail' AND stage='done'").get();
+    assert.equal(sqlNumber(expired.get(now, now, now), 'n'), 0);
+    const payload = sqlText(db.prepare("SELECT payload FROM jobs WHERE id='scheduler-mail' AND stage='done'").get(), 'payload');
     assert.deepEqual(unseal(payload), { to: 'recipient@example.invalid', subject: 'Fiktive Anfrage' });
     assert.ok(db.prepare("SELECT 1 FROM account_sessions WHERE token_hash='valid-session'").get());
     assert.ok(db.prepare("SELECT 1 FROM account_limits WHERE key='valid-limit'").get());
     assert.ok(db.prepare("SELECT 1 FROM gmail_oauth WHERE state_hash='challenge-open-gmail' AND verifier=''").get());
-    assert.equal(db.prepare('SELECT count(*) AS n FROM gmail_connections').get().n, 2);
+    assert.equal(sqlNumber(db.prepare('SELECT count(*) AS n FROM gmail_connections').get(), 'n'), 2);
     assert.ok(getSpace.get('expiry-account'));
     const intent = db.prepare('SELECT 1 FROM account_verification_intents WHERE browser_hash=?');
     assert.equal(intent.get(digest(linked.browser)), undefined);

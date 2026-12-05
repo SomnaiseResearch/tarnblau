@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { required, sqlNumber, sqlText } from './helpers/sql.ts';
+import type { MailDraft, Profile } from '../services/engine-types.ts';
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -6,7 +9,8 @@ import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-process.env.PRIVACY_DATA = mkdtempSync(join(tmpdir(), 'privacy-test-'));
+const runtime = mkdtempSync(join(tmpdir(), 'privacy-test-'));
+process.env.PRIVACY_DATA = runtime;
 for (const k of [
   'PRIVACY_PILOT_EMAIL',
   'PRIVACY_FROM',
@@ -19,7 +23,7 @@ for (const k of [
 process.env.PRIVACY_MANDATE_AGENT = 'Fiktiver Datenschutzdienst GmbH';
 const { db, brokers, digest, now, seal, unseal, nextMonth } = await import('../services/store.ts');
 const {
-  session,
+  session: openSession,
   snapshot,
   createProfile,
   exportSpace,
@@ -43,7 +47,24 @@ function mockPilotTransport() {
   });
 }
 
-const input = (extras = {}) => ({
+function session(cookie?: string, canCreate = true) {
+  const result = openSession(cookie, canCreate);
+  return { ...result, space: required(result.space) };
+}
+
+const capturedEmail = z.object({
+  to: z.string(), text: z.string(), subject: z.string(), reply_to: z.string(),
+  attachments: z.array(z.object({ filename: z.string(), content: z.string() })).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
+});
+
+function requestJson(init?: RequestInit): unknown {
+  if (typeof init?.body !== 'string') assert.fail('Expected a JSON body');
+  return JSON.parse(init.body);
+}
+
+type ProfileFixture = Partial<Pick<Profile, 'name' | 'email' | 'address' | 'birthDate' | 'phone'>> & Record<string, unknown>;
+const input = (extras: ProfileFixture = {}) => ({
   name: 'Testperson Beispiel',
   signature: {
     name: extras.name ?? 'Testperson Beispiel',
@@ -58,16 +79,16 @@ const input = (extras = {}) => ({
   intervalMonths: 2,
   ...extras,
 });
-const newSpace = async (extras) => {
+const newSpace = async (extras: Record<string, unknown> = {}) => {
   const s = session().space.id;
   await createProfile(s, input(extras));
   return s;
 };
-const cleanup = (s) => db.prepare('DELETE FROM spaces WHERE id=?').run(s);
+const cleanup = (s: string) => db.prepare('DELETE FROM spaces WHERE id=?').run(s);
 after(() => {
   globalThis.fetch = fetchOrig;
   db.close();
-  rmSync(process.env.PRIVACY_DATA, { recursive: true, force: true });
+  rmSync(runtime, { recursive: true, force: true });
 });
 before(() => {
   globalThis.fetch = async () => {
@@ -107,19 +128,20 @@ test('Auftrag prüft Region, ausdrückliche Freigabe und eindeutiges Profil', as
 test('Personenbezogene Inhalte sind verschlüsselt, Schlüssel nur für Besitzer lesbar', async () => {
   const s = await newSpace();
   const saved = db.prepare('SELECT profile FROM spaces WHERE id=?').get(s);
-  assert.ok(!saved.profile.includes('synthetic'));
-  assert.equal(unseal(saved.profile).email, 'synthetic@example.invalid');
+  const encryptedProfile = sqlText(saved, 'profile');
+  assert.ok(!encryptedProfile.includes('synthetic'));
+  assert.equal(unseal<Profile>(encryptedProfile).email, 'synthetic@example.invalid');
   assert.ok(
     db
       .prepare('SELECT payload FROM jobs')
       .all()
-      .every((x) => !x.payload.includes('example.invalid')),
+      .every((x) => !sqlText(x, 'payload').includes('example.invalid')),
   );
   const blob = seal('vertraulich'),
     bytes = Buffer.from(blob, 'base64');
   bytes[bytes.length - 1] ^= 1;
   assert.throws(() => unseal(bytes.toString('base64')));
-  assert.equal(statSync(join(process.env.PRIVACY_DATA, 'workspace.key')).mode & 0o777, 0o600);
+  assert.equal(statSync(join(runtime, 'workspace.key')).mode & 0o777, 0o600);
   cleanup(s);
 });
 test('Lokale Zustellung, Wiedervorlage, Antwort und neuer Schutzlauf bleiben eindeutig', async () => {
@@ -127,9 +149,9 @@ test('Lokale Zustellung, Wiedervorlage, Antwort und neuer Schutzlauf bleiben ein
     c = snapshot(s).cases[0];
   let deliveries = 0;
   globalThis.fetch = async (url, init) => {
-    assert.match(url, /^http:\/\/127\.0\.0\.1:/);
+    assert.match(String(url), /^http:\/\/127\.0\.0\.1:/);
     deliveries++;
-    return Response.json({ id: JSON.parse(init.body).id });
+    return Response.json({ id: z.object({ id: z.string() }).parse(requestJson(init)).id });
   };
   await Promise.all([tick(), tick()]);
   assert.equal(deliveries, 1);
@@ -156,7 +178,9 @@ test('Lokale Zustellung, Wiedervorlage, Antwort und neuer Schutzlauf bleiben ein
     messages.map(({ kind }) => kind),
     ['initial', 'followup', 'initial'],
   );
-  for (const { payload } of messages) assert.equal(unseal(payload).attachments[0].content, authorization.pdf);
+  assert.ok(authorization);
+  for (const message of messages)
+    assert.equal(unseal<MailDraft>(sqlText(message, 'payload')).attachments?.[0]?.content, authorization.pdf);
   cleanup(s);
 });
 test('Monatsende, Zweimonatswahl, Pause und Widerruf', async () => {
@@ -193,11 +217,13 @@ test('Signierte Vollmacht wird nur dem bestimmten Broker als PDF beigefügt', as
   assert.equal(jobs.length, 2);
   for (const j of jobs)
     assert.equal(
-      unseal(j.payload).attachments?.[0]?.content,
-      j.broker === 'hunter' ? content : exportSpace(s).authorization.pdf,
+      unseal<MailDraft>(sqlText(j, 'payload')).attachments?.[0]?.content,
+      j.broker === 'hunter' ? content : required(exportSpace(s).authorization).pdf,
     );
   const c = snapshot(s).cases.find((c) => c.broker === 'hunter');
-  assert.equal(caseDetail(s, c.id).message.attachments[0].content, undefined);
+  assert.ok(c);
+  const attachment = required(caseDetail(s, c.id).message?.attachments?.[0]);
+  assert.equal(Object.hasOwn(attachment, 'content'), false);
   cleanup(s);
 });
 test('Persönlicher Einmalcode, echte Providerannahme und signierte Fallbestätigung im isolierten Adaptertest', async () => {
@@ -216,18 +242,18 @@ test('Persönlicher Einmalcode, echte Providerannahme und signierte Fallbestäti
   db.prepare('INSERT INTO pilot_grants VALUES(?,?,?)').run(
     digest(token),
     Date.now() + 60000,
-    digest(process.env.PRIVACY_PILOT_EMAIL),
+    digest(required(process.env.PRIVACY_PILOT_EMAIL)),
   );
   await assert.rejects(() => createProfile(auth, input({ mode: 'live', pilotCode: 'invalid' })), /Pilotcode/);
   await createProfile(auth, input({ mode: 'live', pilotCode: token }));
   const second = session().space.id;
   await assert.rejects(() => createProfile(second, input({ mode: 'live', pilotCode: token })), /Pilotcode/);
   cleanup(second);
-  let delivery;
+  let delivery = '';
   globalThis.fetch = async (url, init) => {
     assert.equal(url, 'https://api.resend.com/emails');
-    assert.equal(JSON.parse(init.body).to, 'privacy@apollo.io');
-    delivery = init.headers['Idempotency-Key'];
+    assert.equal(capturedEmail.parse(requestJson(init)).to, 'privacy@apollo.io');
+    delivery = required(new Headers(init?.headers).get('Idempotency-Key'));
     return Response.json({ id: 'synthetic-provider-id' });
   };
   await tick();
@@ -241,7 +267,7 @@ test('Persönlicher Einmalcode, echte Providerannahme und signierte Fallbestäti
   const whKey = Buffer.alloc(32, 31);
   process.env.RESEND_WEBHOOK_SECRET = 'whsec_' + whKey.toString('base64');
   process.env.PRIVACY_INBOUND_DOMAIN = 'reply.example.invalid';
-  const mailHook = (type, data, id) => {
+  const mailHook = (type: string, data: unknown, id: string) => {
     const raw = JSON.stringify({ type, data }),
       stamp = String(Math.floor(Date.now() / 1000));
     const signature =
@@ -252,24 +278,24 @@ test('Persönlicher Einmalcode, echte Providerannahme und signierte Fallbestäti
     return providerEvent(raw, { 'svix-id': id, 'svix-timestamp': stamp, 'svix-signature': signature });
   };
   assert.throws(() => providerEvent('{}', {}), /Signatur/);
-  assert.equal(mailHook('email.delivered', { email_id: 'synthetic-provider-id' }, 'evt1').accepted, true);
-  assert.equal(mailHook('email.delivered', { email_id: 'synthetic-provider-id' }, 'evt1').duplicate, true);
+  assert.partialDeepStrictEqual(mailHook('email.delivered', { email_id: 'synthetic-provider-id' }, 'evt1'), { accepted: true });
+  assert.partialDeepStrictEqual(mailHook('email.delivered', { email_id: 'synthetic-provider-id' }, 'evt1'), { duplicate: true });
   assert.equal(snapshot(auth).cases[0].status, 'delivered');
   assert.ok(snapshot(auth).cases[0].due);
-  assert.equal(
+  assert.partialDeepStrictEqual(
     mailHook(
       'email.received',
       { email_id: 'synthetic-inbound', to: [delivery + '@reply.example.invalid'] },
       'evt2',
-    ).accepted,
-    true,
+    ),
+    { accepted: true }
   );
   assert.equal(snapshot(auth).cases[0].status, 'delivered');
   assert.equal(snapshot(auth).cases[0].replyPending, 1);
   const key = 'x'.repeat(48),
     keys = { apollo: key },
     ts = String(Math.floor(Date.now() / 1000));
-  const sign = (body) =>
+  const sign = (body: string) =>
     createHmac('sha256', key)
       .update(ts + '.' + body)
       .digest('hex');
@@ -283,8 +309,8 @@ test('Persönlicher Einmalcode, echte Providerannahme und signierte Fallbestäti
   assert.throws(() => acceptPartner('apollo', raw, ts, 'a'.repeat(64), keys), /authentifiziert/);
   const wrong = raw.replace(delivery, 'old-job');
   assert.throws(() => acceptPartner('apollo', wrong, ts, sign(wrong), keys), /aktuellen Versand/);
-  assert.equal(acceptPartner('apollo', raw, ts, sign(raw), keys).accepted, true);
-  assert.equal(acceptPartner('apollo', raw, ts, sign(raw), keys).duplicate, true);
+  assert.partialDeepStrictEqual(acceptPartner('apollo', raw, ts, sign(raw), keys), { accepted: true });
+  assert.partialDeepStrictEqual(acceptPartner('apollo', raw, ts, sign(raw), keys), { duplicate: true });
   assert.equal(snapshot(auth).cases[0].status, 'confirmed');
   const suppression = {
     ...JSON.parse(raw),
@@ -292,21 +318,21 @@ test('Persönlicher Einmalcode, echte Providerannahme und signierte Fallbestäti
     status: 'suppressed',
     note: 'Synthetischer Beleg eines dauerhaften Ausschlusses',
   };
-  const sendSuppression = (body) => {
+  const sendSuppression = (body: unknown) => {
     const json = JSON.stringify(body);
     return acceptPartner('apollo', json, ts, sign(json), keys);
   };
   assert.throws(() => sendSuppression(suppression), /belegte Datenbestand/);
   const scoped = { ...suppression, suppressionScope: 'Contributor Database' };
-  assert.equal(sendSuppression(scoped).accepted, true);
-  assert.equal(sendSuppression(scoped).duplicate, true);
+  assert.partialDeepStrictEqual(sendSuppression(scoped), { accepted: true });
+  assert.partialDeepStrictEqual(sendSuppression(scoped), { duplicate: true });
   assert.equal(snapshot(auth).cases[0].status, 'suppressed');
   assert.equal(snapshot(auth).cases[0].erasureConfirmed, 1);
-  assert.equal(caseDetail(auth, c.id).suppression.scope, 'Contributor Database');
-  assert.equal(exportSpace(auth).cases[0].suppression.erasureConfirmed, true);
+  assert.equal(required(caseDetail(auth, c.id).suppression).scope, 'Contributor Database');
+  assert.equal(required(exportSpace(auth).cases[0].suppression).erasureConfirmed, true);
   db.prepare("UPDATE spaces SET next_run='2020-01-01' WHERE id=?").run(auth);
   scheduleCycles();
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(c.id).n, 1);
+  assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(c.id), 'n'), 1);
   assert.equal(snapshot(auth).cases[0].due, null);
   cleanup(auth);
 });
@@ -324,7 +350,7 @@ test('Eine neue Löschbestätigung lässt eine bereits belegte dauerhafte Sperre
       },
       'operator',
     );
-    assert.equal(caseDetail(space, c.id).suppression.erasureConfirmed, false);
+    assert.equal(required(caseDetail(space, c.id).suppression).erasureConfirmed, false);
     assert.throws(
       () => recordReply(space, c.id, { status: 'received', note: 'Veraltete Rückmeldung' }, 'operator'),
       /keine Antwort/,
@@ -336,7 +362,7 @@ test('Eine neue Löschbestätigung lässt eine bereits belegte dauerhafte Sperre
       'operator',
     );
     assert.equal(snapshot(space).cases[0].status, 'suppressed');
-    assert.equal(caseDetail(space, c.id).suppression.erasureConfirmed, true);
+    assert.equal(required(caseDetail(space, c.id).suppression).erasureConfirmed, true);
   } finally {
     cleanup(space);
   }
@@ -367,30 +393,31 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     ],
   }));
   const original = '<structured-test@relay.example.invalid>';
-  let outbound = 0, address, replyBody, reads = 0, onRead;
+  let outbound = 0, address = '', reads = 0;
+  let replyBody: unknown, onRead: (() => void) | null = null;
   globalThis.fetch = async (target, init) => {
     if (target === 'https://api.resend.com/emails') {
       outbound++;
-      address = JSON.parse(init.body).reply_to;
+      address = capturedEmail.parse(requestJson(init)).reply_to;
       return Response.json({ id: 'structured-outbound' });
     }
-    assert.ok(target.startsWith('https://api.resend.com/emails/receiving/'));
-    assert.equal(init.headers.Authorization, 'Bearer synthetic-inbound-key');
-    assert.equal(init.redirect, 'error');
+    assert.ok(String(target).startsWith('https://api.resend.com/emails/receiving/'));
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer synthetic-inbound-key');
+    assert.equal(init?.redirect, 'error');
     reads++;
     onRead?.();
     return Response.json(replyBody);
   };
-  function hook(token, type, data, at = now()) {
+  function hook(token: string, type: string, data: unknown, at = now()) {
     const raw = JSON.stringify({ type, created_at: at, data });
     const stamp = String(Math.floor(Date.now() / 1000));
     const sign = createHmac('sha256', key).update(token + '.' + stamp + '.' + raw).digest('base64');
     return providerEvent(raw, { 'svix-id': token, 'svix-timestamp': stamp, 'svix-signature': 'v1,' + sign });
   }
-  const receive = (id, event = id, to = address) =>
+  const receive = (id: string, event = id, to = address) =>
     hook(event, 'email.received', { email_id: id, to: [to], subject: 'Ungeprüfte Löschbestätigung' });
   const result = () => snapshot(s).cases[0];
-  const mail = (id, text) => ({
+  const mail = (id: string, text: string | null) => ({
     object: 'email', id, to: [address], from: 'privacy@apollo.io', text, html: null,
     authentication: { dkim: 'pass', dmarc: 'pass' },
     headers: { 'In-Reply-To': original }, attachments: [],
@@ -401,12 +428,12 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     assert.equal(await tick(), true);
     const deliveredAt = new Date(Date.now() - 45 * 86400000).toISOString();
     hook('structured-delivered', 'email.delivered', { email_id: 'structured-outbound', message_id: original }, deliveredAt);
-    const due = result().due;
+    const due = required(result().due);
     scheduleDueFollowups(due);
-    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE case_id=? AND kind='followup'").get(result().id).n, 1);
-    assert.equal(receive('wrong-alias', 'wrong-alias', address.replace('@', '@different.')).ignored, true);
-    assert.equal(receive('no-auth').accepted, true);
-    assert.equal(receive('no-auth', 'new-hook-id').duplicate, true);
+    assert.equal(sqlNumber(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE case_id=? AND kind='followup'").get(result().id), 'n'), 1);
+    assert.partialDeepStrictEqual(receive('wrong-alias', 'wrong-alias', address.replace('@', '@different.')), { ignored: true });
+    assert.partialDeepStrictEqual(receive('no-auth'), { accepted: true });
+    assert.partialDeepStrictEqual(receive('no-auth', 'new-hook-id'), { duplicate: true });
     assert.equal(snapshot(s).events.filter(({ kind }) => kind === 'reply').length, 1);
     assert.equal(await tick(), false);
     assert.equal(outbound, 1);
@@ -417,7 +444,7 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     const unverified = pendingBrokerReplies()[0];
     assert.equal(unverified.stage, 'manual');
     assert.equal(unverified.providerReceipt, 'no-auth');
-    assert.ok(!db.prepare('SELECT receipt FROM broker_replies WHERE id=?').get(unverified.id).receipt.includes('no-auth'));
+    assert.ok(!sqlText(db.prepare('SELECT receipt FROM broker_replies WHERE id=?').get(unverified.id), 'receipt').includes('no-auth'));
     assert.ok(!JSON.stringify(exportSpace(s)).includes('no-auth'));
     assert.equal(resolveBrokerReply({ id: unverified.id, status: 'discard' }).resolved, true);
     assert.equal(result().replyPending, 0);
@@ -454,6 +481,7 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     const pending = pendingBrokerReplies()[0];
     const captured = await inspectBrokerReply(pending.id, 'synthetic-inbound-key');
     assert.equal(captured.broker, 'apollo');
+    assert.ok(captured.referenced);
     assert.equal(captured.referenced.referenceMode, 'case-v1');
     assert.equal(captured.referenced.textSha256, null);
     for (const secret of [address, result().id, 'Antwort an', 'Bestätigung für'])
@@ -476,7 +504,7 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
 
     receive('unsettled-job');
     replyBody = mail('unsettled-job', resultText);
-    const job = db.prepare("SELECT id FROM jobs WHERE case_id=? AND kind='initial'").get(result().id).id;
+    const job = sqlText(db.prepare("SELECT id FROM jobs WHERE case_id=? AND kind='initial'").get(result().id), 'id');
     db.prepare("UPDATE jobs SET stage='failed' WHERE id=?").run(job);
     assert.equal(await processReply(), true);
     assert.equal(result().status, 'received');
@@ -491,7 +519,7 @@ test('Fallpost wartet auf einen authentifizierten Treffer und blockiert reservie
     assert.equal(result().status, 'suppressed');
     assert.equal(result().due, null);
     assert.equal(result().replyPending, 0);
-    assert.equal(caseDetail(s, result().id).suppression.scope, 'Fiktives Verzeichnis');
+    assert.equal(required(caseDetail(s, result().id).suppression).scope, 'Fiktives Verzeichnis');
     assert.equal(result().erasureConfirmed, 1);
     receive('auth-recipient-notice');
     replyBody = mail('auth-recipient-notice', recipientText);
@@ -520,14 +548,14 @@ test('Zustellbeleg löst eine einzige Nachfassmail im ursprünglichen Thread aus
   const deliveredAt = new Date(Date.now() - 45 * 86400000).toISOString();
   const due = nextMonth(deliveredAt);
   const key = Buffer.alloc(32, 24);
-  const out = [];
+  const out: z.infer<typeof capturedEmail>[] = [];
   process.env.RESEND_WEBHOOK_SECRET = 'whsec_' + key.toString('base64');
   globalThis.fetch = async (target, init) => {
     assert.equal(target, 'https://api.resend.com/emails');
-    out.push(JSON.parse(init.body));
+    out.push(capturedEmail.parse(requestJson(init)));
     return Response.json({ id: 'timed-delivery-' + out.length });
   };
-  function mailHook(eventId, type, data, at = deliveredAt) {
+  function mailHook(eventId: string, type: string, data: unknown, at = deliveredAt) {
     const raw = JSON.stringify({ type, created_at: at, data });
     const stamp = String(Math.floor(Date.now() / 1000));
     const sign = createHmac('sha256', key)
@@ -549,26 +577,26 @@ test('Zustellbeleg löst eine einzige Nachfassmail im ursprünglichen Thread aus
       message_id: '<initial-msg@relay.example.invalid>',
       to: ['privacy@apollo.io'],
     };
-    assert.equal(
-      mailHook('timed-wrong', 'email.delivered', { ...evidence, to: ['stranger@example.invalid'] }).ignored,
-      true,
+    assert.partialDeepStrictEqual(
+      mailHook('timed-wrong', 'email.delivered', { ...evidence, to: ['stranger@example.invalid'] }),
+      { ignored: true }
     );
     assert.equal(snapshot(s).cases[0].status, 'sent');
-    assert.equal(
+    assert.partialDeepStrictEqual(
       mailHook('timed-invalid-id', 'email.sent', {
         ...evidence,
         message_id: '<initial@relay.example.invalid>\r\nBcc: other@example.invalid',
-      }).accepted,
-      true,
+      }),
+      { accepted: true }
     );
-    assert.equal(db.prepare('SELECT message_id FROM broker_mail_evidence').get().message_id, null);
-    assert.equal(mailHook('timed-origin', 'email.sent', evidence).accepted, true);
-    assert.equal(mailHook('timed-one', 'email.delivered', evidence).accepted, true);
-    assert.equal(mailHook('timed-repeat', 'email.delivered', evidence, now()).accepted, true);
+    assert.equal(required(db.prepare('SELECT message_id FROM broker_mail_evidence').get()).message_id, null);
+    assert.partialDeepStrictEqual(mailHook('timed-origin', 'email.sent', evidence), { accepted: true });
+    assert.partialDeepStrictEqual(mailHook('timed-one', 'email.delivered', evidence), { accepted: true });
+    assert.partialDeepStrictEqual(mailHook('timed-repeat', 'email.delivered', evidence, now()), { accepted: true });
     assert.equal(snapshot(s).cases[0].status, 'delivered');
     assert.equal(snapshot(s).cases[0].due, due);
     assert.equal(snapshot(s).events.filter(({ kind }) => kind === 'delivered').length, 1);
-    const count = () => db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(cid).n;
+    const count = () => sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(cid), 'n');
     scheduleDueFollowups(new Date(Date.parse(due) - 1).toISOString());
     pause(s, true);
     scheduleDueFollowups(due);
@@ -585,10 +613,11 @@ test('Zustellbeleg löst eine einzige Nachfassmail im ursprünglichen Thread aus
       'In-Reply-To': evidence.message_id,
       References: evidence.message_id,
     });
-    assert.ok(snapshot(s).cases[0].due > now());
+    const nextDue = required(snapshot(s).cases[0].due);
+    assert.ok(nextDue > now());
     scheduleDueFollowups(now());
     assert.equal(count(), 2);
-    scheduleDueFollowups(snapshot(s).cases[0].due);
+    scheduleDueFollowups(nextDue);
     assert.equal(snapshot(s).cases[0].status, 'review');
     assert.equal(count(), 2);
   } finally {
@@ -605,7 +634,7 @@ test('Einmalig ergänzte berufliche Adresse startet bestehende Prüffälle ohne 
   assert.equal(snapshot(s).cases[0].status, 'queued');
   assert.equal(snapshot(s).cases[0].id, id);
   supplement(s, { address: 'Beispielstraße 1, 12345 Musterstadt' });
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(id).n, 1);
+  assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(id), 'n'), 1);
   cleanup(s);
 });
 test('Gemeldete Verlängerung verschiebt Nachfragen, bestätigte Sperre zählt separat', async () => {
@@ -659,17 +688,18 @@ test('Personengebundener Pilot nimmt mehrere Arbeitsbereiche an und fixiert Empf
   await assert.rejects(() => createProfile(extra, firstInput), /Pilotcode/);
   assert.throws(() => makePilotInvite({ ...firstProfile, validUntil }), /bereits/);
   assert.equal(snapshot(first).pilotValidUntil, Date.parse(validUntil));
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pilot_invites').get().n, 0);
+  assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM pilot_invites').get(), 'n'), 0);
   assert.ok(!JSON.stringify(db.prepare('SELECT * FROM pilot_scopes').all()).includes('@example.invalid'));
   let providerCalls = 0;
   globalThis.fetch = async (_url, init) => {
     providerCalls++;
-    const body = JSON.parse(init.body);
+    const body = capturedEmail.parse(requestJson(init));
     assert.equal(body.to, 'privacy@vatengi.com');
     assert.match(body.text, /pilot-b@example\.invalid/);
     assert.doesNotMatch(body.text, /pilot-a@example\.invalid|Pilot Beispiel B/);
     return Response.json({ id: 'synthetic-scope-receipt' });
   };
+  assert.ok(broker);
   const oldEmail = broker.email;
   try {
     broker.email = 'different@example.invalid';
@@ -711,9 +741,9 @@ test('Vollmacht gehört zum hinterlegten Dokument und zum freigegebenen Broker',
   let seen = false;
   globalThis.fetch = async (_url, init) => {
     seen = true;
-    const body = JSON.parse(init.body);
+    const body = capturedEmail.parse(requestJson(init));
     assert.equal(body.to, 'privacy@hunter.io');
-    assert.equal(body.attachments[0].content, content);
+    assert.equal(body.attachments?.[0]?.content, content);
     return Response.json({ id: 'synthetic-proof-receipt' });
   };
   await tick();
@@ -737,9 +767,9 @@ test('Geprüfte Broker-Vollmacht wird vom Dienst hinterlegt und beim Start autom
     const c = snapshot(space).cases[0];
     assert.equal(c.status, 'queued');
     const job = db.prepare('SELECT payload FROM jobs WHERE case_id=?').get(c.id);
-    assert.equal(unseal(job.payload).attachments[0].content, proof);
+    assert.equal(unseal<MailDraft>(sqlText(job, 'payload')).attachments?.[0]?.content, proof);
     const scope = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?').get(space);
-    assert.equal(unseal(scope.scope).reviewedMandates, undefined);
+    assert.equal(unseal<Record<string, unknown>>(sqlText(scope, 'scope')).reviewedMandates, undefined);
   } finally {
     cleanup(space);
   }
@@ -774,7 +804,7 @@ test('Angaben im Startprofil gelten nur für Anbieter, die sie für die Zuordnun
     );
     assert.equal(snapshot(space).demo, true);
     await createProfile(space, enrollment);
-    const id = (broker) => snapshot(space).cases.find((c) => c.broker === broker).id;
+    const id = (broker: string) => required(snapshot(space).cases.find((c) => c.broker === broker)).id;
     const post = claimOfficeTask(id('post-at'));
     assert.deepEqual(post.identifiers, {
       name: profile.name,
@@ -793,22 +823,22 @@ test('Angaben im Startprofil gelten nur für Anbieter, die sie für die Zuordnun
     });
     globalThis.fetch = async (target, init) => {
       assert.equal(target, 'https://api.resend.com/emails');
-      const body = JSON.parse(init.body);
+      const body = capturedEmail.parse(requestJson(init));
       assert.equal(body.to, 'team-datenschutz@post.at');
       assert.match(body.text, /Date of birth: 1985-09-10/);
       assert.doesNotMatch(body.text, /firmensicht\.at|43000123456|id-setup@example.invalid/);
       return Response.json({ id: 'synthetic-prefilled-post-receipt' });
     };
     assert.equal(await tick(), true);
-    assert.equal(snapshot(space).cases.find((c) => c.broker === 'post-at').status, 'sent');
+    assert.equal(required(snapshot(space).cases.find((c) => c.broker === 'post-at')).status, 'sent');
     const local = await newSpace({
       phone: profile.phone,
       birthDate: profile.birthDate,
       address: profile.address,
     });
-    assert.equal(snapshot(local).profile.birthDate, undefined);
-    assert.equal(snapshot(local).profile.phone, undefined);
-    assert.equal(snapshot(local).profile.address, '');
+    assert.equal(required(snapshot(local).profile).birthDate, undefined);
+    assert.equal(required(snapshot(local).profile).phone, undefined);
+    assert.equal(required(snapshot(local).profile).address, '');
     cleanup(local);
   } finally {
     cleanup(space);
@@ -863,7 +893,7 @@ test('Mit fortlaufender Vollmacht verlängert der Dienst eine Versandfreigabe oh
     const start = makePilotInvite({ ...profile, validUntil });
     await createProfile(space, { ...profile, mode: 'live', pilotCode: start.token });
     pause(space, true);
-    const signed = exportSpace(space).authorization;
+    const signed = required(exportSpace(space).authorization);
     const authorization = db.prepare('UPDATE authorizations SET document=?,revision=? WHERE space=?');
     const renewal = makePilotInvite(later);
     authorization.run(seal({ ...signed, version: 1 }), 1, space);
@@ -880,7 +910,7 @@ test('Mit fortlaufender Vollmacht verlängert der Dienst eine Versandfreigabe oh
     assert.equal(snapshot(space).pilotValidUntil, Date.parse(later.validUntil));
     assert.equal(snapshot(space).pilotCanRenew, false);
     assert.equal(snapshot(space).paused, true);
-    assert.equal(exportSpace(space).authorization.sha256, signed.sha256);
+    assert.equal(required(exportSpace(space).authorization).sha256, signed.sha256);
   } finally {
     cleanup(space);
   }
@@ -915,8 +945,8 @@ test('Der Dienst behält betreute Fälle bei besonderen Identitätsanforderungen
     result: 'needs-person',
     evidence: 'Synthetische persönliche Bestätigung erbeten',
   });
-  assert.equal(db.prepare('SELECT stage FROM office_tasks WHERE case_id=?').get(cid).stage, 'unclear');
-  assert.equal(snapshot(office).cases[0].officeWaiting, undefined);
+  assert.equal(sqlText(db.prepare('SELECT stage FROM office_tasks WHERE case_id=?').get(cid), 'stage'), 'unclear');
+  assert.equal(Object.hasOwn(snapshot(office).cases[0], 'officeWaiting'), false);
   assert.equal(snapshot(office).cases[0].status, 'review');
   const claimed = claimOfficeTask(cid);
   finishOfficeTask({ ...claimed, result: 'submitted', evidence: 'Synthetischer Einreichungsbeleg' });
@@ -968,7 +998,7 @@ test('Nach geprüfter Vertretung kann der Dienst selbst eine betreute E-Mail ver
   let calls = 0;
   globalThis.fetch = async (url, init) => {
     assert.equal(url, 'https://api.resend.com/emails');
-    const payload = JSON.parse(init.body);
+    const payload = capturedEmail.parse(requestJson(init));
     assert.equal(payload.to, 'datenschutz@az-direct.com');
     assert.match(payload.text, /Beispielstraße 2/);
     assert.doesNotMatch(payload.text, /central@example.invalid/);
@@ -978,22 +1008,22 @@ test('Nach geprüfter Vertretung kann der Dienst selbst eine betreute E-Mail ver
   await Promise.all([tick(), tick()]);
   assert.equal(calls, 1);
   assert.equal(snapshot(office).cases[0].status, 'sent');
-  assert.equal(db.prepare('SELECT stage FROM office_tasks WHERE id=?').get(task.taskId).stage, 'submitted');
+  assert.equal(sqlText(db.prepare('SELECT stage FROM office_tasks WHERE id=?').get(task.taskId), 'stage'), 'submitted');
   recordReply(office, cid, { status: 'received', note: 'Synthetischer Eingang' }, 'operator');
   db.prepare("UPDATE cases SET due='2020-01-01' WHERE id=?").run(cid);
   scheduleDueFollowups();
   scheduleDueFollowups();
   assert.equal(
-    db.prepare("SELECT stage FROM office_tasks WHERE case_id=? AND kind='followup'").get(cid).stage,
+    sqlText(db.prepare("SELECT stage FROM office_tasks WHERE case_id=? AND kind='followup'").get(cid), 'stage'),
     'queued_delivery',
   );
   globalThis.fetch = async (target, init) => {
     assert.equal(target, 'https://api.resend.com/emails');
-    const payload = JSON.parse(init.body);
+    const payload = capturedEmail.parse(requestJson(init));
     assert.equal(payload.to, 'datenschutz@az-direct.com');
     assert.match(payload.text, /Original transmission:/);
     assert.doesNotMatch(payload.text, /Beispielstraße|central@example.invalid/);
-    assert.equal(payload.attachments[0].content, exportSpace(office).authorization.pdf);
+    assert.equal(payload.attachments?.[0]?.content, required(exportSpace(office).authorization).pdf);
     calls++;
     return Response.json({ id: 'simulated-office-followup' });
   };
@@ -1020,16 +1050,18 @@ test('Betreute Mail wird nach einer Adressänderung mit der neuen Anschrift erne
     address: previousAddress,
     mode: 'live',
   });
-  const deliveries = [];
-  t.mock.method(globalThis, 'fetch', async (url, init) => {
+  const deliveries: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
     assert.equal(url, 'https://api.resend.com/emails');
-    const payload = JSON.parse(init.body);
+    const payload = capturedEmail.parse(requestJson(init));
     assert.equal(payload.to, 'datenschutz@az-direct.com');
     deliveries.push(payload.text);
     return Response.json({ id: 'synthetic-new-address-delivery' });
   });
-  const { token } = await registerAccount({ email: person.email, password: 'Fiktives-Testpasswort-20' }, {});
-  const { id, space } = activeAccount(token);
+  const signup = await registerAccount({ email: person.email, password: 'Fiktives-Testpasswort-20' }, {});
+  assert.ok('token' in signup);
+  const { token } = signup;
+  const { id, space } = required(activeAccount(token));
   t.after(() => {
     db.prepare('DELETE FROM accounts WHERE id=?').run(id);
     cleanup(space);
@@ -1044,12 +1076,12 @@ test('Betreute Mail wird nach einer Adressänderung mit der neuen Anschrift erne
   assert.equal(originalTask.identifiers.address, previousAddress);
   const evidence = 'Synthetische Prüfung des Vertretungswegs.';
   finishOfficeTask({ ...originalTask, result: 'queue-email', evidence });
-  const oldDraft = db.prepare('SELECT job FROM office_outbox WHERE task=?').get(originalTask.taskId).job;
+  const oldDraft = sqlText(db.prepare('SELECT job FROM office_outbox WHERE task=?').get(originalTask.taskId), 'job');
   removeProfileData(account, 'legacy-address');
   addProfileData(account, 'address', currentAddress);
   assert.equal(await tick(), true);
-  assert.deepEqual(deliveries, []);
-  assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(oldDraft).stage, 'data_changed');
+  assert.equal(deliveries.length, 0);
+  assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(oldDraft), 'stage'), 'data_changed');
 
   const currentTask = claimOfficeTask(caseId);
   assert.equal(currentTask.identifiers.address, currentAddress);
@@ -1091,13 +1123,12 @@ test('Nationale EU-Neuzugänge bleiben regional und gehen ohne Versandfreigabe i
     await createProfile(space, { ...person, mode: 'live', pilotCode: grant.token });
     const cases = snapshot(space).cases;
     assert.equal(cases.length, 2);
-    assert.ok(cases.every((entry) => entry.status === 'review' && !entry.officeWaiting));
-    const task = claimOfficeTask(cases.find((entry) => entry.broker === 'racius-pt').id);
+    assert.ok(cases.every((entry) => entry.status === 'review' && !Object.hasOwn(entry, 'officeWaiting')));
+    const task = claimOfficeTask(required(cases.find((entry) => entry.broker === 'racius-pt')).id);
     assert.equal(task.contact, 'info+dpo@racius.com');
     assert.deepEqual(task.identifiers, {});
     assert.equal(
-      db.prepare('SELECT COUNT(*) AS n FROM jobs j JOIN cases c ON c.id=j.case_id WHERE c.space=?').get(space)
-        .n,
+      sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM jobs j JOIN cases c ON c.id=j.case_id WHERE c.space=?').get(space), 'n'),
       0,
     );
   } finally {
