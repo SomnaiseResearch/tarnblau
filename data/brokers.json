@@ -1050,11 +1050,11 @@
     "url": "https://www.dtme.de/ihr-eintrag/privat-eintrag-loeschen/",
     "identifiers": [
       "name",
-      "email"
+      "phone"
     ],
-    "agentPolicy": "Das Portal ermöglicht die Löschung eines Privat-Eintrags. Eine Rolle für Bevollmächtigte im Selbstbedienungsportal belegt keinen automatischen E-Mail-Weg.",
+    "agentPolicy": "DTM erlaubt nach Ziffer 2.2 der AGB ausdrücklich, einen privaten Eintrag im Namen der betroffenen Person mit Vollmacht löschen zu lassen. DTM kann den Vollmachtsnachweis nachfordern. Der Antragstellende gibt eine E-Mail-Adresse für Rückfragen und den Bestätigungslink an. Die E-Mail-Adresse dient der Kommunikation. Zur Zuordnung benötigt das Formular Nachname und vollständige Rufnummer des Eintrags.",
     "dispatch": "assisted",
-    "notes": "DTM bietet Teilnehmerdaten als Datenservice an. Das Löschformular verlangt Nachname, Vorwahl und Rufnummer des Eintrags sowie eine E-Mail-Adresse für den Rückkanal. Weitere Unterlagen können für die Prüfung angefordert werden.",
+    "notes": "Das Privat-Löschformular gilt für Das Telefonbuch und Das Örtliche. DTM bestätigt die Umsetzung per E-Mail. Der gesonderte Widerspruch gegen Rückwärtssuche lässt einen Eintrag in der normalen Namenssuche bestehen. DTM kann weitere Unterlagen zur Prüfung nachfordern.",
     "sources": [
       "https://www.dtme.de/ihr-eintrag/privat-eintrag-loeschen/",
       "https://www.dtme.de/datenschutz-ihr-eintrag/",
@@ -4325,6 +4325,124 @@
       "https://www.mijnkredietregistratie.nl/nl/verzoek-tot-verwijdering-van-registratie",
       "https://communicatie.bkr.nl/nl/privacy",
       "https://communicatie.bkr.nl/nl/voor-wie/kredietaanbieders"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "big-infomonitor-pl",
+    "name": "BIG InfoMonitor S.A. · Schuldnerregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "PL"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "agentPolicy": "Bei einer konkreten Meldung kann eine bevollmächtigte Person einen Widerspruch mit Antrag auf Löschung oder Berichtigung einreichen. Nach §§ 36–38 sind Schriftform der Vollmacht und mindestens eine Kopie erforderlich. Bei elektronischer Einreichung genügt ein lesbarer Scan oder ein Foto der Vollmacht. Das Verfahren ist postalisch, über das Formular auf BIG.pl oder per E-Mail an sprzeciw@big.pl dokumentiert. Zusätzlich sind Angaben zur Vertretung, die PESEL der betroffenen Privatperson, Daten der Forderung und Belege zum Einwand erforderlich.",
+    "dispatch": "assisted",
+    "notes": "BIG InfoMonitor führt auch Forderungsmeldungen zu Privatpersonen. Der Widerspruch betrifft einen konkreten Registereintrag. Liegen die Voraussetzungen vor, kann die Auskunft über den beanstandeten Eintrag während der Prüfung vorübergehend ausgesetzt werden.",
+    "sources": [
+      "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
+      "https://www.big.pl/download/regulaminy-i-dokumenty/regulaminy/regulamin_zarzadzania_danymi_big_infomonitor.pdf#page=15",
+      "https://www.big.pl/reklamacja"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "erif-big-pl",
+    "name": "ERIF BIG S.A. · Schuldnerregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "PL"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://erif.pl/wp-content/uploads/formularz-wniesienia-sprzeciwu.pdf",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Das Verbraucherformular erlaubt einen Widerspruch mit Antrag auf Löschung oder Berichtigung durch eine bevollmächtigte Person. Erforderlich sind eine schriftliche Vollmacht als Kopie, elektronisch als lesbarer Scan oder Foto, sowie Angaben zur Vertretung. ERIF nennt das ausgefüllte Formular per Post oder per E-Mail an reklamacje@erif.pl. Benötigt werden auch die PESEL der betroffenen Privatperson, Gläubiger, Rechtsgrund, Betrag, Währung und Nachweise zum Einwand. Die Antwortadresse dient der Kommunikation.",
+    "dispatch": "assisted",
+    "notes": "ERIF stellt Bonitätsinformationen über Forderungsmeldungen auch zu Privatpersonen bereit. Das Formular betrifft eine konkrete Meldung, beispielsweise eine unrichtige oder überholte Forderung. Eine vorübergehende Einschränkung der Weitergabe während der Prüfung ist möglich.",
+    "sources": [
+      "https://erif.pl/wp-content/uploads/formularz-wniesienia-sprzeciwu.pdf",
+      "https://erif.pl/wp-content/uploads/ERIF_Regulamin_Zarzadzania_Danymi.pdf#page=18",
+      "https://erif.pl/dokumenty-linia/konsumenci/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "bde-cirbe-es",
+    "name": "Banco de España · CIRBE-Kreditregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "ES"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://sedeelectronica.bde.es/sede/es/tramites/reclamacion-entidad-disconformidad-cirbe-p60.html",
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "agentPolicy": "Das Verfahren zur Berichtigung oder Löschung eines konkreten Krediteintrags nennt die Einreichung in Vertretung. Für den Papierweg verlangt Banco de España das unterschriebene Formular FDU-030, Angaben zum beanstandeten Kredit, eine Anschrift und Belege. Bei Vertretung sind Identitätsnachweise der betroffenen sowie der vertretenden Person und eine für dieses Verfahren gültige Vollmacht oder andere öffentliche Urkunde nach den amtlichen Anforderungen nötig. Der veröffentlichte Papierweg führt zur CIRBE per Post oder über eine Filiale der Banco de España.",
+    "dispatch": "assisted",
+    "notes": "CIRBE ist das spanische Kreditrisikoregister und erfasst auch Kredite von Privatpersonen. Beanstandet werden unrichtige oder unvollständige Angaben. Banco de España leitet die Beschwerde an das meldende Institut weiter. Dieses prüft, berichtigt oder löscht die Meldung.",
+    "sources": [
+      "https://sedeelectronica.bde.es/sede/es/tramites/reclamacion-entidad-disconformidad-cirbe-p60.html",
+      "https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/cirbe/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "zecible-note-bleue-fr",
+    "name": "Zecible · Note Bleue",
+    "category": "Adresshandel",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "confidentialite@zecible.fr",
+    "url": "https://mydata.zecible.fr/faq",
+    "identifiers": [
+      "email"
+    ],
+    "agentPolicy": "MyData nennt diese E-Mail-Adresse als Kontakt für Datenschutzrechte einschließlich Löschung und Widerspruch. Das Suchformular ordnet Bestandsdaten wahlweise über die private E-Mail-Adresse oder die Mobilnummer zu. Öffentlich beschrieben sind die Identitätsprüfung und die Suche mit einer Kennung pro Formularabfrage. Ob eine Vollmacht, ein Antwortpostfach des Dienstes oder mehrere gespeicherte Adressen in einem Schreiben akzeptiert werden, ist offen.",
+    "dispatch": "assisted",
+    "notes": "Note Bleue vermietet und verkauft französische Adressdateien für Werbung an Privatpersonen und Unternehmen. Das Portal erlaubt die Zuordnung und einen Löschantrag. Widerspruch gegen Direktwerbung und Löschung sind eigene Rechte. Die AGB verpflichten Abnehmer bestimmter Dateien, Änderungen und Löschungen regelmäßig abzugleichen. Daraus folgt keine dauerhaft bestätigte Werbesperre für die einzelne Adresse.",
+    "sources": [
+      "https://mydata.zecible.fr/faq",
+      "https://mydata.zecible.fr/",
+      "https://mydata.zecible.fr/contact",
+      "https://www.zecible.fr/politique-de-confidentialite/",
+      "https://www.zecible.fr/conditions-generales-de-vente/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "tagadamedia-fr",
+    "name": "Tagadamedia · Gewinnspiel-Werbedaten",
+    "category": "Adresshandel",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "dpo@tagadamedia.com",
+    "url": "https://contest-fr.tagadamedia.com/about/rgpd",
+    "identifiers": [
+      "email"
+    ],
+    "agentPolicy": "Die französische Erklärung nennt E-Mail an den Datenschutzbeauftragten ausdrücklich für Löschanträge und Widersprüche. Sie dokumentiert die ursprüngliche Gewinnspiel-E-Mail-Adresse als Suchkennung im Abmeldezentrum. Der Anbieter kann vor der Bearbeitung die Identität prüfen. Weitere erforderliche Angaben im Mailverfahren, die stellvertretende Einreichung und die gemeinsame Bearbeitung mehrerer Adressen sind öffentlich nicht beschrieben.",
+    "dispatch": "assisted",
+    "notes": "Tagadamedia erhebt private Kontaktdaten bei Gewinnspielen und gibt sie nach Einwilligung an benannte Werbepartner weiter. Das Abmeldezentrum ordnet Werbeeinwilligungen über die bei der Teilnahme verwendete E-Mail-Adresse zu. Dortiges Abmelden und eine Löschung beim Anbieter sind getrennte Verfahren. Empfänger können für ihre eigenen Bestände selbst verantwortlich sein.",
+    "sources": [
+      "https://contest-fr.tagadamedia.com/about/rgpd",
+      "https://subscription-fr.tagadamedia.com/",
+      "https://contest-fr.tagadamedia.com/partners"
     ],
     "checkedAt": "2026-12-05"
   }
