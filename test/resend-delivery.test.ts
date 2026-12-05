@@ -1,8 +1,74 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { brokerDeliveryTick } from '../services/broker-worker.ts';
 import { maxResendRetryAfterMs, minResendRetryAfterMs, sendBrokerMail } from '../services/resend-delivery.ts';
 
-const request = () => sendBrokerMail({}, 'synthetic-request-id', 'synthetic-api-key');
+const legacyEnvelope = {
+  subject: 'Synthetische Anfrage', to: 'privacy@broker.example.invalid', text: 'Synthetischer Inhalt',
+  headers: { 'In-Reply-To': '<test@example.invalid>' },
+  attachments: [{ filename: 'proof.pdf', content: 'dGVzdA==' }],
+  from: 'Fixture <worker@example.invalid>', reply_to: 'reply@example.invalid',
+};
+const worker = {
+  origin: 'https://dispatch.example.invalid', name: 'fixture', token: 'fixture-token',
+  key: 'synthetic-api-key', providerKey: 'fixture-fingerprint',
+};
+const reference = { id: '00000000-0000-4000-8000-000000000001', lease: '00000000-0000-4000-8000-000000000002' };
+const request = () => sendBrokerMail(legacyEnvelope, 'synthetic-request-id', worker.key);
+
+test('Der Worker weist ungültige Freigaben vor dem Versand ab', async t => {
+  const sendBefore = Date.now() + 60_000;
+  let grant: unknown = { ...reference, sendBefore: 'ungültig' };
+  let payload: unknown;
+  const paths: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    paths.push(url);
+    if (url === worker.origin + '/claim') return Response.json(grant);
+    if (url === worker.origin + '/permit') return Response.json({ sendBefore, payload });
+    assert.fail('Ein Worker mit ungültiger Freigabe darf nicht senden.');
+  });
+  await assert.rejects(brokerDeliveryTick(worker), /Versandfreigabe ist unvollständig/);
+  assert.deepEqual(paths.splice(0), [worker.origin + '/claim']);
+  grant = { ...reference, sendBefore };
+  for (const invalidPayload of [
+    { ...legacyEnvelope, to: [legacyEnvelope.to] },
+    { ...legacyEnvelope, bcc: 'unbekannt@example.invalid' },
+    { ...legacyEnvelope, text: null },
+    { ...legacyEnvelope, attachments: [{ filename: 'proof.pdf', content: null }] },
+    { ...legacyEnvelope, tags: [{ name: 'dispatch', value: null }] },
+  ]) {
+    payload = invalidPayload;
+    await assert.rejects(brokerDeliveryTick(worker), /Versandfreigabe ist unvollständig/);
+    assert.deepEqual(paths.splice(0), [worker.origin + '/claim', worker.origin + '/permit']);
+  }
+});
+
+test('Der Worker kann den Originalumschlag ohne Tags wiederholen und speichert nur geprüfte Belege', async t => {
+  const sendBefore = Date.now() + 60_000;
+  let providerReceipt = 'ungültiger Beleg';
+  const outcomes: unknown[] = [];
+  const deliveries: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, input: { body: string; headers: Record<string, string> }) => {
+    if (url === worker.origin + '/claim') return Response.json({ ...reference, sendBefore });
+    if (url === worker.origin + '/permit') return Response.json({ sendBefore, payload: legacyEnvelope });
+    if (url === worker.origin + '/result') {
+      outcomes.push(JSON.parse(input.body));
+      return new Response(null, { status: 204 });
+    }
+    assert.equal(url, 'https://api.resend.com/emails');
+    assert.equal(input.headers['Idempotency-Key'], reference.id);
+    deliveries.push(input.body);
+    return Response.json({ id: providerReceipt, ignored: 'unbekanntes Feld' });
+  });
+  assert.equal(await brokerDeliveryTick(worker), true);
+  providerReceipt = 'fixture-receipt';
+  assert.equal(await brokerDeliveryTick(worker), true);
+  assert.deepEqual(deliveries, Array(2).fill(JSON.stringify(legacyEnvelope)));
+  assert.deepEqual(outcomes, [
+    { ...reference, outcome: 'retry' },
+    { ...reference, outcome: 'accepted', receipt: providerReceipt },
+  ]);
+});
 
 async function acceptsDelay(delay) {
   await assert.rejects(request(), error => {

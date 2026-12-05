@@ -1,8 +1,29 @@
 import { pathToFileURL } from 'node:url';
 import { deliveryIdFormat, dispatchClientConfig } from './dispatch-config.ts';
-import { isReceiptId, sendBrokerMail } from './resend-delivery.ts';
+import { sendBrokerMail } from './resend-delivery.ts';
+import { isRecord } from './validation.ts';
 import type { BrokerWorkerConfig } from './dispatch-config.ts';
-import type { DeliveryFailure, DeliveryGrant, DeliveryPermit, DeliveryResult } from './engine-types.ts';
+import type { DeliveryFailure, DeliveryGrant, DeliveryResult } from './engine-types.ts';
+import type { BrokerMailPayload } from './resend-delivery.ts';
+
+const mailFields = new Set(['to', 'from', 'subject', 'text', 'reply_to', 'headers', 'attachments', 'tags']);
+const threadingFields = new Set(['in-reply-to', 'references']);
+const singleMailbox = /^[^\s\x00-\x1f\x7f,;<>@]+@[^\s\x00-\x1f\x7f,;<>@]+$/;
+
+function isBrokerMail(value: unknown): value is BrokerMailPayload {
+  if (!isRecord(value) || !Object.keys(value).every(key => mailFields.has(key))) return false;
+  const { to, from, subject, text, reply_to, headers, attachments, tags } = value;
+  return typeof to === 'string' && singleMailbox.test(to) &&
+    typeof from === 'string' && from.length > 0 && typeof subject === 'string' && typeof text === 'string' &&
+    (reply_to === undefined || (typeof reply_to === 'string' && singleMailbox.test(reply_to))) &&
+    (headers === undefined || (isRecord(headers) && Object.entries(headers).every(([key, header]) =>
+      threadingFields.has(key.toLowerCase()) && typeof header === 'string' && !/[\r\n]/.test(header)))) &&
+    (attachments === undefined || (Array.isArray(attachments) && attachments.every((part: unknown) =>
+      isRecord(part) && Object.keys(part).length === 2 &&
+      typeof part.filename === 'string' && typeof part.content === 'string'))) &&
+    (tags === undefined || (Array.isArray(tags) && tags.every((tag: unknown) =>
+      isRecord(tag) && Object.keys(tag).length === 2 && typeof tag.name === 'string' && typeof tag.value === 'string')));
+}
 
 function gateway(config: BrokerWorkerConfig, path: '/claim' | '/permit' | '/result', input: object) {
   return fetch(config.origin + path, {
@@ -26,13 +47,15 @@ async function send(config: BrokerWorkerConfig, grant: DeliveryGrant): Promise<D
   });
   if (released.status === 409) return { outcome: 'not-started' };
   if (!released.ok) throw new Error('Zentrale Versandfreigabe fehlgeschlagen.');
-  const { payload, sendBefore }: Partial<DeliveryPermit> = await released.json();
-  if (typeof sendBefore !== 'number' || !Number.isFinite(sendBefore) || typeof payload?.to !== 'string')
+  const permit: unknown = await released.json();
+  if (!isRecord(permit) || typeof permit.sendBefore !== 'number' || !Number.isFinite(permit.sendBefore) ||
+    !isBrokerMail(permit.payload))
     throw new Error('Die Versandfreigabe ist unvollständig.');
-  if (Date.now() >= Math.min(grant.sendBefore, sendBefore)) return { outcome: 'not-started' };
+  if (Date.now() >= Math.min(grant.sendBefore, permit.sendBefore)) return { outcome: 'not-started' };
   try {
-    const receipt = await sendBrokerMail(payload, grant.id, config.key);
-    return isReceiptId(receipt?.id) ? { outcome: 'accepted', receipt: receipt.id } : { outcome: 'retry' };
+    // Keep an approved envelope intact, including field order, when Resend sees the same idempotency key again.
+    const receipt = await sendBrokerMail(permit.payload, grant.id, config.key);
+    return receipt ? { outcome: 'accepted', receipt: receipt.id } : { outcome: 'retry' };
   } catch (error) {
     const failure: DeliveryFailure = error && typeof error === 'object' ? error : {};
     if (failure.retryAfterMs !== undefined) return { outcome: 'throttled', retryAfterMs: failure.retryAfterMs };
@@ -43,9 +66,9 @@ export async function brokerDeliveryTick(config: BrokerWorkerConfig) {
   const response = await gateway(config, '/claim', { providerKey: config.providerKey });
   if (response.status === 204) return false;
   if (!response.ok) throw new Error('Broker-Worker erhält keine Versandfreigabe.');
-  const grant: Partial<DeliveryGrant> | null = await response.json();
+  const grant: unknown = await response.json();
   if (
-    typeof grant?.id !== 'string' || !deliveryIdFormat.test(grant.id) ||
+    !isRecord(grant) || typeof grant.id !== 'string' || !deliveryIdFormat.test(grant.id) ||
     typeof grant.lease !== 'string' || !deliveryIdFormat.test(grant.lease) ||
     typeof grant.sendBefore !== 'number' ||
     !Number.isFinite(grant.sendBefore)

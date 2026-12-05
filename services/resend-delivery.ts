@@ -1,4 +1,8 @@
 import type { BrokerEnvelope } from './engine-types.ts';
+import { isRecord } from './validation.ts';
+
+// Persisted envelopes created before delivery tags were introduced still use their original payload.
+export type BrokerMailPayload = Omit<BrokerEnvelope, 'tags'> & { tags?: BrokerEnvelope['tags'] };
 
 const receiptFormat = /^[A-Za-z0-9._~+\-/=]{1,160}$/;
 export const isReceiptId = (id: unknown): id is string => typeof id === 'string' && receiptFormat.test(id);
@@ -50,7 +54,7 @@ function resendRetryAfterMs(header: string | null | undefined) {
     : Math.min(maxResendRetryAfterMs, Math.max(minResendRetryAfterMs, delay));
 }
 
-export async function sendBrokerMail(payload: BrokerEnvelope, id: string, key: string): Promise<{ id?: unknown } | null> {
+export async function sendBrokerMail(payload: BrokerMailPayload, id: string, key: string): Promise<{ id: string } | null> {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     signal: AbortSignal.timeout(15000),
@@ -71,5 +75,6 @@ export async function sendBrokerMail(payload: BrokerEnvelope, id: string, key: s
       ...retry,
     });
   }
-  return response.json();
+  const receipt: unknown = await response.json().catch(() => null);
+  return isRecord(receipt) && isReceiptId(receipt.id) ? { id: receipt.id } : null;
 }

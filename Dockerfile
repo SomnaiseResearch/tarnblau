@@ -22,7 +22,7 @@ ENTRYPOINT ["node", "deploy/forward.ts"]
 
 FROM base AS broker-worker
 COPY package.json ./
-COPY services/broker-worker.ts services/container-start.ts services/dispatch-config.ts services/production-check.ts services/production-health.ts services/resend-delivery.ts services/restore-guard.ts ./services/
+COPY services/broker-worker.ts services/container-start.ts services/dispatch-config.ts services/production-check.ts services/production-health.ts services/resend-delivery.ts services/restore-guard.ts services/validation.ts ./services/
 USER node
 CMD ["node", "services/broker-worker.ts"]
 
