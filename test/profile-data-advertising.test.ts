@@ -24,12 +24,13 @@ after(() => {
 });
 
 async function member(name: string, verify: boolean) {
-  const { token } = await registerAccount({ email: name + '@example.invalid', password: 'Nur für den synthetischen Test 84' }, {});
-  const account = activeAccount(token);
+  const signup = await registerAccount({ email: name + '@example.invalid', password: 'Nur für den synthetischen Test 84' }, {});
+  assert.ok('token' in signup);
+  const account = activeAccount(signup.token);
   assert.ok(account);
   if (!verify) return account;
   db.prepare('INSERT INTO account_email_verifications VALUES(?,?)').run(account.id, Date.now());
-  const verified = activeAccount(token);
+  const verified = activeAccount(signup.token);
   assert.ok(verified?.emailVerified);
   return verified;
 }

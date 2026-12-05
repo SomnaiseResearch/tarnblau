@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ActiveAccount } from '../services/accounts.ts';
 
 const data = mkdtempSync(join(tmpdir(), 'privacy-family-'));
 process.env.PRIVACY_DATA = data;
@@ -32,15 +33,21 @@ after(() => {
 });
 const password = 'Test-only family password 63';
 
-async function account(email, verify = true) {
-  const { token } = await registerAccount({ email, password }, {});
-  const user = activeAccount(token);
-  if (verify)
+async function account(email: string, verify = true) {
+  const signup = await registerAccount({ email, password }, {});
+  assert.ok('token' in signup);
+  const { token } = signup;
+  let user = activeAccount(token);
+  assert.ok(user);
+  if (verify) {
     db.prepare('INSERT INTO account_email_verifications VALUES(?,?)').run(user.id, Date.now());
-  return { token, user: activeAccount(token) };
+    user = activeAccount(token);
+    assert.ok(user?.emailVerified);
+  }
+  return { token, user };
 }
 
-function protection(user) {
+function protection(user: ActiveAccount) {
   db.prepare("UPDATE spaces SET demo=0,mode='live',mandate=?,profile=? WHERE id=?")
     .run(Date.now(), seal({ name: 'Fiktives Familienmitglied', email: user.email,
       workEmailAddress: 'person-job@example.invalid', address: 'Fiktive Privatanschrift' }), user.space);
@@ -70,6 +77,7 @@ test('Einladungslinks sind anonym und führen nur nach Bestätigung zur Mitglied
   assert.deepEqual(previewFamilyInvite(member, { token }), { expiresAt });
   assert.deepEqual(previewFamilyInvite(outsider.user, { token }), { expiresAt });
   const stored = db.prepare('SELECT * FROM family_invites WHERE id=?').get(id);
+  assert.ok(stored);
   assert.notEqual(stored.token_hash, token);
   assert.equal(stored.applicant, null);
   assert.equal(stored.legacy_email_key, null);
@@ -78,9 +86,10 @@ test('Einladungslinks sind anonym und führen nur nach Bestätigung zur Mitglied
   });
   assert.deepEqual(familyState(owner).members, []);
   const [request] = familyState(owner).invites;
+  assert.ok(request?.requested);
   assert.deepEqual(request, { id, expiresAt, requested: true, requestEmail: member.email, requestedAt: request.requestedAt });
   assert.ok(Number.isInteger(request.requestedAt));
-  assert.equal(db.prepare('SELECT token_hash FROM family_invites WHERE id=?').get(id).token_hash, null);
+  assert.equal(db.prepare('SELECT token_hash FROM family_invites WHERE id=?').get(id)?.token_hash, null);
   assert.throws(() => previewFamilyInvite(outsider.user, { token }), { status: 403 });
   assert.throws(() => joinFamily(outsider.user, { token }), { status: 403 });
   assert.throws(() => joinFamily(member, { token }), { status: 409 });
@@ -100,7 +109,7 @@ test('Einladungslinks sind anonym und führen nur nach Bestätigung zur Mitglied
   const expired = inviteFamilyMember(owner, Date.now() - 86400000);
   assert.throws(() => joinFamily(member, { token: expired.invitation.token }, expired.invitation.expiresAt), { status: 403 });
   discardExpiredFamilyInvites(expired.invitation.expiresAt);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM family_invites').get().n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM family_invites').get()?.n, 0);
   signOutAccount(outsider.user);
   assert.throws(() => familyState(outsider.user), { status: 401 });
 });
@@ -148,11 +157,12 @@ test('Einladungsfenster gilt pro Verwaltungskonto und überlebt Widerruf und Auf
   createFamily(owner, at);
   createFamily(otherOwner, at);
   const separate = inviteFamilyMember(owner, at).invitation;
-  let latest;
+  let latest: typeof separate | undefined;
   for (let i = 0; i < 23; i++) {
     if (latest) revokeFamilyInvite(owner, { inviteId: latest.id }, at);
     latest = inviteFamilyMember(owner, at).invitation;
   }
+  assert.ok(latest);
 
   assert.throws(() => inviteFamilyMember(owner, beforeRenewal), {
     status: 429,
@@ -228,15 +238,15 @@ test('Familienstatus enthält nur freigegebene Zahlen und Austritte wirken sich 
   assert.equal(familyState(owner).members[0].summary, null);
   removeFamilyMember(owner, { memberId: shared.id });
   assert.equal(familyState(member).role, null);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(member.space).n, 3);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(member.space)?.n, 3);
   const reInvite = inviteFamilyMember(owner).invitation;
   joinFamily(member, { token: reInvite.token, shareSummary: true });
   assert.deepEqual(familyState(owner).members, []);
   approveFamilyRequest(owner, { inviteId: reInvite.id });
-  assert.equal(familyState(owner).members[0].summary.active, true);
+  assert.equal(familyState(owner).members[0].summary?.active, true);
   leaveFamily(owner);
   assert.equal(familyState(member).role, null);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(member.space).n, 3);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cases WHERE space=?').get(member.space)?.n, 3);
 });
 
 test('Konto-Neustart und Löschung greifen über Kontogrenzen hinweg nur auf die Familienzuordnung zu', async () => {
@@ -248,7 +258,7 @@ test('Konto-Neustart und Löschung greifen über Kontogrenzen hinweg nur auf die
   const invite = inviteFamilyMember(owner).invitation;
   joinFamily(member, { token: invite.token, shareSummary: true });
   approveFamilyRequest(owner, { inviteId: invite.id });
-  assert.equal(familyState(owner).members[0].summary.completed, 2);
+  assert.equal(familyState(owner).members[0].summary?.completed, 2);
   resetAccountWorkspace(member);
   const reset = activeAccount(memberSession.token);
   assert.equal(familyState(reset).role, 'member');

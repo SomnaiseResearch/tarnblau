@@ -21,12 +21,14 @@ test('Der Worker weist ungültige Freigaben vor dem Versand ab', async t => {
   let grant: unknown = { ...reference, sendBefore: 'ungültig' };
   let payload: unknown;
   const paths: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (url: string) => {
+  const fetchFixture: typeof fetch = async (target) => {
+    const url = String(target);
     paths.push(url);
     if (url === worker.origin + '/claim') return Response.json(grant);
     if (url === worker.origin + '/permit') return Response.json({ sendBefore, payload });
     assert.fail('Ein Worker mit ungültiger Freigabe darf nicht senden.');
-  });
+  };
+  t.mock.method(globalThis, 'fetch', fetchFixture);
   await assert.rejects(brokerDeliveryTick(worker), /Versandfreigabe ist unvollständig/);
   assert.deepEqual(paths.splice(0), [worker.origin + '/claim']);
   grant = { ...reference, sendBefore };
@@ -48,18 +50,21 @@ test('Der Worker kann den Originalumschlag ohne Tags wiederholen und speichert n
   let providerReceipt = 'ungültiger Beleg';
   const outcomes: unknown[] = [];
   const deliveries: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (url: string, input: { body: string; headers: Record<string, string> }) => {
+  const fetchFixture: typeof fetch = async (target, input) => {
+    const url = String(target);
     if (url === worker.origin + '/claim') return Response.json({ ...reference, sendBefore });
     if (url === worker.origin + '/permit') return Response.json({ sendBefore, payload: legacyEnvelope });
+    assert.ok(typeof input?.body === 'string');
     if (url === worker.origin + '/result') {
       outcomes.push(JSON.parse(input.body));
       return new Response(null, { status: 204 });
     }
     assert.equal(url, 'https://api.resend.com/emails');
-    assert.equal(input.headers['Idempotency-Key'], reference.id);
+    assert.equal(new Headers(input.headers).get('Idempotency-Key'), reference.id);
     deliveries.push(input.body);
     return Response.json({ id: providerReceipt, ignored: 'unbekanntes Feld' });
-  });
+  };
+  t.mock.method(globalThis, 'fetch', fetchFixture);
   assert.equal(await brokerDeliveryTick(worker), true);
   providerReceipt = 'fixture-receipt';
   assert.equal(await brokerDeliveryTick(worker), true);
@@ -70,8 +75,9 @@ test('Der Worker kann den Originalumschlag ohne Tags wiederholen und speichert n
   ]);
 });
 
-async function acceptsDelay(delay) {
+async function acceptsDelay(delay: number) {
   await assert.rejects(request(), error => {
+    assert.ok(error instanceof Error && 'permanent' in error && 'retryAfterMs' in error);
     assert.equal(error.message, 'Versanddienst meldet HTTP 429.');
     assert.equal(error.permanent, false);
     assert.equal(error.retryAfterMs, delay);
@@ -80,12 +86,12 @@ async function acceptsDelay(delay) {
 }
 
 test('Resend 429 uses integer delay seconds with a one-second floor and a one-day ceiling', async t => {
-  let value;
+  let value: string | null = null;
   t.mock.method(globalThis, 'fetch', async () => new Response(null, {
     status: 429,
     headers: value === null ? {} : { 'Retry-After': value },
   }));
-  for (const [header, expected] of [
+  const examples = [
     [null, minResendRetryAfterMs],
     ['0', minResendRetryAfterMs],
     ['12', 12_000],
@@ -98,7 +104,8 @@ test('Resend 429 uses integer delay seconds with a one-second floor and a one-da
     ['1e4', minResendRetryAfterMs],
     ['\u00a012', minResendRetryAfterMs],
     ['3, 5', minResendRetryAfterMs],
-  ]) {
+  ] as const;
+  for (const [header, expected] of examples) {
     value = header;
     await acceptsDelay(expected);
   }
@@ -106,12 +113,12 @@ test('Resend 429 uses integer delay seconds with a one-second floor and a one-da
 
 test('Resend 429 accepts the three HTTP-date formats and ignores invalid or elapsed dates', async t => {
   t.mock.method(Date, 'now', () => Date.parse('2026-12-05T11:00:00.500Z'));
-  let value;
+  let value = '';
   t.mock.method(globalThis, 'fetch', async () => new Response(null, {
     status: 429,
     headers: { 'Retry-After': value },
   }));
-  for (const [header, expected] of [
+  const examples = [
     ['Sat, 05 Dec 2026 11:00:06 GMT', 5_500],
     ['Saturday, 05-Dec-26 11:00:06 GMT', 5_500],
     ['Sat Dec  5 11:00:06 2026', 5_500],
@@ -123,22 +130,24 @@ test('Resend 429 accepts the three HTTP-date formats and ignores invalid or elap
     ['Fri, 05 Dec 2026 11:00:06 GMT', minResendRetryAfterMs],
     ['Saturda, 05-Dec-26 11:00:06 GMT', minResendRetryAfterMs],
     ['2027-01-01T11:00:00Z', minResendRetryAfterMs],
-  ]) {
+  ] as const;
+  for (const [header, expected] of examples) {
     value = header;
     await acceptsDelay(expected);
   }
 });
 
 test('Retry-After appears only for 429 and provider error bodies are discarded', async t => {
-  let status;
+  let status = 400;
   let cancelled = 0;
-  t.mock.method(globalThis, 'fetch', async () => new Response(new ReadableStream({
-    start(controller) { controller.enqueue('provider-only error text'); },
+  t.mock.method(globalThis, 'fetch', async () => new Response(new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(Buffer.from('provider-only error text')); },
     cancel() { cancelled++; },
   }), { status, headers: { 'Retry-After': '15' } }));
-  for (const [code, permanent] of [[400, true], [408, false], [409, false], [503, false]]) {
+  for (const [code, permanent] of [[400, true], [408, false], [409, false], [503, false]] as const) {
     status = code;
     await assert.rejects(request(), error => {
+      assert.ok(error instanceof Error && 'permanent' in error);
       assert.equal(error.message, 'Versanddienst meldet HTTP ' + code + '.');
       assert.equal(error.permanent, permanent);
       assert.equal(Object.hasOwn(error, 'retryAfterMs'), false);

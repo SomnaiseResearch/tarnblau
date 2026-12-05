@@ -33,15 +33,20 @@ test('Kalenderprozess holt mehrere Stapel zügig und genau einmal nach', { timeo
     scheduler = spawn(process.execPath, [script], { stdio: ['ignore', 'ignore', 'pipe'] });
     scheduler.stderr.on('data', (data) => { diagnostics += data.toString(); });
     const count = db.prepare('SELECT COUNT(*) AS n FROM events WHERE kind=?');
+    const countEvents = (kind: 'cycle' | 'deadline') => {
+      const value = count.get(kind)?.n;
+      assert.ok(typeof value === 'number');
+      return value;
+    };
     const stop = performance.now() + 8000;
     while (performance.now() < stop && scheduler.exitCode === null &&
-      (count.get('cycle').n < active || count.get('deadline').n < active)) await delay(50);
+      (countEvents('cycle') < active || countEvents('deadline') < active)) await delay(50);
     assert.equal(scheduler.exitCode, null, diagnostics);
-    assert.equal(count.get('cycle').n, active);
-    assert.equal(count.get('deadline').n, active);
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM spaces WHERE paused=0 AND next_run<=?').get(now()).n, 0);
-    assert.equal(db.prepare('SELECT next_run FROM spaces WHERE paused=1').get().next_run, yesterday);
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n, 0);
+    assert.equal(countEvents('cycle'), active);
+    assert.equal(countEvents('deadline'), active);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM spaces WHERE paused=0 AND next_run<=?').get(now())?.n, 0);
+    assert.equal(db.prepare('SELECT next_run FROM spaces WHERE paused=1').get()?.next_run, yesterday);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get()?.n, 0);
   } finally {
     if (scheduler && scheduler.exitCode === null && scheduler.signalCode === null) {
       const exit = once(scheduler, 'exit');

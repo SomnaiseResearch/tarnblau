@@ -17,7 +17,7 @@ Kontozugang, Dashboard und die Animationen der öffentlichen Website liegen als 
 - `src/dashboard/` enthält die Dashboard-Ansichten, den Schutzverlauf und die Lit-Komponenten. `src/shared/` enthält gemeinsam genutzte Browser- und Serverbausteine.
 - `services/api.ts` und `services/http/` bilden die Hono-Web-API. Die Dienste für Terminplanung, Mailversand, Löschanfragen und Rückmeldungen starten als eigene Node.js-Prozesse.
 
-`npm run build` prüft Browsercode, Dienste, Betriebsskripte und Katalogimport mit `strict: true` und erstellt die Browserpakete. `npm run typecheck` und `npm test` prüfen zusätzlich die sechs Testsuiten aus `tsconfig.tests.json`. Sie decken unter anderem Sicherung und Wiederherstellung, eingehende Mail, Versand und Werbe-IDs ab. `npm test` führt alle Testsuiten unter `test/` aus.
+`npm run build` prüft Browsercode, Dienste, Betriebsskripte und Katalogimport mit `strict: true` und erstellt die Browserpakete. `npm run typecheck` und `npm test` prüfen zusätzlich die in `tsconfig.tests.json` aufgeführten Testsuiten. Sie decken unter anderem Sicherung und Wiederherstellung, Mailversand, Kalenderdienst, Katalog und Profilangaben ab. `npm test` führt alle Testsuiten unter `test/` aus.
 
 [Startseite auf diesem Rechner öffnen](http://127.0.0.1:4387/). In der [lokalen Demo](http://127.0.0.1:4387/demo) startet „Probelauf starten“ vier synthetische Fälle. Das Testpostfach erzeugt gekennzeichnete Beispiele für Löschung, dauerhafte Sperre, fehlenden Treffer und Identitätsprüfung. Unter „Anfragen“ lassen sich der simulierte Verlauf und der vorbereitete Anfragetext lesen. Im Profil lassen sich Intervall, Auftrag und Export verwalten.
 

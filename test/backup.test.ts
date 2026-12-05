@@ -6,13 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { createBackup, inspectRestore, restoreBackup } from '../services/backup.ts';
 
-async function fixture(t) {
+async function fixture(t: TestContext) {
   const dir = await mkdtemp(join(tmpdir(), 'privacy-backup-test-'));
-  let store;
+  let store: typeof import('../services/store.ts') | undefined;
   t.after(async () => {
     store?.db.close();
     await rm(dir, { recursive: true, force: true });
@@ -26,6 +27,7 @@ async function fixture(t) {
     if (previousRuntime === undefined) delete process.env.PRIVACY_DATA;
     else process.env.PRIVACY_DATA = previousRuntime;
   }
+  assert.ok(store);
   const { db, seal, unseal } = store;
   const keyFile = join(dir, 'master.key');
   await writeFile(keyFile, randomBytes(32).toString('base64') + '\n', { mode: 0o600 });
@@ -51,7 +53,7 @@ test('online backup restores committed WAL data and its key from a private archi
   assert.equal(archive.includes(f.workspaceKey), false);
   assert.equal(archive.includes(Buffer.from(f.profile.email)), false);
   assert.equal((await stat(f.output)).mode & 0o777, 0o600);
-  assert.equal(f.db.prepare('PRAGMA journal_mode').get().journal_mode, 'wal');
+  assert.equal(f.db.prepare('PRAGMA journal_mode').get()?.journal_mode, 'wal');
   f.db.exec("INSERT INTO spaces(id,demo,created) VALUES('later',0,'2026-01-02')");
 
   await restoreBackup({ ...f, archive: f.output });
@@ -63,13 +65,17 @@ test('online backup restores committed WAL data and its key from a private archi
   assert.deepEqual(await readFile(join(f.destination, 'workspace.key')), f.workspaceKey);
   const restored = new DatabaseSync(join(f.destination, 'workspace.sqlite'), { readOnly: true });
   try {
-    assert.equal(restored.prepare('SELECT count(*) AS count FROM spaces').get().count, 1);
-    assert.deepEqual(f.unseal(restored.prepare('SELECT profile FROM spaces').get().profile), f.profile);
-    assert.deepEqual(Buffer.from(restored.prepare('SELECT data FROM backup_fixture').get().data), data);
+    assert.equal(restored.prepare('SELECT count(*) AS count FROM spaces').get()?.count, 1);
+    const sealed = restored.prepare('SELECT profile FROM spaces').get()?.profile;
+    assert.ok(typeof sealed === 'string');
+    assert.deepEqual(f.unseal(sealed), f.profile);
+    const restoredData = restored.prepare('SELECT data FROM backup_fixture').get()?.data;
+    assert.ok(restoredData instanceof Uint8Array);
+    assert.deepEqual(Buffer.from(restoredData), data);
   } finally {
     restored.close();
   }
-  assert.equal(f.db.prepare('SELECT count(*) AS count FROM spaces').get().count, 2);
+  assert.equal(f.db.prepare('SELECT count(*) AS count FROM spaces').get()?.count, 2);
   assert.ok((await readdir(f.runtime)).every(name => !name.startsWith('.backup-')));
 });
 
@@ -125,10 +131,12 @@ test('existing paths and insecure backup keys are rejected without changing stat
 
 test('simultaneous jobs publish only one archive and one complete restore', async t => {
   const f = await fixture(t);
-  const runTwice = async operation => {
+  const runTwice = async (operation: () => Promise<void>) => {
     const outcomes = await Promise.allSettled([operation(), operation()]);
     assert.deepEqual(outcomes.map(result => result.status).sort(), ['fulfilled', 'rejected']);
-    assert.match(outcomes.find(result => result.status === 'rejected').reason.message, /existiert bereits|EEXIST/);
+    const failure: unknown = outcomes.find(result => result.status === 'rejected')?.reason;
+    assert.ok(failure instanceof Error);
+    assert.match(failure.message, /existiert bereits|EEXIST/);
   };
   await runTwice(() => createBackup(f));
   await runTwice(() => restoreBackup({ ...f, archive: f.output }));
@@ -193,14 +201,14 @@ test('a quarantined restore retains evidence but invalidates old access and bloc
   try {
     for (const table of ['account_sessions', 'account_verification_intents', 'recovery_credentials', 'family_invites',
       'pilot_invites', 'pilot_grants', 'gmail_oauth', 'drp_tokens', 'drp_pair_leases'])
-      assert.equal(restored.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
-    assert.equal(restored.prepare('SELECT session_hash FROM spaces').get().session_hash, null);
-    assert.equal(restored.prepare('SELECT grant_data FROM gmail_connections').get().grant_data, null);
-    assert.equal(restored.prepare('SELECT lease FROM jobs').get().lease, null);
-    assert.equal(restored.prepare('SELECT first_attempt FROM jobs').get().first_attempt, 1630000000000);
-    assert.equal(restored.prepare('SELECT remote_id FROM drp_requests').get().remote_id, 'partner-reference');
-    assert.equal(restored.prepare('SELECT verification FROM drp_requests').get().verification, null);
-    assert.equal(restored.prepare('SELECT released_at FROM broker_delivery_leases').get().released_at, 1630000000000);
+      assert.equal(restored.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n, 0, table);
+    assert.equal(restored.prepare('SELECT session_hash FROM spaces').get()?.session_hash, null);
+    assert.equal(restored.prepare('SELECT grant_data FROM gmail_connections').get()?.grant_data, null);
+    assert.equal(restored.prepare('SELECT lease FROM jobs').get()?.lease, null);
+    assert.equal(restored.prepare('SELECT first_attempt FROM jobs').get()?.first_attempt, 1630000000000);
+    assert.equal(restored.prepare('SELECT remote_id FROM drp_requests').get()?.remote_id, 'partner-reference');
+    assert.equal(restored.prepare('SELECT verification FROM drp_requests').get()?.verification, null);
+    assert.equal(restored.prepare('SELECT released_at FROM broker_delivery_leases').get()?.released_at, 1630000000000);
   } finally {
     restored.close();
   }
@@ -225,5 +233,5 @@ test('a quarantined restore retains evidence but invalidates old access and bloc
   const worker = fileURLToPath(new URL('../services/worker.ts', import.meta.url));
   await assert.rejects(run(process.execPath, [worker], { env: { PRIVACY_DATA: databaseOnly }, timeout: 3000 }), blocked);
   assert.deepEqual(await readdir(databaseOnly), ['workspace.sqlite']);
-  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM spaces').get().n, 0);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM spaces').get()?.n, 0);
 });

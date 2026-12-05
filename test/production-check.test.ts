@@ -5,23 +5,27 @@ import { chmodSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 
 const script = fileURLToPath(new URL('../services/production-check.ts', import.meta.url));
 const launcher = fileURLToPath(new URL('../services/container-start.ts', import.meta.url));
 const accountKey = 'synthetic_account_key';
 const brokerKey = 'synthetic_broker_key';
 const workerToken = Buffer.alloc(32, 1).toString('base64url');
-const hash = (value) => createHash('sha256').update(value).digest('hex');
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const issue = z.object({ code: z.string(), message: z.string() });
+const report = z.object({ role: z.string(), ok: z.boolean(), errors: z.array(issue), warnings: z.array(issue) });
 
-function runtime(t) {
+function runtime(t: TestContext) {
   const path = mkdtempSync(join(tmpdir(), 'privacy-preflight-'));
   chmodSync(path, 0o700);
   t.after(() => rmSync(path, { recursive: true, force: true }));
   return path;
 }
 
-function central(path) {
+function central(path: string): NodeJS.ProcessEnv {
   return {
     PRIVACY_DATA: path,
     PRIVACY_PUBLIC_ORIGIN: 'https://privacy.example.invalid',
@@ -33,17 +37,17 @@ function central(path) {
   };
 }
 
-function check(env, ...options) {
+function check(env: NodeJS.ProcessEnv, ...options: string[]) {
   const result = spawnSync(process.execPath, [script, '--json', ...options], { env, encoding: 'utf8' });
   assert.ifError(result.error);
   assert.equal(result.signal, null);
   assert.equal(result.stderr, '');
   for (const secret of [accountKey, brokerKey, workerToken])
     assert.ok(!result.stdout.includes(secret));
-  return { exit: result.status, ...JSON.parse(result.stdout) };
+  return { exit: result.status, ...report.parse(JSON.parse(result.stdout)) };
 }
 
-const codes = (result) => result.errors.map(({ code }) => code);
+const codes = (result: ReturnType<typeof check>) => result.errors.map(({ code }) => code);
 
 test('production check validates a new runtime without creating keys or databases', (t) => {
   const path = runtime(t);
@@ -119,7 +123,7 @@ test('production check restricts a remote worker to its own secrets and HTTPS', 
     PRIVACY_DISPATCH_WORKER_TOKEN: workerToken,
     RESEND_API_KEY: brokerKey,
   };
-  const worker = (overrides = {}) => check({ ...env, ...overrides }, '--role', 'broker-worker');
+  const worker = (overrides: NodeJS.ProcessEnv = {}) => check({ ...env, ...overrides }, '--role', 'broker-worker');
   assert.equal(worker().exit, 0);
   assert.deepEqual(codes(worker({ PRIVACY_DATA: '/not-mounted', PRIVACY_ACCOUNT_RESEND_KEY: accountKey })),
     ['worker-trust-boundary', 'worker-trust-boundary']);
@@ -133,7 +137,7 @@ test('invalid arguments cannot expose arbitrary values in diagnostics', () => {
   assert.ok(!result.stderr.includes(accountKey));
 });
 
-function preflight(role, env) {
+function preflight(role: string, env: NodeJS.ProcessEnv) {
   const result = spawnSync(process.execPath, [launcher, role, '--check'], { env, encoding: 'utf8' });
   assert.ifError(result.error);
   assert.equal(result.signal, null);

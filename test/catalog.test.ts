@@ -5,7 +5,20 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-const data = (name) => JSON.parse(readFileSync(new URL('../data/' + name, import.meta.url)));
+import { z } from 'zod';
+import { brokerCatalog } from '../src/shared/broker-catalog.ts';
+
+const candidates = z.object({
+  candidates: z.array(z.object({
+    id: z.string(), curatedId: z.string().nullish(), reviewStatus: z.string(), dispatch: z.string(),
+  })),
+  summary: z.object({
+    candidateRecords: z.number(), explicitCountryCounts: z.record(z.string(), z.number()), additionalCandidates: z.number(),
+  }),
+});
+const personalRoutes = z.record(z.string(), z.object({ source: z.string(), identifiers: z.array(z.string()) }));
+const data = (name: string): unknown => JSON.parse(readFileSync(new URL('../data/' + name, import.meta.url), 'utf8'));
+
 test('Ein verändertes Quellarchiv lässt das zuletzt veröffentlichte Verzeichnis intakt', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'catalog-integrity-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -22,13 +35,14 @@ test('Ein verändertes Quellarchiv lässt das zuletzt veröffentlichte Verzeichn
   assert.equal(readFileSync(output, 'utf8'), previous);
 });
 test('Automatische Routen haben einen belegten Empfänger und minimale bekannte Identifikatoren', () => {
-  const brokers = data('brokers.json');
+  const brokers = brokerCatalog.parse(data('brokers.json'));
   assert.equal(new Set(brokers.map((b) => b.id)).size, brokers.length);
   for (const b of brokers) {
     assert.ok(b.name && b.agentPolicy && b.sources.length && b.checkedAt && b.regions.length);
     assert.ok(b.sources.every((s) => new URL(s).protocol === 'https:'));
     if (['mandate', 'signed_mandate'].includes(b.dispatch)) {
       assert.equal(b.route, 'email');
+      assert.ok(b.email);
       assert.match(b.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
       assert.ok(
         b.identifiers.length &&
@@ -38,8 +52,8 @@ test('Automatische Routen haben einen belegten Empfänger und minimale bekannte 
   }
 });
 test('Importierte Rechercheeinträge können keine Versandaufträge auslösen', () => {
-  const c = data('candidates.json'),
-    bs = data('brokers.json');
+  const c = candidates.parse(data('candidates.json')),
+    bs = brokerCatalog.parse(data('brokers.json'));
   assert.equal(c.candidates.length, c.summary.candidateRecords);
   assert.equal(Object.keys(c.summary.explicitCountryCounts).length, 27);
   assert.equal(
@@ -51,7 +65,7 @@ test('Importierte Rechercheeinträge können keine Versandaufträge auslösen', 
 });
 
 test('Jeder EU-Mitgliedstaat hat einen landesspezifischen Anbieter mit belegtem Kontaktweg', () => {
-  const brokers = data('brokers.json');
+  const brokers = brokerCatalog.parse(data('brokers.json'));
   const eu = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
   assert.equal(eu.length, 27);
   for (const country of eu) {
@@ -63,11 +77,11 @@ test('Jeder EU-Mitgliedstaat hat einen landesspezifischen Anbieter mit belegtem 
 });
 
 test('Persönliche E-Mail-Wege haben eine Anbieterquelle und ausschließlich überprüfbare Kennungen', () => {
-  const personal = data('personal-routes.json'),
-    catalog = data('brokers.json');
+  const personal = personalRoutes.parse(data('personal-routes.json'));
+  const brokers = brokerCatalog.parse(data('brokers.json'));
   for (const [id, route] of Object.entries(personal)) {
-    const broker = catalog.find((entry) => entry.id === id);
-    assert.ok(broker, id);
+    const broker = brokers.find((entry) => entry.id === id);
+    assert.ok(broker?.email, id);
     assert.match(broker.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
     assert.ok(broker.sources.includes(route.source), id);
     assert.ok(route.identifiers.includes('email') || route.identifiers.includes('workEmail'), id);

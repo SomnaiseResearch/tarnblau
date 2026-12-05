@@ -6,22 +6,38 @@ import { join } from 'node:path';
 import { backup } from 'node:sqlite';
 import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import type { DeliveryMode, DeliveryStage } from '../services/engine-types.ts';
 
 const script = fileURLToPath(new URL('../services/queue-status.ts', import.meta.url));
 const runtime = mkdtempSync(join(tmpdir(), 'privacy-queue-status-'));
 process.env.PRIVACY_DATA = runtime;
 const { db } = await import('../services/store.ts');
 
+const age = z.object({ count: z.number(), oldestKnownDelaySeconds: z.number().nullable(), undated: z.number() });
+const lane = z.object({ due: age, later: z.number(), activeLeases: z.number(), expiredLeases: age });
+const dispatchLane = lane.extend({ held: z.number(), accepted: z.number(), failed: z.number() });
+const statusReport = z.object({
+  sampledAt: z.string(),
+  dispatch: z.object({ live: dispatchLane, gmail: dispatchLane, test: dispatchLane }),
+  brokerDeliveryEvidence: z.object({ delivered: z.number(), failed: z.number() }),
+  brokerDeliveryPausedUntil: z.string().nullable(),
+  brokerReplies: lane,
+  drp: lane,
+  accountMail: lane,
+  scheduler: z.object({ protectionCycles: age, profileRetries: age, reviewDeadlines: age }),
+});
+
 after(() => {
   db.close();
   rmSync(runtime, { recursive: true, force: true });
 });
 
-function run(path, ...args) {
+function run(path: string, ...args: string[]) {
   return spawnSync(process.execPath, [script, ...args], { env: { PRIVACY_DATA: path }, encoding: 'utf8' });
 }
 
-function addJob(id, caseId, mode, stage, readyAt) {
+function addJob(id: string, caseId: string, mode: DeliveryMode, stage: DeliveryStage, readyAt: number) {
   db.prepare('INSERT INTO jobs(id,case_id,mode,payload,stage,next_at) VALUES(?,?,?,?,?,?)')
     .run(id, caseId, mode, 'synthetic-mail-content', stage, readyAt);
 }
@@ -84,7 +100,7 @@ test('Status liest bestätigte WAL-Daten, gruppiert Status und zeigt ausschließ
       runtime, 'test-private-', 'test-secret-code', 'example.invalid', 'synthetic-',
     ]) assert.equal(result.stdout.includes(privateValue), false);
 
-    const status = JSON.parse(result.stdout);
+    const status = statusReport.parse(JSON.parse(result.stdout));
     const live = status.dispatch.live;
     const sampledAt = Date.parse(status.sampledAt);
     assert.deepEqual(live.due, {
@@ -126,8 +142,9 @@ test('Status liest eine abgeschlossene Kopie ohne neue Dateien oder geänderte B
 
   const result = run(copy, '--snapshot');
   assert.equal(result.status, 0, result.stderr);
-  const { count } = db.prepare("SELECT COUNT(*) AS count FROM jobs WHERE mode='live' AND stage='done'").get();
-  assert.equal(JSON.parse(result.stdout).dispatch.live.accepted, count);
+  const count = db.prepare("SELECT COUNT(*) AS count FROM jobs WHERE mode='live' AND stage='done'").get()?.count;
+  assert.ok(typeof count === 'number');
+  assert.equal(statusReport.parse(JSON.parse(result.stdout)).dispatch.live.accepted, count);
   assert.deepEqual(readFileSync(database), before);
   assert.deepEqual(readdirSync(copy), ['workspace.sqlite']);
 

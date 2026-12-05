@@ -8,6 +8,16 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+const errorPayload = z.object({ error: z.string() });
+const profilePayload = z.object({
+  items: z.array(z.object({
+    id: z.string(),
+    value: z.string(),
+    platform: z.enum(['ios', 'android']).optional(),
+  })),
+});
 
 test('Profildaten-API validiert Aktionsformen und erhält die Geschäftsregeln', { timeout: 10000 }, async () => {
   const data = mkdtempSync(join(tmpdir(), 'privacy-profile-http-'));
@@ -67,7 +77,7 @@ test('Profildaten-API validiert Aktionsformen und erhält die Geschäftsregeln',
     for (const [body, message] of malformed) {
       const result = await post(body);
       assert.equal(result.status, 400);
-      assert.match((await result.json()).error, message);
+      assert.match(errorPayload.parse(await result.json()).error, message);
     }
     assert.equal((await post(malformed[2][0], '')).status, 401);
     assert.equal((await post({ action: 'verify', code: '12345678' })).status, 403);
@@ -79,17 +89,18 @@ test('Profildaten-API validiert Aktionsformen und erhält die Geschäftsregeln',
     });
     const saved = await post(advertising('ios'));
     assert.equal(saved.status, 200);
-    const [item] = (await saved.json()).items;
+    const [item] = profilePayload.parse(await saved.json()).items;
+    assert.ok(item);
     assert.equal(item.value, id);
     assert.equal(item.platform, 'ios');
     assert.equal((await post(advertising('android'))).status, 409);
 
     const phone = await post({ action: 'add', kind: 'phone', value: '+49 (123) 456-7890', ignored: true });
     assert.equal(phone.status, 200);
-    assert.ok((await phone.json()).items.some(({ value }: { value: string }) => value === '+491234567890'));
+    assert.ok(profilePayload.parse(await phone.json()).items.some(({ value }) => value === '+491234567890'));
     const removed = await post({ action: 'remove', id: item.id });
     assert.equal(removed.status, 200);
-    assert.ok(!(await removed.json()).items.some(({ id: savedId }: { id: string }) => savedId === item.id));
+    assert.ok(!profilePayload.parse(await removed.json()).items.some(({ id: savedId }) => savedId === item.id));
     for (const legacyId of ['legacy-address', 'legacy-phone'])
       assert.equal((await post({ action: 'remove', id: legacyId })).status, 200);
 
