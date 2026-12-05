@@ -1,6 +1,6 @@
 import { deviceEmailRoute } from './office-mail-policy.ts';
 import { approvedDrpConfiguration, queueDrp, requestDrpCancellation } from './drp.ts';
-import { queueOffice, officeFollowup } from './office.ts';
+import { queueOffice, officeFollowup, officeIdentifiers } from './office.ts';
 import {
   finishOfficeTarget, officeCycleEntries, officeCycleTargets, officeReplyNeedsReference, rememberOfficeCycle, stopOfficeCycle,
 } from './office-targets.ts';
@@ -435,7 +435,7 @@ export function caseDetail(space: string, id: string) {
   let preparation = null;
   if (!s.demo && !message && !job?.copiesRemovedAt && !partnerRequest && b && profile) {
     const p = scope?.profile ?? withProfileData(space, profile);
-    const { values, missing } = identifiersForRound(c.id, b, p);
+    const { values, missing, deviceFollowup } = officeIdentifiers(c.id, b, p);
     const labels = {
       name: 'Name',
       email: 'E-Mail-Adresse',
@@ -450,13 +450,13 @@ export function caseDetail(space: string, id: string) {
     const text = [
       'An ' + b.name,
       '',
-      'Bitte prüfen Sie den Antrag auf Löschung der zu meiner Person verarbeiteten Daten, soweit die gesetzlichen Voraussetzungen vorliegen.',
-      ...(eu.includes(p.country)
-        ? ['Der Verarbeitung meiner Daten für Direktwerbung widerspreche ich.']
-        : []),
-      'Bitte teilen Sie mir das Ergebnis mit und benennen Sie gegebenenfalls Gründe für eine weitere Speicherung.',
-      '',
-      ...available,
+      ...(deviceFollowup ? ['Bitte teilen Sie den Stand des bereits eingereichten Vorgangs mit.'] : [
+        'Bitte prüfen Sie den Antrag auf Löschung der zu meiner Person verarbeiteten Daten, soweit die gesetzlichen Voraussetzungen vorliegen.',
+        ...(eu.includes(p.country) ? ['Der Verarbeitung meiner Daten für Direktwerbung widerspreche ich.'] : []),
+        'Bitte teilen Sie mir das Ergebnis mit und benennen Sie gegebenenfalls Gründe für eine weitere Speicherung.',
+        '',
+        ...available,
+      ]),
       '',
       'Vorgang: ' + c.id,
     ].join('\n');

@@ -4179,13 +4179,13 @@
     "regions": [
       "EU"
     ],
-    "route": "email",
-    "email": "privacy@adsquare.com",
-    "url": "https://adsquare.com/privacy/platform-privacy-policy",
+    "route": "form",
+    "email": null,
+    "url": "https://adsquare.com/privacy",
     "identifiers": [
       "advertisingId"
     ],
-    "agentPolicy": "Adsquare nennt Formular und Datenschutzpostfach für allgemeine Rechteanfragen. Für den gezielten Widerspruch per Werbe-ID verweist die Plattformrichtlinie auf das Formular. Dort sind Anfragetyp, Beschreibung und E-Mail zur Verifizierung und Antwort Pflicht. Für gerätebezogene Anfragen gibt es ein Feld für eine Werbe-ID. Die Veröffentlichung dokumentiert weder ein EWR-Vertretungsverfahren noch die Verarbeitung mehrerer Werbe-IDs in einer Anfrage oder die Verifizierung über die Antwortadresse eines Dienstes.",
+    "agentPolicy": "Für gerätebezogene Lösch- und Widerspruchsanfragen verweist Adsquare auf das Formular im Privacy Center. Dort sind Anfragetyp, Beschreibung und E-Mail zur Verifizierung und Antwort Pflicht. Das Formular hat ein Feld für eine Werbe-ID. Adsquare bittet darum, keine Anschrift, Telefonnummer oder Ausweisdaten mitzuschicken. Das allgemeine Datenschutzpostfach ist für Rückfragen vorgesehen. Die Veröffentlichung dokumentiert weder ein EWR-Vertretungsverfahren noch Sammelanfragen oder die Verifizierung über die Antwortadresse eines Dienstes.",
     "dispatch": "assisted",
     "notes": "Adsquare verarbeitet pseudonyme Gerätekennungen und unter anderem Standortdaten für Werbezielgruppen und Analysen. Löschung und Widerspruch sind getrennte Auswahlmöglichkeiten im Formular. Der gezielte Widerspruch betrifft Adsquares Plattform und die eingereichte Kennung. Welche Sperrinformationen nach Löschung oder Widerspruch erhalten bleiben, ist dort nicht beschrieben.",
     "sources": [

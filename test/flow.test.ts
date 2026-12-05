@@ -1139,3 +1139,78 @@ test('Nationale EU-Neuzugänge bleiben regional und gehen ohne Versandfreigabe i
     else process.env.RESEND_API_KEY = priorTransport;
   }
 });
+
+test('Adsquare erhält im betreuten Formular genau eine Gerätekennung und die Nachfrage folgt dem bestehenden Vorgang', async (t) => {
+  const { activeAccount, registerAccount } = await import('../services/accounts.ts');
+  const { claimOfficeTask, finishOfficeTask } = await import('../services/office.ts');
+  const { makePilotInvite } = await import('../services/pilot.ts');
+  const { addProfileData } = await import('../services/profile-data.ts');
+  const priorOffice = process.env.PRIVACY_OFFICE_ENABLED;
+  process.env.PRIVACY_OFFICE_ENABLED = '1';
+  t.after(() => {
+    if (priorOffice === undefined) delete process.env.PRIVACY_OFFICE_ENABLED;
+    else process.env.PRIVACY_OFFICE_ENABLED = priorOffice;
+  });
+  t.mock.method(globalThis, 'fetch', async () => assert.fail('Ein betreutes Formular darf keinen E-Mail-Versand starten.'));
+
+  const person = input({ email: 'adsquare-office@example.invalid', brokers: ['adsquare-eu'], mode: 'live', workEmail: false });
+  const signup = await registerAccount({ email: person.email, password: 'Fiktives-Testpasswort-37' }, {});
+  assert.ok('token' in signup);
+  const { id, space } = required(activeAccount(signup.token));
+  t.after(() => {
+    db.prepare('DELETE FROM accounts WHERE id=?').run(id);
+    cleanup(space);
+  });
+  db.prepare('INSERT INTO account_email_verifications VALUES(?,?)').run(id, Date.now());
+  const account = required(activeAccount(signup.token));
+  const ios = { platform: 'ios', value: '01e3819d-7241-4054-b029-8ff3f13979a0' };
+  const android = { platform: 'android', value: '2b71489e-f5a9-4ad0-9c2c-d70391e31e12' };
+  const later = { platform: 'android', value: '67517fd5-6857-49d5-8440-fc3a9c42562d' };
+  const address = 'Beispielstraße 5, 12345 Musterstadt';
+  addProfileData(account, 'address', address);
+  addProfileData(account, 'advertisingId', ios);
+  addProfileData(account, 'advertisingId', android);
+
+  const grant = makePilotInvite({ ...person, assisted: true, validUntil: '2099-01-01T00:00:00Z' });
+  await createProfile(space, { ...person, pilotCode: grant.token }, false, account);
+  const caseId = snapshot(space).cases[0].id;
+  assert.equal(snapshot(space).cases[0].status, 'review');
+  const preparation = required(caseDetail(space, caseId).preparation);
+  assert.equal(preparation.channel, 'form');
+  assert.deepEqual(preparation.missing, []);
+  const presented = [ios.value, android.value].filter((value) => preparation.text.includes(value));
+  assert.equal(presented.length, 1);
+  assert.ok(!preparation.text.includes(person.email) && !preparation.text.includes(address));
+  const initial = claimOfficeTask(caseId);
+  assert.equal(initial.kind, 'initial');
+  assert.equal(initial.channel, 'form');
+  assert.equal(initial.url, 'https://adsquare.com/privacy');
+  assert.equal(initial.contact, null);
+  assert.deepEqual(initial.identifiers, { advertisingId: presented[0] });
+  assert.equal(initial.authorization.filename, 'Vollmacht.pdf');
+  assert.throws(() => finishOfficeTask({ ...initial, result: 'queue-email', evidence: 'Synthetische Prüfung' }),
+    /kein freigegebener E-Mail-Weg/);
+  finishOfficeTask({ ...initial, result: 'submitted', evidence: 'Synthetischer Formularbeleg' });
+  assert.equal(snapshot(space).cases[0].status, 'sent');
+
+  addProfileData(account, 'advertisingId', later);
+  recordReply(space, caseId, { status: 'received', note: 'Synthetische Empfangsbestätigung' }, 'operator');
+  db.prepare("UPDATE cases SET due='2020-01-01' WHERE id=?").run(caseId);
+  scheduleDueFollowups();
+  const reminder = required(caseDetail(space, caseId).preparation);
+  assert.equal(reminder.channel, 'form');
+  assert.match(reminder.text, /bereits eingereichten Vorgangs/);
+  assert.ok(reminder.text.includes(caseId));
+  for (const value of [ios.value, android.value, later.value, person.email, address])
+    assert.ok(!reminder.text.includes(value));
+  const followup = claimOfficeTask(caseId);
+  assert.equal(followup.kind, 'followup');
+  assert.equal(followup.caseId, initial.caseId);
+  assert.notEqual(followup.taskId, initial.taskId);
+  assert.equal(followup.contact, null);
+  assert.deepEqual(followup.identifiers, {});
+  assert.deepEqual(followup.missing, []);
+  finishOfficeTask({ ...followup, result: 'submitted', evidence: 'Synthetische Nachfrage belegt' });
+  assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE case_id=?').get(caseId), 'n'), 0);
+  assert.equal(await tick(), false);
+});

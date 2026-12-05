@@ -14,7 +14,7 @@ import { advanceAfterFollowup } from './followup-clock.ts';
 import { suppressionRequest } from './case-outcomes.ts';
 import { mayRequestRecipientNotice, recipientNoticeRequest, trackRecipientRequest } from './recipient-notices.ts';
 import type { SQLOutputValue } from 'node:sqlite';
-import type { Broker, CaseRecord, DeliveryJob, MailDocument, MailDraft, Profile } from './engine-types.ts';
+import type { Broker, CaseRecord, DeliveryJob, IdentifierField, IdentifierValues, MailDocument, MailDraft, Profile } from './engine-types.ts';
 
 type CaseIdentity = Pick<CaseRecord, 'id' | 'space'>;
 type OfficeTaskKind = 'initial' | 'followup';
@@ -105,10 +105,33 @@ export function queueOffice(c: CaseIdentity, kind: OfficeTaskKind = 'initial', a
   return created.changes ? id : null;
 }
 
-export function officeFollowup(c: CaseIdentity, at: string) {
-  const last = db
+function latestOfficeTask(caseId: string) {
+  return db
     .prepare('SELECT id,kind,stage FROM office_tasks WHERE case_id=? ORDER BY rowid DESC LIMIT 1')
-    .get(c.id);
+    .get(caseId);
+}
+
+type OfficeIdentifiers = {
+  values: IdentifierValues;
+  missing: IdentifierField[];
+  targetsRemoved: boolean;
+  deviceFollowup: boolean;
+};
+
+export function officeIdentifiers(caseId: string, broker: Broker, profile: Profile, kind?: OfficeTaskKind): OfficeIdentifiers {
+  const device = broker.identifiers.length === 1 && broker.identifiers[0] === 'advertisingId';
+  const latest = device && kind === undefined ? latestOfficeTask(caseId) : undefined;
+  if (device && (kind === 'followup' || latest?.kind === 'followup' || latest?.stage === 'submitted'))
+    return { values: {}, missing: [], targetsRemoved: false, deviceFollowup: true };
+  const { values, missing, targeted, targets } = identifiersForRound(caseId, broker, profile);
+  return {
+    values: device ? officeCycleEntries(caseId, broker, profile, targets)[0]?.values ?? {} : values,
+    missing, targetsRemoved: targeted && !targets.length, deviceFollowup: false,
+  };
+}
+
+export function officeFollowup(c: CaseIdentity, at: string) {
+  const last = latestOfficeTask(c.id);
   if (last?.stage !== 'submitted' || typeof last.id !== 'string') return;
   if (last.kind !== 'initial') {
     setStatus(c, 'review', 'Nach der Nachfrage prüft der Dienst den offenen Vorgang.');
@@ -163,8 +186,8 @@ export function claimOfficeTask(id: unknown) {
     const code = randomBytes(32).toString('base64url');
     db.prepare("UPDATE office_tasks SET stage='claimed',claim_hash=?,operator_started=1 WHERE id=?")
       .run(digest(code), task.id);
-    const { values, missing, targeted, targets } = identifiersForRound(c.id, broker, profile);
-    if (targeted && !targets.length) reject('Die vorgesehenen Angaben wurden aus dem Profil entfernt.');
+    const { values, missing, targetsRemoved } = officeIdentifiers(c.id, broker, profile, task.kind);
+    if (targetsRemoved) reject('Die vorgesehenen Angaben wurden aus dem Profil entfernt.');
     return {
       taskId: task.id,
       caseId: id,
@@ -175,8 +198,7 @@ export function claimOfficeTask(id: unknown) {
       contact: broker.route === 'email' ? broker.email : null,
       channel: broker.route,
       representation: broker.agentPolicy,
-      identifiers: task.kind === 'initial' && broker.identifiers.length === 1 && broker.identifiers[0] === 'advertisingId'
-        ? officeCycleEntries(c.id, broker, profile, targets)[0]?.values ?? {} : values,
+      identifiers: values,
       missing,
       authorization,
     };

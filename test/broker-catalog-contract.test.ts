@@ -18,3 +18,16 @@ test('Ein Geräteverfahren braucht einen einzelnen belegten Empfänger und einde
   ]) assert.equal(brokerCatalog.safeParse([{ ...ogury, ...change }]).success, false);
   assert.equal(brokerCatalog.safeParse([ogury, ogury]).success, false);
 });
+
+test('Adsquare führt gerätebezogene Rechteanfragen als betreutes Datenschutzformular', () => {
+  const entries = brokerCatalog.parse(JSON.parse(readFileSync(new URL('../data/brokers.json', import.meta.url), 'utf8')));
+  const adsquare = entries.find((entry) => entry.id === 'adsquare-eu');
+  assert.ok(adsquare);
+  assert.equal(adsquare.dispatch, 'assisted');
+  assert.deepEqual(adsquare.identifiers, ['advertisingId']);
+  assert.equal(adsquare.route, 'form');
+  assert.equal(adsquare.url, 'https://adsquare.com/privacy');
+  assert.ok(adsquare.sources.includes(adsquare.url));
+  assert.equal(adsquare.email, null);
+  assert.equal(adsquare.advertisingIdEmailMatch, undefined);
+});
