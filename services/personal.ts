@@ -1,26 +1,33 @@
+import { z } from 'zod';
+import type { Broker, Profile } from './engine-types.ts';
 import { readFileSync } from 'node:fs';
 import { brokerById, db, digest, eu, matches } from './store.ts';
 
-export const personalRoutes = Object.freeze(
-  JSON.parse(readFileSync(new URL('../data/personal-routes.json', import.meta.url))),
-);
+const routeSchema = z.object({
+  language: z.enum(['de', 'en', 'fr', 'nl']),
+  identifiers: z.array(z.enum(['name', 'email', 'workEmail'])).min(1),
+  source: z.url(),
+});
+type PersonalRoute = z.infer<typeof routeSchema>;
+export const personalRoutes = Object.freeze(z.record(z.string(), routeSchema)
+  .parse(JSON.parse(readFileSync(new URL('../data/personal-routes.json', import.meta.url), 'utf8'))));
 export const headerEmail = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 
-export function personalRoute(broker, profile) {
-  const route = Object.hasOwn(personalRoutes, broker?.id) ? personalRoutes[broker.id] : null;
+export function personalRoute(broker: Broker, profile: Profile) {
+  const route = Object.hasOwn(personalRoutes, broker.id) ? personalRoutes[broker.id] : null;
   if (
     !route ||
     !eu.includes(profile.country) ||
     !matches(broker, profile.country) ||
-    !headerEmail.test(broker.email) ||
+    !broker.email || !headerEmail.test(broker.email) ||
     !headerEmail.test(profile.email) ||
     (route.identifiers.includes('workEmail') && !profile.workEmail)
   )
     return null;
   return route;
 }
-const fingerprint = (broker, route) => digest(JSON.stringify([broker.email, broker.regions, route]));
-export function savePersonalSelection(space, profile, brokers) {
+const fingerprint = (broker: Broker, route: PersonalRoute) => digest(JSON.stringify([broker.email, broker.regions, route]));
+export function savePersonalSelection(space: string, profile: Profile, brokers: Broker[]) {
   const add = db.prepare('INSERT INTO personal_routes(space,broker,fingerprint) VALUES(?,?,?)');
   let automatic = 0;
   for (const broker of brokers) {
@@ -31,8 +38,9 @@ export function savePersonalSelection(space, profile, brokers) {
   }
   return automatic > 0;
 }
-export function authorizedPersonalRoute(space, profile, brokerId) {
+export function authorizedPersonalRoute(space: string, profile: Profile, brokerId: string) {
   const broker = brokerById.get(brokerId);
+  if (!broker?.email) return null;
   const route = personalRoute(broker, profile);
   if (!route) return null;
   const approved = db
@@ -86,7 +94,7 @@ const messages = {
     label: 'Naam',
   },
 };
-export function personalMessage(approved, profile, caseId, initialJob) {
+export function personalMessage(approved: NonNullable<ReturnType<typeof authorizedPersonalRoute>>, profile: Profile, caseId: string, initialJob?: string) {
   const { broker, route } = approved;
   const language = messages[route.language];
   const subject = language.subject + ' [' + caseId + ']';

@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import type { DeliveryJob, MailDraft, Profile } from './engine-types.ts';
+import type { SpaceRow } from './flow-types.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { db, digest, log, now, privateIndex, seal, transaction, unseal } from './store.ts';
 import { authorizedPersonalRoute, headerEmail } from './personal.ts';
@@ -9,7 +12,19 @@ const sendUrl = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const randomToken = () => randomBytes(32).toString('base64url');
 
-function failure(message, status = 400, data = {}) {
+type Grant = { refresh: string; access: string; expires: number };
+type GoogleConfig = NonNullable<ReturnType<typeof googleConfig>>;
+const tokenResponse = z.object({
+  access_token: z.string().min(1).max(10000),
+  refresh_token: z.string().min(1).max(5000).optional(),
+  scope: z.string().optional(),
+  expires_in: z.unknown().optional(),
+});
+const googleIdentity = z.object({
+  email: z.string(), hd: z.string().optional(), email_verified: z.literal(true), sub: z.string().min(1).max(255),
+});
+
+function failure(message: string, status = 400, data: { permanent?: boolean; waitForConnection?: boolean; invalidGrant?: boolean; scopeBlocked?: boolean } = {}) {
   return Object.assign(new Error(message), { status, ...data });
 }
 function googleConfig() {
@@ -39,18 +54,18 @@ function googleConfig() {
   }
 }
 export const gmailAvailable = () => !!googleConfig();
-export const gmailConnected = (space) =>
+export const gmailConnected = (space: string) =>
   !!db.prepare('SELECT 1 FROM gmail_connections WHERE space=? AND grant_data IS NOT NULL').get(space);
 
 const oauthSessionExists = `(o.session_hash=s.session_hash OR EXISTS(
   SELECT 1 FROM account_sessions t JOIN accounts a ON a.id=t.account
   WHERE a.space=s.id AND t.token_hash=o.session_hash AND t.expires>?))`;
 
-export function startGmailConnection(space, host, sessionHash = space.session_hash) {
+export function startGmailConnection(space: Pick<SpaceRow, 'id' | 'profile' | 'session_hash' | 'mode' | 'mandate'>, host: string | undefined, sessionHash = space.session_hash) {
   const config = googleConfig();
   if (!config || config.host !== host)
     throw failure('Öffne das Dashboard unter der für Google eingerichteten lokalen Adresse.', 409);
-  if (space.mode !== 'gmail' || !space.mandate)
+  if (space.mode !== 'gmail' || !space.mandate || !space.profile || !sessionHash)
     throw failure('Für die Verbindung wird ein aktiver Gmail-Auftrag benötigt.', 409);
   const state = randomToken(),
     browser = randomToken(),
@@ -66,8 +81,8 @@ export function startGmailConnection(space, host, sessionHash = space.session_ha
     state,
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
-    login_hint: unseal(space.profile).email,
-  });
+    login_hint: unseal<Profile>(space.profile).email,
+  }).toString();
   transaction(() => {
     db.prepare('DELETE FROM gmail_oauth WHERE expires<=? OR space=?').run(Date.now(), space.id);
     db.prepare('INSERT INTO gmail_oauth VALUES(?,?,?,?,?,?)').run(
@@ -82,7 +97,7 @@ export function startGmailConnection(space, host, sessionHash = space.session_ha
   return { url: url.href, browser };
 }
 
-async function googleToken(config, params) {
+async function googleToken(config: GoogleConfig, params: Record<string, string>) {
   const body = new URLSearchParams({ client_id: config.clientId, client_secret: config.secret, ...params });
   const response = await fetch(tokenUrl, {
     method: 'POST',
@@ -90,16 +105,17 @@ async function googleToken(config, params) {
     signal: AbortSignal.timeout(10000),
     redirect: 'error',
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || typeof data.access_token !== 'string' || data.access_token.length > 10000) {
+  const raw: unknown = await response.json().catch(() => null);
+  const data = tokenResponse.safeParse(raw);
+  if (!response.ok || !data.success) {
     throw failure('Google konnte die Versandfreigabe nicht erneuern.', 502, {
-      invalidGrant: data?.error === 'invalid_grant',
+      invalidGrant: !!raw && typeof raw === 'object' && 'error' in raw && raw.error === 'invalid_grant',
     });
   }
-  return data;
+  return data.data;
 }
 
-function takeChallenge(state, browser) {
+function takeChallenge(state: string | null, browser: string | undefined) {
   if (!state || !browser || !tokenPattern.test(state) || !tokenPattern.test(browser))
     throw failure('Die Google-Anmeldung ist abgelaufen. Starte die Verbindung erneut.', 403);
   const stateHash = digest(state);
@@ -111,13 +127,15 @@ function takeChallenge(state, browser) {
       AND ${oauthSessionExists} AND s.mandate IS NOT NULL AND s.mode='gmail'`,
       )
       .get(stateHash, digest(browser), Date.now(), Date.now());
-    if (!challenge) throw failure('Die Google-Anmeldung ist abgelaufen. Starte die Verbindung erneut.', 403);
+    if (!challenge || typeof challenge.space !== 'string' || typeof challenge.verifier !== 'string' ||
+        typeof challenge.state_hash !== 'string' || typeof challenge.profile !== 'string') throw failure('Die Google-Anmeldung ist abgelaufen. Starte die Verbindung erneut.', 403);
     db.prepare("UPDATE gmail_oauth SET verifier='' WHERE state_hash=?").run(stateHash);
-    return challenge;
+    const { state_hash, space, profile, verifier } = challenge;
+    return { state_hash, space, profile, verifier };
   });
 }
 
-export async function finishGmailConnection(query, browser, host) {
+export async function finishGmailConnection(query: URLSearchParams, browser: string | undefined, host: string | undefined) {
   const config = googleConfig();
   if (!config || config.host !== host)
     throw failure('Die lokale Google-Weiterleitung stimmt nicht überein.', 403);
@@ -128,7 +146,7 @@ export async function finishGmailConnection(query, browser, host) {
     if (!code || code.length > 2048) throw failure('Der Bestätigungscode fehlt.', 403);
     const token = await googleToken(config, {
       code,
-      code_verifier: unseal(challenge.verifier),
+      code_verifier: unseal<string>(challenge.verifier),
       redirect_uri: config.redirect,
       grant_type: 'authorization_code',
     });
@@ -145,19 +163,16 @@ export async function finishGmailConnection(query, browser, host) {
       redirect: 'error',
     });
     if (!response.ok) throw failure('Die E-Mail-Adresse ließ sich bei Google nicht prüfen.', 502);
-    const info = await response.json();
-    const email = typeof info.email === 'string' ? info.email.toLowerCase() : '';
+    const identityResponse = googleIdentity.safeParse(await response.json());
+    if (!identityResponse.success) throw failure('Google hat keine bestätigte Identität für dieses Postfach zurückgegeben.', 403);
+    const info = identityResponse.data;
+    const email = info.email.toLowerCase();
     const domain = email.split('@').at(-1);
     const authoritative =
       domain === 'gmail.com' || (typeof info.hd === 'string' && info.hd.toLowerCase() === domain);
     if (
       !headerEmail.test(email) ||
-      email !== unseal(challenge.profile).email ||
-      !authoritative ||
-      info.email_verified !== true ||
-      typeof info.sub !== 'string' ||
-      !info.sub ||
-      info.sub.length > 255
+      email !== unseal<Profile>(challenge.profile).email || !authoritative
     )
       throw failure(
         'Das Google-Konto muss zu der im Schutzprofil angegebenen und von Google bestätigten Adresse gehören.',
@@ -200,16 +215,16 @@ export async function finishGmailConnection(query, browser, host) {
   }
 }
 
-export function forgetGmailInTransaction(space) {
+export function forgetGmailInTransaction(space: string) {
   db.prepare('DELETE FROM gmail_oauth WHERE space=?').run(space);
   const previous = db
     .prepare('SELECT grant_data FROM gmail_connections WHERE space=?')
     .get(space)?.grant_data;
   db.prepare('UPDATE gmail_connections SET grant_data=NULL WHERE space=?').run(space);
-  return previous ? unseal(previous).refresh : null;
+  return typeof previous === 'string' ? unseal<Grant>(previous).refresh : null;
 }
 
-export async function disconnectGmail(space) {
+export async function disconnectGmail(space: string) {
   const refresh = transaction(() => {
     const token = forgetGmailInTransaction(space);
     if (token) log(space, null, 'profile', 'Lokale Gmail-Verbindung getrennt.');
@@ -230,16 +245,16 @@ export async function disconnectGmail(space) {
   }
 }
 
-async function getAccess(space, config) {
+async function getAccess(space: string, config: GoogleConfig) {
   const current = db.prepare('SELECT grant_data FROM gmail_connections WHERE space=?').get(space)?.grant_data;
-  if (!current) throw failure('Gmail-Verbindung fehlt.', 409, { waitForConnection: true });
-  const grant = unseal(current);
+  if (typeof current !== 'string') throw failure('Gmail-Verbindung fehlt.', 409, { waitForConnection: true });
+  const grant = unseal<Grant>(current);
   if (grant.expires > Date.now() + 60000) return { version: current, access: grant.access };
   let token;
   try {
     token = await googleToken(config, { refresh_token: grant.refresh, grant_type: 'refresh_token' });
   } catch (error) {
-    if (!error.invalidGrant) throw error;
+    if (!(error instanceof Error && 'invalidGrant' in error && error.invalidGrant === true)) throw error;
     const change = db
       .prepare('UPDATE gmail_connections SET grant_data=NULL WHERE space=? AND grant_data=?')
       .run(space, current);
@@ -267,7 +282,7 @@ async function getAccess(space, config) {
     throw failure('Gmail-Verbindung wurde zwischenzeitlich geändert.', 409, { waitForConnection: true });
   return { version, access };
 }
-function encodeMessage(message, from, jobId) {
+function encodeMessage(message: MailDraft, from: string, jobId: string) {
   if (!headerEmail.test(from) || !headerEmail.test(message.to))
     throw failure('Ungültiger Absender oder Empfänger.', 400, { permanent: true });
   const subject = '=?UTF-8?B?' + Buffer.from(message.subject).toString('base64') + '?=';
@@ -288,8 +303,7 @@ function encodeMessage(message, from, jobId) {
       : subject;
   const content = Buffer.from(message.text)
     .toString('base64')
-    .match(/.{1,76}/g)
-    .join('\r\n');
+    .match(/.{1,76}/g)?.join('\r\n') ?? '';
   return Buffer.from(
     [
       'From: ' + from,
@@ -307,7 +321,7 @@ function encodeMessage(message, from, jobId) {
   ).toString('base64url');
 }
 
-export async function sendWithGmail(job, message) {
+export async function sendWithGmail(job: Pick<DeliveryJob, 'id' | 'space' | 'kind' | 'lease'>, message: MailDraft) {
   const config = googleConfig();
   if (!config) throw failure('Gmail-Versand ist nicht eingerichtet.', 409, { waitForConnection: true });
   if (db.prepare('SELECT 1 FROM gmail_send_attempts WHERE job=?').get(job.id))
@@ -320,7 +334,7 @@ export async function sendWithGmail(job, message) {
       JOIN spaces s ON s.id=c.space JOIN gmail_connections g ON g.space=s.id
       WHERE j.id=? AND j.lease=? AND j.stage='leased' AND s.mandate IS NOT NULL AND s.paused=0 AND g.grant_data=?`,
       )
-      .get(job.id, job.lease, version);
+      .get(job.id, job.lease, version) as { profile: string; broker: string; status: string; due: string | null } | undefined;
     if (
       !current ||
       (job.kind === 'initial'
@@ -329,7 +343,7 @@ export async function sendWithGmail(job, message) {
           (current.due && Date.parse(current.due) > Date.now()))
     )
       throw failure('Der Auftrag oder die Verbindung hat sich geändert.', 409, { waitForConnection: true });
-    const profile = unseal(current.profile);
+    const profile = unseal<Profile>(current.profile);
     const authorized = authorizedPersonalRoute(job.space, profile, current.broker);
     if (!authorized || authorized.broker.email !== message.to)
       throw failure('Der beauftragte Empfänger muss erneut geprüft werden.', 409, {
@@ -350,11 +364,11 @@ export async function sendWithGmail(job, message) {
       redirect: 'error',
     });
     if (!response.ok) throw failure('Der Gmail-Versand wurde nicht bestätigt.', 502);
-    const receipt = await response.json();
-    if (typeof receipt.id !== 'string' || !receipt.id || receipt.id.length > 200)
+    const receipt = z.object({ id: z.string().min(1).max(200) }).safeParse(await response.json());
+    if (!receipt.success)
       throw failure('Gmail hat keinen Zustellbeleg geliefert.', 502);
-    return receipt;
+    return receipt.data;
   } catch (error) {
-    throw Object.assign(error, { permanent: true });
+    throw Object.assign(error instanceof Error ? error : new Error('Der Gmail-Versand wurde nicht bestätigt.'), { permanent: true });
   }
 }
