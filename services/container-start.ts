@@ -59,7 +59,7 @@ if (!containerRoles.includes(role) || (option !== undefined && option !== '--che
       }
     }
   } catch (error) {
-    console.error(error.message);
+    console.error(error instanceof Error ? error.message : 'Produktionskonfiguration ungültig.');
     process.exitCode = 1;
   }
 }

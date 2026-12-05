@@ -26,7 +26,7 @@ const items = db
   )
   .all();
 for (const c of items) {
-  const b = brokerById.get(c.broker);
+  const b = typeof c.broker === 'string' ? brokerById.get(c.broker) : undefined;
   console.log(
     JSON.stringify({
       caseId: c.id,

@@ -243,6 +243,17 @@ function deferThrottledBrokerMail(job: DeliveryJob, retryAfterMs: number, at: nu
   `).run(retryAt, level);
 }
 
+export function deliveryFailure(error: unknown): DeliveryFailure {
+  if (error === null || typeof error !== 'object') return {};
+  return {
+    permanent: 'permanent' in error && error.permanent === true,
+    dataChanged: 'dataChanged' in error && error.dataChanged === true,
+    scopeBlocked: 'scopeBlocked' in error && error.scopeBlocked === true,
+    waitForConnection: 'waitForConnection' in error && error.waitForConnection === true,
+    retryAfterMs: 'retryAfterMs' in error && typeof error.retryAfterMs === 'number' ? error.retryAfterMs : undefined,
+  };
+}
+
 export function rejectDelivery(job: DeliveryJob, error: DeliveryFailure, at = Date.now()) {
   if (job.mode === 'live' && error.retryAfterMs !== undefined && Number.isSafeInteger(error.retryAfterMs) && error.retryAfterMs > 0) {
     deferThrottledBrokerMail(job, error.retryAfterMs, at);

@@ -1,3 +1,4 @@
+import type { Profile } from './engine-types.ts';
 import { createServer } from 'node:http';
 import { db, mailboxAuth, now, unseal, transaction, setStatus, nextMonth } from './store.ts';
 import { applySuppressionOutcome } from './case-outcomes.ts';
@@ -17,7 +18,9 @@ const server = createServer(async (req, res) => {
       data += part;
       if (data.length > 512) throw Error();
     }
-    const { id } = JSON.parse(data);
+    const parsed: unknown = JSON.parse(data);
+    if (!parsed || typeof parsed !== 'object' || !('id' in parsed) || typeof parsed.id !== 'string') throw Error();
+    const { id } = parsed;
     const job = db.prepare("SELECT payload FROM jobs WHERE id=? AND mode='test' AND stage='leased'").get(id);
     if (!job) {
       res.writeHead(404).end('{}');
@@ -43,9 +46,9 @@ setInterval(() => {
       WHERE s.mode='test' AND s.paused=0 AND s.mandate IS NOT NULL AND c.status IN ('testing','received') AND j.kind='initial'
       AND j.rowid=(SELECT MAX(rowid) FROM jobs WHERE case_id=c.id AND kind='initial')`,
       )
-      .all();
+      .all() as { id: string; space: string; broker: string; status: string; profile: string; accepted: string }[];
     for (const c of open) {
-      if (!unseal(c.profile).sample) continue;
+      if (!unseal<Profile>(c.profile).sample) continue;
       const elapsed = Date.now() - Date.parse(c.accepted);
       if (c.status === 'testing' && elapsed >= 3000) {
         setStatus(c, 'received', 'Simulierte Antwort des lokalen Testbrokers: Eingang bestätigt.');

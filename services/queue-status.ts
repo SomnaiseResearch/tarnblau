@@ -82,13 +82,13 @@ FROM lanes WHERE state IS NOT NULL GROUP BY queue,state
 
 const ledger = ['held', 'accepted', 'failed', 'scopeBlocked', 'dataChanged'];
 
-function regularFile(path) {
+function regularFile(path: string) {
   const info = lstatSync(path, { throwIfNoEntry: false });
   if (info && !info.isFile()) throw new Error('Ungeeignete SQLite-Datei.');
   return info;
 }
 
-function databaseOrigin(runtime, snapshot) {
+function databaseOrigin(runtime: string, snapshot = false) {
   const path = join(runtime, 'workspace.sqlite');
   if (!regularFile(path)?.size) throw new Error('Datenbank fehlt.');
   const wal = regularFile(path + '-wal');
@@ -103,15 +103,16 @@ function databaseOrigin(runtime, snapshot) {
   return uri.href;
 }
 
-function readStatus(runtime, snapshot) {
+function readStatus(runtime: string, snapshot = false) {
   const db = new DatabaseSync(databaseOrigin(runtime, snapshot), { readOnly: true });
   try {
     db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1000; BEGIN');
     const at = Date.now();
     const sampledAt = new Date(at).toISOString();
-    const rows = new Map(
-      db.prepare(queueSql).all({ at, atIso: sampledAt }).map((row) => [row.queue + '/' + row.state, row]),
-    );
+    const groups = db.prepare(queueSql).all({ at, atIso: sampledAt }) as {
+      queue: string; state: string; count: number; undated: number; oldest: number | null;
+    }[];
+    const rows = new Map(groups.map(row => [row.queue + '/' + row.state, row]));
     const evidence = db.prepare(`
       SELECT COUNT(*) FILTER (WHERE delivered_at IS NOT NULL AND failed_at IS NULL) AS delivered,
         COUNT(*) FILTER (WHERE failed_at IS NOT NULL) AS failed
@@ -121,7 +122,7 @@ function readStatus(runtime, snapshot) {
     const throttledUntil = cooldownTable && db.prepare('SELECT retry_at FROM broker_send_cooldown WHERE retry_at>?').get(at);
     db.exec('COMMIT');
 
-    function age(queue, state) {
+    function age(queue: string, state: string) {
       const { count = 0, undated = 0, oldest = null } = rows.get(queue + '/' + state) ?? {};
       return {
         count,
@@ -130,7 +131,7 @@ function readStatus(runtime, snapshot) {
       };
     }
 
-    function queueStatus(name, states) {
+    function queueStatus(name: string, states: string[]) {
       return {
         due: age(name, 'due'),
         later: rows.get(name + '/later')?.count ?? 0,
@@ -144,7 +145,7 @@ function readStatus(runtime, snapshot) {
       sampledAt,
       dispatch: Object.fromEntries(['live', 'gmail', 'test'].map((mode) => [mode, queueStatus(mode, ledger)])),
       brokerDeliveryEvidence: evidence,
-      brokerDeliveryPausedUntil: throttledUntil ? new Date(throttledUntil.retry_at).toISOString() : null,
+      brokerDeliveryPausedUntil: typeof throttledUntil?.retry_at === 'number' ? new Date(throttledUntil.retry_at).toISOString() : null,
       brokerReplies: queueStatus('brokerReplies', ['held', 'manual', 'closed']),
       drp: queueStatus('drp', ['held', 'review', 'terminal']),
       accountMail: queueStatus('accountMail', ['expired', 'accepted', 'failed']),

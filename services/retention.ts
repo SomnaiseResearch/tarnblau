@@ -1,3 +1,4 @@
+import type { BrokerEnvelope, MailDraft } from './engine-types.ts';
 import { db, seal, transaction, unseal } from './store.ts';
 
 const expirationBatch = 100;
@@ -28,7 +29,7 @@ export function discardExpiredGuestDemos(at = Date.now()) {
   return deleteGuestDemos.run(cutoff, guestDemoBatch).changes === guestDemoBatch;
 }
 
-function expirationCleanup(table) {
+function expirationCleanup(table: 'account_sessions' | 'account_limits' | 'gmail_oauth') {
   const deletion = db.prepare(`
     DELETE FROM ${table} WHERE rowid IN (
       SELECT rowid FROM ${table} WHERE expires<=? ORDER BY expires,rowid LIMIT ?
@@ -58,7 +59,7 @@ const replaceDraft = db.prepare('UPDATE jobs SET payload=? WHERE id=?');
 const replaceEnvelope = db.prepare('UPDATE broker_delivery_envelopes SET payload=? WHERE job=?');
 const markCopiesRemoved = db.prepare('UPDATE provider_receipts SET copies_removed_at=? WHERE job=?');
 
-export function discardExpiredMailCopies(days, at = Date.now()) {
+export function discardExpiredMailCopies(days: number | null, at = Date.now()) {
   if (days === null) return false;
   if (!Number.isInteger(days) || days < 1 || days > 3650) throw new RangeError('Ungültige Frist für Versandkopien.');
   const cutoff = at - days * 86400000;
@@ -70,12 +71,13 @@ export function discardExpiredMailCopies(days, at = Date.now()) {
     const expired = expiredMailCopies.all(cutoff, mailCopyBatch);
     const removedAt = new Date(at).toISOString();
     for (const { job } of expired) {
-      const { payload, envelope } = readMail.get(job);
-      const { to, subject, attachments, identifierKeys, targetedIdentifierKeys, recipientNoticeRequested } = unseal(payload);
+      const mail = readMail.get(job);
+      if (typeof mail?.payload !== 'string') throw new Error('Versandentwurf fehlt.');
+      const { to, subject, attachments, identifierKeys, targetedIdentifierKeys, recipientNoticeRequested } = unseal<MailDraft>(mail.payload);
       // Reviewed attachments can still be required by a follow-up on this request.
       replaceDraft.run(seal({ to, subject, attachments, identifierKeys, targetedIdentifierKeys, recipientNoticeRequested }), job);
-      if (envelope) {
-        const { to, from, reply_to, tags } = unseal(envelope);
+      if (typeof mail.envelope === 'string') {
+        const { to, from, reply_to, tags } = unseal<BrokerEnvelope>(mail.envelope);
         replaceEnvelope.run(seal({ to, from, reply_to, tags }), job);
       }
       markCopiesRemoved.run(removedAt, job);

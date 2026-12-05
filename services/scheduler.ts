@@ -23,7 +23,7 @@ export function flagDue(at = now()) {
       AND NOT EXISTS (SELECT 1 FROM events e WHERE e.case_id=c.id AND e.kind='deadline' AND e.at>=c.due)
       ORDER BY c.due,c.id LIMIT ?`,
       )
-      .all(at, limit);
+      .all(at, limit) as { id: string; space: string }[];
     for (const c of due)
       log(
         c.space,
@@ -36,6 +36,14 @@ export function flagDue(at = now()) {
   });
 }
 
+function withCursor<T>(initial: T, advance: (cursor: T) => T) {
+  let cursor = initial;
+  return () => {
+    cursor = advance(cursor);
+    return Boolean(cursor);
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const retentionDays = mailCopyRetentionDays();
   console.log('Kalenderdienst bereit.');
@@ -44,12 +52,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const tasks = [
     () => scheduleCoverage(),
     () => scheduleAutomaticMail(),
-    scheduleChangedMail,
+    withCursor(0, scheduleChangedMail),
     () => scheduleProfileRetries(),
     () => scheduleCycles(),
-    (cursor) => scheduleDueFollowups(now(), cursor),
+    withCursor<ReturnType<typeof scheduleDueFollowups>>(null, cursor => scheduleDueFollowups(now(), cursor)),
     () => scheduleRecipientFollowups(),
-    processOfficeAutomation,
+    withCursor(0, processOfficeAutomation),
     () => flagDue(),
     () => discardExpiredVerifications(),
     () => discardExpiredFamilyInvites(),
@@ -58,18 +66,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     () => discardExpiredGmailChallenges(),
     () => discardExpiredGuestDemos(),
     () => discardExpiredMailCopies(retentionDays),
-  ].map((run) => ({ run, cursor: undefined, next: 0 }));
+  ].map((run) => ({ run, next: 0 }));
 
   for (;;) {
     const time = performance.now();
     for (const task of tasks) {
       if (task.next > time) continue;
       try {
-        task.cursor = task.run(task.cursor);
-        task.next = performance.now() + (task.cursor ? backlogMs : idleMs);
+        const more = task.run();
+        task.next = performance.now() + (more ? backlogMs : idleMs);
       } catch (error) {
+        if (!(error instanceof Error && 'code' in error && error.code === 'ERR_SQLITE_ERROR' &&
+          'errcode' in error && typeof error.errcode === 'number')) throw error;
         const code = error.errcode & 255;
-        if (error.code !== 'ERR_SQLITE_ERROR' || (code !== 5 && code !== 6)) throw error;
+        if (code !== 5 && code !== 6) throw error;
         task.next = performance.now() + 1000 + Math.random() * 500;
       }
     }

@@ -13,6 +13,10 @@ import {
 } from './dispatch-config.ts';
 import { isRestoreQuarantined, restoreQuarantineMessage } from './restore-guard.ts';
 
+type Issue = { code: string; message: string };
+type ReportIssue = (code: string, message: string) => void;
+type Checks = { error: ReportIssue; warning: ReportIssue };
+
 const env = process.env;
 const project = fileURLToPath(new URL('../', import.meta.url));
 const apiKey = /^[\x21-\x7e]{8,512}$/;
@@ -28,7 +32,8 @@ export function mailCopyRetentionDays(raw = env[mailCopyRetentionSetting]) {
   return Number(raw);
 }
 
-function httpsOrigin(value) {
+function httpsOrigin(value: string | undefined) {
+  if (!value) return false;
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && url.href === `${url.origin}/`;
@@ -37,7 +42,7 @@ function httpsOrigin(value) {
   }
 }
 
-function checkRuntime({ error, warning }) {
+function checkRuntime({ error, warning }: Checks) {
   const runtime = env.PRIVACY_DATA;
   if (!runtime || !isAbsolute(runtime)) {
     error('runtime-path', 'PRIVACY_DATA braucht einen absoluten, ausdrücklich konfigurierten Pfad.');
@@ -74,7 +79,7 @@ function checkRuntime({ error, warning }) {
     const sidecars = ['-wal', '-shm', '-journal'].map((suffix) =>
       lstatSync(join(location, `workspace.sqlite${suffix}`), { throwIfNoEntry: false }),
     );
-    const databaseFiles = [database, ...sidecars].filter(Boolean);
+    const databaseFiles = [database, ...sidecars].filter(value => value !== undefined);
     if (databaseFiles.length && (!database || databaseFiles.some((file) =>
       !file.isFile() || (file.mode & 0o733) !== 0o600 || (uid !== undefined && file.uid !== uid),
     ))) error('runtime-database', 'SQLite-Dateien müssen dem Dienst gehören und private Schreibrechte haben.');
@@ -95,9 +100,9 @@ function checkRuntime({ error, warning }) {
   }
 }
 
-function checkPorts(error) {
+function checkPorts(error: ReportIssue) {
   const ports = new Set();
-  const configured = [['PORT', 4387], ['MAILBOX_PORT', 4388]];
+  const configured: [string, number][] = [['PORT', 4387], ['MAILBOX_PORT', 4388]];
   if (remoteBrokerDelivery()) configured.push(['PRIVACY_DISPATCH_PORT', 4389]);
   for (const [name, fallback] of configured) {
     const port = Number(env[name] || fallback);
@@ -108,7 +113,7 @@ function checkPorts(error) {
   }
 }
 
-function checkInbound({ error, warning, requireWebhook = true }) {
+function checkInbound({ error, warning, requireWebhook = true }: Checks & { requireWebhook?: boolean }) {
   if (env.PRIVACY_INBOUND_DOMAIN && !emailDomain.test(env.PRIVACY_INBOUND_DOMAIN))
     error('inbound-domain', 'PRIVACY_INBOUND_DOMAIN muss ein Domainname für die Antwortadressen sein.');
   if ((requireWebhook && env.PRIVACY_INBOUND_DOMAIN) || env.RESEND_WEBHOOK_SECRET !== undefined) {
@@ -120,7 +125,7 @@ function checkInbound({ error, warning, requireWebhook = true }) {
     if (!env.PRIVACY_INBOUND_DOMAIN || !apiKey.test(env.PRIVACY_RESEND_INBOUND_KEY ?? ''))
       error('inbound-key', 'Der Antwortworker braucht PRIVACY_RESEND_INBOUND_KEY und eine eingehende Antwortdomain.');
     try {
-      const { validUntil, rules } = JSON.parse(env.PRIVACY_INBOUND_RULES);
+      const { validUntil, rules } = JSON.parse(env.PRIVACY_INBOUND_RULES ?? 'null');
       if (typeof validUntil !== 'string' || !(Date.parse(validUntil) > Date.now()) ||
           !Array.isArray(rules) || !rules.length) throw new Error();
     } catch {
@@ -135,7 +140,7 @@ function accountMailSenderConfigured() {
   return (env.PRIVACY_ACCOUNT_FROM?.length ?? 0) <= 200 && emailAddress.test(env.PRIVACY_ACCOUNT_FROM ?? '');
 }
 
-function checkBrokerSender(error) {
+function checkBrokerSender(error: ReportIssue) {
   const sender = brokerSender();
   if (!sender || !sender.from.trim() || /[\r\n]/.test(sender.from) ||
       (sender.replyTo !== undefined && !emailAddress.test(sender.replyTo)) ||
@@ -143,7 +148,7 @@ function checkBrokerSender(error) {
     error('broker-sender', 'Broker-E-Mails brauchen PRIVACY_FROM und einen gültigen Rückkanal.');
 }
 
-function checkCentral(issues) {
+function checkCentral(issues: Checks) {
   const { error, warning } = issues;
   checkRuntime(issues);
   checkPorts(error);
@@ -170,14 +175,14 @@ function checkCentral(issues) {
     warning('broker-off', 'Broker-Versand per Resend ist für den zentralen Betrieb unkonfiguriert.');
   }
 
-  const mailKeys = [env.PRIVACY_ACCOUNT_RESEND_KEY, env.PRIVACY_RESEND_INBOUND_KEY, env.RESEND_API_KEY].filter(Boolean);
+  const mailKeys = [env.PRIVACY_ACCOUNT_RESEND_KEY, env.PRIVACY_RESEND_INBOUND_KEY, env.RESEND_API_KEY].filter(value => value !== undefined);
   if (new Set(mailKeys).size !== mailKeys.length || mailKeys.some((key) =>
     key === env.RESEND_WEBHOOK_SECRET || (gateway && fingerprintKey(key) === env.PRIVACY_DISPATCH_RESEND_SHA256),
   )) error('mail-separation', 'Kontoverifizierung, Broker-Versand und Rückkanäle brauchen getrennte Schlüssel.');
   checkInbound(issues);
 }
 
-function checkWorker(error) {
+function checkWorker(error: ReportIssue) {
   if (!dispatchClientConfig() || !httpsOrigin(env.PRIVACY_DISPATCH_ORIGIN) ||
       !apiKey.test(env.RESEND_API_KEY ?? ''))
     error('dispatch-worker', 'Der Versandworker braucht eine HTTPS-Herkunft, eigene Zugangsdaten und RESEND_API_KEY.');
@@ -191,7 +196,7 @@ function checkWorker(error) {
   }
 }
 
-function checkContainerRole(role, issues) {
+function checkContainerRole(role: string, issues: Checks) {
   const { error } = issues;
   if (env.PRIVACY_DEPLOYMENT !== 'production')
     error('deployment-mode', 'Container-Dienstrollen brauchen PRIVACY_DEPLOYMENT=production.');
@@ -239,23 +244,27 @@ function checkContainerRole(role, issues) {
   }
   if (role === 'drp') {
     try {
-      const { type } = createPrivateKey(env.PRIVACY_DRP_PRIVATE_KEY);
-      if (type !== 'private' || !env.PRIVACY_DRP_AGENT_ID || !env.PRIVACY_DRP_PARTNERS) throw new Error();
+      if (!env.PRIVACY_DRP_PRIVATE_KEY) throw new Error();
+      const { type, asymmetricKeyType } = createPrivateKey(env.PRIVACY_DRP_PRIVATE_KEY);
+      if (type !== 'private' || asymmetricKeyType !== 'ed25519' || !env.PRIVACY_DRP_AGENT_ID || !env.PRIVACY_DRP_PARTNERS) throw new Error();
     } catch {
       error('partner-credentials', 'Der DRP-Dienst braucht eigene Partnerdaten und einen privaten Signaturschlüssel.');
     }
   }
 }
 
-export function productionConfiguration(role, container = false) {
-  const errors = [], warnings = [];
-  const error = (code, message) => errors.push({ code, message });
-  const warning = (code, message) => warnings.push({ code, message });
+export function productionConfiguration(role: string, container = false) {
+  const errors: Issue[] = [], warnings: Issue[] = [];
+  const error: ReportIssue = (code, message) => errors.push({ code, message });
+  const warning: ReportIssue = (code, message) => warnings.push({ code, message });
   if (env[mailCopyRetentionSetting] !== undefined && role !== (container ? 'scheduler' : 'central')) {
     error('mail-copy-retention-role', `${mailCopyRetentionSetting} gehört ausschließlich in die Konfiguration des Kalenderdienstes.`);
   } else {
     try { mailCopyRetentionDays(); }
-    catch (issue) { error('mail-copy-retention-days', issue.message); }
+    catch (issue) {
+      if (!(issue instanceof RangeError)) throw issue;
+      error('mail-copy-retention-days', issue.message);
+    }
   }
   if (errors.length) return { role, ok: false, errors, warnings };
   if (Number(process.versions.node.split('.')[0]) < 24)

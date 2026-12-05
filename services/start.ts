@@ -10,7 +10,7 @@ const children = services.map((name) =>
   spawn(process.execPath, [fileURLToPath(new URL(name + '.ts', import.meta.url))], { stdio: 'inherit' }),
 );
 let stopping = false;
-function stop(code) {
+function stop(code: number) {
   if (stopping) return;
   stopping = true;
   for (const cp of children) cp.kill();
