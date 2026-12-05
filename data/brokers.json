@@ -2746,5 +2746,217 @@
       "https://www.transunion.co.uk/legal/privacy-centre/marketing-services-information"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "graydoncreditsafe-nl",
+    "name": "Creditsafe Nederland B.V. · GraydonCreditsafe",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "NL"
+    ],
+    "route": "email",
+    "email": "avg@graydoncreditsafe.nl",
+    "url": "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+    "identifiers": [],
+    "agentPolicy": "Der niederländische Kontakt nimmt Widersprüche gegen Direktmarketing entgegen. Für diesen E-Mail-Weg veröffentlicht der Anbieter keine Pflichtkennungen und keine Voraussetzungen für die Vertretung durch Dritte. Bei übrigen Verarbeitungen bittet er um die konkreten persönlichen Umstände für die Einzelfallprüfung.",
+    "dispatch": "assisted",
+    "notes": "GraydonCreditsafe verarbeitet auch personenbezogene Geschäftsdaten von Inhabern und Geschäftsleitungen. Ein Marketingwiderspruch beendet die Verwendung für Direktmarketing einschließlich Prospects. Der Anbieter prüft Löschanträge für andere Zwecke gesondert.",
+    "sources": [
+      "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+      "https://www.creditsafe.com/content/dam/nl/legal/creditsafe-notificatiebrief-nl.pdf"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "trends-business-information-be",
+    "name": "Roularta Media Group · Trends Business Information",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "BE"
+    ],
+    "route": "email",
+    "email": "privacy@roularta.be",
+    "url": "https://trends-business-information.be/faq-knowledge-base",
+    "identifiers": [],
+    "agentPolicy": "Trends Business Information verweist für Betroffenenrechte auf die Datenschutzkanäle von Roularta. Das belgische Datenschutzpostfach nimmt entsprechende Anfragen entgegen. Roularta kann die Identität über eine bekannte E-Mail-Adresse oder Mobilnummer prüfen. Pflichtkennungen für Löschanfragen zu Trends Top oder Trends Pro und Anforderungen für Vertreter sind dort nicht veröffentlicht.",
+    "dispatch": "assisted",
+    "notes": "Trends Top und Trends Pro verarbeiten Daten über Selbstständige, Geschäftsleitungen und berufliche Ansprechpartner. Der Anbieter nennt Widerspruch und Löschung als mögliche Betroffenenrechte. Für eine Berichtigung empfiehlt er Angaben zum Unternehmen, zum betroffenen Eintrag und zur gewünschten Änderung.",
+    "sources": [
+      "https://trends-business-information.be/faq-knowledge-base",
+      "https://www.roularta.com/privacybeleid/",
+      "https://trendstop.knack.be/nl/algemene-voorwaarden-copyright-1052-6.aspx"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "editus-lu",
+    "name": "Editus Luxembourg S.A. · D’Telefonsbuch",
+    "category": "Telefonverzeichnis",
+    "regions": [
+      "LU"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.editus.lu/de/rechte-an-personenbezogenen-daten",
+    "identifiers": [
+      "name",
+      "address",
+      "phone",
+      "email"
+    ],
+    "agentPolicy": "Editus stellt ein Formular für Löschung und Widerspruch bereit. Das Formular verlangt Name, Postanschrift, Haupttelefonnummer, E-Mail und eine Beschreibung der betroffenen Daten. Es empfiehlt einen Identitätsnachweis. Die Datenschutzerklärung nennt auch den Postweg und bittet um einen Identitätsnachweis.",
+    "dispatch": "assisted",
+    "notes": "Der Antrag betrifft die Editus-Suchmaschine und das luxemburgische Telefonbuch D’Telefonsbuch. Für einen Widerspruch, der alle luxemburgischen Telefonauskünfte erreicht, verweist Editus auf den jeweiligen Telefonanbieter.",
+    "sources": [
+      "https://www.editus.lu/de/rechte-an-personenbezogenen-daten",
+      "https://webfiles.luxweb.com/files/gdpr/politique-vie-privee.pdf"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "merinfo-se",
+    "name": "Merinfo Sverige AB · Merinfo.se",
+    "category": "Personenverzeichnisse",
+    "regions": [
+      "SE"
+    ],
+    "route": "email",
+    "email": "info@merinfo.se",
+    "url": "https://www.merinfo.se/om",
+    "identifiers": [],
+    "agentPolicy": "Merinfo nennt das E-Mail-Postfach ausdrücklich für Anfragen zur Entfernung persönlicher Angaben. Auf der Kontaktseite stehen keine Pflichtkennungen oder Anforderungen für Vertreter.",
+    "dispatch": "assisted",
+    "notes": "Die schwedische Suche zeigt Personen, Adressen und Telefonnummern. Merinfo nimmt Firmenangaben von seinem Entfernungsangebot aus und verweist zur Berichtigung öffentlicher Ausgangsdaten auf die jeweilige Quelle.",
+    "sources": [
+      "https://www.merinfo.se/om",
+      "https://www.merinfo.se/integritetspolicy"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "mrkoll-se",
+    "name": "Nusvar AB · MrKoll",
+    "category": "Personenverzeichnisse",
+    "regions": [
+      "SE"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://mrkoll.se/om/kundservice/",
+    "identifiers": [],
+    "agentPolicy": "Nusvar verweist für Einträge auf den Kundenservice von MrKoll. Der Betreiber hat der Aufsichtsbehörde eine Löschfunktion mit BankID sowie Anträge über Formular, Kundendienst-E-Mail und Post beschrieben. Die Annahme automatisierter Vertreteranfragen ist nicht belegt.",
+    "dispatch": "assisted",
+    "notes": "Das schwedische Personenverzeichnis veröffentlicht unter anderem Namen, Meldeadressen und verfügbare Telefonnummern. Ein Bescheid der schwedischen Datenschutzaufsicht dokumentiert die Löschwege und beanstandet die frühere Bearbeitung von Löschanträgen.",
+    "sources": [
+      "https://nusvar.se/kontakta-oss/",
+      "https://www.imy.se/globalassets/dokument/beslut/2026/beslut-om-tillsyn-enligt-dataskyddsforordningen--nusvar-ab.pdf",
+      "https://www.imy.se/nyheter/soktjanster-behandlar-personuppgifter-pa-otillatet-satt"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "bancomail-it",
+    "name": "Bancomail S.p.A.",
+    "category": "Geschäftskontakte",
+    "regions": [
+      "IT"
+    ],
+    "route": "email",
+    "email": "dpo@bancomail.it",
+    "url": "https://www.bancomail.it/about/database-policy/",
+    "identifiers": [
+      "workEmail"
+    ],
+    "agentPolicy": "Der Datenschutzkontakt ist veröffentlicht. Der Dienst prüft, wie Bancomail Anträge mit Vollmacht entgegennimmt.",
+    "dispatch": "assisted",
+    "notes": "Bancomail führt berufliche Kontaktlisten, auch für Freiberufler und Einzelunternehmen. Für Löschung oder Widerspruch verlangt die Richtlinie die betroffene beruflich genutzte E-Mail-Adresse und die Benennung des Rechts. Laut FAQ entfernt Bancomail den Kontakt aus der Datenbank und führt einen dauerhaften Sperreintrag gegen erneute Aufnahme.",
+    "sources": [
+      "https://www.bancomail.it/about/database-policy/",
+      "https://www.bancomail.it/database/faq/",
+      "https://www.bancomail.com/docu/bancomail_en_supply_agreement.pdf#page=6"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "atoka-it",
+    "name": "SpazioDati S.r.l. · Atoka",
+    "category": "Geschäftskontakte",
+    "regions": [
+      "IT"
+    ],
+    "route": "email",
+    "email": "privacy@atoka.io",
+    "url": "https://atoka.io/pages/it/data-privacy/",
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "agentPolicy": "Atoka kann bei Bedarf zur Identitätsprüfung einen Ausweisnachweis nachfordern. Der Dienst prüft die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Atoka stellt berufliche Kontaktdaten und Unternehmensinformationen aus öffentlichen Quellen bereit. Für den Antrag auf Löschung oder Widerspruch verlangt Atoka Datum, Vor- und Nachnamen, die Benachrichtigungsanschrift sowie die Beschreibung des Anliegens und des ausgeübten Rechts.",
+    "sources": [
+      "https://atoka.io/pages/it/data-privacy/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "cribis-it",
+    "name": "CRIBIS S.r.l. · iCRIBIS",
+    "category": "Wirtschaftsauskunft",
+    "regions": [
+      "IT"
+    ],
+    "route": "email",
+    "email": "direzionegenerale@cribis.com",
+    "url": "https://www.cribis.com/it/informativa-privacy/",
+    "identifiers": [],
+    "agentPolicy": "CRIBIS veröffentlicht eine E-Mail-Adresse für Anfragen zu seinen Wirtschaftsauskünften. Die genauen Angaben zur Zuordnung und die Vertretung klärt der Dienst anhand des Falls.",
+    "dispatch": "assisted",
+    "notes": "CRIBIS verarbeitet personenbezogene Daten in Wirtschaftsauskünften, unter anderem zu Personen mit relevanter Unternehmensfunktion. Die Richtlinie beschreibt die Löschung bei Vorliegen der Voraussetzungen und den Widerspruch mit einer Interessenabwägung. Für eine erste Abfrage zur Existenz eines Eintrags steht auch das ANCIC-Portal bereit.",
+    "sources": [
+      "https://www.cribis.com/it/informativa-privacy/",
+      "https://www.icribis.com/it/legal/informativa"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "infoempresa-es",
+    "name": "INFOEMPRESA EUROPA S.L. · Infoempresa",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "ES"
+    ],
+    "route": "email",
+    "email": "privacy@infoempresa.com",
+    "url": "https://www.infoempresa.com/es-es/es/privacidad",
+    "identifiers": [],
+    "agentPolicy": "Die veröffentlichte Richtlinie verlangt eine Ausweiskopie. Der Dienst prüft vor der Einreichung einen datensparsamen Identitätsnachweis und die Vertretung.",
+    "dispatch": "assisted",
+    "notes": "Infoempresa verarbeitet Namen, berufliche Adressen und Telefonnummern von Personen mit Unternehmensbezug und Führungskräften aus öffentlich zugänglichen Quellen. Für die Löschung per E-Mail nennt die Richtlinie den Betreff „Protección de Datos“. In der Übersicht ist auch der Widerspruch aufgeführt.",
+    "sources": [
+      "https://www.infoempresa.com/es-es/es/privacidad"
+    ],
+    "checkedAt": "2026-12-05",
+    "requestSubject": "Protección de Datos"
+  },
+  {
+    "id": "cision-pt",
+    "name": "Cision · Mediendatenbank",
+    "category": "Geschäftskontakte",
+    "regions": [
+      "PT"
+    ],
+    "route": "email",
+    "email": "privacy@cision.com",
+    "url": "https://privacy.cision.pt/index.php?s=20287",
+    "identifiers": [],
+    "agentPolicy": "Cision bietet die Entfernung per E-Mail an. Der Dienst klärt die zur Zuordnung benötigten Angaben und die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Die Mediendatenbank umfasst berufliche Kontaktdaten und Profile von Medienschaffenden sowie anderen Influencern. Cision beschreibt die Entfernung des Profils per E-Mail auch bei Widerspruch gegen das Profiling.",
+    "sources": [
+      "https://privacy.cision.pt/index.php?s=20287",
+      "https://privacy.cision.com/dataprivacynotice_influencers"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
