@@ -3063,5 +3063,107 @@
       "https://infirmy.cz/kontakt"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "dnb-fi-kontaktregister",
+    "name": "Dun & Bradstreet Finland Oy · Kontaktregister",
+    "category": "Personenverzeichnisse",
+    "regions": [
+      "FI"
+    ],
+    "route": "email",
+    "email": "asiakaspalvelu@dnb.com",
+    "url": "https://www.dnb.com/fi-fi/miksi-dnb/tietojen-lapinakyvyys/henkilotiedot/yhteystietopalvelun-tietosuojaseloste.html",
+    "identifiers": [],
+    "agentPolicy": "Der finnische Verantwortliche nennt diese E-Mail-Adresse als Kontakt. Der Dienst klärt die Zuordnung zum Telefonbucheintrag und die Annahme der Vollmacht im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "D&B Finland verarbeitet Namen, Anschriften und Rufnummern aus der finnischen Teilnehmerdatenbank. Die Richtlinie beschreibt Löschung und Widerspruch gegen Telefonmarketing. Für Löschung und Berichtigung des Telefonbucheintrags empfiehlt D&B die Anfrage beim eigenen Telekommunikationsanbieter, damit die Änderungen auch andere Auskunftsdienste erreichen.",
+    "sources": [
+      "https://www.dnb.com/fi-fi/miksi-dnb/tietojen-lapinakyvyys/henkilotiedot/yhteystietopalvelun-tietosuojaseloste.html",
+      "https://www.dnb.com/fi-fi/miksi-dnb/tietojen-lapinakyvyys/nain-voit-kayttaa-oikeuksiasi.html"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "biq-dk",
+    "name": "BiQ A/S",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "DK"
+    ],
+    "route": "email",
+    "email": "persondata@biq.dk",
+    "url": "https://biq.dk/om-biq/persondatapolitik/",
+    "identifiers": [],
+    "agentPolicy": "BiQ nennt eine E-Mail-Adresse für Löschung und Widerspruch. Der Dienst prüft, welche Angaben den konkreten Datensatz zuordnen und wie die Vertretung nachzuweisen ist.",
+    "dispatch": "assisted",
+    "notes": "BiQ stellt unter anderem Angaben aus dänischen Firmen-, Immobilien- und Teilnehmerregistern bereit. Der E-Mail-Kanal gilt für die Daten, für die BiQ selbst verantwortlich ist. Bei veröffentlichten Teilnehmerdaten empfiehlt BiQ, Löschung und Berichtigung beim ursprünglichen Telefonanbieter zu beantragen.",
+    "sources": [
+      "https://biq.dk/om-biq/persondatapolitik/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "creditsafe-ie",
+    "name": "Creditsafe Ireland Limited",
+    "category": "Wirtschaftsauskunft",
+    "regions": [
+      "IE"
+    ],
+    "route": "email",
+    "email": "ukinfo@creditsafeuk.com",
+    "url": "https://www.creditsafe.com/ie/en/product/terms/privacy-policy.html",
+    "identifiers": [],
+    "agentPolicy": "Creditsafe Ireland nennt die veröffentlichte E-Mail-Adresse für schriftliche Löschanträge. Der Dienst prüft, welche Angaben für den betroffenen Datenbestand und die Vertretung erforderlich sind.",
+    "dispatch": "assisted",
+    "notes": "Creditsafe Ireland verarbeitet Daten für Bonitätsauskünfte und verwendet Informationen über Unternehmensvertreter auch für Marketingzwecke. Ob eine Löschung möglich ist, hängt laut Richtlinie von gesetzlichen Pflichten und gegebenenfalls überwiegenden berechtigten Interessen ab.",
+    "sources": [
+      "https://www.creditsafe.com/ie/en/product/terms/privacy-policy.html",
+      "https://www.creditsafe.com/ie/en/product/terms/general-terms-and-conditions.html"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "vrisko-gr",
+    "name": "Newsphone Hellas S.A. · Vrisko.gr",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "GR"
+    ],
+    "route": "email",
+    "email": "info@vrisko.gr",
+    "url": "https://www.vrisko.gr/TermsAndConditions/",
+    "identifiers": [],
+    "agentPolicy": "Vrisko verlangt laut Bedingungen für die Entfernung eines kostenlosen Eintrags eine unterschriebene Löschanfrage der eingetragenen Person. Der Dienst prüft die akzeptierte Signaturform und die Einreichung mit Vollmacht im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Vrisko veröffentlicht berufliche Kontaktdaten von Selbstständigen und Unternehmen. Für kostenlose Einträge beschreiben die Bedingungen die Löschung über eine unterschriebene Erklärung per E-Mail oder Fax.",
+    "sources": [
+      "https://www.vrisko.gr/TermsAndConditions/",
+      "https://www.vrisko.gr/TermsAndConditions/PrivacyPolicy/",
+      "https://newsphone.gr/en/service-details/vrisko-gr/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "adriana-ro",
+    "name": "Infoshare Consulting S.R.L. · Adriana.ro",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "RO"
+    ],
+    "route": "email",
+    "email": "hello@infoshare.ro",
+    "url": "https://www.adriana.ro/stergere-date",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Adriana verlangt den Namen wie angezeigt, die rumänische Unternehmenskennung CUI je betroffener Firma und das gewünschte Recht. Bei Widerspruch bittet der Anbieter auch um die Begründung zur persönlichen Situation. Falls eine weitere Identitätsprüfung nötig ist, nennt Adriana dafür einen sicheren Weg. Der Dienst prüft die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Adriana bezieht Daten von Gesellschaftern und Geschäftsführern aus öffentlichen Registern. Nach begründeter Löschung oder anerkanntem Widerspruch setzt Adriana eine Sperre für den Namen bei jeder betroffenen CUI. Sie verhindert die Anzeige auch nach einem erneuten Import. Auf Anfrage kann Adriana weitere betroffene Firmen ermitteln.",
+    "sources": [
+      "https://www.adriana.ro/stergere-date",
+      "https://www.adriana.ro/confidentialitate"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
