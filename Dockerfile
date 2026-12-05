@@ -1,4 +1,4 @@
-ARG NODE_IMAGE=node:24.23.0-bookworm-slim
+ARG NODE_IMAGE=node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 FROM ${NODE_IMAGE} AS base
 WORKDIR /app
 ENV NODE_ENV=production
@@ -14,7 +14,7 @@ ENTRYPOINT ["node", "deploy/forward.mjs"]
 
 FROM base AS broker-worker
 COPY package.json ./
-COPY services/broker-worker.js services/dispatch-config.js services/production-check.js services/resend-delivery.js ./services/
+COPY services/broker-worker.js services/container-start.js services/dispatch-config.js services/production-check.js services/production-health.js services/resend-delivery.js ./services/
 USER node
 CMD ["node", "services/broker-worker.js"]
 

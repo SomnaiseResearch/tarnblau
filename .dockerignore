@@ -11,10 +11,18 @@
 !deploy/forward.mjs
 
 **/.env*
+**/*.env
+**/*.env.*
 **/.runtime*
+**/.backup-*
+**/.restore-*
+**/secrets
+**/secrets/**
 **/node_modules
 **/*.sqlite*
 **/*.db*
+**/*.vmb
 **/*.key
 **/*.pem
 **/*.p12
+**/*.pfx

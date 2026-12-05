@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-[Registrierung auf diesem Rechner öffnen](http://127.0.0.1:4387/). Dort steht auch die [Demo mit Beispieldaten](http://127.0.0.1:4387/demo) zur Verfügung. In der lokalen Demo startet „Probelauf starten“ vier synthetische Fälle. Das Testpostfach erzeugt gekennzeichnete Beispiele für Löschung, dauerhafte Sperre, fehlenden Treffer und Identitätsprüfung. Unter „Anfragen“ lassen sich der simulierte Verlauf und der vorbereitete Anfragetext lesen. Im Profil lassen sich Intervall, Auftrag und Export verwalten.
+[Startseite auf diesem Rechner öffnen](http://127.0.0.1:4387/). In der [lokalen Demo](http://127.0.0.1:4387/demo) startet „Probelauf starten“ vier synthetische Fälle. Das Testpostfach erzeugt gekennzeichnete Beispiele für Löschung, dauerhafte Sperre, fehlenden Treffer und Identitätsprüfung. Unter „Anfragen“ lassen sich der simulierte Verlauf und der vorbereitete Anfragetext lesen. Im Profil lassen sich Intervall, Auftrag und Export verwalten.
 
 ```sh
 npm test
@@ -19,13 +19,17 @@ npm test
 
 Die Regressionstests verwenden ein eigenes temporäres Verzeichnis und einen isolierten Versandadapter. Im geschlossenen Browser arbeiten API und Worker weiter, solange der Prozess läuft. Nach einem Neustart holt der Worker fällige Durchläufe einmal nach. Der Rechner muss für eine pünktliche Ausführung eingeschaltet sein.
 
+## Docker für den Produktbetrieb
+
+`compose.production.yaml` startet getrennte Rollen für API, Kalender, Kontomails und freigegebene Versandwege. Der Produktbetrieb startet mit einem eigenen privaten Volume und mit verifizierten Konten. `compose.broker-worker.yaml` startet Versandworker mit eigenen Zugangsdaten pro Instanz. API und Dispatch geben ihre Ports auf dem Host an einen TLS-Reverse-Proxy über. [Betriebsanleitung](deploy/PRODUCTION.md) · [Sicherheitsprüfung](docs/security-audit.md)
+
 ## Website und Suchmaschinen
 
 Die Startseite und die deutschsprachigen Ratgeber stehen als vollständiges HTML bereit. Jede Seite hat einen eigenen Titel, eine eigene Beschreibung und von anderen Seiten erreichbare Links. Sobald `PRIVACY_PUBLIC_ORIGIN` auf die öffentliche HTTPS-Adresse zeigt, enthält die Website kanonische URLs und liefert für diesen Host `/sitemap.xml` sowie den Verweis in `/robots.txt` aus. Die lokale Vorschau, die Anmeldung, die Demo und das Dashboard erhalten einen `noindex`-Header. [Google Search Central zur Sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Google Search Central zu noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
 
 Impressum und Datenschutzhinweise zur Produktvorschau sind auf der Website, beim Kontozugang und im Dashboard erreichbar. Vor der Freischaltung echter Konten und Löschanfragen müssen die Hinweise auf das tatsächliche Hosting, die Versandwege und die Aufbewahrung abgestimmt werden. [Rechtliche Angaben vor der Freischaltung](docs/launch-legal.md)
 
-Die Demo auf der konfigurierten HTTPS-Herkunft liefert dieselben Beispieldaten für alle Besucherinnen und Besucher. Ein Aufruf setzt kein Demo-Cookie und legt keine Datenbankeinträge pro Besuch an. Der bearbeitbare Probelauf auf Loopback behält seine eigenen Arbeitsbereiche. Reine Gast-Demos räumt der Kalenderdienst nach 366 Tagen auf. Abgelaufene Kontositzungen, Zugriffslimits und ausstehende Gmail-Verbindungsanfragen werden in kleinen Stapeln bereinigt.
+Der Produktmodus zeigt die Website und den eigenen Schutzbereich nach Anmeldung. Für die Entwicklung steht der bearbeitbare Probelauf auf Loopback bereit. Reine lokale Gast-Demos räumt der Kalenderdienst nach 366 Tagen auf. Abgelaufene Kontositzungen, Zugriffslimits und ausstehende Gmail-Verbindungsanfragen werden in kleinen Stapeln bereinigt.
 
 ## Konto und Schutzauftrag
 
@@ -49,7 +53,7 @@ Erwachsene bleiben in ihren eigenen verifizierten Konten und unterschreiben ihre
 
 Für den Versand durch den Dienst muss `PRIVACY_MANDATE_AGENT` die juristische Person des Betreibers genau benennen. Die implementierte Namensunterschrift ist eine einfache elektronische Signatur. Die Anforderungen je Rechtsraum und die Annahme durch den jeweiligen Anbieter sind für den Produktivbetrieb zu prüfen. Partner-APIs verwenden den mit dem Anbieter vereinbarten Vertretungsnachweis. [eIDAS, Artikel 25](https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX%3A02014R0910-20241018#tocId83)
 
-Das Konto speichert die E-Mail-Adresse verschlüsselt und das Passwort als scrypt-Hash mit zufälligem Salt. Sitzungen laufen nach sieben Tagen ab und lassen sich je Gerät abmelden. Im Profil kann ein einmaliger Wiederherstellungscode erstellt werden. Über `/konto-wiederherstellen` lässt sich mit dem Code ein neues Passwort setzen. Der Code wird verbraucht und alle alten Anmeldungen werden beendet. Der Nutzer speichert den Code außerhalb des Dienstes. [OWASP zu Passwortspeicherung](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) · [OWASP zu Sitzungen](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+Das Konto speichert die E-Mail-Adresse verschlüsselt und das Passwort als scrypt-Hash mit zufälligem Salt. Sitzungen laufen nach sieben Tagen ab und lassen sich je Gerät abmelden. Im Profil lässt sich mit dem aktuellen Passwort ein einmaliger Wiederherstellungscode erstellen. Über `/konto-wiederherstellen` lässt sich mit dem Code ein neues Passwort setzen. Der Code wird verbraucht und alle alten Anmeldungen werden beendet. Der Nutzer speichert den Code außerhalb des Dienstes. [OWASP zu Passwortspeicherung](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) · [OWASP zu Sitzungen](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 
 Wer nur das Schutzprofil mit Verlauf löscht, behält das Konto. „Konto löschen“ verlangt das Passwort und entfernt auch Sitzungen und Wiederherstellungscode. Bereits bei einem Empfänger eingegangene Anträge unterliegen dessen Bearbeitungsprozess.
 

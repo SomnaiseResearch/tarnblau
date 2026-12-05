@@ -2,6 +2,8 @@
 
 Der Stack startet Dashboard, Testpostfach, Scheduler und Versand-Worker als getrennte Container. Er verwendet ausschließlich simulierte Broker-Anfragen. Für den Testlauf reichen die Beispieldaten der App.
 
+Für den späteren Live-Betrieb stehen getrennte Compose-Dateien bereit. [Containerbetrieb mit zentraler API und getrennten Versand-Workern](PRODUCTION.md)
+
 ## Start und Funktionsprüfung
 
 Vorausgesetzt sind Docker Engine ab 28, Docker Compose ab 2.17 und Netzwerkzugriff beim Image-Build für das offizielle Node-Image und die per Lockfile festgelegten npm-Abhängigkeiten.

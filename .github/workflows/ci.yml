@@ -37,3 +37,29 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose --profile auxiliary config --quiet
+          docker compose -f compose.production.yaml config --quiet
+          docker compose -f compose.production.yaml --profile '*' config --quiet
+          docker compose -f compose.broker-worker.yaml config --quiet
+
+      - name: Container-Images für den Betrieb bauen und prüfen
+        run: |
+          docker build --target application -t vergissmich-application:ci .
+          docker build --target broker-worker -t vergissmich-broker-worker:ci .
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges=true vergissmich-application:ci sh -ec '
+              test "$(id -u)" -ne 0
+              test -O /var/lib/vergissmich/workspace
+              test "$(stat -c %a /var/lib/vergissmich/workspace)" = 700
+              node --check services/container-start.js
+              node --check services/production-health.js
+            '
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges=true vergissmich-broker-worker:ci sh -ec '
+              test "$(id -u)" -ne 0
+              test ! -e /var/lib/vergissmich/workspace
+              test ! -e services/store.js
+              test ! -e public
+              node --check services/container-start.js
+              node --check services/production-health.js
+            '
+
+      - name: Produktionsstack mit leerem Datenvolume starten
+        run: bash deploy/smoke-production.sh

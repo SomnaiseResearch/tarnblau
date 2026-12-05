@@ -1,0 +1,44 @@
+name: vergissmich-broker-worker
+
+services:
+  broker-worker:
+    image: vergissmich-broker-worker:production
+    pull_policy: never
+    build:
+      context: .
+      target: broker-worker
+    command: ["node", "services/container-start.js", "broker-worker"]
+    env_file:
+      - path: ${PRIVACY_BROKER_WORKER_ENV_FILE:-/etc/vergissmich/broker-worker.env}
+        required: false
+    environment:
+      PRIVACY_DEPLOYMENT: production
+      PRIVACY_DISPATCH_WORKER_TOKEN_FILE: /run/secrets/dispatch_worker_token
+      RESEND_API_KEY_FILE: /run/secrets/broker_resend_key
+    secrets: [dispatch_worker_token, broker_resend_key]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: node
+    pids_limit: 64
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "services/production-health.js", "broker-worker"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+secrets:
+  dispatch_worker_token:
+    file: ${PRIVACY_DISPATCH_WORKER_TOKEN_SOURCE:-/etc/vergissmich/secrets/dispatch-worker.token}
+  broker_resend_key:
+    file: ${PRIVACY_BROKER_RESEND_KEY_SOURCE:-/etc/vergissmich/secrets/broker-resend.key}
