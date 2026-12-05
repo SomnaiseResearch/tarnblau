@@ -3905,5 +3905,141 @@
       "https://www.maltayp.com/terms-of-use"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "crefo-birojs-lv",
+    "name": "AS CREFO Birojs",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "LV"
+    ],
+    "route": "email",
+    "email": "datuaizsardziba@crefobirojs.lv",
+    "url": "https://crefobirojs.lv/data-protection/",
+    "identifiers": [],
+    "agentPolicy": "Die Datenschutzrichtlinie nennt das Postfach des Datenschutzbeauftragten für Fragen und Beschwerden zur Verarbeitung. Für diesen Kontaktweg veröffentlicht CREFO keine allgemeine Liste verpflichtender Angaben und keinen Standard für die Vertretung durch Dritte. Der Dienst klärt die Zuordnung zum beanstandeten Eintrag und den erforderlichen Vertretungsnachweis im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "CREFO betreibt ein eigenes lizenziertes lettisches Kreditinformationsregister. Es verarbeitet Meldungen von Dienstleistern zu Zahlungsverpflichtungen sowie Daten aus gesetzlich benannten Quellen. Betroffene können die Löschung fehlerhafter oder unrechtmäßig aufgenommener Angaben und die Einschränkung der Verarbeitung beantragen. Für die Richtigkeit der übermittelten Daten ist der jeweilige Melder verantwortlich.",
+    "sources": [
+      "https://crefobirojs.lv/data-protection/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "firmas-lv",
+    "name": "SIA Firmas.lv",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "LV"
+    ],
+    "route": "email",
+    "email": "serviss@firmas.lv",
+    "url": "https://www.firmas.lv/lv/gdpr",
+    "identifiers": [],
+    "agentPolicy": "Firmas.lv verlangt per E-Mail eine sichere elektronische Signatur auf dem Antrag. Alternativ sieht der Anbieter einen unterschriebenen schriftlichen Antrag unter Vorlage eines Identitätsdokuments vor. Für die Antwort kann eine Post- oder E-Mail-Adresse angegeben werden. Die Richtlinie nennt keine allgemeine Feldliste für E-Mail-Anträge. Der Dienst klärt im Einzelfall, ob eine Vertretung möglich ist und welche Nachweise gelten.",
+    "dispatch": "assisted",
+    "notes": "Firmas.lv vermarktet Informationen aus lettischen Unternehmensregistern, darunter Angaben zu Amtsträgern, Gesellschaftern und wirtschaftlich Berechtigten sowie historische Einträge. Laut Richtlinie können Personen Löschung oder Einschränkung beantragen, soweit gesetzliche Pflichten des Anbieters der Ausübung dieser Rechte nicht entgegenstehen.",
+    "sources": [
+      "https://www.firmas.lv/lv/gdpr",
+      "https://www.firmas.lv/lv/pakalpojumi"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "seznam-firmy-cz",
+    "name": "Seznam.cz, a.s. · Firmy.cz",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "CZ"
+    ],
+    "route": "email",
+    "email": "info@firmy.cz",
+    "url": "https://napoveda.firmy.cz/firemni-profil/uprava-profilu/zruseni-pobocky/",
+    "identifiers": [],
+    "agentPolicy": "Der Hilfeartikel nennt als Pflichtangaben die konkrete Niederlassung, die tschechische Unternehmensnummer IČ und den Anlass, etwa eine Schließung oder die Fortführung unter einer anderen Nummer. Die Hinweise richten sich an die Personen, die den Betrieb führen oder geführt haben. Bei Vertretung klärt der Dienst, welche Nachweise der Anbieter akzeptiert.",
+    "dispatch": "assisted",
+    "notes": "Firmy.cz führt tschechische Firmen- und Niederlassungsprofile, die auch in der Seznam-Suche und in Mapy.com erscheinen. Für geschlossene Betriebe beschreibt Seznam die Entfernung. Bei fortgeführter Tätigkeit werden persönliche Angaben und Kontaktdaten auf diesem Weg ausgeblendet. Andere Angaben und Bewertungen bleiben im Profil sichtbar.",
+    "sources": [
+      "https://napoveda.firmy.cz/firemni-profil/uprava-profilu/zruseni-pobocky/",
+      "https://napoveda.firmy.cz/obecna-pravidla-pro-profily/zpracovani-osobnich-udaju/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "solus-cz",
+    "name": "SOLUS · Positivregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "CZ"
+    ],
+    "route": "email",
+    "email": "poverenec@solus.cz",
+    "url": "https://www.solus.cz/wp-content/uploads/2016/12/Instruction-on-SOLUS-registers-for-www-SOLUS_ENG_19032026.pdf#page=7",
+    "identifiers": [],
+    "agentPolicy": "SOLUS verlangt einen ausdrücklichen schriftlichen Widerspruch. Der Anbieter nennt zur Zuordnung Vor- und Nachnamen, Geburtsnamen und weitere frühere Nachnamen, Personenkennzahl, Geburtsdatum, Staatsangehörigkeit, Ausweis- oder Passnummer, gegebenenfalls die Unternehmensnummer einer selbstständig tätigen Person, ständigen Wohnsitz und Unterschrift. Das E-Mail-Postfach des Datenschutzbeauftragten dient der Klärung des Einreichungswegs und der Vertretung. Die Hinweise belegen keine Annahme eines Positivregister-Widerspruchs per gewöhnlicher E-Mail. SOLUS veröffentlicht für die schriftliche Einreichung seinen Sitz in Prag.",
+    "dispatch": "assisted",
+    "notes": "Das tschechische Positivregister verarbeitet Identitätsangaben, Vertragsverhandlungen, finanzielle Verpflichtungen und Bonitätsinformationen von Mitgliedsunternehmen. Nach ausdrücklichem schriftlichem Widerspruch entfernt SOLUS die personenbezogenen Einträge des Positivregisters und verhindert weitere Einträge zu der Person. Das Verfahren betrifft ausschließlich das Positivregister.",
+    "sources": [
+      "https://www.solus.cz/wp-content/uploads/2016/12/Instruction-on-SOLUS-registers-for-www-SOLUS_ENG_19032026.pdf#page=7",
+      "https://www.solus.cz/rady/odvolani-souhlasu-s-evidenci-v-registru/",
+      "https://www.solus.cz/en/contact/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "lbr-rbe-lu",
+    "name": "Luxembourg Business Registers · RBE",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "LU"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://lbrcontent.public.lu/en/help/help-deposit/help-deposit-administrativeformalities/help-deposit-administrativeformalities-beneficalowners.html",
+    "identifiers": [],
+    "agentPolicy": "Das eingetragene Unternehmen oder die betroffene wirtschaftlich berechtigte Person kann eine Zugangsbeschränkung beantragen. Der Portalweg verlangt eine unterstützte elektronische Identifizierung und beim Ändern eines vorhandenen Eintrags den Zugangscode des Unternehmens. Beim Antrag zu einer Registermeldung nennt LBR die betroffene Person, den konkreten Risikogrund, Belege und die beantragte Dauer von bis zu 36 Monaten. Die Vertretungsbefugnis beim konkreten Antrag ist vor Einreichung zu klären.",
+    "dispatch": "assisted",
+    "notes": "Luxembourg Business Registers verwaltet das gesetzliche Register wirtschaftlich Berechtigter. Bei begründetem besonderem Risiko oder in bestimmten Schutzfällen kann der Zugang zu Angaben der betroffenen Person zeitlich begrenzt werden. Angaben mit einer anerkannten Zugangsbeschränkung erscheinen in den betroffenen Registerauszügen nicht.",
+    "sources": [
+      "https://lbrcontent.public.lu/en/help/help-deposit/help-deposit-administrativeformalities/help-deposit-administrativeformalities-beneficalowners.html",
+      "https://lbrcontent.public.lu/en/informations/compliance-explanations/non-compliant-declaration-of-beneficial-owners-rbe/no-beneficial-owner-is-registered-no-rbe-declaration-filed.html",
+      "https://lbrcontent.public.lu/en/informations/conditions-generales.html",
+      "https://guichet.public.lu/fr/entreprises/gestion-juridique-comptabilite/gestion-financiere-comptabilite/beneficiaire-effectif/declaration-beneficiaires-rbe.html"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "entyrix-eu",
+    "name": "Inger s.r.o. · Entyrix",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "AT",
+      "CZ",
+      "DE",
+      "EE",
+      "FI",
+      "FR",
+      "HR",
+      "IE",
+      "LT",
+      "LV",
+      "SI",
+      "SK"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://entyrix.com/privacy-request",
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "agentPolicy": "Das Formular verlangt die Auswahl des Rechts, das Registerland, die im Register verwendete Kennung, den Namen und eine Antwort-E-Mail-Adresse. Eine ergänzende Beschreibung ist freiwillig. Entyrix beschreibt eine zusätzliche Identitätsprüfung mit Name, Personen- oder Unternehmenskennung und einem weiteren Merkmal vor Offenlegung von Daten. Die veröffentlichten Hinweise nennen kein Verfahren für Anträge durch Bevollmächtigte. Der Dienst klärt die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Der slowakische Anbieter führt Daten aus europäischen Registern zusammen, darunter Angaben zu Organmitgliedern, wirtschaftlich Berechtigten und Einzelunternehmen. Entyrix bietet Widerspruch und Einschränkung während der Prüfung an. Eine Löschung kommt bei Entfernung in der Quelle, Wegfall der Rechtsgrundlage oder einem überwiegenden Widerspruch in Betracht. Die Länder sind in der Richtlinie für öffentliche Register ausdrücklich aufgeführt.",
+    "sources": [
+      "https://entyrix.com/privacy-request",
+      "https://entyrix.com/api/v1/public/public-records-privacy-policy"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
