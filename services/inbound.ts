@@ -6,65 +6,138 @@ import { brokerDeliveryTag, isReceiptId } from './resend-delivery.ts';
 import { acceptDelivery } from './delivery.ts';
 import { deliveryIdFormat } from './dispatch-config.ts';
 import { terminalOutcomes } from './case-outcomes.ts';
-import { enqueueBrokerReply } from './broker-reply-queue.ts';
+import { enqueueBrokerReply, isBrokerReplyId } from './broker-reply-queue.ts';
 import { initialReviewDeadline } from './followup-clock.ts';
+import type { CaseRecord, DeliveryJob } from './engine-types.ts';
 
-function addressedDelivery(recipients) {
-  if (!Array.isArray(recipients)) return null;
-  const addresses = new Set(recipients.filter((a) => typeof a === 'string').map((a) => a.trim().toLowerCase()));
-  const matches = [];
+const eventTypes = [
+  'email.sent', 'email.delivered', 'email.bounced', 'email.failed', 'email.suppressed', 'email.received',
+] as const;
+type EventType = (typeof eventTypes)[number];
+type EventResult = { accepted: true } | { duplicate: true } | { ignored: true };
+type ReconciliationJob = Pick<DeliveryJob, 'id' | 'case_id' | 'space' | 'mode' | 'kind' | 'stage' | 'lease' | 'payload'>;
+type DeliveryCase = Pick<CaseRecord, 'id' | 'space' | 'status'> &
+  Pick<DeliveryJob, 'kind' | 'stage' | 'next_at' | 'payload'> & { current_round: number };
+
+interface ProviderEvent {
+  type: EventType;
+  receipt: string;
+  recipients: string[] | undefined;
+  sender: string | undefined;
+  jobTag: string | undefined;
+  messageId: string | undefined;
+  createdAt: string | undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseProviderEvent(raw: string): ProviderEvent | null {
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    problem('Ungültiges Ereignis.');
+  }
+  if (!isRecord(body)) return null;
+  const type = eventTypes.find((eventType) => eventType === body.type);
+  if (!type) return null;
+  const data = body.data;
+  if (!isRecord(data) || !isReceiptId(data.email_id) ||
+      (type === 'email.received' && !isBrokerReplyId(data.email_id))) problem('E-Mail-Beleg fehlt.');
+  const { to, from, tags, message_id: messageId } = data;
+  if (to !== undefined && (!Array.isArray(to) || !to.every((recipient) => typeof recipient === 'string')))
+    problem('Ungültige Empfänger im E-Mail-Beleg.');
+  if (from !== undefined && typeof from !== 'string') problem('Ungültiger Absender im E-Mail-Beleg.');
+  if (tags !== undefined && (!isRecord(tags) || !Object.values(tags).every((tag) => typeof tag === 'string')))
+    problem('Ungültige Kennzeichnungen im E-Mail-Beleg.');
+  const jobTag = tags?.[brokerDeliveryTag];
+  return {
+    type,
+    receipt: data.email_id,
+    recipients: to,
+    sender: from,
+    jobTag: typeof jobTag === 'string' ? jobTag : undefined,
+    messageId: typeof messageId === 'string' ? messageId : undefined,
+    createdAt: typeof body.created_at === 'string' ? body.created_at : undefined,
+  };
+}
+
+function addressedDelivery(recipients: readonly string[] | undefined) {
+  if (!recipients) return null;
+  const addresses = new Set(recipients.map((address) => address.trim().toLowerCase()));
+  let match: { job: string; address: string } | null = null;
   for (const address of addresses) {
     const [job] = address.split('@');
     if (!deliveryIdFormat.test(job)) continue;
-    const envelope = db.prepare('SELECT payload FROM broker_delivery_envelopes WHERE job=?').get(job);
-    if (envelope && unseal(envelope.payload).reply_to?.toLowerCase() === address)
-      matches.push({ job, address });
+    const sealed = db.prepare('SELECT payload FROM broker_delivery_envelopes WHERE job=?').get(job)?.payload;
+    if (typeof sealed !== 'string') continue;
+    const envelope = unseal<unknown>(sealed);
+    if (!isRecord(envelope) || typeof envelope.reply_to !== 'string' || envelope.reply_to.toLowerCase() !== address)
+      continue;
+    if (match) return null;
+    match = { job, address };
   }
-  return matches.length === 1 ? matches[0] : null;
+  return match;
 }
 
-function addressedTo(recipients, to) {
-  return Array.isArray(recipients) && recipients.length === 1 &&
-    typeof recipients[0] === 'string' && typeof to === 'string' &&
-    recipients[0].toLowerCase() === to.toLowerCase();
+function addressedTo(recipients: readonly string[] | undefined, to: unknown) {
+  return recipients?.length === 1 && typeof to === 'string' && recipients[0].toLowerCase() === to.toLowerCase();
 }
 
-function senderAddress(value) {
+function senderAddress(value: unknown) {
   if (typeof value !== 'string') return null;
   return (value.match(/<([^<>]+)>\s*$/)?.[1] ?? value).trim().toLowerCase();
 }
 
 // Reconcile only an exact signed reference to a frozen, potentially submitted envelope.
-function reconcileReceipt(jobId, data) {
-  if (typeof jobId !== 'string' || !deliveryIdFormat.test(jobId)) return null;
+function reconcileReceipt(jobId: string, event: ProviderEvent) {
+  if (!deliveryIdFormat.test(jobId)) return null;
   const job = db.prepare(`
     SELECT j.id,j.case_id,j.mode,j.kind,j.stage,j.lease,c.space,e.payload FROM jobs j
     JOIN cases c ON c.id=j.case_id JOIN broker_delivery_envelopes e ON e.job=j.id
     WHERE j.id=? AND j.mode='live' AND j.stage IN ('leased','waiting','failed') AND j.tries>0
     AND (NOT EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id) OR EXISTS (
       SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL))
-  `).get(jobId);
+  `).get(jobId) as ReconciliationJob | undefined;
   if (!job) return null;
-  const payload = unseal(job.payload);
-  if (!addressedTo(data.to, payload.to) || !payload.from || senderAddress(data.from) !== senderAddress(payload.from) ||
-    !payload.tags?.some(({ name, value }) => name === brokerDeliveryTag && value === jobId)) return null;
-  return acceptDelivery(job, data.email_id, job.stage) ? jobId : null;
+  const payload = unseal<unknown>(job.payload);
+  if (!isRecord(payload) || !addressedTo(event.recipients, payload.to)) return null;
+  const sender = senderAddress(event.sender);
+  if (!sender || sender !== senderAddress(payload.from) || !Array.isArray(payload.tags) ||
+      !payload.tags.some((tag: unknown) => isRecord(tag) && tag.name === brokerDeliveryTag && tag.value === jobId))
+    return null;
+  return acceptDelivery(job, event.receipt, job.stage) ? jobId : null;
 }
 
-function waitingForLegacyReceipt(recipients, at) {
+function waitingForLegacyReceipt(recipients: readonly string[] | undefined, at: number) {
   // Old envelopes retain their original idempotent payload, including the absence of a tag.
   const pending = db.prepare(`
     SELECT e.payload FROM jobs j JOIN broker_delivery_envelopes e ON e.job=j.id
     WHERE j.mode='live' AND j.stage='leased' AND j.next_at>?
   `).iterate(at);
   for (const { payload: sealed } of pending) {
-    const payload = unseal(sealed);
-    if (!payload.tags && (recipients === undefined || addressedTo(recipients, payload.to))) return true;
+    if (typeof sealed !== 'string') continue;
+    const payload = unseal<unknown>(sealed);
+    if (isRecord(payload) && !payload.tags && (recipients === undefined || addressedTo(recipients, payload.to)))
+      return true;
   }
   return false;
 }
 
-export function verifyEnvelope(raw, headers, secret) {
+function outgoingDelivery(event: ProviderEvent, at: number) {
+  const existing = db.prepare('SELECT job FROM provider_receipts WHERE receipt=?').get(event.receipt)?.job;
+  const job = typeof existing === 'string' ? existing : null;
+  if (event.jobTag !== undefined) {
+    if (job && event.jobTag !== job) return null;
+    return job ?? reconcileReceipt(event.jobTag, event);
+  }
+  if (!job && waitingForLegacyReceipt(event.recipients, at)) problem('Versandbeleg noch in Bearbeitung.', 503);
+  return job;
+}
+
+export function verifyEnvelope(raw: string, headers: Readonly<Record<string, unknown>>, secret: unknown): string {
   const id = headers['svix-id'],
     time = headers['svix-timestamp'],
     sigs = headers['svix-signature'];
@@ -73,6 +146,7 @@ export function verifyEnvelope(raw, headers, secret) {
     !secret.startsWith('whsec_') ||
     typeof id !== 'string' ||
     !/^[\w-]{1,160}$/.test(id) ||
+    typeof time !== 'string' ||
     !/^\d{10}$/.test(time) ||
     Math.abs(Date.now() / 1000 - Number(time)) > 300 ||
     typeof sigs !== 'string'
@@ -92,72 +166,41 @@ export function verifyEnvelope(raw, headers, secret) {
   if (!valid) problem('Webhook ohne gültige Signatur.', 403);
   return id;
 }
-export function providerEvent(raw, headers) {
+export function providerEvent(raw: string, headers: Readonly<Record<string, unknown>>): EventResult {
   const token = verifyEnvelope(raw, headers, process.env.RESEND_WEBHOOK_SECRET);
-  let event;
-  try {
-    event = JSON.parse(raw);
-  } catch {
-    problem('Ungültiges Ereignis.');
-  }
-  const supported = [
-    'email.sent',
-    'email.delivered',
-    'email.bounced',
-    'email.failed',
-    'email.suppressed',
-    'email.received',
-  ];
-  if (!event || !supported.includes(event.type)) return { ignored: true };
-  const data = event.data;
-  if (!data || !isReceiptId(data.email_id)) problem('E-Mail-Beleg fehlt.');
+  const event = parseProviderEvent(raw);
+  if (!event) return { ignored: true };
   return transaction(() => {
     const at = Date.now();
     const incoming = event.type === 'email.received';
-    let jobId, answerAddress;
-    if (incoming) {
-      const delivery = addressedDelivery(data.to);
-      if (!delivery) return { ignored: true };
-      jobId = delivery.job;
-      answerAddress = delivery.address;
-    } else {
-      jobId = db.prepare('SELECT job FROM provider_receipts WHERE receipt=?').get(data.email_id)?.job;
-      const tagged = data.tags?.[brokerDeliveryTag];
-      if (tagged !== undefined) {
-        if (jobId && tagged !== jobId) return { ignored: true };
-        jobId ??= reconcileReceipt(tagged, data);
-      } else if (!jobId && waitingForLegacyReceipt(data.to, at)) {
-        problem('Versandbeleg noch in Bearbeitung.', 503);
-      }
-    }
-    const c = jobId
-      ? db
-          .prepare(
-            "SELECT c.*,j.rowid AS job_seq,j.stage,j.kind,j.payload,j.next_at FROM jobs j JOIN cases c ON c.id=j.case_id WHERE j.id=? AND j.mode='live'",
-          )
-          .get(jobId)
-      : null;
+    const answer = incoming ? addressedDelivery(event.recipients) : null;
+    const jobId = incoming ? answer?.job : outgoingDelivery(event, at);
+    if (!jobId) return { ignored: true };
+    const c = db.prepare(`
+      SELECT c.id,c.space,c.status,j.stage,j.kind,j.payload,j.next_at,
+        j.rowid>=COALESCE((SELECT MAX(rowid) FROM jobs WHERE case_id=c.id AND kind='initial'),0) AS current_round
+      FROM jobs j JOIN cases c ON c.id=j.case_id WHERE j.id=? AND j.mode='live'
+    `).get(jobId) as DeliveryCase | undefined;
     if (!c) return { ignored: true };
     if (c.stage === 'leased' && c.next_at > at) problem('Versandbeleg noch in Bearbeitung.', 503);
     if (c.stage !== 'done') return { ignored: true };
-    if (!incoming && data.to !== undefined && !addressedTo(data.to, unseal(c.payload).to))
-      return { ignored: true };
-    const latest = db
-      .prepare("SELECT MAX(rowid) AS seq FROM jobs WHERE case_id=? AND kind='initial'")
-      .get(c.id);
+    if (!incoming && event.recipients !== undefined) {
+      const draft = unseal<unknown>(c.payload);
+      if (!isRecord(draft) || !addressedTo(event.recipients, draft.to)) return { ignored: true };
+    }
     const saved = db
       .prepare("INSERT OR IGNORE INTO callbacks(provider,token,case_id) VALUES('resend',?,?)")
       .run(token, c.id);
     if (!saved.changes) return { duplicate: true };
-    const current = c.kind !== 'recipient-followup' && c.job_seq >= latest.seq && !terminalOutcomes.includes(c.status);
-    if (incoming) {
-      if (!enqueueBrokerReply(jobId, data.email_id, answerAddress)) return { duplicate: true };
+    const current = c.kind !== 'recipient-followup' && c.current_round === 1 && !terminalOutcomes.includes(c.status);
+    if (answer) {
+      if (!enqueueBrokerReply(jobId, event.receipt, answer.address)) return { duplicate: true };
       log(c.space, c.id, 'reply', 'Eine Antwort ist an der Falladresse eingegangen.');
     } else {
-      const time = typeof event.created_at === 'string' ? Date.parse(event.created_at) : NaN;
+      const time = event.createdAt ? Date.parse(event.createdAt) : NaN;
       const occurredAt =
-        Number.isFinite(time) && time <= Date.now() + 300000 ? new Date(time).toISOString() : now();
-      const evidence = recordMailEvidence(jobId, event.type, data.message_id, occurredAt);
+        Number.isFinite(time) && time <= at + 300000 ? new Date(time).toISOString() : now();
+      const evidence = recordMailEvidence(jobId, event.type, event.messageId, occurredAt);
       if (evidence.delivered) {
         const note =
           c.kind === 'initial'
@@ -169,7 +212,7 @@ export function providerEvent(raw, headers) {
             .run(initialReviewDeadline(c.space, occurredAt), c.id);
         } else log(c.space, c.id, 'delivered', note);
       } else if (evidence.failed) {
-        const note = 'Der Versanddienst meldet eine fehlgeschlagene Zustellung. Postbeleg ' + data.email_id;
+        const note = 'Der Versanddienst meldet eine fehlgeschlagene Zustellung. Postbeleg ' + event.receipt;
         if (current && !(c.kind === 'initial' && c.status === 'received')) setStatus(c, 'review', note);
         else log(c.space, c.id, 'delivery_error', note);
       }

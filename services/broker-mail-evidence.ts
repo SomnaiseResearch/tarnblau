@@ -1,6 +1,6 @@
 import { db, seal, unseal } from './store.ts';
 
-function messageId(value) {
+function messageId(value: unknown): string | null {
   return typeof value === 'string' &&
     value.length <= 254 &&
     /^<[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+>$/.test(value)
@@ -9,7 +9,7 @@ function messageId(value) {
 }
 
 // Called only for an authenticated outbound-provider callback matched to a known receipt.
-export function recordMailEvidence(job, type, rawMessageId, occurredAt) {
+export function recordMailEvidence(job: string, type: string, rawMessageId: unknown, occurredAt: string) {
   const prior = db.prepare('SELECT delivered_at,failed_at FROM broker_mail_evidence WHERE job=?').get(job);
   const id = messageId(rawMessageId);
   const delivered = type === 'email.delivered' ? occurredAt : null;
@@ -29,8 +29,9 @@ export function recordMailEvidence(job, type, rawMessageId, occurredAt) {
   };
 }
 
-export function threadingHeaders(job) {
-  const stored = db.prepare('SELECT message_id FROM broker_mail_evidence WHERE job=?').get(job);
-  const id = stored?.message_id ? messageId(unseal(stored.message_id)) : null;
+export function threadingHeaders(job: unknown) {
+  if (typeof job !== 'string') return null;
+  const stored = db.prepare('SELECT message_id FROM broker_mail_evidence WHERE job=?').get(job)?.message_id;
+  const id = typeof stored === 'string' && stored ? messageId(unseal<unknown>(stored)) : null;
   return id ? { 'In-Reply-To': id, References: id } : null;
 }

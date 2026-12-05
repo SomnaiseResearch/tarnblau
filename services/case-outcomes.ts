@@ -1,9 +1,15 @@
+import type { SQLOutputValue } from 'node:sqlite';
+import type { Broker, CaseRecord } from './engine-types.ts';
 import { db, log, now, seal, setStatus, unseal } from './store.ts';
 
-export const terminalOutcomes = ['confirmed', 'no_match', 'declined', 'restricted', 'suppressed'];
-export function suppressionRequest(broker) {
+type SuppressionCase = Pick<CaseRecord, 'id' | 'space'> & Partial<Pick<CaseRecord, 'status'>>;
+type SuppressionInput = { suppressionScope?: unknown; erasureConfirmed?: unknown };
+type SuppressionRow = { scope: string; confirmed_at: string; erased: number };
+
+export const terminalOutcomes: readonly string[] = ['confirmed', 'no_match', 'declined', 'restricted', 'suppressed'];
+export function suppressionRequest(broker: Pick<Broker, 'suppression'> | undefined) {
   const confirmation = ' Please confirm the scope of any suppression separately from erasure.';
-  if (broker.suppression === 'preventive')
+  if (broker?.suppression === 'preventive')
     return (
       'Please add the minimum identifier necessary to your do-not-collect list even if you hold no matching profile today.' +
       confirmation
@@ -14,7 +20,7 @@ export function suppressionRequest(broker) {
   );
 }
 
-export function permitsNewOutcome(current, requested) {
+export function permitsNewOutcome(current: string, requested: string) {
   return (
     !terminalOutcomes.includes(current) ||
     (['confirmed', 'restricted'].includes(current) && requested === 'suppressed') ||
@@ -22,24 +28,36 @@ export function permitsNewOutcome(current, requested) {
   );
 }
 
-export function suppressionDetails(caseId) {
+function suppressionData(row: SuppressionRow) {
+  return { scope: unseal<string>(row.scope), confirmedAt: row.confirmed_at, erasureConfirmed: !!row.erased };
+}
+
+export function suppressionDetails(caseId: unknown) {
+  if (typeof caseId !== 'string') return null;
   const row = db
     .prepare('SELECT scope,confirmed_at,erased FROM case_suppressions WHERE case_id=?')
-    .get(caseId);
-  return row
-    ? { scope: unseal(row.scope), confirmedAt: row.confirmed_at, erasureConfirmed: !!row.erased }
-    : null;
+    .get(caseId) as SuppressionRow | undefined;
+  return row ? suppressionData(row) : null;
 }
-export function pastSuppressions(caseId) {
-  return db.prepare(`
+export function pastSuppressions(caseId: unknown) {
+  if (typeof caseId !== 'string') return [];
+  const rows = db.prepare(`
     SELECT scope,confirmed_at,erased FROM case_suppression_history WHERE case_id=? ORDER BY id DESC
-  `).all(caseId).map((row) => ({
-    scope: unseal(row.scope), confirmedAt: row.confirmed_at, erasureConfirmed: !!row.erased,
-  }));
+  `).all(caseId) as SuppressionRow[];
+  return rows.map(suppressionData);
 }
 
 // Use only inside the same transaction that verifies the response and its association with the case.
-export function applySuppressionOutcome(c, status, input, note, at = now()) {
+export function applySuppressionOutcome(
+  c: SuppressionCase | Readonly<Record<string, SQLOutputValue>>,
+  status: string,
+  input: SuppressionInput,
+  note: string,
+  at = now(),
+) {
+  if (status !== 'suppressed' && (c.status !== 'suppressed' || status !== 'confirmed')) return false;
+  const { id, space } = c;
+  if (typeof id !== 'string' || typeof space !== 'string') throw new Error('Ungültiger Vorgang.');
   if (status === 'suppressed') {
     const scope = typeof input.suppressionScope === 'string' ? input.suppressionScope.trim() : '';
     if (!scope || scope.length > 200 || /[\x00-\x1f\x7f]/.test(scope))
@@ -49,21 +67,18 @@ export function applySuppressionOutcome(c, status, input, note, at = now()) {
       );
     const erased = c.status === 'confirmed' || input.erasureConfirmed === true;
     db.prepare('INSERT INTO case_suppressions(case_id,scope,confirmed_at,erased) VALUES(?,?,?,?)').run(
-      c.id,
+      id,
       seal(scope),
       at,
       +erased,
     );
-    if (erased && c.status !== 'confirmed') log(c.space, c.id, 'confirmed', note, at);
-    setStatus(c, 'suppressed', note, at);
+    if (erased && c.status !== 'confirmed') log(space, id, 'confirmed', note, at);
+    setStatus({ id, space }, 'suppressed', note, at);
     return true;
   }
-  if (c.status === 'suppressed' && status === 'confirmed') {
-    const changed = db
-      .prepare('UPDATE case_suppressions SET erased=1 WHERE case_id=? AND erased=0')
-      .run(c.id);
-    if (changed.changes) log(c.space, c.id, 'confirmed', note, at);
-    return true;
-  }
-  return false;
+  const changed = db
+    .prepare('UPDATE case_suppressions SET erased=1 WHERE case_id=? AND erased=0')
+    .run(id);
+  if (changed.changes) log(space, id, 'confirmed', note, at);
+  return true;
 }
