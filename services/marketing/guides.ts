@@ -51,7 +51,9 @@ export const extraPages = {
       {
         heading: 'Was du bei einem neuen Eintrag prüfen kannst',
         html: `<p>Vergleiche die Angabe im neuen Eintrag mit der alten Bestätigung. War nur eine frühere E-Mail-Adresse gesperrt, braucht die aktuelle Adresse eine eigene Prüfung. Wenn die gesperrte Angabe wieder erscheint, kannst du den Anbieter mit dem Datum der Bestätigung und dem Link zum neuen Eintrag darauf hinweisen.</p>
-<p>Frage, ob der Ausschluss auch für Daten aus künftigen Aktualisierungen gilt. Bewahre die Antwort zusammen mit der Angabe und dem Namen des Verzeichnisses auf. Mehr zum Umfang einer solchen Rückmeldung findest du im <a href="/wissen/dauerhafte-sperre">Ratgeber zur dauerhaften Sperre</a>.</p>`,
+<p>Frage, ob der Ausschluss auch für Daten aus künftigen Aktualisierungen gilt. Bewahre die Antwort zusammen mit der Angabe und dem Namen des Verzeichnisses auf. Mehr zum Umfang einer solchen Rückmeldung findest du im <a href="/wissen/dauerhafte-sperre">Ratgeber zur dauerhaften Sperre</a>.</p>
+<p>Angenommen, ein Telefonverzeichnis bestätigt im Januar die Entfernung deiner alten Rufnummer. Im März meldet es bei der erneuten Prüfung „Kein Treffer“. Beide Antworten passen zusammen. Wenn für deine zweite Nummer eine dauerhafte Sperre bestätigt wurde, gilt diese für die zweite Nummer und den genannten Datenbestand.</p>
+<p>Öffne in der Fallakte den Verlauf der jeweiligen Rufnummer. Bei neu erfassten Bestätigungen führt „Im Fallverlauf anzeigen“ direkt zur zugehörigen Rückmeldung.</p>`,
       },
     ],
     related: ['/wissen/dauerhafte-sperre', '/wissen/werbesperre-datenbroker', '/wissen/datenbroker-datenverkauf'],
