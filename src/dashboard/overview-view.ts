@@ -1,12 +1,13 @@
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { eventList } from './activity-view.ts';
 import { casesTable, isOpenCase } from './cases-view.ts';
-import { actionButton, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
+import { actionButton, beforeFirstProvider, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
 import type { DashboardState } from './types.ts';
 
 type OverviewState = Pick<DashboardState, 'setupRequired' | 'demo' | 'mandate' | 'signatureRequired' | 'pilotValidUntil' |
-  'paused' | 'mode' | 'gmailConnected' | 'nextRun' | 'profile' | 'automatic' | 'cases' | 'events' | 'brokers' | 'states'>;
+  'paused' | 'mode' | 'gmailConnected' | 'nextRun' | 'profile' | 'automatic' | 'cases' | 'events' | 'brokers' | 'states' |
+  'awaitingCoverage' | 'futureCoverage'>;
 
 const setupSteps = [
   { glyph: 'user', title: 'Daten eingeben', copy: 'Aus deinem Wohnsitz ergibt sich, welche Anbieter für dich relevant sind.' },
@@ -23,7 +24,7 @@ function cycleInfo(state: OverviewState) {
   if (pilotExpired(state)) return 'Mandat abgelaufen';
   if (state.paused) return 'Schutzlauf pausiert';
   if (state.mode === 'gmail' && !state.gmailConnected) return 'Wartet auf Gmail-Verbindung';
-  return state.nextRun ? 'Nächster Lauf am ' + formatDay(state.nextRun, true) : 'Schutz aktiv';
+  return state.nextRun && state.cases.length ? 'Nächster Lauf am ' + formatDay(state.nextRun, true) : 'Schutz aktiv';
 }
 
 function protectionStatus(state: OverviewState) {
@@ -32,6 +33,33 @@ function protectionStatus(state: OverviewState) {
   if (state.mode === 'test') return 'Testbetrieb';
   if (state.mode === 'gmail') return 'Eigenes Postfach';
   return state.automatic ? 'Automatischer Schutz' : 'Pilotbetrieb';
+}
+
+function firstProviderView(state: OverviewState) {
+  const waiting = !!state.mandate && !state.paused && state.awaitingCoverage && state.futureCoverage !== false;
+  const status = !state.mandate ? 'Auftrag widerrufen'
+    : state.paused ? 'Schutzauftrag pausiert'
+    : waiting ? 'Wartet auf freigegebene Anbieter'
+    : state.futureCoverage === false ? 'Aufnahme ausgeschaltet' : 'Auftrag eingerichtet';
+  return html`
+    <section class="hero setup-hero" data-first-provider>${heroImage}
+      <div class="hero-copy">
+        <div class="eyebrow">Schutzstatus · ${status}</div>
+        <h1 class="hero-title">${waiting ? 'Dein Schutzauftrag ist eingerichtet' : status}</h1>
+        ${waiting
+          ? html`<p>Sobald ein passender Anbieter für deinen Wohnsitz freigegeben ist, nehmen wir ihn automatisch auf.</p>`
+          : nothing}
+        ${actionButton('profile', 'Auftrag verwalten', 'shield', true)}
+      </div>
+    </section>
+    ${waiting ? html`<section class="setup-steps" aria-label="Stand deines Schutzauftrags">
+      <article class="card"><span class="item-icon blue">${pixelIcon('user', 18)}</span><div><h2>Profil eingerichtet</h2>
+        <p>Deine Angaben sind hinterlegt.</p></div></article>
+      <article class="card"><span class="item-icon blue">${pixelIcon('stamp', 18)}</span><div><h2>Vollmacht unterschrieben</h2>
+        <p>Wir dürfen Löschanfragen in deinem Namen stellen.</p></div></article>
+      <article class="card"><span class="item-icon blue">${pixelIcon('clock', 18)}</span><div><h2>Anbieterfreigabe ausstehend</h2>
+        <p>Mit der ersten passenden Freigabe beginnt die Bearbeitung.</p></div></article>
+    </section>` : nothing}`;
 }
 
 export function overviewView(state: OverviewState, period: number) {
@@ -47,6 +75,7 @@ export function overviewView(state: OverviewState, period: number) {
       ${setupSteps.map(({ glyph, title, copy }) => html`
         <article class="card"><span class="item-icon blue">${pixelIcon(glyph, 18)}</span><div><h2>${title}</h2><p>${copy}</p></div></article>`)}
     </section>`;
+  if (state.awaitingCoverage || beforeFirstProvider(state)) return firstProviderView(state);
 
   const total = state.cases.length;
   const confirmed = state.cases.filter(({ status, erasureConfirmed }) =>

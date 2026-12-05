@@ -8,6 +8,7 @@ import { withProfileData } from './profile-data.ts';
 import type { ActiveAccount } from './accounts.ts';
 import type { Broker, MailDocument, MailDraft, Profile } from './engine-types.ts';
 import type {
+  AutomaticEnrollmentChoice,
   AutomaticPolicy,
   AutomaticPolicyDocument,
   AutomaticScope,
@@ -240,6 +241,7 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
       `
       UPDATE spaces SET next_run=? WHERE mandate IS NOT NULL AND next_run IS NULL AND EXISTS (
         SELECT 1 FROM automatic_scopes a WHERE a.space=spaces.id)
+        AND EXISTS (SELECT 1 FROM cases c WHERE c.space=spaces.id)
     `,
     ).run(new Date(at).toISOString());
   });
@@ -355,6 +357,7 @@ export function consumeAutomaticEnrollment(
   brokers: readonly Broker[],
   account: Pick<ActiveAccount, 'id' | 'sessionHash'> | null | undefined,
   authorization: PilotAuthorization | null,
+  choice: AutomaticEnrollmentChoice,
   at = Date.now(),
 ) {
   const stored = account && (db.prepare(`
@@ -365,10 +368,26 @@ export function consumeAutomaticEnrollment(
   if (!stored || unseal<string>(stored.email) !== profile.email)
     throw pilotError('Für den automatischen Start wird die bestätigte Konto-E-Mail benötigt.', 403);
   const policy = automaticPolicy(at);
-  if (!policy) throw pilotError('Der Versand durch den Dienst ist derzeit nicht freigegeben.', 409);
+  const offeredRoutes = (policy?.routes ?? []).filter(
+    (route) => route.country === profile.country && routeAvailable(route, profile.country),
+  );
+  const selectableRoutes = offeredRoutes.filter(
+    (route) => !route.identifiers.includes('workEmail') || professionalAddress(profile),
+  );
+  const agent = authorizationTerms('live')?.agent;
+  if (!agent) throw pilotError('Die Vertretung durch den Dienst ist derzeit nicht eingerichtet.', 409);
+  const continuing = authorization && authorization.coverageCountry === profile.country && authorization.agent === agent;
+  if (choice.awaitingCoverage) {
+    if (brokers.length || !continuing || !eu.includes(profile.country))
+      throw pilotError('Bitte unterschreibe den fortlaufenden EU-Schutzauftrag.');
+    if (selectableRoutes.length)
+      throw pilotError('Für deinen Wohnsitz sind inzwischen Anbieter verfügbar. Lade die Auswahl erneut.', 409);
+  } else if (!policy) {
+    throw pilotError('Der Versand durch den Dienst ist derzeit nicht freigegeben.', 409);
+  }
   const routes: AutomaticScope['routes'] = brokers.map((broker) => {
-    const approved = policy.routes.find(({ id, country }) => id === broker.id && country === profile.country);
-    if (!approved || !routeAvailable(approved, profile.country))
+    const approved = offeredRoutes.find(({ id }) => id === broker.id);
+    if (!approved)
       throw pilotError(
         'Mindestens ein ausgewählter Anbieter ist für diesen Wohnsitz nicht freigegeben.',
         409,
@@ -382,19 +401,20 @@ export function consumeAutomaticEnrollment(
   if (db.prepare('SELECT 1 FROM pilot_scopes WHERE identity=?').get(identity))
     throw pilotError('Für diese Adresse ist bereits ein Schutzauftrag vorhanden.', 409);
   const { name, email, country } = profile;
-  const scope: AutomaticScope = { name, email, country, routes, automatic: true, agent: policy.agent };
-  if (authorization?.coverageCountry === country) {
+  const scope: AutomaticScope = { name, email, country, routes, automatic: true, agent };
+  if (continuing) {
     const chosen = new Set(brokers.map(({ id }) => id));
     scope.coverage = {
       authorization: authorization.id,
-      excluded: policy.routes.filter((route) => route.country === country && !chosen.has(route.id))
-        .map(({ id }) => id),
+      excluded: choice.excludedBrokers
+        ? [...choice.excludedBrokers]
+        : selectableRoutes.filter(({ id }) => !chosen.has(id)).map(({ id }) => id),
     };
   }
   db.prepare('INSERT INTO pilot_scopes(space,identity,valid_until,scope) VALUES(?,?,?,?)').run(
     space,
     identity,
-    policy.validUntil,
+    policy?.validUntil ?? 0,
     seal(scope),
   );
   db.prepare('INSERT INTO automatic_scopes(space) VALUES(?)').run(space);

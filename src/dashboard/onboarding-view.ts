@@ -15,7 +15,7 @@ export function signaturePanel(terms: AuthorizationTerms | undefined | null) {
 export function onboardingForm(state: DashboardState, modes: readonly (readonly [string, string])[]) {
   const modeSelector = state.production && modes.length === 1
     ? html`<input type="hidden" name="sendMode" value=${modes[0][0]}>`
-    : state.automaticRoutes?.length || state.pilotAvailable
+    : modes.length > 1
       ? html`<label class="field">Wie möchtest du starten?<select name="sendMode">
         ${modes.map(([value, label]) => html`<option value=${value}>${label}</option>`)}
       </select></label>` : nothing;
@@ -54,12 +54,15 @@ export function onboardingForm(state: DashboardState, modes: readonly (readonly 
       <div id="on-work-targets"></div>
     </details>
     <div id="on-proof"></div>
-    <div id="future-coverage" hidden><label class="check"><input type="checkbox" name="futureBrokers" disabled>Weitere freigegebene Anbieter automatisch aufnehmen</label>
-      <p class="hint">Wir verwenden dafür deine bestätigte Konto-E-Mail. Deine abgewählten Anbieter bleiben ausgenommen.</p></div>
+    <div id="future-coverage" hidden>
+      <label class="check"><input type="checkbox" name="futureBrokers" disabled aria-describedby="future-coverage-hint">
+        <span data-future-coverage-label>Weitere freigegebene Anbieter automatisch aufnehmen</span></label>
+      <p class="hint" id="future-coverage-hint">Zur Zuordnung verwenden wir deinen Namen und deine bestätigte Konto-E-Mail. Abgewählte Anbieter bleiben ausgenommen.</p>
+    </div>
     <div id="recipient-consent" hidden><label class="check"><input type="checkbox" name="trackRecipients" disabled>Nach der Weitergabe meiner Daten fragen</label>
       <p class="hint">Bei E-Mail-Löschanfragen fragen wir mit, wen der Anbieter über die Löschung informiert hat.</p></div>
     <div id="on-signature"></div><p class="error" role="alert"></p>
-    <div class="actions"><button class="btn primary" type="submit">${pixelIcon('shield', 16)}Unterschreiben und starten</button></div>
+    <div class="actions"><button class="btn primary" type="submit">${pixelIcon('shield', 16)}<span data-setup-submit-label>Unterschreiben und starten</span></button></div>
   </form><form id="onboarding-profile-entries"></form>`;
 }
 

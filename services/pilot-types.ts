@@ -70,6 +70,11 @@ export interface AutomaticScope extends ScopeIdentity {
   coverage?: { authorization: string; excluded: string[] };
 }
 
+export interface AutomaticEnrollmentChoice {
+  awaitingCoverage: boolean;
+  excludedBrokers?: readonly string[];
+}
+
 export type PilotScope = ManualScope | AutomaticScope;
 
 export interface PilotAuthorization {

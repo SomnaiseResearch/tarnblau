@@ -1,17 +1,14 @@
 import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { accountApiCall, cookies, mailFetch, namedCookie } from './helpers/account-http.ts';
-import type { AccountApiCall } from './helpers/account-http.ts';
-import { availablePort, parseJson } from './helpers/http.ts';
+import { cookies, mailFetch, namedCookie, publicHost, spawnApi } from './helpers/account-http.ts';
+import { parseJson } from './helpers/http.ts';
 import type { HttpResponse } from './helpers/http.ts';
 import {
   accountExportWire, accountMailWire, accountSessionWire, brokerMailWire, caseWire, familyInviteWire, familyRoleWire,
@@ -25,8 +22,6 @@ import type { BrokerReplyInput } from '../services/flow-types.ts';
 
 const data = mkdtempSync(join(tmpdir(), 'privacy-verification-'));
 const sender = 'verification@example.invalid';
-const publicHost = 'privacy-verification.example.invalid';
-const publicOrigin = 'https://' + publicHost;
 const testCredential = { email: 'fictional@example.invalid', password: 'Local test passport 9123' };
 process.env.PRIVACY_DATA = data;
 const { db, digest, nextMonth, now, seal, unseal } = await import('../services/store.ts');
@@ -100,32 +95,6 @@ const queued = (browser: string) =>
   db.prepare('SELECT * FROM account_verification_intents WHERE browser_hash=?').get(digest(browser));
 const wrongCode = (code: string) => (code.startsWith('0') ? '1' : '0') + code.slice(1);
 
-async function spawnApi(run: (call: AccountApiCall, origin: string) => Promise<void>, overrides: NodeJS.ProcessEnv = {}) {
-  const port = await availablePort();
-  const origin = 'http://127.0.0.1:' + port;
-  const env = { ...process.env, PORT: String(port), PRIVACY_PUBLIC_ORIGIN: publicOrigin, ...overrides };
-  const child = spawn(process.execPath, [fileURLToPath(new URL('../services/api.ts', import.meta.url))], {
-    env,
-    stdio: 'ignore',
-  });
-  const ended = once(child, 'exit');
-  const call = accountApiCall(origin, publicHost, publicOrigin);
-  try {
-    let ready;
-    for (let attempt = 0; attempt < 50; attempt++) {
-      try {
-        ready = (await call('/api/auth/session')).status === 200;
-      } catch {}
-      if (ready) break;
-      await delay(50);
-    }
-    assert.ok(ready);
-    await run(call, origin);
-  } finally {
-    child.kill('SIGTERM');
-    await ended;
-  }
-}
 const publicCookie = (response: HttpResponse, name: string) => namedCookie(cookies(response), name);
 
 test(

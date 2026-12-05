@@ -18,6 +18,7 @@ export const stateWire = z.looseObject({
   intervalMonths: z.number().optional(),
   automatic: z.boolean().optional(),
   futureCoverage: z.boolean().nullish(),
+  awaitingCoverage: z.boolean().optional(),
   recipientTracking: z.boolean().nullish(),
   automaticRoutes: z.array(z.looseObject({ id: z.string() })).optional(),
   nextRun: z.string().nullish(),

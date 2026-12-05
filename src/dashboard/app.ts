@@ -149,6 +149,15 @@ function render() {
   if (historyView) chart(historyView, S.cases, S.events, period);
 }
 let invitePreview: PilotPreview | null = null;
+const onboardingSelections = new Map<string, Set<FormDataEntryValue>>();
+
+function canExtendCoverage(country: string) {
+  return !!S.account?.emailVerified && !!S.authorizationTerms.continuing && euList.includes(country);
+}
+
+function canWaitForCoverage(mode: string, country: string, availableCount: number) {
+  return mode === 'automatic' && availableCount === 0 && canExtendCoverage(country);
+}
 function currentTerms(mode: string, continuing = false, notifyRecipients = false) {
   if (mode === 'live') {
     if (notifyRecipients) return S.authorizationTerms[continuing ? 'continuingRecipients' : 'recipients'];
@@ -158,11 +167,17 @@ function currentTerms(mode: string, continuing = false, notifyRecipients = false
 }
 function onboarding() {
   invitePreview = null;
+  onboardingSelections.clear();
   const automaticAvailable = !!S.automaticRoutes?.length;
+  const canWait = S.countries.some(canExtendCoverage);
   const modes: [string, string][] = [];
-  if (automaticAvailable) modes.push(['automatic', 'Vergissmich übernimmt den Versand']);
+  const testMode: [string, string] = ['test', 'Mit Testanfragen ausprobieren'];
+  if (!S.production && !automaticAvailable) modes.push(testMode);
+  if (automaticAvailable || canWait) modes.push(['automatic', automaticAvailable
+    ? 'Vergissmich übernimmt den Versand'
+    : 'Schutzauftrag für künftige Anbieter einrichten']);
   if (S.pilotAvailable) modes.push(['live', 'Mit Einladungscode starten']);
-  if (!S.production) modes.push(['test', 'Mit Testanfragen ausprobieren']);
+  if (!S.production && automaticAvailable) modes.push(testMode);
   if (!modes.length)
     return modal('Dein Schutzprofil', html`<p>Der Versand ist derzeit noch nicht verfügbar. Sobald er freigegeben ist, kannst du dein Schutzprofil einrichten.</p>`);
   modal('Dein Schutzprofil', onboardingForm(S, modes));
@@ -173,7 +188,7 @@ function onboarding() {
   for (const entry of form.querySelectorAll('[data-profile-data-editor] :is(input, select)'))
     entry.setAttribute('form', entriesForm.id);
   entriesForm.addEventListener('submit', (event) => event.preventDefault());
-  $('input[name="workEmail"]', form).addEventListener('change', () => updateSetupFields(form));
+  $('input[name="workEmail"]', form).addEventListener('change', updateTargets);
   updateTargets();
   if (S.profileDataAvailable && S.emailVerificationAvailable) profileDataUi.load(linkedSetup).catch(() => {});
 }
@@ -192,17 +207,26 @@ function setupChoices(mode: string, country: string) {
       return { broker, identifiers, needsWork };
     });
 }
+function canSelectWorkRoutes(mode: string, primaryWorkEmail: boolean) {
+  return primaryWorkEmail || (mode === 'automatic' && !!S.linkedProfessional);
+}
+
 function updateSetupFields(form: HTMLFormElement) {
   const mode = form.querySelector<HTMLInputElement | HTMLSelectElement>('[name="sendMode"]')?.value || 'test';
   const work = $<HTMLDetailsElement>('#on-work', form);
   const linked = mode === 'automatic' ? S.linkedProfessional || 0 : 0;
-  const canSelectWork = $<HTMLInputElement>('input[name="workEmail"]', form).checked || linked > 0;
+  const canSelectWork = canSelectWorkRoutes(mode, $<HTMLInputElement>('input[name="workEmail"]', form).checked);
   for (const input of work.querySelectorAll<HTMLInputElement>('input[name=brokers]')) {
     input.disabled = !canSelectWork;
     if (input.disabled) input.checked = false;
   }
   const selected = new Set(new FormData(form).getAll('brokers'));
-  const choices = setupChoices(mode, $<HTMLSelectElement>('#on-country', form).value).filter(({ broker }) => selected.has(broker.id));
+  const country = $<HTMLSelectElement>('#on-country', form).value;
+  const available = setupChoices(mode, country);
+  const choices = available.filter(({ broker }) => selected.has(broker.id));
+  const selectableCount = available.filter(({ needsWork }) => !needsWork || canSelectWork).length;
+  const waitingSelected = canWaitForCoverage(mode, country, selectableCount) &&
+    $<HTMLInputElement>('input[name="futureBrokers"]', form).checked;
   const needed = new Set(choices.flatMap(({ identifiers }) => identifiers));
   const fields = $('#setup-identifiers', form);
   for (const field of fields.querySelectorAll<HTMLElement>('[data-identifier]')) {
@@ -231,7 +255,8 @@ function updateSetupFields(form: HTMLFormElement) {
   $('summary', work).textContent = workCount
     ? 'Berufliche Kontaktdaten · ' + workCount + ' ausgewählt'
     : 'Berufliche Kontaktdaten · freiwillig';
-  $<HTMLButtonElement>('button[type=submit]', form).disabled = selected.size === 0 || form.dataset.submitting === 'true';
+  $<HTMLButtonElement>('button[type=submit]', form).disabled =
+    (!selected.size && !waitingSelected) || form.dataset.submitting === 'true';
 }
 function updateTargets() {
   const f = document.querySelector<HTMLFormElement>('#onboard-form');
@@ -245,11 +270,21 @@ function updateTargets() {
   const personal = choices.filter(({ needsWork }) => !needsWork);
   const professional = choices.filter(({ needsWork }) => needsWork);
   const brokers = choices.map(({ broker }) => broker);
+  const workEmail = $<HTMLInputElement>('input[name="workEmail"]', f);
   const future = $<HTMLInputElement>('input[name="futureBrokers"]', f);
-  const canExpand = automatic && euList.includes(country) && !!S.authorizationTerms.continuing && brokers.length > 0;
+  const canExpand = automatic && canExtendCoverage(country);
+  const selectableCount = canSelectWorkRoutes(mode, workEmail.checked) ? choices.length : personal.length;
+  const waitingAvailable = canWaitForCoverage(mode, country, selectableCount);
   $('#future-coverage').hidden = !canExpand;
   future.disabled = !canExpand;
+  future.required = waitingAvailable;
   if (!canExpand) future.checked = false;
+  $('[data-future-coverage-label]', f).textContent = waitingAvailable
+    ? 'Künftige freigegebene Anbieter automatisch aufnehmen'
+    : 'Weitere freigegebene Anbieter automatisch aufnehmen';
+  $('[data-setup-submit-label]', f).textContent = waitingAvailable
+    ? 'Unterschreiben und Auftrag einrichten'
+    : 'Unterschreiben und starten';
   const notice = $<HTMLInputElement>('input[name="trackRecipients"]', f);
   const canTrack = automatic && euList.includes(country) && !!S.authorizationTerms.recipients &&
     brokers.some(({ route }) => route === 'email');
@@ -259,16 +294,16 @@ function updateTargets() {
   const terms = currentTerms(live ? 'live' : 'test', future.checked, notice.checked);
   const targets = $('#on-targets');
   const scope = JSON.stringify([mode, country, choices.map(({ broker, needsWork }) => [broker.id, needsWork])]);
-  const checked =
-    targets.dataset.scope === scope
-      ? new Set(new FormData(f).getAll('brokers'))
-      : new Set(personal.map(({ broker }) => broker.id));
+  if (targets.dataset.scope) onboardingSelections.set(targets.dataset.scope, new Set(new FormData(f).getAll('brokers')));
+  const checked = onboardingSelections.get(scope) ?? new Set(personal.map(({ broker }) => broker.id));
   const isOpen = targets.querySelector('details')?.open;
-  $('[data-setup-notice]', f).textContent = live
-    ? automatic && !brokers.length
-      ? ' Für deinen Wohnort ist der direkte Versand noch nicht verfügbar.'
-      : ' Du gibst deine Angaben und Vollmacht einmal ab. Danach bearbeiten wir die Löschanfragen für dich.'
-    : ' Testanfragen gehen nur an das Testpostfach von Vergissmich.';
+  $('[data-setup-notice]', f).textContent = waitingAvailable
+    ? 'Du kannst den Schutzauftrag jetzt unterschreiben. Wir starten, sobald ein passender Anbieter freigegeben ist.'
+    : live
+      ? automatic && !brokers.length
+        ? 'Für deinen Wohnort ist der automatische Versand noch nicht verfügbar.'
+        : 'Du gibst deine Angaben und Vollmacht einmal ab. Danach bearbeiten wir die Löschanfragen für dich.'
+      : 'Testanfragen gehen nur an das Testpostfach von Vergissmich.';
   const signature = $('#on-signature');
   const termsKey = terms ? terms.version + ':' + terms.agent : '';
   if (signature.dataset.terms !== termsKey) {
@@ -302,9 +337,12 @@ function updateTargets() {
     ${brokerChoices(personal, checked)}</details>`
     : html`<p class="hint">${pilot && !invitePreview && !brokers.length
       ? 'Prüfe deinen Einladungscode, um die freigegebenen Anbieter zu sehen.'
-      : 'Für deinen Wohnsitz ist in dieser Auswahl derzeit kein Anbieter für persönliche Daten freigegeben.'}</p>`, targets);
+      : waitingAvailable
+        ? brokers.length
+          ? 'Die derzeit freigegebenen Anbieter brauchen eine berufliche E-Mail-Adresse.'
+          : 'Für deinen Wohnsitz sind aktuell keine Anbieter freigegeben.'
+        : 'Für deinen Wohnsitz ist in dieser Auswahl derzeit kein Anbieter für persönliche Daten freigegeben.'}</p>`, targets);
   const work = $<HTMLDetailsElement>('#on-work', f);
-  const workEmail = $<HTMLInputElement>('input[name="workEmail"]', f);
   work.hidden = professional.length === 0;
   workEmail.disabled = work.hidden;
   if (work.hidden) {
@@ -367,6 +405,9 @@ document.addEventListener('submit', async (ev) => {
     return;
   ev.preventDefault();
   const form = new FormData(f);
+  const excludedBrokers = Array.from(f.querySelectorAll<HTMLInputElement>(
+    'input[name="brokers"]:enabled:not(:checked)',
+  ), ({ value }) => value);
   const submittedRenewalRevision = renewalRevision;
   const data: Record<string, string> = {};
   for (const [field, value] of form) if (typeof value === 'string') data[field] = value;
@@ -446,6 +487,11 @@ document.addEventListener('submit', async (ev) => {
         country = data.country ?? '';
       const futureBrokers = data.futureBrokers === 'on';
       const trackRecipients = data.trackRecipients === 'on';
+      const canSelectWork = canSelectWorkRoutes(selection, data.workEmail === 'on');
+      const selectableCount = setupChoices(selection, country).filter(({ needsWork }) => !needsWork || canSelectWork).length;
+      const awaitingCoverage = !bs.length && futureBrokers &&
+        canWaitForCoverage(selection, country, selectableCount);
+      if (!bs.length && !awaitingCoverage) throw Error('Wähle mindestens einen passenden Anbieter aus.');
       const terms = currentTerms(mode, futureBrokers, trackRecipients);
       if (!terms) throw Error('Die Vollmacht ist gerade nicht verfügbar.');
       const { version, agent } = terms;
@@ -463,12 +509,16 @@ document.addEventListener('submit', async (ev) => {
         trackRecipients,
         mode,
         ...(selection === 'automatic' ? { enrollment: 'automatic' } : {}),
+        ...(selection === 'automatic' && futureBrokers ? { excludedBrokers: awaitingCoverage ? [] : excludedBrokers } : {}),
+        ...(awaitingCoverage ? { awaitingCoverage: true } : {}),
         brokers: bs,
         intervalMonths: Number(data.intervalMonths),
         autoExpand: bs.length === S.brokers.filter((b) => fits(b, country)).length,
       });
       go('overview');
-      showToast('Schutzprofil eingerichtet. Wir übernehmen ab hier.');
+      showToast(awaitingCoverage
+        ? 'Schutzauftrag eingerichtet. Wir warten auf freigegebene Anbieter.'
+        : 'Schutzprofil eingerichtet. Wir übernehmen ab hier.');
     } else {
       S = await api<DashboardState>('/api/interval', { months: Number(data.months) });
       close();
@@ -711,9 +761,11 @@ const familyUi = createFamilyUi({
 const profileDataUi = createProfileDataUi({
   api, modal,
   onChange: (items) => {
-    S.linkedProfessional = items.filter(({ kind, professional }) => kind === 'email' && professional).length;
+    const linked = items.filter(({ kind, professional }) => kind === 'email' && professional).length;
+    const previous = S.linkedProfessional ?? 0;
+    S.linkedProfessional = linked;
     const form = document.querySelector<HTMLFormElement>('#onboard-form');
-    if (form) updateSetupFields(form);
+    if (form && linked !== previous) updateTargets();
   },
 });
 async function start() {

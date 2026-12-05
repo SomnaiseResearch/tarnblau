@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { familyCard } from './family-ui.ts';
-import { countryName, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
+import { beforeFirstProvider, countryName, formatDay, pilotExpired, pixelIcon } from './presentation.ts';
 import { profileDataCard } from './profile-data-ui.ts';
 import type { DashboardState } from './types.ts';
 
@@ -37,6 +37,11 @@ function profileExtras(state: DashboardState) {
 function mandateStatus(state: DashboardState, expired: boolean) {
   if (!state.mandate) return 'Widerrufen';
   if (state.signatureRequired) return 'Unterschrift fehlt';
+  if (beforeFirstProvider(state)) {
+    if (state.paused) return 'Pausiert';
+    if (state.futureCoverage === false) return 'Automatische Aufnahme ausgeschaltet';
+    if (state.awaitingCoverage) return 'Wartet auf freigegebene Anbieter';
+  }
   if (expired) return 'Mandat abgelaufen';
   if (state.paused) return 'Pausiert';
   if (state.mode === 'gmail' && !state.gmailConnected) return 'Verbindung ausstehend';
@@ -88,9 +93,10 @@ export function profilePage(state: DashboardState) {
     `;
   const profile = state.profile;
   if (!profile) return html`${accountSettings(state)}`;
+  const beforeFirst = beforeFirstProvider(state);
   const expired = pilotExpired(state);
-  const canSchedule = state.mandate && !expired;
-  const nextRunVisible = canSchedule && !state.paused && !state.signatureRequired &&
+  const canSchedule = state.mandate && !expired && !beforeFirst;
+  const nextRunVisible = canSchedule && state.cases.length > 0 && !state.paused && !state.signatureRequired &&
     (state.mode !== 'gmail' || state.gmailConnected);
   const mode = {
     test: 'Lokales Testpostfach',
@@ -114,8 +120,8 @@ export function profilePage(state: DashboardState) {
           <dt>Betrieb</dt><dd>${mode}</dd>
           <dt>Status</dt><dd>${mandateStatus(state, expired)}</dd>
           <dt>Rhythmus</dt><dd>Alle ${state.intervalMonths || 3} Monate</dd>
-          <dt>Nächster Lauf</dt><dd>${state.nextRun && nextRunVisible ? formatDay(state.nextRun, true) : '–'}</dd>
-          ${state.pilotValidUntil ? html`<dt>Mandat gültig bis</dt><dd>${formatDay(state.pilotValidUntil, true)}</dd>` : nothing}
+          ${beforeFirst ? nothing : html`<dt>Nächster Lauf</dt><dd>${state.nextRun && nextRunVisible ? formatDay(state.nextRun, true) : '–'}</dd>`}
+          ${state.pilotValidUntil && !beforeFirst ? html`<dt>Mandat gültig bis</dt><dd>${formatDay(state.pilotValidUntil, true)}</dd>` : nothing}
           ${typeof state.futureCoverage === 'boolean' ? html`<dt>Neue Anbieter</dt>
             <dd>${state.futureCoverage ? 'Automatische Aufnahme' : 'Aufnahme ausgeschaltet'}</dd>` : nothing}
           ${typeof state.recipientTracking === 'boolean' ? html`<dt>Empfängerauskunft</dt>
@@ -127,8 +133,8 @@ export function profilePage(state: DashboardState) {
           ${canSchedule ? html`
             ${button('interval', 'Rhythmus ändern', 'calendar')}
             ${button('pause', state.paused ? 'Fortsetzen' : 'Pausieren', 'clock')}
-            ${button('withdraw', 'Auftrag widerrufen', 'stamp')}
           ` : nothing}
+          ${state.mandate && (canSchedule || beforeFirst) ? button('withdraw', 'Auftrag widerrufen', 'stamp') : nothing}
           ${typeof state.futureCoverage === 'boolean'
             ? button('coverage', state.futureCoverage ? 'Aufnahme ausschalten' : 'Aufnahme einschalten')
             : nothing}

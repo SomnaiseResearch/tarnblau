@@ -121,13 +121,13 @@ function managerMembership(id: string) {
 function protectionSummary(person: ProtectionRow, at: number): ProtectionSummary {
   if (person.demo || (person.mode !== 'live' && person.mode !== 'gmail'))
     return { active: false, open: 0, completed: 0 };
-  const active = !!person.mandate && !person.paused && (
-    person.mode === 'live' ? !!person.signed && (pilotExpiry(person.space, true) ?? 0) > at : gmailConnected(person.space)
-  );
   const counts = db.prepare(`
     SELECT COUNT(*) AS all_cases,COUNT(CASE WHEN status IN (${terminal}) THEN 1 END) AS completed
     FROM cases WHERE space=?
   `).get(person.space) as { all_cases: number; completed: number };
+  const active = counts.all_cases > 0 && !!person.mandate && !person.paused && (
+    person.mode === 'live' ? !!person.signed && (pilotExpiry(person.space, true) ?? 0) > at : gmailConnected(person.space)
+  );
   return { active, open: counts.all_cases - counts.completed, completed: counts.completed };
 }
 

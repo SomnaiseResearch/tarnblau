@@ -233,9 +233,10 @@ export function snapshot(id: string) {
   const profile = s.profile ? unseal<Profile>(s.profile) : null;
   const signed = db.prepare('SELECT signed_at,revision FROM authorizations WHERE space=?').get(s.id) as
     { signed_at: string; revision: number } | undefined;
-  const validUntil = pilotExpiry(s.id, s.mode === 'live');
   const automatic = !!db.prepare('SELECT 1 FROM automatic_scopes WHERE space=?').get(s.id);
   const coverage = db.prepare('SELECT enabled FROM automatic_coverage WHERE space=?').get(s.id);
+  const awaitingCoverage = !!s.mandate && !!coverage && cases.length === 0;
+  const validUntil = awaitingCoverage ? null : pilotExpiry(s.id, s.mode === 'live');
   const recipientTracking = db.prepare('SELECT enabled FROM recipient_tracking WHERE space=?').get(s.id);
   return {
     demo: !!s.demo,
@@ -253,6 +254,7 @@ export function snapshot(id: string) {
     },
     mode: s.mode,
     automatic,
+    awaitingCoverage,
     futureCoverage: coverage && s.mandate ? !!coverage.enabled : null,
     recipientTracking: recipientTracking && s.mandate ? !!recipientTracking.enabled : null,
     intervalMonths: s.interval_months,
@@ -298,18 +300,24 @@ export async function createProfile(space: string, input: Record<string, unknown
   if (input.consent !== true) problem('Bitte bestätige den Auftrag für die ausgewählten Broker.');
   const selected = new Set<unknown>(Array.isArray(input.brokers) ? input.brokers : []);
   const eligible = brokers.filter((b) => matches(b, profile.country) && selected.has(b.id));
-  if (!eligible.length || selected.size !== eligible.length)
-    problem('Bitte wähle mindestens einen passenden Broker.');
   const months = input.intervalMonths === 2 ? 2 : 3;
   const mode: DeliveryMode = input.mode === 'live' || input.mode === 'gmail' ? input.mode : 'test';
   if (production && (mode !== 'live' || sample)) problem('Nur Schutzaufträge mit Versand durch den Dienst sind verfügbar.', 403);
   const automatic = mode === 'live' && input.enrollment === 'automatic';
   const continuing = input.futureBrokers === true;
+  const awaitingCoverage = input.awaitingCoverage === true;
   const trackRecipients = input.trackRecipients === true;
+  if (awaitingCoverage && (
+    !automatic || !continuing || sample || !Array.isArray(input.brokers) || input.brokers.length
+  )) problem('Für den späteren Start wird ein fortlaufender Schutzauftrag ohne Anbieterauswahl benötigt.');
+  if ((!awaitingCoverage && !eligible.length) || selected.size !== eligible.length)
+    problem('Bitte wähle mindestens einen passenden Broker.');
   if (continuing && (!automatic || !eu.includes(profile.country)))
     problem('Die Aufnahme weiterer Anbieter ist für verifizierte Konten mit EU-Wohnsitz verfügbar.');
   if (trackRecipients && (!automatic || !eu.includes(profile.country)))
     problem('Die Empfängerauskunft ist für verifizierte Konten mit EU-Wohnsitz verfügbar.');
+  const excludedBrokers = continuing && input.excludedBrokers !== undefined
+    ? coverageExclusions(input.excludedBrokers, selected, profile.country) : undefined;
   Object.assign(profile, setupIdentifiers(input, eligible, mode));
   if (!own(space)?.demo) problem('Dieser Arbeitsbereich besitzt bereits ein Profil.', 409);
   const proof = input.proof || undefined;
@@ -327,7 +335,9 @@ export async function createProfile(space: string, input: Record<string, unknown
     if (mode === 'gmail' && (!gmailAvailable() || proof || !savePersonalSelection(space, profile, eligible)))
       problem('Für diesen Auftrag stehen die ausgewählten Gmail-Verfahren nicht zur Verfügung.');
     if (authorization) saveAuthorization(space, authorization);
-    if (automatic) consumeAutomaticEnrollment(space, withProfileData(space, profile), eligible, account, authorization);
+    if (automatic) consumeAutomaticEnrollment(
+      space, withProfileData(space, profile), eligible, account, authorization, { awaitingCoverage, excludedBrokers },
+    );
     else if (mode === 'live') consumePilotInvite(space, profile, input.pilotCode, eligible, proof);
     if (proof)
       db.prepare('INSERT INTO documents(space,broker,pdf) VALUES(?,?,?)').run(
@@ -344,7 +354,7 @@ export async function createProfile(space: string, input: Record<string, unknown
       Date.now(),
       mode,
       months,
-      nextMonth(now(), months),
+      awaitingCoverage ? null : nextMonth(now(), months),
       +(mode === 'test' && input.autoExpand === true),
       space,
     );
@@ -354,7 +364,9 @@ export async function createProfile(space: string, input: Record<string, unknown
       'profile',
       {
         live: automatic
-          ? 'Schutzauftrag für die freigegebenen Versandwege eingerichtet.'
+          ? awaitingCoverage
+            ? 'Schutzauftrag erteilt. Der Dienst wartet auf den ersten freigegebenen Anbieter für deinen Wohnsitz.'
+            : 'Schutzauftrag für die freigegebenen Versandwege eingerichtet.'
           : 'Versandauftrag für den Pilotbetrieb erteilt.',
         gmail: 'Versand aus dem eigenen Postfach für die gewählten Empfänger beauftragt.',
         test: 'Testprofil mit lokalem Auftrag angelegt.',
@@ -363,6 +375,27 @@ export async function createProfile(space: string, input: Record<string, unknown
     for (const b of eligible) planCase(space, profile, b, mode);
   });
 }
+
+function coverageExclusions(value: unknown, selected: ReadonlySet<unknown>, country: string) {
+  const message = 'Bitte prüfe die abgewählten Anbieter für deinen Wohnsitz.';
+  if (!Array.isArray(value) || value.length > brokers.length) problem(message);
+  const ids: unknown[] = value;
+  const seen = new Set<string>();
+  for (const id of ids) {
+    const broker = typeof id === 'string' ? brokerById.get(id) : undefined;
+    if (!broker || !matches(broker, country) || seen.has(broker.id) || selected.has(broker.id))
+      problem(message);
+    seen.add(broker.id);
+  }
+  return [...seen];
+}
+
+function waitingForFirstCoverage(space: string) {
+  return !!db.prepare(`
+    SELECT 1 FROM automatic_coverage a WHERE a.space=? AND NOT EXISTS (SELECT 1 FROM cases c WHERE c.space=a.space)
+  `).get(space);
+}
+
 export async function signExistingMandate(space: string, signature: unknown, account: ActiveAccount | null = null) {
   const s = own(space);
   if (!s?.mandate || !s.profile || s.mode !== 'live' || storedAuthorization(space))
@@ -384,7 +417,7 @@ export function pause(space: string, paused: boolean) {
     const s = own(space);
     if (!s || s.demo) problem('Lege zuerst dein eigenes Profil an.');
     if (!paused && !s.mandate) problem('Der Versandauftrag wurde widerrufen.');
-    if (!paused && s.mode === 'live' && (pilotExpiry(space, true) ?? 0) <= Date.now())
+    if (!paused && s.mode === 'live' && !waitingForFirstCoverage(space) && (pilotExpiry(space, true) ?? 0) <= Date.now())
       problem('Das Mandat für den Pilotversand ist abgelaufen.');
     if (!!s.paused === paused) return;
     db.prepare('UPDATE spaces SET paused=? WHERE id=?').run(+paused, space);
@@ -567,9 +600,10 @@ function singleTargetRouteReady(space: string, broker: Broker, profile: Profile,
   return broker.identifiers.includes('address') && officeAutomationAllows(space, profile, broker, timestamp);
 }
 
-function planCase(space: string, profile: Profile, b: Broker, mode: DeliveryMode, existing: CaseRecord | null = null) {
-  const id = existing?.id || randomUUID(),
-    at = now();
+function planCase(
+  space: string, profile: Profile, b: Broker, mode: DeliveryMode, existing: CaseRecord | null = null, at = now(),
+) {
+  const id = existing?.id || randomUUID();
   const submittedProfile = mode === 'live' ? brokerRequestProfile(space, b.id, profile).profile
     : mode === 'test' ? withProfileData(space, profile) : profile;
   const { values, missing, targeted, targets } = identifiersForRound(id, b, submittedProfile);
@@ -670,12 +704,14 @@ export function changeInterval(space: string, months: unknown) {
   if (months !== 2 && months !== 3) problem('Wähle zwei oder drei Monate.');
   transaction(() => {
     const s = own(space);
-    if (!s || s.demo || !s.mandate || (s.mode === 'live' && (pilotExpiry(space, true) ?? 0) <= Date.now()))
+    const waiting = s?.mode === 'live' && waitingForFirstCoverage(space);
+    if (!s || s.demo || !s.mandate || (s.mode === 'live' && !waiting && (pilotExpiry(space, true) ?? 0) <= Date.now()))
       problem('Ein aktiver Auftrag wird benötigt.');
     if (s.interval_months === months) return;
-    const next = nextMonth(now(), months);
+    const next = waiting ? null : nextMonth(now(), months);
     db.prepare('UPDATE spaces SET interval_months=?,next_run=? WHERE id=?').run(months, next, space);
-    log(space, null, 'cycle', 'Neuer Prüfrhythmus: alle ' + months + ' Monate ab heute.');
+    log(space, null, 'cycle', 'Neuer Prüfrhythmus: alle ' + months + ' Monate ' +
+      (waiting ? 'ab dem ersten aufgenommenen Anbieter.' : 'ab heute.'));
   });
 }
 export function changeAutomaticCoverage(space: string, enabled: unknown) {
@@ -710,8 +746,13 @@ export function scheduleCoverage(at = now()) {
   return transaction(() => {
     const { expanded, more } = expandAutomaticCoverage(Date.parse(at));
     for (const { space, profile, additions } of expanded) {
+      if (waitingForFirstCoverage(space)) {
+        const workspace = own(space);
+        if (!workspace) problem('Arbeitsbereich fehlt.', 401);
+        db.prepare('UPDATE spaces SET next_run=? WHERE id=?').run(nextMonth(at, workspace.interval_months), space);
+      }
       for (const broker of additions) {
-        planCase(space, profile, broker, 'live');
+        planCase(space, profile, broker, 'live', null, at);
         log(space, null, 'profile', broker.name + ' wurde deinem Schutzauftrag hinzugefügt.', at);
       }
     }

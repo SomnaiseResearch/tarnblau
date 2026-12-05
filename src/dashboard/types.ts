@@ -109,6 +109,7 @@ export interface DashboardState {
   authorizationTerms: Partial<Record<'test' | 'live' | 'continuing' | 'recipients' | 'continuingRecipients', AuthorizationTerms | null>>;
   automatic: boolean;
   automaticRoutes?: AutomaticRoute[];
+  awaitingCoverage?: boolean;
   brokers: Broker[];
   cases: DashboardCase[];
   countries: string[];

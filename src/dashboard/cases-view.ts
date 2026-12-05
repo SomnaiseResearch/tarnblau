@@ -44,7 +44,10 @@ export function casesTable(cases: readonly DashboardCase[], { brokers, states }:
     </table></div>`;
 }
 
-export function casesView(state: CaseContext & Pick<DashboardState, 'cases'>, filter: CaseFilter) {
+export function casesView(state: CaseContext & Pick<DashboardState, 'awaitingCoverage' | 'cases' | 'futureCoverage' | 'paused'>, filter: CaseFilter) {
+  if (state.awaitingCoverage && !state.cases.length && !state.paused && state.futureCoverage !== false)
+    return html`<section class="card"><h2>Wartet auf freigegebene Anbieter</h2>
+      <p>Hier siehst du die Löschanfragen, sobald wir deinen ersten Anbieter aufnehmen.</p></section>`;
   const cases = state.cases.filter((request) =>
     filter === 'all' || (filter === 'open' ? isOpenCase(request) : request.status === filter));
   return html`

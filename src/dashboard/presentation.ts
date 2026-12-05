@@ -63,6 +63,9 @@ export function brokerOperation(broker: Broker, hasPersonalRoute: boolean) {
 export const pilotExpired = (state: Pick<DashboardState, 'mode' | 'pilotValidUntil'>) =>
   state.mode === 'live' && (!state.pilotValidUntil || state.pilotValidUntil <= Date.now());
 
+export const beforeFirstProvider = (state: Pick<DashboardState, 'automatic' | 'cases' | 'mode'>) =>
+  state.mode === 'live' && state.automatic && state.cases.length === 0;
+
 export function actionButton(id: string, label: string, glyph?: string, primary = false) {
   return html`<button type="button" class=${primary ? 'btn primary' : 'btn'} data-act=${id}>${glyph ? pixelIcon(glyph, 16) : nothing}${label}</button>`;
 }
