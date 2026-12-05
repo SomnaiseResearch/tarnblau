@@ -1,22 +1,45 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { z } from 'zod';
 import { authorizationAttachment } from './authorization.ts';
 import { db, brokerById, log, nextMonth, now, seal, setStatus, transaction, unseal } from './store.ts';
 import { automaticScopeRoute } from './pilot.ts';
 import { applySuppressionOutcome } from './case-outcomes.ts';
 import {
   drpTarget,
+  isDrpToken,
   pollRemote,
   registerPair,
   revokeRemote,
   startRemote,
   readRemoteStatus,
 } from './drp-wire.ts';
+import type { DrpOutcome, DrpTarget } from './drp-wire.ts';
+import type { Broker, CaseRecord, Profile } from './engine-types.ts';
+import type { PilotScope } from './pilot-types.ts';
 
-export function approvedDrpConfiguration(space, broker, profile, at = Date.now()) {
+type CaseIdentity = Pick<CaseRecord, 'id' | 'space'>;
+type DrpProfile = Pick<Profile, 'name' | 'email' | 'country'>;
+const storedProfile = z.object({ name: z.string(), email: z.string(), country: z.string() });
+
+interface DrpRequest {
+  id: string;
+  case_id: string;
+  space: string;
+  broker: string;
+  profile: string | null;
+  configuration: string;
+  stage: 'ready' | 'sending' | 'open';
+  remote_id: string | null;
+  lease: string;
+  failures: number;
+  last_status: string | null;
+}
+
+export function approvedDrpConfiguration(space: string, broker: Broker, profile: DrpProfile, at = Date.now()) {
   const entry = db.prepare('SELECT scope,valid_until FROM effective_pilot_scopes WHERE space=?').get(space);
-  if (!entry || entry.valid_until <= at) return null;
-  const scope = unseal(entry.scope);
+  if (typeof entry?.valid_until !== 'number' || entry.valid_until <= at || typeof entry.scope !== 'string') return null;
+  const scope = unseal<PilotScope>(entry.scope);
   if (scope.automatic && !automaticScopeRoute(scope, broker, at, space)) return null;
   if (scope.name !== profile.name || scope.email !== profile.email || scope.country !== profile.country)
     return null;
@@ -24,7 +47,7 @@ export function approvedDrpConfiguration(space, broker, profile, at = Date.now()
   return route?.fingerprint ?? null;
 }
 
-export function queueDrp(c, configuration, at = Date.now()) {
+export function queueDrp(c: CaseIdentity, configuration: string, at = Date.now()): boolean {
   const added = db
     .prepare(
       "INSERT OR IGNORE INTO drp_requests(id,case_id,configuration,stage,next_at) VALUES(?,?,?,'ready',?)",
@@ -34,11 +57,12 @@ export function queueDrp(c, configuration, at = Date.now()) {
   return added.changes === 1;
 }
 
-function reserve(at) {
+function reserve(at: number): DrpRequest | null {
   return transaction(() => {
     const row = db
       .prepare(
-        `SELECT d.*,c.space,c.broker,c.status AS case_status,s.profile,s.paused,s.mandate
+        `SELECT d.id,d.case_id,d.configuration,d.stage,d.remote_id,d.failures,d.last_status,
+          c.space,c.broker,s.profile
       FROM drp_requests d JOIN cases c ON c.id=d.case_id JOIN spaces s ON s.id=c.space
       WHERE d.lease_until<=? AND (
         (d.stage='ready' AND d.next_at<=? AND s.mandate IS NOT NULL AND s.paused=0 AND c.status='queued'
@@ -46,19 +70,22 @@ function reserve(at) {
         (d.stage IN ('sending','open') AND d.next_at<=?))
       ORDER BY d.next_at LIMIT 1`,
       )
-      .get(at, at, at);
+      .get(at, at, at) as Omit<DrpRequest, 'lease'> | undefined;
     if (!row) return null;
     const lease = randomUUID();
     db.prepare('UPDATE drp_requests SET lease=?,lease_until=? WHERE id=?').run(lease, at + 60000, row.id);
     return { ...row, lease };
   });
 }
-async function credential(target, at) {
+async function credential(target: DrpTarget, at: number): Promise<string | null> {
   const pairing = target.pairing;
   const owner = randomUUID();
-  const claim = transaction(() => {
+  const claim = transaction((): { credential: string } | { owner: string } | null => {
     const row = db.prepare('SELECT credential FROM drp_tokens WHERE configuration=?').get(pairing);
-    if (row) return row;
+    if (row) {
+      if (typeof row.credential !== 'string') throw new Error('Der gespeicherte Partnerzugang ist ungültig.');
+      return { credential: row.credential };
+    }
     const lease = db
       .prepare(
         `INSERT INTO drp_pair_leases VALUES(?,?,?)
@@ -68,7 +95,8 @@ async function credential(target, at) {
       .run(pairing, owner, at + 30000, at);
     return lease.changes ? { owner } : null;
   });
-  if (!claim || claim.credential) return claim?.credential ?? null;
+  if (!claim) return null;
+  if ('credential' in claim) return claim.credential;
   const release = db.prepare('DELETE FROM drp_pair_leases WHERE configuration=? AND owner=?');
   try {
     const token = seal(await registerPair(target));
@@ -83,11 +111,11 @@ async function credential(target, at) {
   }
 }
 
-function caseFor(row) {
+function caseFor(row: DrpRequest): CaseIdentity {
   return { id: row.case_id, space: row.space };
 }
 
-function review(row, detail, at) {
+function review(row: DrpRequest, detail: string, at: number): void {
   transaction(() => {
     const changed = db
       .prepare(
@@ -98,20 +126,20 @@ function review(row, detail, at) {
   });
 }
 
-function terminalStatus(outcome) {
+function terminalStatus(outcome: DrpOutcome): boolean {
   return (
     ['fulfilled', 'revoked', 'expired'].includes(outcome.status) ||
     (outcome.status === 'denied' && outcome.reason !== 'too_many_requests')
   );
 }
 
-function updateStatus(row, outcome, at) {
+function updateStatus(row: DrpRequest, outcome: DrpOutcome, at: number): void {
   transaction(() => {
     const s = db.prepare('SELECT mandate FROM spaces WHERE id=?').get(row.space);
     if (!s) return;
     const terminal = terminalStatus(outcome);
     const verifying = outcome.status === 'in_progress' && outcome.reason === 'need_user_verification';
-    const currentStatus = {
+    const statuses = {
       open: 'sent',
       in_progress: verifying ? 'review' : 'received',
       fulfilled: 'confirmed',
@@ -123,7 +151,8 @@ function updateStatus(row, outcome, at) {
           : outcome.reason === 'too_many_requests'
             ? 'review'
             : 'declined',
-    }[outcome.status];
+    } as const;
+    const currentStatus = statuses[outcome.status];
     const pendingCancel = !s.mandate && !terminal;
     const eventCode = outcome.status + ':' + (outcome.reason ?? '');
     const updated = db
@@ -174,11 +203,12 @@ function updateStatus(row, outcome, at) {
     else if (Number.isFinite(outcome.expected))
       db.prepare('UPDATE cases SET due=? WHERE id=?').run(new Date(outcome.expected).toISOString(), c.id);
     else if (Number.isFinite(outcome.received))
-      db.prepare('UPDATE cases SET due=COALESCE(due,?) WHERE id=?').run(nextMonth(outcome.received), c.id);
+      db.prepare('UPDATE cases SET due=COALESCE(due,?) WHERE id=?')
+        .run(nextMonth(new Date(outcome.received).toISOString()), c.id);
   });
 }
 
-function defer(row, at) {
+function defer(row: DrpRequest, at: number): void {
   const failures = row.failures + 1;
   if (failures >= 6) {
     review(row, 'Der Status der Partneranfrage ist ungeklärt. Der Dienst übernimmt die Prüfung.', at);
@@ -190,12 +220,16 @@ function defer(row, at) {
   ).run(failures, at + delay, row.id, row.lease);
 }
 
-export async function processDrp(at = Date.now()) {
+function unauthorized(error: unknown): boolean {
+  return error !== null && typeof error === 'object' && 'status' in error && error.status === 401;
+}
+
+export async function processDrp(at = Date.now()): Promise<boolean> {
   const row = reserve(at);
   if (!row) return false;
-  let submitting = false,
-    target,
-    encodedToken;
+  let submitting = false;
+  let pairing: string | null = null;
+  let encodedToken: string | null = null;
   try {
     if (row.stage === 'sending') {
       review(
@@ -205,13 +239,20 @@ export async function processDrp(at = Date.now()) {
       );
       return true;
     }
-    const profile = unseal(row.profile),
-      broker = brokerById.get(row.broker);
-    target = drpTarget(broker, profile.country);
-    if (!target || target.fingerprint !== row.configuration) {
+    if (typeof row.profile !== 'string') throw new Error('Für die Partneranfrage fehlt ein Schutzprofil.');
+    const profile = storedProfile.parse(unseal<unknown>(row.profile));
+    const broker = brokerById.get(row.broker);
+    const target = drpTarget(broker, profile.country);
+    if (!broker || !target || target.fingerprint !== row.configuration) {
       review(row, 'Der vereinbarte Partnerzugang hat sich geändert. Der Dienst prüft den Vorgang.', at);
       return true;
     }
+    const remoteId = row.stage === 'open' ? row.remote_id : null;
+    if (row.stage === 'open' && !remoteId) {
+      review(row, 'Für die Partneranfrage fehlt eine Vorgangsnummer. Der Dienst übernimmt die Prüfung.', at);
+      return true;
+    }
+    pairing = target.pairing;
     encodedToken = await credential(target, at);
     if (!encodedToken) {
       db.prepare('UPDATE drp_requests SET lease=NULL,lease_until=0,next_at=? WHERE id=? AND lease=?').run(
@@ -221,11 +262,12 @@ export async function processDrp(at = Date.now()) {
       );
       return true;
     }
-    const token = unseal(encodedToken);
-    let response;
+    const token = unseal<unknown>(encodedToken);
+    if (!isDrpToken(token)) throw new Error('Der gespeicherte Partnerzugang ist ungültig.');
+    let response: unknown;
     const current = db.prepare('SELECT mandate,paused FROM spaces WHERE id=?').get(row.space);
     if (!current) return true;
-    if (row.stage === 'ready') {
+    if (remoteId === null) {
       const changed = transaction(() => {
         const state = db.prepare('SELECT mandate,paused FROM spaces WHERE id=?').get(row.space);
         const permitted =
@@ -254,29 +296,28 @@ export async function processDrp(at = Date.now()) {
       if (!changed) return true;
       submitting = true;
       response = await startRemote(target, token, row.id, profile);
-    } else if (current.mandate) {
-      response = await pollRemote(target, token, row.remote_id);
     } else {
-      try {
-        response = await revokeRemote(target, token, row.remote_id);
-      } catch (error) {
-        if (error.status === 401) throw error;
-        // A lost cancellation response can leave the remote request already closed.
-        response = await pollRemote(target, token, row.remote_id);
+      if (current.mandate) {
+        response = await pollRemote(target, token, remoteId);
+      } else {
+        try {
+          response = await revokeRemote(target, token, remoteId);
+        } catch (error) {
+          if (unauthorized(error)) throw error;
+          // A lost cancellation response can leave the remote request already closed.
+          response = await pollRemote(target, token, remoteId);
+        }
       }
     }
-    const result = readRemoteStatus(response, row.id, target, row.remote_id, Math.max(at, Date.now()));
-    if (row.stage === 'open' && !current.mandate && !terminalStatus(result))
+    const result = readRemoteStatus(response, row.id, target, remoteId, Math.max(at, Date.now()));
+    if (remoteId && !current.mandate && !terminalStatus(result))
       throw new Error('Der Partner hat die Rücknahme noch nicht bestätigt.');
     if (result.status === 'open' && row.last_status?.startsWith('in_progress:'))
       throw new Error('Der Partner meldet einen älteren Status.');
     updateStatus(row, result, at);
   } catch (error) {
-    if (error.status === 401 && encodedToken)
-      db.prepare('DELETE FROM drp_tokens WHERE configuration=? AND credential=?').run(
-        target.pairing,
-        encodedToken,
-      );
+    if (unauthorized(error) && pairing && encodedToken)
+      db.prepare('DELETE FROM drp_tokens WHERE configuration=? AND credential=?').run(pairing, encodedToken);
     if (submitting)
       review(
         row,
@@ -288,7 +329,7 @@ export async function processDrp(at = Date.now()) {
   return true;
 }
 
-export function requestDrpCancellation(space) {
+export function requestDrpCancellation(space: string): void {
   db.prepare(
     `UPDATE drp_requests SET stage='open',verification=NULL,next_at=0,failures=0
     WHERE (stage='open' OR (stage='review' AND remote_id IS NOT NULL))
