@@ -3774,5 +3774,136 @@
       "https://krd.pl/blog/krd-i-konsekwencje-wpisu-dla-dluznika"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "zoznam-telefonny-sk",
+    "name": "Zoznam, s.r.o. · Telefónny zoznam",
+    "category": "Telefonverzeichnis",
+    "regions": [
+      "SK"
+    ],
+    "route": "email",
+    "email": "telefonny.zoznam@zoznam.sk",
+    "url": "https://telefonny.zoznam.sk/pravne-informacie",
+    "identifiers": [],
+    "agentPolicy": "Der Anbieter veröffentlicht eine E-Mail-Adresse für das Telefonverzeichnis und beschreibt dort die Entfernung personenbezogener Einträge auf Antrag. Die Hinweise führen keine allgemein verpflichtenden Kennungen oder Vertretungsnachweise für Löschanträge auf. Der Dienst klärt die Zuordnung zum konkreten Eintrag und die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Zoznam veröffentlicht in der Slowakei von Telekommunikationsanbietern bezogene Telefonnummern, Namen und Adressen. Auf Löschantrag entfernt der Anbieter den Eintrag aus seinem Online-Verzeichnis und informiert den liefernden Netzbetreiber. Bei unrichtigen Quelldaten verweist er an den jeweiligen Anbieter.",
+    "sources": [
+      "https://telefonny.zoznam.sk/pravne-informacie"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "banka-slovenije-sisbon-si",
+    "name": "Banka Slovenije · SISBON",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "SI"
+    ],
+    "route": "portal",
+    "email": null,
+    "url": "https://www.bsi.si/sl/centralni-kreditni-register/sisbon/za-posameznike",
+    "identifiers": [],
+    "agentPolicy": "Banka Slovenije nennt für begründete Änderungen, Sperrungen und Löschungen den eigenen Zugang Moj SISBON oder die persönliche Abgabe des Formulars beim meldenden Institut oder bei der Zentralbank. Das analoge Formular fragt nach Name, Geburtsdatum und -ort, Wohnanschrift, Steuerkennung, Telefon, Art und Nummer des Identitätsdokuments, meldendem Institut, Beschreibung, Belegen, Antwortadresse sowie Ort, Datum und Unterschrift. Die Bank dokumentiert eine beglaubigte Vollmacht für die Auskunft. Die Vertretung beim Löschantrag wird gesondert geklärt.",
+    "dispatch": "assisted",
+    "notes": "Banka Slovenije betreibt das slowenische Kreditinformationssystem für Privatpersonen. Es tauscht Angaben zu Verschuldung und Kreditverträgen zwischen angeschlossenen Finanzinstituten aus. Die Korrektur oder Löschung setzt einen begründeten Antrag zu den konkreten Daten voraus.",
+    "sources": [
+      "https://www.bsi.si/sl/centralni-kreditni-register/sisbon/za-posameznike",
+      "https://www.bsi.si/storage/uploads/630b606a-638c-47ba-944a-4b28162f33b2/Zahteva-za-popravek-osebnih-podatkov-v-SISBON_03-2025.pdf",
+      "https://pisrs.si/pregledPredpisa?sop=2026-01-1598"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "creditinfo-eesti-ee",
+    "name": "AS Creditinfo Eesti · Maksehäireregister",
+    "category": "Bonitätsdaten",
+    "regions": [
+      "EE"
+    ],
+    "route": "email",
+    "email": "tugi@creditinfo.ee",
+    "url": "https://creditinfo.ee/en/avoid-debts/payment-default-register/complaints-resolving-regarding-debts/",
+    "identifiers": [
+      "name"
+    ],
+    "agentPolicy": "Für Beschwerden verlangt Creditinfo Vor- und Nachname, eine Post- oder E-Mail-Adresse, den konkret beanstandeten Registereintrag, den Umfang des Widerspruchs sowie Grund und Antrag. Im Portal muss sich der Antragsteller identifizieren. Anträge von Privatpersonen per E-Mail müssen digital unterschrieben sein. Bei Vertretung einer natürlichen Person ist eine Vollmacht beizufügen.",
+    "dispatch": "assisted",
+    "notes": "Creditinfo Eesti betreibt das estnische Register über Zahlungsstörungen privater und geschäftlicher Schuldner. Die Daten stammen aus Meldungen von Gläubigern. Creditinfo leitet Einwände zur Prüfung an den jeweiligen Melder weiter und kann den Eintrag unter den Bedingungen des Beschwerdeverfahrens selbst entfernen.",
+    "sources": [
+      "https://creditinfo.ee/en/avoid-debts/payment-default-register/complaints-resolving-regarding-debts/",
+      "https://creditinfo.ee/volgade-ennetamine/maksehaireregister/v-lgnevustega-seotud-kaebuste-lahendamine/",
+      "https://web.creditinfo.ee/doc/personal_data_processing_principles_220926.pdf"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "findbytown-eu",
+    "name": "YOOBOOST SAS · findbytown",
+    "category": "Geschäftskontakte",
+    "regions": [
+      "EU"
+    ],
+    "route": "email",
+    "email": "contact@findbytown.com",
+    "url": "https://findbytown.com/en/legal/privacy",
+    "identifiers": [],
+    "agentPolicy": "Gelistete Personen können der Verwendung ihrer beruflichen Kontaktdaten per E-Mail widersprechen. Für den alternativen Formularweg zur Ausblendung eines Firmeneintrags verlangt der Anbieter die Firmendomain und eine E-Mail-Adresse an dieser Domain. Der Bestätigungslink gilt 48 Stunden. Wer keinen Zugang zu einer solchen Adresse hat, kann per E-Mail einen Nachweis des Bezugs zur Firma einreichen. Bei personenbezogenen Anträgen klärt der Dienst die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Der französische Anbieter verkauft Zugang zu Firmenprofilen und zu veröffentlichten beruflichen Kontakten wie Name, Funktion, geschäftlicher E-Mail-Adresse und Telefonnummer. Er führt Daten aus allen EU-Mitgliedstaaten, darunter Portugal und Malta. Laut Datenschutzrichtlinie verhindert seine Sperrliste, dass widersprechende Personen oder Unternehmen bei einem späteren Import erneut aufgenommen werden.",
+    "sources": [
+      "https://findbytown.com/en/legal/privacy",
+      "https://findbytown.com/en/help/remove-my-business",
+      "https://findbytown.com/en/remove-my-business",
+      "https://findbytown.com/pt/our-data"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "inforegister-ee",
+    "name": "Register OÜ · Inforegister",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "EE"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.inforegister.ee/profiili_piiramine/",
+    "identifiers": [],
+    "agentPolicy": "Das Formular zur Einschränkung der Sichtbarkeit verlangt die estnische Personenkennzahl oder die Auswahl des eigenen Profils über den vollständigen Namen. Hinzu kommen ein E-Mail-Bestätigungscode und ein Grund für den Antrag. Bei der Namenssuche geht der Code an die mit dem Profil verknüpfte Registeradresse. Belege können ergänzt werden. Wenn das Formular objektiv nicht nutzbar ist, erlaubt die Verfahrensbeschreibung E-Mail und nennt eine digitale Unterschrift als mögliche Hilfe bei der Identifizierung. Nachweise der Vertretungsbefugnis kann der Anbieter im Einzelfall anfordern.",
+    "dispatch": "assisted",
+    "notes": "Inforegister führt estnische Unternehmens- und Personenprofile mit beruflichen Rollen, wirtschaftlich Berechtigten und Geschäftskontakten. Der Formularweg dient der Einschränkung der öffentlichen Sichtbarkeit des eigenständigen Personenprofils. Angaben zu beruflichen Funktionen können in Unternehmensprofilen weiter angezeigt werden, wenn dafür eine Rechtsgrundlage besteht.",
+    "sources": [
+      "https://www.inforegister.ee/profiili_piiramine/",
+      "https://group.kreedix.ee/isikuprofiili-nahtavuse-piiramise-kord/",
+      "https://group.kreedix.ee/privaatsuspoliitika/",
+      "https://www.inforegister.ee/en/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "maltayp-mt",
+    "name": "Global Business Directory LLC · MaltaYP",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "MT"
+    ],
+    "route": "form",
+    "email": null,
+    "url": "https://www.maltayp.com/contact-us",
+    "identifiers": [
+      "name",
+      "email",
+      "profileUrl"
+    ],
+    "agentPolicy": "Das Kontaktformular verlangt Name, Antwort-E-Mail, Firmenname, Nachricht und einen Test zur Unterscheidung von Menschen und Bots. Für die Entfernung persönlicher Angaben bittet MaltaYP um die genaue URL des Eintrags und das betroffene Detail, etwa eine Telefonnummer, E-Mail-Adresse oder Anschrift. Der Anbieter kann um eine Bestätigung zum Eintrag bitten. Der Dienst klärt die Vertretungsbefugnis im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "MaltaYP veröffentlicht und vermarktet maltesische Branchen- und Geschäftskontakte. Der Betreiber Global Business Directory LLC sitzt in den USA. MaltaYP beschreibt die Entfernung einzelner veröffentlichter persönlicher Kontaktdaten oder des gesamten Eintrags über sein Kontaktformular.",
+    "sources": [
+      "https://www.maltayp.com/contact-us",
+      "https://www.maltayp.com/terms-of-use"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
