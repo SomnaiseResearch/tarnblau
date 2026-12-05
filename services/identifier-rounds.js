@@ -1,4 +1,5 @@
 import { db, now, seal, setStatus, unseal } from './store.js';
+import { latestMailRound } from './broker-reply-queue.js';
 import {
   identifierKeys, identifierTargetEntries, identifierTargets, identifiersForBroker, selectIdentifiers, withinIdentifierScope,
 } from './identifiers.js';
@@ -26,9 +27,10 @@ export function identifiersForRound(caseId, broker, profile) {
 
 function latestIdentifierRequest(caseId) {
   return db.prepare(`
-    SELECT j.id,j.payload,j.stage,j.mode,p.receipt,e.failed_at FROM jobs j
+    SELECT j.id,j.payload,j.stage,j.mode,p.receipt,e.failed_at,o.postal_target FROM jobs j
+    JOIN cases c ON c.id=j.case_id LEFT JOIN office_outbox o ON o.job=j.id
     LEFT JOIN provider_receipts p ON p.job=j.id LEFT JOIN broker_mail_evidence e ON e.job=j.id
-    WHERE j.case_id=? AND j.kind='initial' ORDER BY j.rowid DESC LIMIT 1
+    WHERE j.case_id=? AND j.kind='initial' AND j.rowid=${latestMailRound}
   `).get(caseId);
 }
 
@@ -41,6 +43,11 @@ export function lastSubmittedIdentifiers(caseId) {
   const last = latestIdentifierRequest(caseId);
   if (last?.stage !== 'done' || last.mode !== 'live' || !last.receipt) return null;
   return requestedKeys(unseal(last.payload));
+}
+
+export function lastSubmittedPostalTarget(caseId) {
+  const last = latestIdentifierRequest(caseId);
+  return last?.stage === 'done' && last.mode === 'live' && last.receipt ? last.postal_target : null;
 }
 
 const coveredStatuses = new Set(['confirmed', 'no_match', 'restricted', 'suppressed', 'declined']);
@@ -116,4 +123,5 @@ export function cancelUndeliveredIdentifierRound(c, at = now()) {
   }
   finishIdentifierRound(c.id);
   setStatus(c, round.previous_status, 'Die neuen Angaben wurden vor dem Versand aus dem Profil entfernt.', at);
+  requestProfileRetry(c.space, Date.parse(at));
 }

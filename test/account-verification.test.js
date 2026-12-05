@@ -933,7 +933,7 @@ test(
   },
 );
 
-test('Freigegebener Adresshandel erhält nur Name, eine Anschrift und die Vollmacht', { timeout: 20000 }, async () => {
+test('Freigegebener Adresshandel bearbeitet Anschriften einzeln und wiederholt nur ungesperrte Werte', { timeout: 20000 }, async () => {
   const config = {
     PRIVACY_MANDATE_AGENT: 'Fiktiver Datenschutzdienst GmbH',
     PRIVACY_OFFICE_ENABLED: '1',
@@ -969,8 +969,13 @@ test('Freigegebener Adresshandel erhält nur Name, eine Anschrift und die Vollma
       const data = (body) => call('/api/profile-data', body, cookie);
       const address = 'Musterweg 1, 12345 Musterstadt';
       const otherAddress = 'Beispielweg 5, 98765 Beispieldorf';
+      const newAddress = 'Testgasse 3, 54321 Testort';
+      const laterAddress = 'Probestraße 4, 10101 Probeort';
+      const allAddresses = [address, otherAddress, newAddress, laterAddress];
       const name = 'Fiktive Pilotperson';
       assert.equal((await data({ action: 'add', kind: 'address', value: address })).status, 200);
+      const second = await data({ action: 'add', kind: 'address', value: otherAddress });
+      assert.equal(second.status, 200, second.body);
       assert.equal((await data({ action: 'add', kind: 'phone', value: '+491234567890' })).status, 200);
       const started = await call('/api/profile', {
         name, email: testCredential.email, country: 'DE', mode: 'live', enrollment: 'automatic', consent: true,
@@ -979,47 +984,76 @@ test('Freigegebener Adresshandel erhält nur Name, eine Anschrift und die Vollma
       assert.equal(started.status, 200, started.body);
       const [{ id: caseId }] = JSON.parse(started.body).cases;
       const queued = () => db.prepare("SELECT id FROM jobs WHERE case_id=? AND stage='waiting'").all(caseId);
+      const onlyQueued = () => {
+        const jobs = queued();
+        assert.equal(jobs.length, 1);
+        return jobs[0].id;
+      };
       processOfficeAutomation();
-      const firstQueue = queued();
-      assert.equal(firstQueue.length, 1);
-
-      const second = await data({ action: 'add', kind: 'address', value: otherAddress });
-      assert.equal(second.status, 200, second.body);
-      globalThis.fetch = async () => assert.fail('Ein inzwischen mehrdeutiger Entwurf darf nicht versandt werden.');
-      assert.equal(await tick(), true);
-      assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(firstQueue[0].id).stage, 'data_changed');
-      scheduleChangedMail();
+      const initial = onlyQueued();
       processOfficeAutomation();
-      assert.equal(queued().length, 0);
-
-      const removed = JSON.parse(second.body).items.find(({ value }) => value === otherAddress);
-      assert.equal((await data({ action: 'remove', id: removed.id })).status, 200);
-      processOfficeAutomation();
-      assert.equal(queued().length, 1);
+      assert.equal(onlyQueued(), initial);
+      assert.equal((await data({ action: 'add', kind: 'address', value: newAddress })).status, 200);
       const sent = [];
       globalThis.fetch = async (target, call) => {
         assert.equal(target, 'https://api.resend.com/emails');
         sent.push(JSON.parse(call.body));
-        return Response.json({ id: 'synthetic-postal-match' });
+        return Response.json({ id: 'synthetic-postal-match-' + sent.length });
       };
+      const { space } = db.prepare('SELECT space FROM accounts').get();
+      const confirm = (deliveryId, status = 'confirmed', extra = {}) => recordReply(space, caseId, {
+        status, deliveryId, note: 'Synthetische Brokerantwort', ...extra,
+      }, 'operator');
+      const deliverOnly = async (expected) => {
+        const job = onlyQueued();
+        const count = sent.length;
+        assert.equal(await tick(), true);
+        assert.equal(sent.length, count + 1);
+        const mail = sent.at(-1);
+        assert.equal(mail.to, 'datenschutz@az-direct.com');
+        assert.deepEqual(mail.attachments.map(({ filename }) => filename), ['Vollmacht.pdf']);
+        assert.ok(mail.text.includes(name));
+        assert.deepEqual(allAddresses.filter((value) => mail.text.includes(value)), [expected]);
+        for (const extra of [testCredential.email, '+491234567890']) assert.ok(!mail.text.includes(extra));
+        return job;
+      };
+      assert.equal(await deliverOnly(address), initial);
+      assert.throws(() => recordReply(space, caseId, {
+        status: 'confirmed', note: 'Ohne Referenz',
+      }, 'operator'), /Versandreferenz/);
+      confirm(initial, 'suppressed', {
+        status: 'suppressed', suppressionScope: 'Fiktive Werbesperrdatei', note: 'Sperrung bestätigt.',
+      });
+      scheduleProfileRetries();
+      assert.throws(() => confirm(initial), /passt nicht zum aktuellen Versand/);
+      processOfficeAutomation();
+      const abandoned = onlyQueued();
+      const removed = JSON.parse(second.body).items.find(({ value }) => value === otherAddress);
+      assert.equal((await data({ action: 'remove', id: removed.id })).status, 200);
       assert.equal(await tick(), true);
       assert.equal(sent.length, 1);
-      const [mail] = sent;
-      assert.equal(mail.to, 'datenschutz@az-direct.com');
-      assert.deepEqual(mail.attachments.map(({ filename }) => filename), ['Vollmacht.pdf']);
-      assert.ok(mail.text.includes(name) && mail.text.includes(address));
-      for (const extra of [testCredential.email, otherAddress, '+491234567890']) assert.ok(!mail.text.includes(extra));
+      assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(abandoned).stage, 'data_changed');
+      scheduleChangedMail();
+      scheduleProfileRetries();
+      processOfficeAutomation();
+      confirm(await deliverOnly(newAddress));
 
-      const { space } = db.prepare('SELECT space FROM accounts').get();
-      recordReply(space, caseId, {
-        status: 'suppressed', suppressionScope: 'Fiktive Werbesperrdatei', note: 'Sperrung bestätigt.',
-      }, 'operator');
+      assert.equal((await data({ action: 'add', kind: 'address', value: laterAddress })).status, 200);
+      scheduleProfileRetries();
+      processOfficeAutomation();
+      confirm(await deliverOnly(laterAddress));
       const detail = await call('/api/cases/' + caseId, undefined, cookie);
       assert.equal(detail.status, 200);
-      assert.deepEqual(JSON.parse(detail.body).identifierCoverage.map(({ value, result }) => [value, result]),
-        [[address, 'suppressed']]);
+      assert.deepEqual(Object.fromEntries(JSON.parse(detail.body).identifierCoverage.map(({ value, result }) => [value, result])),
+        { [address]: 'suppressed', [newAddress]: 'confirmed', [laterAddress]: 'confirmed' });
       scheduleProfileRetries();
       scheduleCycles(nextMonth(now(), 3));
+      processOfficeAutomation();
+      confirm(await deliverOnly(newAddress));
+      scheduleProfileRetries();
+      processOfficeAutomation();
+      confirm(await deliverOnly(laterAddress));
+      scheduleProfileRetries();
       processOfficeAutomation();
       assert.equal(queued().length, 0);
     });

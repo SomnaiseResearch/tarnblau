@@ -92,6 +92,9 @@ CREATE TABLE IF NOT EXISTS case_identifier_rounds (
   case_id TEXT PRIMARY KEY REFERENCES cases(id) ON DELETE CASCADE,
   targets TEXT NOT NULL, previous_status TEXT NOT NULL, archived_suppression INTEGER
 );
+CREATE TABLE IF NOT EXISTS office_postal_progress (
+  case_id TEXT PRIMARY KEY REFERENCES cases(id) ON DELETE CASCADE, remaining TEXT
+);
 CREATE TABLE IF NOT EXISTS profile_retry (
   space TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE, next_at INTEGER NOT NULL
 );
@@ -220,6 +223,8 @@ try {
     !db.prepare('PRAGMA table_info(office_outbox)').all().some(({ name }) => name === 'automatic')
   )
     db.exec('ALTER TABLE office_outbox ADD COLUMN automatic INTEGER NOT NULL DEFAULT 0');
+  if (!db.prepare('PRAGMA table_info(office_outbox)').all().some(({ name }) => name === 'postal_target'))
+    db.exec('ALTER TABLE office_outbox ADD COLUMN postal_target TEXT');
   if (
     !db
       .prepare('PRAGMA table_info(jobs)')

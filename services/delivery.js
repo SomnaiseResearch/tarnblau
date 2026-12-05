@@ -119,7 +119,7 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
     body.to !== broker.email ||
     !(
       pilotAllows(job.space, profile, broker, body.attachments?.[0]?.content ?? signed?.content, at) ||
-      approvedOfficeEmail(job, profile, broker)
+      approvedOfficeEmail(job, profile, broker, { identifierKeys: previous, targetedIdentifierKeys }, at)
     )
   )
     throw Object.assign(new Error('Versandfreigabe prüfen.'), {

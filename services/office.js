@@ -6,8 +6,9 @@ import {
 } from './pilot.js';
 import { officeMailRequest } from './office-mail-policy.js';
 import { authorizationAttachment } from './authorization.js';
-import { identifierLines, identifierKeys, identifiersForBroker } from './identifiers.js';
+import { identifierLines, identifierKeys } from './identifiers.js';
 import { cancelUndeliveredIdentifierRound, identifiersForRound } from './identifier-rounds.js';
+import { matchesPostalDraft, postalCycleEntries, postalCycleTargets, rememberPostalCycle, stopPostalCycle } from './office-postal.js';
 import { threadingHeaders } from './broker-mail-evidence.js';
 import { advanceAfterFollowup } from './followup-clock.js';
 import { suppressionRequest } from './case-outcomes.js';
@@ -128,15 +129,14 @@ export function claimOfficeTask(id) {
   });
 }
 
-function hasUnambiguousOfficeAddress(kind, broker, profile) {
-  return kind !== 'initial' || !broker.identifiers.includes('address') ||
-    typeof identifiersForBroker(broker, profile).values.address === 'string';
-}
-
 function queueReviewedEmail(task, note, previous = null, automatic = false) {
   const { c, profile, broker, primaryOnly } = checkedCase(task.case_id);
   const isInitial = task.kind === 'initial';
-  const { values, missing, targeted, targets } = identifiersForRound(c.id, broker, profile);
+  const { values: allValues, missing, targeted, targets } = identifiersForRound(c.id, broker, profile);
+  const postal = automatic && isInitial && broker.identifiers.includes('address');
+  const postalEntries = postal ? postalCycleEntries(c.id, broker, profile, targets) : [];
+  const postalTarget = postalEntries[0];
+  const values = postalTarget?.values ?? allValues;
   const priorPayload = previous && unseal(previous.payload);
   const request = officeMailRequest(broker, profile.country);
   const requestRecipients = isInitial && mayRequestRecipientNotice(c.space, profile.country, broker.id);
@@ -144,8 +144,8 @@ function queueReviewedEmail(task, note, previous = null, automatic = false) {
     !request ||
     !pilotTransportReady() ||
     !headerEmail.test(broker.email) ||
-    (automatic && (!officeAutomationAllows(c.space, profile, broker) ||
-      !hasUnambiguousOfficeAddress(task.kind, broker, profile))) ||
+    (automatic && !officeAutomationAllows(c.space, profile, broker)) ||
+    (postal && !postalTarget) ||
     (isInitial && (!broker.identifiers.length || missing.length || targeted && !targets.length))
   )
     reject(
@@ -159,11 +159,14 @@ function queueReviewedEmail(task, note, previous = null, automatic = false) {
     reject('Der Vorgang kann in diesem Status nicht eingereiht werden.');
   if (priorPayload && priorPayload.to !== broker.email)
     reject('Die Empfängeradresse hat sich seit der ursprünglichen Nachricht geändert.');
+  if (postalTarget && !postalCycleTargets(c.id)) rememberPostalCycle(c.id, postalEntries);
+  if (isInitial && !automatic) stopPostalCycle(c.id);
   const id = randomUUID();
+  const sentTargets = postalTarget ? [postalTarget.key] : targeted ? targets : undefined;
   const body = {
     to: broker.email,
     identifierKeys: isInitial || primaryOnly ? identifierKeys(values) : priorPayload?.identifierKeys,
-    targetedIdentifierKeys: isInitial && targeted ? targets : primaryOnly ? undefined : priorPayload?.targetedIdentifierKeys,
+    targetedIdentifierKeys: isInitial ? sentTargets : primaryOnly ? undefined : priorPayload?.targetedIdentifierKeys,
     ...(requestRecipients ? { recipientNoticeRequested: true } : {}),
     subject: isInitial && broker.requestSubject
       ? broker.requestSubject
@@ -214,15 +217,16 @@ function queueReviewedEmail(task, note, previous = null, automatic = false) {
     seal(body),
     task.kind,
   );
-  db.prepare('INSERT INTO office_outbox(job,task,automatic) VALUES(?,?,?)').run(id, task.id, +automatic);
+  db.prepare('INSERT INTO office_outbox(job,task,automatic,postal_target) VALUES(?,?,?,?)')
+    .run(id, task.id, +automatic, postalTarget?.key ?? null);
   if (requestRecipients) trackRecipientRequest(id);
   db.prepare("UPDATE office_tasks SET stage='queued_delivery',claim_hash=NULL WHERE id=?").run(task.id);
   log(c.space, c.id, 'office', 'Vertretung und Versandweg geprüft · ' + note);
   return { caseId: c.id, stage: 'queued_delivery' };
 }
 
-export function approvedOfficeEmail(job, profile, broker) {
-  if (!officeEnabled() || !officeScopeAllows(job.space, profile, broker)) return false;
+export function approvedOfficeEmail(job, profile, broker, identifiers, at) {
+  if (!officeEnabled() || !officeScopeAllows(job.space, profile, broker, at)) return false;
   const approval = job.kind === 'recipient-followup'
     ? db.prepare(`
       SELECT o.automatic FROM recipient_requests q JOIN office_outbox o ON o.job=q.initial_job
@@ -230,11 +234,13 @@ export function approvedOfficeEmail(job, profile, broker) {
       WHERE q.followup_job=? AND t.case_id=? AND t.stage='submitted'
     `).get(job.id, job.case_id)
     : db.prepare(`
-      SELECT o.automatic FROM office_outbox o JOIN office_tasks t ON t.id=o.task
+      SELECT o.automatic,o.postal_target FROM office_outbox o JOIN office_tasks t ON t.id=o.task
       WHERE o.job=? AND t.case_id=? AND t.stage='queued_delivery'
     `).get(job.id, job.case_id);
-  return !!approval && (!approval.automatic || (officeAutomationAllows(job.space, profile, broker) &&
-    hasUnambiguousOfficeAddress(job.kind, broker, profile)));
+  if (!approval || !approval.automatic) return !!approval;
+  if (!officeAutomationAllows(job.space, profile, broker, at)) return false;
+  return job.kind !== 'initial' || !broker.identifiers.includes('address') ||
+    matchesPostalDraft(job.case_id, broker, profile, identifiers, approval.postal_target);
 }
 
 // Each scan advances past incomplete profiles and returns to the start after the last page.
@@ -243,7 +249,7 @@ export function processOfficeAutomation(after = 0) {
   if (!officeEnabled() || !pilotTransportReady() || !approved.length) return 0;
   return transaction(() => {
     const tasks = db.prepare(`
-      SELECT t.id,t.case_id,t.kind,t.rowid AS sequence,j.id AS held,j.payload,s.id AS space,
+      SELECT t.id,t.case_id,t.kind,t.rowid AS sequence,j.id AS held,j.payload,o.postal_target,s.id AS space,
         s.profile,c.broker,c.status FROM office_tasks t
       JOIN cases c ON c.id=t.case_id JOIN spaces s ON s.id=c.space JOIN automatic_scopes a ON a.space=s.id
       LEFT JOIN office_outbox o ON o.task=t.id LEFT JOIN jobs j ON j.id=o.job
@@ -268,10 +274,16 @@ export function processOfficeAutomation(after = 0) {
         cancelUndeliveredIdentifierRound({ id: task.case_id, space: task.space });
         continue;
       }
+      const postal = task.kind === 'initial' && broker.identifiers.includes('address');
+      if (postal && postalCycleTargets(task.case_id) && !postalCycleEntries(task.case_id, broker, profile, current.targets).length)
+        stopPostalCycle(task.case_id);
       if (task.held) {
-        if (task.status !== 'review' || !hasUnambiguousOfficeAddress(task.kind, broker, profile) ||
-          unseal(task.payload).to !== broker.email ||
-          !authorizationAttachment(task.space, task.broker)) continue;
+        const payload = unseal(task.payload);
+        if (task.status !== 'review' || payload.to !== broker.email || !authorizationAttachment(task.space, task.broker)) continue;
+        if (postal && !matchesPostalDraft(task.case_id, broker, profile, payload, task.postal_target)) {
+          db.prepare("UPDATE jobs SET stage='data_changed' WHERE id=?").run(task.held);
+          continue;
+        }
         db.prepare("UPDATE office_tasks SET stage='queued_delivery' WHERE id=?").run(task.id);
         db.prepare("UPDATE jobs SET stage='waiting',tries=0,first_attempt=NULL,next_at=0 WHERE id=?").run(task.held);
         setStatus({ id: task.case_id, space: task.space }, task.kind === 'initial' ? 'queued' : 'sent',
@@ -324,6 +336,7 @@ export function finishOfficeTask({ taskId, claimCode, result, evidence }) {
     }[result];
     db.prepare('UPDATE office_tasks SET stage=?,claim_hash=NULL WHERE id=?').run(stage, task.id);
     if (result === 'submitted') {
+      if (task.kind === 'initial') stopPostalCycle(c.id);
       const detail = 'Einreichung durch den Dienst · ' + note;
       if (task.kind === 'initial' && ['review', 'action'].includes(c.status)) setStatus(c, 'sent', detail);
       else {
