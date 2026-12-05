@@ -8,7 +8,9 @@ import {
   personalMessage,
 } from './personal.js';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { identifierKeys, identifierLines, identifierTargets, identifiersForBroker, setupIdentifiers } from './identifiers.js';
+import {
+  identifierKeys, identifierLines, identifierTargets, identifiersForBroker, setupIdentifiers, withinIdentifierScope,
+} from './identifiers.js';
 import {
   beginIdentifierRound, cancelUndeliveredIdentifierRound, coverageStatuses, finishIdentifierRound,
   identifiersForRound, lastSubmittedIdentifiers, recordIdentifierOutcome,
@@ -38,6 +40,7 @@ import {
   storedAuthorization,
 } from './authorization.js';
 import {
+  brokerRequestProfile,
   consumePilotInvite,
   consumeAutomaticEnrollment,
   expandAutomaticCoverage,
@@ -356,17 +359,27 @@ export function withdraw(space) {
 export function caseDetail(space, id) {
   const c = db.prepare('SELECT * FROM cases WHERE id=? AND space=?').get(id, space);
   if (!c) problem('Vorgang nicht gefunden.', 404);
-  const job = db.prepare(
-    "SELECT payload FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1",
-  ).get(id);
-  const message = job ? visibleMail(job.payload) : null;
-  if (message?.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
   const b = brokerById.get(c.broker),
     s = own(space);
+  const job = db.prepare(`
+    SELECT j.payload,j.kind,p.job IS NOT NULL AS accepted FROM jobs j
+    LEFT JOIN provider_receipts p ON p.job=j.id
+    WHERE j.case_id=? AND j.kind<>'recipient-followup' ORDER BY j.rowid DESC LIMIT 1
+  `).get(id);
+  const profile = s.profile && unseal(s.profile);
+  const scope = profile && s.mode === 'live' && b ? brokerRequestProfile(space, b.id, profile) : null;
+  let message = job ? visibleMail(job.payload) : null;
+  if (job && scope?.primaryOnly && job.kind === 'initial' && !job.accepted) {
+    const { values, missing } = identifiersForBroker(b, scope.profile);
+    const current = new Set(identifierKeys(values));
+    if (missing.length || !withinIdentifierScope(unseal(job.payload).identifierKeys, current, true))
+      message = null;
+  }
+  if (message?.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
   const partnerRequest = !!db.prepare('SELECT 1 FROM drp_requests WHERE case_id=? LIMIT 1').get(id);
   let preparation = null;
   if (!s.demo && !message && !partnerRequest && b) {
-    const p = withProfileData(space, unseal(s.profile));
+    const p = scope?.profile ?? withProfileData(space, profile);
     const { values, missing } = identifiersForRound(c.id, b, p);
     const labels = {
       name: 'Name',
@@ -470,7 +483,8 @@ export function recordReplyInTransaction(space, id, input, source, receivedAt = 
 function planCase(space, profile, b, mode, existing = null) {
   const id = existing?.id || randomUUID(),
     at = now();
-  const submittedProfile = mode === 'gmail' ? profile : withProfileData(space, profile);
+  const submittedProfile = mode === 'live' ? brokerRequestProfile(space, b.id, profile).profile
+    : mode === 'test' ? withProfileData(space, profile) : profile;
   const { values, missing, targeted, targets } = identifiersForRound(id, b, submittedProfile);
   if (existing && targeted && !targets.length) {
     cancelUndeliveredIdentifierRound(existing, at);
@@ -633,7 +647,7 @@ export function scheduleChangedMail(after = 0) {
       const broker = brokerById.get(c.broker);
       if (!broker) continue;
       const profile = unseal(c.profile);
-      const current = identifiersForRound(c.id, broker, withProfileData(c.space, profile));
+      const current = identifiersForRound(c.id, broker, brokerRequestProfile(c.space, broker.id, profile).profile);
       if (current.targeted && !current.targets.length) {
         db.prepare('DELETE FROM jobs WHERE id=?').run(c.draft);
         if (c.task) db.prepare("UPDATE office_tasks SET stage='closed' WHERE id=?").run(c.task);
@@ -669,7 +683,7 @@ export function scheduleProfileRetries(at = now()) {
       ORDER BY q.next_at,s.id LIMIT ?
     `).all(timestamp, limit);
     for (const { id, profile: sealed } of requests) {
-      const profile = withProfileData(id, unseal(sealed));
+      const base = unseal(sealed);
       const cases = db.prepare(`
         SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?
         AND c.status IN ('confirmed','no_match','restricted','suppressed')
@@ -678,6 +692,7 @@ export function scheduleProfileRetries(at = now()) {
       for (const c of cases) {
         const broker = brokerById.get(c.broker);
         if (!broker || !lastSubmittedIdentifiers(c.id)) continue;
+        const { profile } = brokerRequestProfile(id, broker.id, base);
         if (!coverageStatuses(c.id).size) recordIdentifierOutcome(c, c.status, false);
         const covered = coverageStatuses(c.id);
         const { values, missing } = identifiersForBroker(broker, profile);
@@ -688,7 +703,7 @@ export function scheduleProfileRetries(at = now()) {
           continue;
         }
         beginIdentifierRound(c, targets);
-        planCase(id, profile, broker, 'live', c);
+        planCase(id, base, broker, 'live', c);
         log(id, c.id, 'profile', 'Der Dienst beantragt Löschung für die neu hinzugekommenen Angaben.', at);
       }
       if (held) db.prepare('UPDATE profile_retry SET next_at=? WHERE space=?').run(timestamp + 300000, id);
@@ -729,7 +744,7 @@ export function scheduleCycles(at = now()) {
           const hasProtectedIdentifiers = [...suppressed.values()].includes('suppressed');
           if (c.status === 'suppressed' && !hasProtectedIdentifiers) continue;
           if (hasProtectedIdentifiers) {
-            const profile = withProfileData(s.id, p);
+            const { profile } = brokerRequestProfile(s.id, b.id, p);
             const { values, missing } = identifiersForBroker(b, profile);
             const targets = identifierTargets(values).filter((key) => suppressed.get(key) !== 'suppressed');
             if (!targets.length || missing.length || c.replyPending ||
@@ -835,8 +850,12 @@ function followUp(c, b, at, profile) {
         ].join('\n'),
       };
   if (payload.attachments) reminder.attachments = payload.attachments;
-  if (payload.identifierKeys) reminder.identifierKeys = payload.identifierKeys;
-  if (payload.targetedIdentifierKeys) reminder.targetedIdentifierKeys = payload.targetedIdentifierKeys;
+  const scope = last.mode === 'live' ? brokerRequestProfile(c.space, b.id, profile) : null;
+  if (scope?.primaryOnly) reminder.identifierKeys = identifierKeys(identifiersForBroker(b, scope.profile).values);
+  else {
+    if (payload.identifierKeys) reminder.identifierKeys = payload.identifierKeys;
+    if (payload.targetedIdentifierKeys) reminder.targetedIdentifierKeys = payload.targetedIdentifierKeys;
+  }
   if (last.mode === 'live') {
     const headers = threadingHeaders(last.id);
     if (headers) {

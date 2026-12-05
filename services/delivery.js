@@ -1,14 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { approvedOfficeEmail, recordOfficeEmail } from './office.js';
-import { pilotAllows, pilotExpiry } from './pilot.js';
+import { brokerRequestProfile, pilotAllows, pilotExpiry } from './pilot.js';
 import { brokerSender } from './dispatch-config.js';
 import { isReceiptId } from './resend-delivery.js';
 import { authorizationAttachment } from './authorization.js';
 import { advanceAfterFollowup, awaitingReply, awaitingReplySql } from './followup-clock.js';
 import { terminalOutcomes } from './case-outcomes.js';
 import { pendingMailReply } from './broker-reply-queue.js';
-import { withProfileData } from './profile-data.js';
-import { identifierKeys, identifiersForBroker } from './identifiers.js';
+import { identifierKeys, identifiersForBroker, withinIdentifierScope } from './identifiers.js';
 import { mayRequestRecipientNotice, openRecipientFollowup, recipientFollowupOpen } from './recipient-notices.js';
 import { brokerById, db, log, seal, setStatus, unseal } from './store.js';
 
@@ -47,6 +46,18 @@ export function leasedDelivery(id, lease) {
     )
     .get(id, lease);
 }
+
+function revisableInitialDraft(job, remote) {
+  if (job.kind !== 'initial' || job.tries !== 0) return false;
+  const { frozen, accepted, tracked, released } = db.prepare(`
+    SELECT EXISTS(SELECT 1 FROM broker_delivery_envelopes WHERE job=?) AS frozen,
+      EXISTS(SELECT 1 FROM provider_receipts WHERE job=?) AS accepted,
+      EXISTS(SELECT 1 FROM broker_delivery_leases WHERE job=?) AS tracked,
+      EXISTS(SELECT 1 FROM broker_delivery_leases WHERE job=? AND released_at IS NOT NULL) AS released
+  `).get(job.id, job.id, job.id, job.id);
+  return !accepted && !released && (!frozen || (remote && tracked));
+}
+
 export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remote = false) {
   const space = db
     .prepare(
@@ -65,19 +76,21 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
   const broker = brokerById.get(job.broker);
   const sender = brokerSender();
   const { identifierKeys: previous, targetedIdentifierKeys, recipientNoticeRequested, ...body } = unseal(job.payload);
-  const profile = withProfileData(job.space, unseal(space.profile));
+  const { profile, primaryOnly } = brokerRequestProfile(job.space, job.broker, unseal(space.profile));
   const signed = authorizationAttachment(job.space, job.broker);
   if (recipientNoticeRequested && !mayRequestRecipientNotice(job.space, profile.country, job.broker))
     throw Object.assign(new Error('Die Empfängerauskunft ist ausgeschaltet.'), {
       permanent: true, dataChanged: job.tries === 0 && job.kind === 'initial',
     });
-  if (broker && previous) {
-    const { values } = identifiersForBroker(broker, profile);
+  if (broker && (previous || primaryOnly)) {
+    const { values, missing } = identifiersForBroker(broker, profile);
     const current = new Set(identifierKeys(values));
-    if (previous.some((value) => !current.has(value))
-      || (!targetedIdentifierKeys && job.tries === 0 && job.kind === 'initial' && previous.length !== current.size))
+    const exact = job.kind === 'initial' && (primaryOnly || (!targetedIdentifierKeys && job.tries === 0));
+    if (!withinIdentifierScope(previous, current, exact) || (primaryOnly && (
+      missing.length || !current.size || (targetedIdentifierKeys && !withinIdentifierScope(targetedIdentifierKeys, current))
+    )))
       throw Object.assign(new Error('Profilangaben haben sich vor dem Versand geändert.'), {
-        permanent: true, dataChanged: job.tries === 0 && job.kind === 'initial',
+        permanent: true, dataChanged: revisableInitialDraft(job, remote),
       });
   }
   if (

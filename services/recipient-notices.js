@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { authorizationAttachment, storedAuthorization } from './authorization.js';
 import { threadingHeaders } from './broker-mail-evidence.js';
+import { identifierKeys, identifiersForBroker } from './identifiers.js';
+import { brokerRequestProfile } from './pilot.js';
 import { brokerById, db, eu, log, nextMonth, now, privateIndex, seal, transaction, unseal } from './store.js';
 
 export const recipientNoticeRequest =
@@ -68,11 +70,15 @@ export function scheduleRecipientFollowups(at = now()) {
     for (const c of cases) {
       if (nextMonth(c.erased_at) > at) continue;
       const broker = brokerById.get(c.broker);
-      const { country } = unseal(c.profile);
+      const base = unseal(c.profile);
+      const { country } = base;
       const original = unseal(c.payload);
       const headers = threadingHeaders(c.initial);
       if (!broker || broker.email !== original.to || !headers ||
         !mayRequestRecipientNotice(c.space, country, c.broker)) continue;
+      const scope = brokerRequestProfile(c.space, broker.id, base);
+      const fields = scope.primaryOnly ? identifiersForBroker(broker, scope.profile) : null;
+      if (fields?.missing.length) continue;
       const id = randomUUID();
       db.prepare("INSERT INTO jobs(id,case_id,mode,payload,kind) VALUES(?,?,'live',?,'recipient-followup')")
         .run(id, c.id, seal({
@@ -85,7 +91,7 @@ export function scheduleRecipientFollowups(at = now()) {
             '', 'Case reference: ' + c.id, 'Original transmission: ' + c.initial,
           ].join('\n'),
           headers,
-          identifierKeys: original.identifierKeys,
+          identifierKeys: fields ? identifierKeys(fields.values) : original.identifierKeys,
           recipientNoticeRequested: true,
         }));
       db.prepare('UPDATE recipient_requests SET followup_job=? WHERE initial_job=?').run(id, c.initial);

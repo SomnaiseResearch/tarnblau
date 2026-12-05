@@ -95,6 +95,20 @@ function fitsContinuingAuthorization(broker, country, route) {
     canAutomateOfficeMail(broker, country);
 }
 
+function primaryIdentity({ name, email, workEmail, country }) {
+  return { name, email, workEmail, country };
+}
+
+export function brokerRequestProfile(space, brokerId, profile) {
+  const saved = db.prepare(`
+    SELECT p.scope FROM pilot_scopes p JOIN automatic_coverage a ON a.space=p.space WHERE p.space=?
+  `).get(space);
+  const primaryOnly = !!(saved && unseal(saved.scope).routes.some(
+    ({ id, coveredBy }) => id === brokerId && coveredBy,
+  ));
+  return { profile: primaryOnly ? primaryIdentity(profile) : withProfileData(space, profile), primaryOnly };
+}
+
 export function publishAutomaticPolicy(input, at = Date.now()) {
   const agent = authorizationTerms('live')?.agent;
   const validUntil = typeof input.validUntil === 'string' ? Date.parse(input.validUntil) : NaN;
@@ -205,11 +219,12 @@ function restoreAutomaticMail(at) {
     if (!broker) continue;
     const scope = unseal(c.scope);
     const payload = unseal(c.payload);
+    const { profile } = brokerRequestProfile(c.space, broker.id, unseal(c.profile));
     const attachment =
       payload.attachments?.[0]?.content ?? authorizationAttachment(c.space, c.broker)?.content;
     if (
       payload.to !== broker.email ||
-      !matchesScope(scope, withProfileData(c.space, unseal(c.profile)), broker, attachment, at, false, c.space)
+      !matchesScope(scope, profile, broker, attachment, at, false, c.space)
     )
       continue;
     db.prepare("UPDATE jobs SET stage='waiting',tries=0,first_attempt=NULL,next_at=0 WHERE id=?").run(c.job);
@@ -288,7 +303,7 @@ export function expandAutomaticCoverage(at) {
     const { id: space } = row;
     db.prepare('UPDATE automatic_coverage SET checked_policy=? WHERE space=?').run(revision, space);
     const scope = unseal(row.scope);
-    const profile = withProfileData(space, unseal(row.profile));
+    const profile = primaryIdentity(unseal(row.profile));
     const authorization = storedAuthorization(space);
     if (
       !scope.automatic || !scope.coverage || !authorization ||

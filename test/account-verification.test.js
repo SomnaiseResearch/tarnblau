@@ -17,7 +17,8 @@ const publicHost = 'privacy-verification.example.invalid';
 const publicOrigin = 'https://' + publicHost;
 const testCredential = { email: 'fictional@example.invalid', password: 'Local test passport 9123' };
 process.env.PRIVACY_DATA = data;
-const { db, digest, nextMonth, now } = await import('../services/store.js');
+const { db, digest, nextMonth, now, seal, unseal } = await import('../services/store.js');
+const { identifierKeys } = await import('../services/identifiers.js');
 const { registerAccount, activeAccount } = await import('../services/accounts.js');
 const {
   beginVerification,
@@ -530,6 +531,13 @@ test(
         const confirmed = await call('/api/auth/verify', { code: messages[0].code }, verification);
         const cookie = publicCookie(confirmed, '__Host-vergissmich');
         const state = async () => JSON.parse((await call('/api/state?account=required', undefined, cookie)).body);
+        const linkedWork = 'continuing-scope-linked@example.invalid';
+        const pendingLink = await call('/api/profile-data', { action: 'start', email: linkedWork, professional: true }, cookie);
+        assert.equal(pendingLink.status, 202, pendingLink.body);
+        assert.equal(await processVerificationMail(), true);
+        const linkedCookie = publicCookie(pendingLink, '__Host-vergissmich-linked-email');
+        const added = await call('/api/profile-data', { action: 'verify', code: messages.at(-1).code }, cookie + '; ' + linkedCookie);
+        assert.equal(added.status, 200, added.body);
         const name = 'Fiktive Pilotperson';
         const profile = {
           name, email: testCredential.email, country: 'DE', workEmail: true,
@@ -575,6 +583,8 @@ test(
           const mail = JSON.parse(call.body);
           assert.equal(mail.attachments[0].content, originalAuthorization.pdf);
           assert.match(mail.text, /Article 19 GDPR/);
+          assert.ok(mail.text.includes(testCredential.email));
+          assert.equal(mail.text.includes(linkedWork), mail.to === 'privacy@apollo.io');
           sent.push(mail.to);
           if (mail.to === 'info@quicklead.io') {
             assert.equal(mail.subject, 'Removal request');
@@ -590,9 +600,33 @@ test(
         scheduleCoverage();
         processOfficeAutomation();
         assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n, 3);
+
+        const drafts = db.prepare(`SELECT j.id,j.payload,c.id AS caseId,c.broker FROM jobs j JOIN cases c ON c.id=j.case_id
+          WHERE c.broker IN ('getprospect','quicklead')`).all();
+        for (const draft of drafts) {
+          const payload = unseal(draft.payload);
+          assert.ok(payload.text.includes(testCredential.email) && !payload.text.includes(linkedWork));
+          payload.text += '\nProfessional email address: ' + linkedWork;
+          if (draft.broker === 'quicklead') delete payload.identifierKeys;
+          else payload.identifierKeys.push(...identifierKeys({ workEmail: linkedWork }));
+          db.prepare('UPDATE jobs SET payload=? WHERE id=?').run(seal(payload), draft.id);
+          const view = JSON.parse((await call('/api/cases/' + draft.caseId, undefined, cookie)).body);
+          assert.equal(view.message, null);
+          assert.ok(!view.preparation.text.includes(linkedWork));
+        }
+        assert.deepEqual(await Promise.all([tick(), tick()]), [true, true]);
+        assert.deepEqual(sent, ['privacy@apollo.io']);
+        assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE stage='data_changed'").get().n, 2);
+        scheduleChangedMail();
+        processOfficeAutomation();
+        for (const draft of drafts) assert.equal(db.prepare('SELECT 1 FROM jobs WHERE id=?').get(draft.id), undefined);
         assert.deepEqual(await Promise.all([tick(), tick()]), [true, true]);
         assert.deepEqual(sent.sort(), ['info@quicklead.io', 'personal-data@getprospect.com', 'privacy@apollo.io']);
         assert.equal((await state()).cases.filter(({ status }) => status === 'sent').length, 3);
+        for (const draft of drafts)
+          recordReply(space, draft.caseId, { status: 'confirmed', note: 'Synthetische Löschung bestätigt.' }, 'operator');
+        scheduleProfileRetries();
+        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n, 3);
       });
     } finally {
       for (const [key, value] of Object.entries(original))

@@ -2,13 +2,12 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { headerEmail } from './personal.js';
 import { brokerById, db, digest, log, now, seal, setStatus, transaction, unseal } from './store.js';
 import {
-  officeScopeAllows, officeEnabled, pilotTransportReady, officeAutomationAllows, officeAutomationBrokers,
+  brokerRequestProfile, officeScopeAllows, officeEnabled, pilotTransportReady, officeAutomationAllows, officeAutomationBrokers,
 } from './pilot.js';
 import { officeMailRequest } from './office-mail-policy.js';
 import { authorizationAttachment } from './authorization.js';
 import { identifierLines, identifierKeys } from './identifiers.js';
 import { cancelUndeliveredIdentifierRound, identifiersForRound } from './identifier-rounds.js';
-import { withProfileData } from './profile-data.js';
 import { threadingHeaders } from './broker-mail-evidence.js';
 import { advanceAfterFollowup } from './followup-clock.js';
 import { suppressionRequest } from './case-outcomes.js';
@@ -29,13 +28,13 @@ function checkedCase(id) {
   if (!officeEnabled()) reject('Die betreute Einreichung ist in diesem Betrieb deaktiviert.');
   const c = loadCase(id);
   if (!c || !c.mandate || c.paused) reject('Für diesen Vorgang liegt kein aktiver Auftrag vor.');
-  const broker = brokerById.get(c.broker),
-    profile = withProfileData(c.space, unseal(c.profile));
+  const broker = brokerById.get(c.broker);
+  const { profile, primaryOnly } = brokerRequestProfile(c.space, c.broker, unseal(c.profile));
   const authorization = authorizationAttachment(c.space, c.broker);
   if (!authorization) reject('Für diesen Vorgang fehlt die unterschriebene Vollmacht.');
   if (!officeScopeAllows(c.space, profile, broker))
     reject('Kontaktweg, aktuelle Freigabe und Mandatsende prüfen.');
-  return { c, profile, broker, authorization };
+  return { c, profile, broker, authorization, primaryOnly };
 }
 
 export function queueOffice(c, kind = 'initial', at = now()) {
@@ -130,7 +129,7 @@ export function claimOfficeTask(id) {
 }
 
 function queueReviewedEmail(task, note, previous = null, automatic = false) {
-  const { c, profile, broker } = checkedCase(task.case_id);
+  const { c, profile, broker, primaryOnly } = checkedCase(task.case_id);
   const isInitial = task.kind === 'initial';
   const { values, missing, targeted, targets } = identifiersForRound(c.id, broker, profile);
   const priorPayload = previous && unseal(previous.payload);
@@ -157,8 +156,8 @@ function queueReviewedEmail(task, note, previous = null, automatic = false) {
   const id = randomUUID();
   const body = {
     to: broker.email,
-    identifierKeys: isInitial ? identifierKeys(values) : priorPayload?.identifierKeys,
-    targetedIdentifierKeys: isInitial && targeted ? targets : priorPayload?.targetedIdentifierKeys,
+    identifierKeys: isInitial || primaryOnly ? identifierKeys(values) : priorPayload?.identifierKeys,
+    targetedIdentifierKeys: isInitial && targeted ? targets : primaryOnly ? undefined : priorPayload?.targetedIdentifierKeys,
     ...(requestRecipients ? { recipientNoticeRequested: true } : {}),
     subject: isInitial && broker.requestSubject
       ? broker.requestSubject
@@ -251,7 +250,7 @@ export function processOfficeAutomation(after = 0) {
     `).all(after, JSON.stringify(approved));
     for (const task of tasks) {
       const broker = brokerById.get(task.broker);
-      const profile = withProfileData(task.space, unseal(task.profile));
+      const { profile } = brokerRequestProfile(task.space, task.broker, unseal(task.profile));
       if (!broker || !officeAutomationAllows(task.space, profile, broker)) continue;
       const current = identifiersForRound(task.case_id, broker, profile);
       if (task.kind === 'initial' && current.targeted && !current.targets.length) {

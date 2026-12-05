@@ -104,6 +104,11 @@ export const identifierKeys = (values) => entries(values).map(([field, value]) =
 export const identifierTargets = (values) =>
   entries(values).filter(([field]) => !['name', 'birthDate'].includes(field)).map(([field, value]) => keyFor(field, value));
 
+export function withinIdentifierScope(previous, current, exact = false) {
+  return Array.isArray(previous) && previous.every((key) => current.has(key)) &&
+    (!exact || new Set(previous).size === current.size);
+}
+
 export function selectIdentifiers(values, targetKeys) {
   const wanted = new Set(targetKeys);
   return Object.fromEntries(Object.entries(values).map(([field, value]) => {
