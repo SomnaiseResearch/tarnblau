@@ -11,7 +11,7 @@
     "build:web": "npm run typecheck:web && esbuild account=src/account/index.ts app=src/dashboard/app.ts landing-motion=src/marketing/landing-motion.ts icons=src/shared/icons.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outdir=public/build",
     "typecheck": "npm run typecheck:web && npm run typecheck:services",
     "typecheck:web": "tsc -p tsconfig.json",
-    "typecheck:services": "node scripts/check-services.ts",
+    "typecheck:services": "tsc -p tsconfig.services.json",
     "typecheck:services:raw": "tsc -p tsconfig.services.json --pretty false",
     "prestart": "npm run build",
     "start": "node services/start.ts",

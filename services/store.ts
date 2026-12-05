@@ -293,7 +293,7 @@ export function seal(value: unknown): string {
   const data = Buffer.concat([c.update(JSON.stringify(value), 'utf8'), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), data]).toString('base64');
 }
-export function unseal<T = ReturnType<typeof JSON.parse>>(value: string): T {
+export function unseal<T = unknown>(value: string): T {
   const buf = Buffer.from(value, 'base64');
   const d = createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12));
   d.setAuthTag(buf.subarray(12, 28));
