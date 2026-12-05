@@ -1,15 +1,18 @@
+import { render as renderTemplate } from 'lit';
+import type { TemplateResult } from 'lit';
 import { icon } from '../shared/icons.ts';
 import { familyInvitationFromFragment, takeFamilyInvitation } from '../shared/family-invitation.ts';
+import { brokerDetails, caseDetails } from './case-detail-ui.ts';
 import { createFamilyUi, renderFamily } from './family-ui.ts';
 import { createProfileDataUi, linkedEmailForm, profileDataCard } from './profile-data-ui.ts';
 import { errorMessage } from './types.ts';
 import { createHistoryChart } from './history-chart.ts';
 import { dashboardViews, renderNavigation, viewFromHash } from './navigation.ts';
 import type { DashboardView } from './navigation.ts';
-import { escapeMarkup as e, formatDay as day } from './presentation.ts';
+import { brokerOperation, countryName, escapeMarkup as e, formatDay as day, labelRoute, routeIcon, statusStyle } from './presentation.ts';
 import type {
   AuthorizationTerms, Broker, BrokerCatalog, CaseDetail, DashboardCase, DashboardEvent,
-  DashboardState, IdentifierCoverage, PilotPreview, RecipientRound,
+  DashboardState, PilotPreview,
 } from './types.ts';
 
 function $<ElementType extends Element = HTMLElement>(selector: string, parent: ParentNode = document): ElementType {
@@ -24,43 +27,6 @@ $('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   $('#content').focus();
 });
-const statusStyle: Record<string, [string, string]> = {
-  confirmed: ['mint', 'shield'],
-  sent: ['blue', 'send'],
-  delivered: ['blue', 'inbox'],
-  testing: ['slate', 'flask'],
-  queued: ['slate', 'file'],
-  received: ['blue', 'inbox'],
-  reply: ['blue', 'inbox'],
-  action: ['blue', 'search'],
-  review: ['blue', 'search'],
-  declined: ['rose', 'close'],
-  restricted: ['slate', 'lock'],
-  suppressed: ['mint', 'lock'],
-  remote_revoked: ['neutral', 'undo'],
-  drp: ['blue', 'link'],
-  extended: ['blue', 'calendar'],
-  no_match: ['neutral', 'search'],
-  profile: ['slate', 'user'],
-  cycle: ['slate', 'calendar'],
-  deadline: ['amber', 'clock'],
-};
-const countryName = (c: string) =>
-  c === 'EU'
-    ? 'EU-weit'
-    : c === 'US-CA'
-      ? 'USA · Kalifornien'
-      : new Intl.DisplayNames('de', { type: 'region' }).of(c);
-const operation = (b: Broker) =>
-  b.dispatch === 'mandate'
-    ? 'Per E-Mail automatisierbar'
-    : b.dispatch === 'signed_mandate'
-      ? 'Mit unterschriebener Vollmacht'
-      : S?.personalRoutes?.[b.id]
-        ? 'Aus eigenem Gmail-Postfach'
-        : 'Betreutes Verfahren';
-const labelRoute = { email: 'E-Mail', form: 'Formular', portal: 'Portal' };
-const routeIcon = { email: 'send', form: 'file', portal: 'link' };
 let S: DashboardState,
   view: DashboardView = 'overview',
   filter = 'all',
@@ -128,17 +94,19 @@ async function api<Result>(url: string, body?: Readonly<Record<string, unknown>>
   }
   return json as Result;
 }
-function modal(title: string, html: string) {
+function modal(title: string, content: string | TemplateResult) {
   const dlg = dialog();
   if (!dlg.open) lastFocus = document.activeElement;
-  $('#modal').innerHTML =
+  const container = $('#modal');
+  container.innerHTML =
     '<div class="modal-head"><h2 id="modal-title">' +
     e(title) +
     '</h2><button class="iconbtn" data-act="close" aria-label="Schließen">' +
     icon('close') +
     '</button></div><div class="modal-body">' +
-    html +
+    (typeof content === 'string' ? content : '') +
     '</div>';
+  if (typeof content !== 'string') renderTemplate(content, $('.modal-body', container));
   dlg.setAttribute('aria-labelledby', 'modal-title');
   if (!dlg.open) dlg.showModal();
 }
@@ -453,7 +421,7 @@ function catalogRows() {
               (broker
                 ? '<span class="route-label">' + icon(routeIcon[broker.route], 14) + e(labelRoute[broker.route]) + '</span>'
                 : e(b.category)) +
-              (broker ? '<span class="item-sub">' + e(operation(broker)) + '</span>' : '') +
+              (broker ? '<span class="item-sub">' + e(brokerOperation(broker, !!S.personalRoutes?.[broker.id])) + '</span>' : '') +
               '</td><td>' +
               e(b.regions.join(' · ') || 'International, ungeprüft') +
               '</td><td><button class="inline-link" ' +
@@ -717,15 +685,6 @@ const fits = (b: Pick<Broker, 'regions'>, c: string) =>
   b.regions.includes(c) ||
   (euList.includes(c) && b.regions.includes('EU')) ||
   (c === 'US-CA' && b.regions.includes('US'));
-const fields: Record<string, string> = {
-  email: 'E-Mail-Adresse',
-  workEmail: 'Berufliche E-Mail-Adresse',
-  address: 'Postanschrift',
-  name: 'Name',
-  birthDate: 'Geburtsdatum',
-  phone: 'Telefonnummer',
-  profileUrl: 'Profiladresse',
-};
 const safeLink = (url: string, label: string) => {
   try {
     const u = new URL(url);
@@ -741,28 +700,6 @@ const safeLink = (url: string, label: string) => {
     return '';
   }
 };
-function presentation(b: Broker) {
-  return (
-    '<div class="pills"><span class="pill slate">' +
-    icon('db', 13) +
-    e(b.category) +
-    '</span><span class="pill neutral">' +
-    icon(routeIcon[b.route], 13) +
-    e(labelRoute[b.route]) +
-    '</span></div><p>' +
-    e(b.notes) +
-    '</p><dl class="facts"><dt>Region</dt><dd>' +
-    b.regions.map((c) => e(countryName(c))).join(', ') +
-    '</dd><dt>Zuordnung</dt><dd>' +
-    e(b.identifiers.map((i) => fields[i] || i).join(', ') || 'Wird beim Anbieter abgefragt') +
-    '</dd><dt>Verfahren</dt><dd>' +
-    e(operation(b)) +
-    (S.personalRoutes?.[b.id] && b.dispatch !== 'assisted' ? ' · Eigenes Gmail-Postfach' : '') +
-    '</dd><dt>Vertretung</dt><dd>' +
-    e(b.agentPolicy) +
-    '</dd></dl>'
-  );
-}
 let invitePreview: PilotPreview | null = null;
 let renewalPreview: PilotPreview | null = null;
 function currentTerms(mode: string, continuing = false, notifyRecipients = false) {
@@ -1008,138 +945,12 @@ function updateTargets() {
     : '';
   updateSetupFields(f);
 }
-function recipientNoticeHistory(rounds: RecipientRound[]) {
-  if (!rounds.length) return '';
-  const stage = {
-    voluntary: 'Der Anbieter hat von sich aus Angaben gemacht.',
-    sent: 'Empfängerauskunft angefragt.',
-    prepared: 'Empfängerauskunft in der Anfrage vorgesehen.',
-    held: 'Die Anfrage nach Empfängern ist noch offen.',
-  };
-  return '<details><summary>Weitergabe und Benachrichtigungen</summary>' +
-    rounds.map(({ current, requestStatus, deliveredAt, followupStatus, reports }) => {
-      const entries = reports.map((report) => {
-        const content = report.kind === 'none'
-          ? '<p>Der Anbieter meldet, dass er die Daten an keine Empfänger weitergegeben hat.</p>'
-          : report.kind === 'exception'
-            ? '<p>Der Anbieter nennt eine Ausnahme · ' + e(report.reason) + '</p>'
-            : '<ul>' + report.recipients.map(({ name, status }) =>
-              '<li>' + e(name) + ' · ' + (status === 'notified' ? 'Laut Anbieter benachrichtigt' : 'Vom Anbieter benannt') +
-              '</li>').join('') + '</ul>';
-        return '<span class="item-sub">Meldung vom ' + day(report.recordedAt, true) + '</span>' + content;
-      }).join('');
-      return '<div class="history-round"><strong>' + (current ? 'Aktuelle Anfrage' : 'Frühere Anfrage') +
-        (deliveredAt ? ' · ' + day(deliveredAt, true) : '') + '</strong><p>' + e(stage[requestStatus]) + '</p>' +
-        (followupStatus ? '<p class="hint">' +
-          (followupStatus === 'sent' ? 'Zur Empfängerauskunft nachgefasst.' : 'Nachfrage eingeplant.') + '</p>' : '') +
-        (entries || (requestStatus === 'sent' ? '<p class="hint">Eine Rückmeldung dazu steht aus.</p>' : '')) + '</div>';
-    }).join('') +
-    '<p class="hint">Für eine Löschung beim Empfänger braucht es dessen eigene Bestätigung.</p></details>';
-}
-function caseIdentifierStatus(coverage: IdentifierCoverage[]) {
-  if (!coverage.length) return '';
-  const fields: Record<string, string> = {
-    email: 'E-Mail-Adresse',
-    workEmail: 'Berufliche E-Mail-Adresse',
-    address: 'Anschrift',
-    phone: 'Telefonnummer',
-    profileUrl: 'Online-Profil',
-  };
-  const outcomes = ['confirmed', 'no_match', 'restricted', 'suppressed', 'declined'];
-  return `<section aria-labelledby="case-identifiers-title">
-    <h3 id="case-identifiers-title">Status deiner Angaben</h3>
-    <p class="hint">Der Stand bezieht sich auf die Angaben in der jeweiligen Anfrage.</p>
-    <ul class="case-identifier-list" role="list">
-      ${coverage.map(({ field, value, result, requestOpen }) => {
-        const hasResult = result !== null && outcomes.includes(result);
-        const pending = requestOpen
-          ? `<span class="pill blue">${icon('clock', 13)}${hasResult ? 'Neue Anfrage läuft' : 'Anfrage läuft'}</span>`
-          : '';
-        const evidence = hasResult
-          ? badge(result)
-          : pending ? '' : `<span class="pill neutral">${icon('file', 13)}Noch kein Beleg</span>`;
-        return `<li>
-          <div class="case-identifier-value"><span class="item-sub">${e(fields[field] ?? 'Angabe')}</span><bdi>${e(value)}</bdi></div>
-          <div class="pills">${evidence}${pending}</div>
-        </li>`;
-      }).join('')}
-    </ul>
-  </section>`;
-}
 async function inspectCase(id: string) {
-  const c = row(id);
-  if (!c) return;
-  const {
-    message, broker: b, suppression, copiesRemovedAt, previousSuppressions = [], recipientHistory = [], identifierCoverage = [],
-  } = await api<CaseDetail>('/api/cases/' + encodeURIComponent(id));
-  const history = S.events.filter((ev) => ev.caseId === id);
-  const sample = S.demo
-    ? 'Die Angaben in diesem Beispiel veranschaulichen den Ablauf.'
-    : S.mode === 'test'
-      ? 'Lokaler Testvorgang. Die Nachrichten bleiben im Testpostfach.'
-      : S.mode === 'gmail'
-        ? 'Versand aus deinem verbundenen Postfach.'
-        : S.automatic
-          ? 'Der Dienst bearbeitet deine Löschanfrage.'
-          : 'Freigegebener Pilotvorgang.';
-  modal(
-    b.name,
-    badge(c.status) +
-      '<p class="hint">' +
-      sample +
-      '</p><dl class="facts"><dt>Angelegt</dt><dd>' +
-      day(c.created, true) +
-      '</dd><dt>Wiedervorlage</dt><dd>' +
-      (c.due ? day(c.due, true) : 'Noch kein Termin') +
-      (suppression
-        ? '</dd><dt>Dauerhaft ausgeschlossen aus</dt><dd>' +
-          e(suppression.scope) +
-          '</dd><dt>Sperre bestätigt am</dt><dd>' +
-          day(suppression.confirmedAt, true) +
-          (suppression.erasureConfirmed ? '</dd><dt>Löschung</dt><dd>Ebenfalls bestätigt' : '')
-        : '') +
-      '</dd></dl>' +
-      caseIdentifierStatus(identifierCoverage) +
-      recipientNoticeHistory(recipientHistory) +
-      (previousSuppressions.length
-        ? '<details><summary>Frühere dauerhafte Sperren</summary><ul>' +
-          previousSuppressions.map(({ scope, confirmedAt }) =>
-            '<li>' + e(scope) + ' · bestätigt am ' + day(confirmedAt, true) + '</li>').join('') +
-          '</ul></details>'
-        : '') +
-      (c.replyPending
-        ? '<p class="notice">Der Dienst prüft die Antwort des Anbieters.</p>'
-        : ['action', 'review'].includes(c.status)
-        ? '<p class="notice">Der Dienst prüft, wie die Anfrage weiterbearbeitet werden kann.</p>'
-        : '') +
-      '<details><summary>Kontaktweg und Anbieterinformationen</summary>' +
-      presentation(b) +
-      '</details>' +
-      (message
-        ? '<details><summary>Anfragetext ansehen</summary><div class="msg">' +
-          e('An: ' + message.to + '\nBetreff: ' + message.subject + '\n\n' + message.text) +
-          '</div></details>'
-        : copiesRemovedAt
-          ? '<p class="hint">Der gespeicherte Anfragetext wurde am ' + e(day(copiesRemovedAt, true)) + ' entfernt.</p>'
-          : '') +
-      '<h3>Fallverlauf</h3>' +
-      history
-        .map(
-          (ev) =>
-            '<div class="event"><span class="item-icon ' +
-            (statusStyle[ev.kind] || ['slate'])[0] +
-            '">' +
-            icon((statusStyle[ev.kind] || ['slate', 'file'])[1], 15) +
-            '</span><div><span class="event-title">' +
-            e(S.states[ev.kind] || 'Wiedervorlage') +
-            '</span><span class="item-sub">' +
-            e(ev.detail) +
-            '</span><span class="item-sub">' +
-            day(ev.at, true) +
-            '</span></div></div>',
-        )
-        .join(''),
-  );
+  const request = row(id);
+  if (!request) return;
+  const detail = await api<CaseDetail>('/api/cases/' + encodeURIComponent(id));
+  const history = S.events.filter((event) => event.caseId === id);
+  modal(detail.broker.name, caseDetails(detail, request, history, S));
 }
 function searchModal() {
   modal(
@@ -1392,7 +1203,7 @@ document.addEventListener('click', async (ev) => {
     if (d.case) return await inspectCase(d.case);
     if (d.broker) {
       const b = br(d.broker);
-      if (b) modal(b.name, presentation(b));
+      if (b) modal(b.name, brokerDetails(b, !!S.personalRoutes?.[b.id]));
       return;
     }
     if (d.candidate) {

@@ -1,3 +1,7 @@
+import { html, nothing, svg } from 'lit';
+import { iconGlyph } from '../shared/icons.ts';
+import type { Broker } from './types.ts';
+
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeMarkup = (s: unknown) =>
   String(s ?? '').replace(
@@ -11,3 +15,47 @@ export const formatDay = (d: Date | string | number, full = false) =>
     month: full ? 'long' : 'short',
     ...(full ? { year: 'numeric' } : {}),
   }).format(new Date(d));
+
+export const statusStyle: Readonly<Record<string, readonly [string, string]>> = {
+  confirmed: ['mint', 'shield'],
+  sent: ['blue', 'send'],
+  delivered: ['blue', 'inbox'],
+  testing: ['slate', 'flask'],
+  queued: ['slate', 'file'],
+  received: ['blue', 'inbox'],
+  reply: ['blue', 'inbox'],
+  action: ['blue', 'search'],
+  review: ['blue', 'search'],
+  declined: ['rose', 'close'],
+  restricted: ['slate', 'lock'],
+  suppressed: ['mint', 'lock'],
+  remote_revoked: ['neutral', 'undo'],
+  drp: ['blue', 'link'],
+  extended: ['blue', 'calendar'],
+  no_match: ['neutral', 'search'],
+  profile: ['slate', 'user'],
+  cycle: ['slate', 'calendar'],
+  deadline: ['amber', 'clock'],
+};
+
+export const labelRoute = { email: 'E-Mail', form: 'Formular', portal: 'Portal' };
+export const routeIcon = { email: 'send', form: 'file', portal: 'link' };
+
+export function countryName(country: string) {
+  if (country === 'EU') return 'EU-weit';
+  if (country === 'US-CA') return 'USA · Kalifornien';
+  return new Intl.DisplayNames('de', { type: 'region' }).of(country);
+}
+
+export function brokerOperation(broker: Broker, hasPersonalRoute: boolean) {
+  if (broker.dispatch === 'mandate') return 'Per E-Mail automatisierbar';
+  if (broker.dispatch === 'signed_mandate') return 'Mit unterschriebener Vollmacht';
+  return hasPersonalRoute ? 'Aus eigenem Gmail-Postfach' : 'Betreutes Verfahren';
+}
+
+export function pixelIcon(name: string, size = 18) {
+  const { shape, detail } = iconGlyph(name);
+  return html`<svg class="pixel-icon" width=${size} height=${size} viewBox="0 0 16 16" shape-rendering="crispEdges"
+    fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d=${shape}></path>
+    ${detail ? svg`<path d=${detail} opacity=".55"></path>` : nothing}</svg>`;
+}

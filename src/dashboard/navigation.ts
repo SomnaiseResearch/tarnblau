@@ -1,5 +1,5 @@
-import { html, nothing, render, svg } from 'lit';
-import { iconGlyph } from '../shared/icons.ts';
+import { html, nothing, render } from 'lit';
+import { pixelIcon } from './presentation.ts';
 
 export const dashboardViews = {
   overview: { title: 'Übersicht', label: 'Übersicht', icon: 'grid', primary: true },
@@ -14,13 +14,6 @@ export type DashboardView = keyof typeof dashboardViews;
 export function viewFromHash(hash: string): DashboardView {
   const view = hash.slice(1);
   return Object.hasOwn(dashboardViews, view) ? view as DashboardView : 'overview';
-}
-
-function pixelIcon(name: string, size = 18) {
-  const { shape, detail } = iconGlyph(name);
-  return html`<svg class="pixel-icon" width=${size} height=${size} viewBox="0 0 16 16" shape-rendering="crispEdges"
-    fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d=${shape}></path>
-    ${detail ? svg`<path d=${detail} opacity=".55"></path>` : nothing}</svg>`;
 }
 
 export function renderNavigation(container: HTMLElement, view: DashboardView, hasAccount: boolean) {
