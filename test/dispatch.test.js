@@ -405,12 +405,13 @@ test('Eine neue Frist hält auch eine bereits reservierte Nachfrage zurück', as
   const { space, caseId } = await enroll('extended');
   try {
     const initial = await claim();
-    await permit(initial);
+    const { payload: original } = await permit(initial);
     assert.equal(
       (await gateway('/result', { ...initial, outcome: 'accepted', receipt: 'initial-extension-receipt' }))
         .status,
       200,
     );
+    discardExpiredMailCopies(1, Date.now() + 86400000);
     recordReply(space, caseId, { status: 'received', note: 'Synthetischer Eingang' }, 'operator');
     db.prepare("UPDATE cases SET due='2020-01-01' WHERE id=?").run(caseId);
     scheduleDueFollowups();
@@ -431,7 +432,12 @@ test('Eine neue Frist hält auch eine bereits reservierte Nachfrage zurück', as
     assert.equal((await gateway('/claim', {})).status, 204);
     db.prepare("UPDATE cases SET due='2020-01-01' WHERE id=?").run(caseId);
     scheduleDueFollowups();
-    assert.equal((await claim()).id, reminder.id);
+    const resumed = await claim();
+    assert.equal(resumed.id, reminder.id);
+    const { payload } = await permit(resumed);
+    assert.equal(payload.to, original.to);
+    assert.deepEqual(payload.attachments, original.attachments);
+    assert.match(payload.text, /our existing request/);
   } finally {
     cleanup(space);
   }

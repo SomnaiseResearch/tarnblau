@@ -150,7 +150,7 @@ test('only expired guest demos are removed and ongoing signups retain their inte
   assert.equal(getSpace.get(migrated.space).session_hash, null);
 });
 
-test('parallel scheduler processes retire expired session state without removing current grants', {
+test('parallel schedulers retire expired session and mail copies while keeping active grants', {
   timeout: 10000,
 }, async () => {
   const now = Date.now();
@@ -176,6 +176,13 @@ test('parallel scheduler processes retire expired session state without removing
       db.prepare('INSERT INTO gmail_connections VALUES(?,?,?)').run(id, 'synthetic-grant-' + id, seal({}));
     }
     for (let index = 0; index < 7; index++) space('scheduler-old-demo-' + index, old);
+    space('scheduler-mail-space', old, { demo: 0, mode: 'live' });
+    demoCase('scheduler-mail-case', 'scheduler-mail-space', old);
+    db.prepare(`INSERT INTO jobs(id,case_id,mode,payload,stage)
+      VALUES('scheduler-mail','scheduler-mail-case','live',?,'done')`)
+      .run(seal({ to: 'recipient@example.invalid', subject: 'Fiktive Anfrage', text: 'Abgelaufene Versandkopie' }));
+    db.prepare(`INSERT INTO provider_receipts(receipt,job,accepted_at)
+      VALUES('synthetic-scheduler-receipt','scheduler-mail',?)`).run(now - 8 * dayMs);
   });
   const linked = beginVerification(
     { kind: 'linked-email', email: 'linked-retention@example.invalid', professional: false }, undefined, now,
@@ -187,7 +194,9 @@ test('parallel scheduler processes retire expired session state without removing
   const script = fileURLToPath(new URL('../services/scheduler.js', import.meta.url));
   let diagnostics = '';
   const schedulers = Array.from({ length: 2 }, () => {
-    const child = spawn(process.execPath, [script], { env: { PRIVACY_DATA: runtime }, stdio: ['ignore', 'ignore', 'pipe'] });
+    const child = spawn(process.execPath, [script], {
+      env: { PRIVACY_DATA: runtime, PRIVACY_MAIL_COPY_RETENTION_DAYS: '7' }, stdio: ['ignore', 'ignore', 'pipe'],
+    });
     child.stderr.setEncoding('utf8').on('data', chunk => { diagnostics += chunk; });
     return { child, exited: once(child, 'exit') };
   });
@@ -196,12 +205,15 @@ test('parallel scheduler processes retire expired session state without removing
       SELECT (SELECT count(*) FROM account_sessions WHERE expires<=?) +
              (SELECT count(*) FROM account_limits WHERE expires<=?) +
              (SELECT count(*) FROM gmail_oauth WHERE expires<=?) +
-             (SELECT count(*) FROM spaces WHERE id LIKE 'scheduler-old-demo-%') AS n
+             (SELECT count(*) FROM spaces WHERE id LIKE 'scheduler-old-demo-%') +
+             (SELECT count(*) FROM provider_receipts WHERE job='scheduler-mail' AND copies_removed_at IS NULL) AS n
     `);
     const deadline = performance.now() + 7000;
     while (expired.get(now, now, now).n && performance.now() < deadline) await delay(50);
     assert.ok(schedulers.every(({ child }) => child.exitCode === null), diagnostics);
     assert.equal(expired.get(now, now, now).n, 0);
+    const { payload } = db.prepare("SELECT payload FROM jobs WHERE id='scheduler-mail' AND stage='done'").get();
+    assert.deepEqual(unseal(payload), { to: 'recipient@example.invalid', subject: 'Fiktive Anfrage' });
     assert.ok(db.prepare("SELECT 1 FROM account_sessions WHERE token_hash='valid-session'").get());
     assert.ok(db.prepare("SELECT 1 FROM account_limits WHERE key='valid-limit'").get());
     assert.ok(db.prepare("SELECT 1 FROM gmail_oauth WHERE state_hash='challenge-open-gmail' AND verifier=''").get());
