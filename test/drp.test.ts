@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isRecord } from '../services/validation.ts';
+import { required, sqlNumber, sqlText } from './helpers/sql.ts';
 
 const runtime = mkdtempSync(join(tmpdir(), 'privacy-drp-'));
 process.env.PRIVACY_MANDATE_AGENT = 'Fiktiver Datenschutzdienst GmbH';
@@ -65,7 +67,7 @@ after(() => {
   rmSync(runtime, { recursive: true, force: true });
 });
 
-function approve(input = {}) {
+function approve(input: Partial<typeof profile> = {}) {
   const data = { ...profile, ...input };
   const { token: code } = makePilotInvite({
     ...data,
@@ -75,58 +77,74 @@ function approve(input = {}) {
   return { ...data, pilotCode: code };
 }
 async function enrolled(data = approve()) {
-  const { id } = session().space;
+  const { id } = required(session(undefined).space);
   await createProfile(id, {
     ...data,
     signature: { name: data.name, version: 2, agent: process.env.PRIVACY_MANDATE_AGENT },
   });
   return { id, caseId: snapshot(id).cases[0].id };
 }
-const ownCase = (workspace) => snapshot(workspace.id).cases[0];
-const requests = ({ caseId }) =>
+type Workspace = Awaited<ReturnType<typeof enrolled>>;
+const ownCase = (workspace: Workspace) => required(snapshot(workspace.id).cases[0]);
+const requests = ({ caseId }: Workspace) =>
   db.prepare('SELECT * FROM drp_requests WHERE case_id=? ORDER BY rowid').all(caseId);
-const pending = (workspace) => requests(workspace).at(-1);
-async function advance(workspace) {
-  assert.equal(await processDrp(Math.max(Date.now(), pending(workspace).next_at)), true);
+const pending = (workspace: Workspace) => required(requests(workspace).at(-1));
+async function advance(workspace: Workspace) {
+  assert.equal(await processDrp(Math.max(Date.now(), sqlNumber(pending(workspace), 'next_at'))), true);
 }
 
-function partnerServer(handlers = {}) {
-  const calls = [];
-  const remote = new Map();
+type RemoteRequest = { agent_request_id: string; request_id: string; status: 'open' };
+type PartnerFixture = {
+  register?: () => void | Promise<void>;
+  submit?: (result: RemoteRequest) => Response | Promise<Response>;
+  poll?: (result: RemoteRequest) => Response | Promise<Response>;
+  remove?: (result: RemoteRequest) => Response | Promise<Response>;
+};
+type PartnerCall = { method: string | undefined; path: string; claim: Record<string, unknown> | null };
+
+function partnerServer(handlers: PartnerFixture = {}) {
+  const calls: PartnerCall[] = [];
+  const remote = new Map<string, RemoteRequest>();
   globalThis.fetch = async (url, options) => {
+    assert.ok(options);
     assert.equal(options.redirect, 'error');
-    assert.ok(url.startsWith(base + '/v1/'));
+    assert.ok(typeof url === 'string' && url.startsWith(base + '/v1/'));
     const path = url.slice(base.length);
-    const { method, headers } = options;
-    let claim;
+    const { method, body } = options;
+    const headers = new Headers(options.headers);
+    let claim: Record<string, unknown> | null = null;
     if (method !== 'GET') {
-      assert.equal(headers['Content-Type'], 'text/plain');
-      const decoded = Buffer.from(options.body, 'base64');
+      assert.equal(headers.get('content-type'), 'text/plain');
+      if (typeof body !== 'string') assert.fail('Expected a signed DRP payload');
+      const decoded = Buffer.from(body, 'base64');
       assert.ok(verify(null, decoded.subarray(64), publicKey, decoded.subarray(0, 64)));
-      claim = JSON.parse(decoded.subarray(64));
+      const payload: unknown = JSON.parse(decoded.subarray(64).toString('utf8'));
+      assert.ok(isRecord(payload));
+      claim = payload;
     }
     calls.push({ method, path, claim });
     if (path === '/v1/agent/' + agent) {
       assert.equal(method, 'POST');
-      assert.equal(headers.Authorization, undefined);
+      assert.equal(headers.has('authorization'), false);
       await handlers.register?.();
       return Response.json({ 'agent-id': agent, token });
     }
-    assert.equal(headers.Authorization, 'Bearer ' + token);
+    assert.equal(headers.get('authorization'), 'Bearer ' + token);
     if (path === '/v1/data-rights-request') {
       assert.equal(method, 'POST');
-      const result = {
-        agent_request_id: claim['agent-request-id'],
+      const requestId = required(claim)['agent-request-id'];
+      if (typeof requestId !== 'string') assert.fail('Expected an agent request identifier');
+      const result: RemoteRequest = {
+        agent_request_id: requestId,
         request_id: 'PIP_' + (remote.size + 1),
         status: 'open',
       };
       remote.set(result.request_id, result);
       return handlers.submit ? handlers.submit(result) : Response.json(result);
     }
-    const result = remote.get(path.split('/').at(-1));
-    assert.ok(result);
+    const result = required(remote.get(required(path.split('/').at(-1))));
     if (method === 'DELETE') {
-      assert.deepEqual(Object.keys(claim), ['reason']);
+      assert.deepEqual(Object.keys(required(claim)), ['reason']);
       return handlers.remove ? handlers.remove(result) : Response.json({ ...result, status: 'revoked' });
     }
     assert.equal(method, 'GET');
@@ -150,8 +168,8 @@ test('Registrierter Dienst sendet datensparsam und eröffnet erst nach Abschluss
   assert.equal(ownCase(workspace).status, 'sent');
   const first = pending(workspace);
   assert.equal(first.remote_id, 'PIP_1');
-  const pairing = calls[0].claim;
-  const claim = calls[1].claim;
+  const pairing = required(calls[0].claim);
+  const claim = required(calls[1].claim);
   assert.equal(pairing['agent-id'], agent);
   assert.equal(pairing['business-id'], business);
   assert.equal(pairing['drp.version'], '1.0');
@@ -159,32 +177,37 @@ test('Registrierter Dienst sendet datensparsam und eröffnet erst nach Abschluss
   assert.equal(claim.email, profile.email);
   assert.equal(claim.email_verified, true);
   assert.equal(claim.exercise, 'deletion');
-  assert.ok(Date.parse(claim['expires-at']) - Date.parse(claim['issued-at']) < 10 * 60000);
+  const expiresAt = claim['expires-at'], issuedAt = claim['issued-at'];
+  assert.ok(typeof expiresAt === 'string' && typeof issuedAt === 'string');
+  assert.ok(Date.parse(expiresAt) - Date.parse(issuedAt) < 10 * 60000);
   assert.deepEqual(
     Object.keys(claim)
       .filter((k) => !(k in pairing))
       .sort(),
     ['agent-request-id', 'email', 'email_verified', 'exercise'],
   );
-  const sealedToken = db.prepare('SELECT credential FROM drp_tokens').get().credential;
+  const sealedToken = sqlText(db.prepare('SELECT credential FROM drp_tokens').get(), 'credential');
   assert.notEqual(sealedToken, token);
   assert.equal(unseal(sealedToken), token);
   await advance(workspace);
   assert.equal(ownCase(workspace).status, 'received');
   assert.equal(ownCase(workspace).due, nextMonth(receivedAt));
-  const due = snapshot(workspace.id).nextRun;
+  const due = required(snapshot(workspace.id).nextRun);
   scheduleCycles(due);
   assert.equal(requests(workspace).length, 1);
   assert.equal(ownCase(workspace).id, workspace.caseId);
 
   // A new server response closes this request without creating an e-mail job.
   const original = globalThis.fetch;
-  globalThis.fetch = async (...args) =>
-    Response.json({ ...(await (await original(...args)).json()), status: 'fulfilled' });
+  globalThis.fetch = async (...args) => {
+    const payload: unknown = await (await original(...args)).json();
+    assert.ok(isRecord(payload));
+    return Response.json({ ...payload, status: 'fulfilled' });
+  };
   await advance(workspace);
   assert.equal(ownCase(workspace).status, 'confirmed');
   assert.equal(ownCase(workspace).due, null);
-  scheduleCycles(snapshot(workspace.id).nextRun);
+  scheduleCycles(required(snapshot(workspace.id).nextRun));
   assert.equal(ownCase(workspace).status, 'queued');
   assert.notEqual(pending(workspace).id, first.id);
   assert.equal(caseDetail(workspace.id, workspace.caseId).preparation, null);
@@ -200,9 +223,9 @@ test('Registrierter Dienst sendet datensparsam und eröffnet erst nach Abschluss
 test('Persönliche Partnerprüfung bleibt beim Dienst, während Statusprüfungen automatisch weiterlaufen', async () => {
   let link = 'https://unrelated.example.invalid/verify';
   let expires = new Date(Date.now() + 86400000).toISOString();
-  let changeStatus = null;
+  let changeStatus: { agent_request_id?: string; status: 'fulfilled' } | null = null;
   const workspace = await enrolled();
-  const outsider = session().space.id;
+  const outsider = required(session(undefined).space).id;
   partnerServer({
     poll: (result) =>
       Response.json({
@@ -247,7 +270,7 @@ test('Persönliche Partnerprüfung bleibt beim Dienst, während Statusprüfungen
 test('Parallele Worker verwenden eine Registrierung und reservieren jeden Antrag genau einmal', async () => {
   const one = await enrolled();
   const two = await enrolled(approve({ email: 'second@example.invalid' }));
-  const { promise: waiting, resolve: connected } = Promise.withResolvers();
+  const { promise: waiting, resolve: connected } = Promise.withResolvers<void>();
   const calls = partnerServer({ register: () => waiting });
   const first = processDrp();
   assert.equal(await processDrp(), true);
@@ -288,16 +311,16 @@ test('Unklare Einreichung und abgelaufene Versandreservierung erzeugen keinen zw
     [fileURLToPath(new URL('../services/worklist.ts', import.meta.url))],
     { encoding: 'utf8' },
   );
-  assert.ok(rows.includes(pending(workspace).id));
-  assert.ok(rows.includes(pending(interrupted).id));
+  assert.ok(rows.includes(sqlText(pending(workspace), 'id')));
+  assert.ok(rows.includes(sqlText(pending(interrupted), 'id')));
   assert.ok(!rows.includes(profile.email));
 });
 
 test('Widerruf während der Einreichung holt den Partnerbeleg nach und sendet keine neue Runde', async () => {
   const workspace = await enrolled();
   let revoked = false;
-  const { promise: acceptance, resolve: accept } = Promise.withResolvers();
-  const { promise: submission, resolve: submitted } = Promise.withResolvers();
+  const { promise: acceptance, resolve: accept } = Promise.withResolvers<void>();
+  const { promise: submission, resolve: submitted } = Promise.withResolvers<void>();
   const calls = partnerServer({
     submit: async (result) => {
       submitted();
@@ -339,13 +362,13 @@ test('Widerruf erreicht einen Partnerfall auch nach mehreren ausgefallenen Statu
   withdraw(workspace.id);
   await advance(workspace);
   assert.equal(ownCase(workspace).status, 'remote_revoked');
-  assert.equal(calls.at(-1).method, 'DELETE');
+  assert.equal(required(calls.at(-1)).method, 'DELETE');
   assert.equal(pending(workspace).stage, 'terminal');
 });
 
 test('Eine zwischenzeitlich abgelaufene Freigabe übermittelt keine Identität', async () => {
   const workspace = await enrolled();
-  const { promise: waiting, resolve: connected } = Promise.withResolvers();
+  const { promise: waiting, resolve: connected } = Promise.withResolvers<void>();
   const calls = partnerServer({ register: () => waiting });
   const processing = processDrp();
   assert.equal(calls.length, 1);
@@ -372,5 +395,5 @@ test('Geänderter Partner-Endpunkt sperrt den Auftrag und Kalifornien verwendet 
   const california = await enrolled(approve({ email: 'california@example.invalid', country: 'US-CA' }));
   await advance(california);
   assert.equal(ownCase(california).status, 'sent');
-  assert.equal(calls[1].claim.regime, 'ccpa');
+  assert.equal(required(calls[1].claim).regime, 'ccpa');
 });

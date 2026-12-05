@@ -7,7 +7,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { fingerprintKey } from '../services/dispatch-config.ts';
+import type { DeliveryLease } from '../services/engine-types.ts';
+import { isRecord } from '../services/validation.ts';
+import { responseJson } from './helpers/http.ts';
+import { required, sqlNumber, sqlText } from './helpers/sql.ts';
 
 const runtime = mkdtempSync(join(tmpdir(), 'privacy-dispatch-'));
 const provider = 'fixture-provider-credential';
@@ -45,14 +51,16 @@ const { tick } = await import('../services/worker.ts');
 
 const server = dispatchServer().listen(0, '127.0.0.1');
 await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const address = server.address();
+assert.ok(address && typeof address !== 'string', 'Expected a loopback dispatch listener');
+const origin = 'http://127.0.0.1:' + address.port;
 after(async () => {
-  await new Promise((resolve) => server.close(resolve));
+  await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   db.close();
   rmSync(runtime, { recursive: true, force: true });
 });
 
-async function enroll(alias, broker = 'apollo') {
+async function enroll(alias: string, broker = 'apollo') {
   const profile = {
     name: 'Fiktive Person',
     email: alias + '@example.invalid',
@@ -65,7 +73,7 @@ async function enroll(alias, broker = 'apollo') {
     intervalMonths: 2,
     signature: { name: 'Fiktive Person', version: 2, agent: process.env.PRIVACY_MANDATE_AGENT },
   };
-  const space = session().space.id;
+  const space = required(session(undefined).space).id;
   const invite = makePilotInvite({
     ...profile,
     ...(broker === 'hunter' ? { inlineMandateBrokers: [broker] } : {}),
@@ -77,8 +85,10 @@ async function enroll(alias, broker = 'apollo') {
   await createProfile(space, payload);
   return { space, caseId: snapshot(space).cases[0].id, signature: profile.signature };
 }
-const cleanup = (space) => db.prepare('DELETE FROM spaces WHERE id=?').run(space);
-const gateway = (path, fields, worker = 'north', token = tokens[worker]) =>
+const cleanup = (space: string) => db.prepare('DELETE FROM spaces WHERE id=?').run(space);
+type Worker = keyof typeof tokens;
+type GatewayPath = '/claim' | '/permit' | '/result';
+const gateway = (path: GatewayPath, fields: object, worker: Worker = 'north', token = tokens[worker]) =>
   fetch(origin + path, {
     method: 'POST',
     headers: {
@@ -88,12 +98,22 @@ const gateway = (path, fields, worker = 'north', token = tokens[worker]) =>
     },
     body: JSON.stringify({ providerKey: fingerprintKey(provider), ...fields }),
   });
-const claim = async (worker) => (await gateway('/claim', {}, worker)).json();
-const permit = async (grant, worker) => (await gateway('/permit', grant, worker)).json();
+const grantShape = z.looseObject({ id: z.string(), lease: z.string(), sendBefore: z.number() });
+const permitShape = z.looseObject({
+  sendBefore: z.number(),
+  payload: z.looseObject({
+    to: z.string(), from: z.string(), reply_to: z.string().optional(), text: z.string(),
+    attachments: z.array(z.looseObject({ filename: z.string(), content: z.string() })).optional(),
+    tags: z.array(z.looseObject({ name: z.string(), value: z.string() })).optional(),
+  }),
+});
+
+const claim = async (worker?: Worker) => responseJson(await gateway('/claim', {}, worker), grantShape);
+const permit = async (grant: DeliveryLease, worker?: Worker) => responseJson(await gateway('/permit', grant, worker), permitShape);
 
 test('Leere Abholung braucht keine Schreibsperre, fällige Aufträge werden einmal reserviert', async () => {
   const writer = new DatabaseSync(join(runtime, 'workspace.sqlite'));
-  const { timeout } = db.prepare('PRAGMA busy_timeout').get();
+  const timeout = sqlNumber(db.prepare('PRAGMA busy_timeout').get(), 'timeout');
   try {
     db.exec('PRAGMA busy_timeout=0');
     writer.exec('BEGIN IMMEDIATE');
@@ -107,9 +127,9 @@ test('Leere Abholung braucht keine Schreibsperre, fällige Aufträge werden einm
   try {
     const responses = await Promise.all([gateway('/claim', {}, 'north'), gateway('/claim', {}, 'south')]);
     assert.deepEqual(responses.map(({ status }) => status).sort(), [200, 204]);
-    const { id } = await responses.find(({ status }) => status === 200).json();
-    assert.equal(db.prepare('SELECT case_id FROM jobs WHERE id=?').get(id).case_id, caseId);
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM broker_delivery_leases WHERE job=?').get(id).count, 1);
+    const { id } = await responseJson(required(responses.find(({ status }) => status === 200)), grantShape);
+    assert.equal(sqlText(db.prepare('SELECT case_id FROM jobs WHERE id=?').get(id), 'case_id'), caseId);
+    assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS count FROM broker_delivery_leases WHERE job=?').get(id), 'count'), 1);
   } finally {
     cleanup(space);
   }
@@ -143,11 +163,11 @@ test('Eine abgelaufene Freigabe sperrt weitere Inhalte und lässt den laufenden 
     assert.equal((await gateway('/permit', grant)).status, 200);
     db.prepare('UPDATE pilot_scopes SET valid_until=? WHERE space=?').run(Date.now() - 1, space);
     assert.equal((await gateway('/permit', grant)).status, 409);
-    assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(grant.id).stage, 'leased');
+    assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(grant.id), 'stage'), 'leased');
 
     const receipt = 'synthetic-receipt-after-expiry';
     assert.equal((await gateway('/result', { ...grant, outcome: 'accepted', receipt })).status, 200);
-    assert.equal(db.prepare('SELECT receipt FROM provider_receipts WHERE job=?').get(grant.id).receipt, receipt);
+    assert.equal(sqlText(db.prepare('SELECT receipt FROM provider_receipts WHERE job=?').get(grant.id), 'receipt'), receipt);
     assert.equal(snapshot(space).cases[0].status, 'sent');
     assert.equal((await gateway('/claim', {})).status, 204);
   } finally {
@@ -159,15 +179,16 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
   const key = Buffer.alloc(32, 18);
   process.env.RESEND_WEBHOOK_SECRET = 'whsec_' + key.toString('base64');
   process.env.PRIVACY_INBOUND_DOMAIN = 'reply.example.invalid';
-  const spaces = [];
-  const hook = (id, type, data) => {
+  const spaces: string[] = [];
+  const hook = (id: string, type: 'sent' | 'delivered' | 'bounced' | 'received', data: object) => {
     const raw = JSON.stringify({ type: 'email.' + type, data });
     const at = String(Math.floor(Date.now() / 1000));
     const mac = createHmac('sha256', key).update(id + '.' + at + '.' + raw).digest('base64');
     return providerEvent(raw, { 'svix-id': id, 'svix-timestamp': at, 'svix-signature': 'v1,' + mac });
   };
   const expired = db.prepare('UPDATE jobs SET next_at=0 WHERE id=?');
-  const stage = db.prepare('SELECT stage FROM jobs WHERE id=?');
+  const readStage = db.prepare('SELECT stage FROM jobs WHERE id=?');
+  const stage = (job: string) => sqlText(readStage.get(job), 'stage');
   try {
     const withdrawn = await enroll('withdrawn-worker');
     spaces.push(withdrawn.space);
@@ -185,18 +206,19 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     assert.deepEqual(hook('early-answer', 'received', incoming), { ignored: true });
     assert.deepEqual(hook('wrong-target', 'delivered', { ...delivered, to: ['other@example.invalid'] }), { ignored: true });
     assert.deepEqual(hook('wrong-sender', 'delivered', { ...delivered, from: 'other@example.invalid' }), { ignored: true });
-    assert.equal(stage.get(inFlight.id).stage, 'leased');
+    assert.equal(stage(inFlight.id), 'leased');
     assert.deepEqual(hook('late-delivered', 'delivered', delivered), { accepted: true });
-    const acceptedAt = db.prepare('SELECT accepted_at FROM provider_receipts WHERE job=?').get(inFlight.id).accepted_at;
+    const acceptedAt = sqlNumber(db.prepare('SELECT accepted_at FROM provider_receipts WHERE job=?').get(inFlight.id), 'accepted_at');
     assert.ok(acceptedAt > 0);
     discardExpiredMailCopies(1, acceptedAt + 86400000);
-    const frozen = unseal(db.prepare('SELECT payload FROM broker_delivery_envelopes WHERE job=?').get(inFlight.id).payload);
+    const frozen = unseal(sqlText(db.prepare('SELECT payload FROM broker_delivery_envelopes WHERE job=?').get(inFlight.id), 'payload'));
+    assert.ok(isRecord(frozen));
     assert.equal(frozen.reply_to, payload.reply_to);
     assert.equal(frozen.text, undefined);
     assert.equal(frozen.attachments, undefined);
     assert.deepEqual(hook('late-delivered', 'delivered', delivered), { duplicate: true });
     assert.deepEqual(hook('late-answer', 'received', incoming), { accepted: true });
-    assert.equal(stage.get(inFlight.id).stage, 'done');
+    assert.equal(stage(inFlight.id), 'done');
     assert.equal(snapshot(withdrawn.space).cases[0].status, 'review');
 
     const blocked = await enroll('before-payload-release');
@@ -206,7 +228,7 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     const wrongRef = { ...delivered, email_id: 'receipt-unreleased', tags: { [brokerDeliveryTag]: reserved.id } };
     assert.deepEqual(hook('never-released', 'sent', wrongRef), { ignored: true });
     assert.deepEqual(hook('wrong-reference', 'bounced', { ...delivered, tags: wrongRef.tags }), { ignored: true });
-    assert.equal(stage.get(reserved.id).stage, 'leased');
+    assert.equal(stage(reserved.id), 'leased');
 
     const retry = await enroll('timeout-before-withdrawal');
     spaces.push(retry.space);
@@ -214,11 +236,11 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     await permit(lostResponse);
     assert.equal((await gateway('/result', { ...lostResponse, outcome: 'retry' })).status, 200);
     withdraw(retry.space);
-    assert.equal(stage.get(lostResponse.id).stage, 'waiting');
+    assert.equal(stage(lostResponse.id), 'waiting');
     assert.deepEqual(hook('receipt-after-timeout', 'sent', {
       ...delivered, email_id: 'receipt-after-timeout', tags: { [brokerDeliveryTag]: lostResponse.id },
     }), { accepted: true });
-    assert.equal(stage.get(lostResponse.id).stage, 'done');
+    assert.equal(stage(lostResponse.id), 'done');
     assert.equal((await gateway('/claim', {}, 'south')).status, 204);
 
     const legacy = await enroll('legacy-envelope');
@@ -244,8 +266,9 @@ test('Freigabe der Online-Vollmacht bleibt bei Wiederholungen und neuen Schutzl�
   try {
     const old = await claim();
     const { payload } = await permit(old);
-    assert.equal(payload.attachments[0].content, storedAuthorization(space).pdf);
-    assert.equal(payload.attachments[0].filename, 'Vollmacht.pdf');
+    const attachment = required(payload.attachments)[0];
+    assert.equal(attachment.content, required(storedAuthorization(space)).pdf);
+    assert.equal(attachment.filename, 'Vollmacht.pdf');
     db.prepare('UPDATE jobs SET next_at=0 WHERE id=?').run(old.id);
     const reclaimed = await claim('south');
     assert.equal(reclaimed.id, old.id);
@@ -270,7 +293,7 @@ test('Freigabe der Online-Vollmacht bleibt bei Wiederholungen und neuen Schutzl�
 });
 
 test('Fällige Wiederholungen und abgelaufene Leases kommen vor neu eingereihten Anfragen', async () => {
-  const spaces = [];
+  const spaces: string[] = [];
   try {
     for (const alias of ['fair-retry', 'fair-expired']) {
       const { space } = await enroll(alias);
@@ -294,18 +317,18 @@ test('Fällige Wiederholungen und abgelaufene Leases kommen vor neu eingereihten
     const recovered = await claim('south');
     assert.equal(recovered.id, expired.id);
     assert.notEqual(recovered.lease, expired.lease);
-    assert.equal((await claim('north')).id, queued.id);
-    assert.ok(queued.next_at >= at);
+    assert.equal((await claim('north')).id, sqlText(queued, 'id'));
+    assert.ok(sqlNumber(queued, 'next_at') >= at);
   } finally {
     for (const space of spaces) cleanup(space);
   }
 });
 
 test('Eine Drosselung hält beide Worker an und der Auftrag behält Referenz und Inhalt', async () => {
-  const spaces = [];
+  const spaces: string[] = [];
   const network = globalThis.fetch;
-  const providerCalls = [];
-  let submittedResult;
+  const providerCalls: { key: string; body: string }[] = [];
+  const submittedResults: Record<string, unknown>[] = [];
   try {
     spaces.push((await enroll('throttled-other-worker')).space);
     const otherLease = await claim('south');
@@ -313,28 +336,37 @@ test('Eine Drosselung hält beide Worker an und der Auftrag behält Referenz und
     const config = { origin, name: 'north', token: tokens.north, key: provider, providerKey: fingerprintKey(provider) };
     globalThis.fetch = async (target, options) => {
       if (target === 'https://api.resend.com/emails') {
-        providerCalls.push({ key: options.headers['Idempotency-Key'], body: options.body });
+        const key = required(new Headers(options?.headers).get('idempotency-key'));
+        const body = options?.body;
+        if (typeof body !== 'string') assert.fail('Expected a JSON body for broker delivery');
+        providerCalls.push({ key, body });
         if (providerCalls.length === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
         if (providerCalls.length === 2) return new Response(null, { status: 429 });
         return Response.json({ id: 'synthetic-throttled-receipt' });
       }
-      if (target === origin + '/result') submittedResult = JSON.parse(options.body);
+      if (target === origin + '/result') {
+        const body = options?.body;
+        if (typeof body !== 'string') assert.fail('Expected a JSON body for the dispatch result');
+        const result: unknown = JSON.parse(body);
+        assert.ok(isRecord(result));
+        submittedResults.push(result);
+      }
       return network(target, options);
     };
 
     const started = Date.now();
     assert.equal(await brokerDeliveryTick(config), true);
     const jobId = providerCalls[0].key;
-    const job = () => db.prepare('SELECT stage,next_at,tries,first_attempt FROM jobs WHERE id=?').get(jobId);
+    const job = () => required(db.prepare('SELECT stage,next_at,tries,first_attempt FROM jobs WHERE id=?').get(jobId));
     const shared = () => db.prepare('SELECT retry_at,level FROM broker_send_cooldown').get();
     const first = job();
-    assert.equal(submittedResult.outcome, 'throttled');
-    assert.equal(submittedResult.retryAfterMs, 30_000);
+    const replay = required(submittedResults.at(-1));
+    assert.equal(replay.outcome, 'throttled');
+    assert.equal(replay.retryAfterMs, 30_000);
     assert.equal(first.stage, 'waiting');
     assert.equal(first.tries, 0);
-    assert.ok(first.next_at >= started + 30_000);
-    assert.equal(shared().retry_at, first.next_at);
-    const replay = submittedResult;
+    assert.ok(sqlNumber(first, 'next_at') >= started + 30_000);
+    assert.equal(sqlNumber(shared(), 'retry_at'), first.next_at);
     assert.equal((await gateway('/permit', otherLease, 'south')).status, 409);
     assert.equal((await gateway('/result', { ...otherLease, outcome: 'throttled', retryAfterMs: 2000 }, 'south')).status, 409);
 
@@ -356,8 +388,9 @@ test('Eine Drosselung hält beide Worker an und der Auftrag behält Referenz und
     resume();
     const resumed = Date.now();
     assert.equal(await brokerDeliveryTick(config), true);
-    assert.equal(shared().level, 1);
-    assert.ok(shared().retry_at >= resumed + 2000);
+    const second = shared();
+    assert.equal(sqlNumber(second, 'level'), 1);
+    assert.ok(sqlNumber(second, 'retry_at') >= resumed + 2000);
     assert.equal(job().first_attempt, first.first_attempt);
     resume();
     assert.equal(await brokerDeliveryTick(config), true);
@@ -376,7 +409,7 @@ test('Direkter Broker-Versand berücksichtigt dieselbe dauerhafte Versandpause',
   const saved = process.env.PRIVACY_DISPATCH_KEYS;
   delete process.env.PRIVACY_DISPATCH_KEYS;
   process.env.RESEND_API_KEY = provider;
-  const spaces = [];
+  const spaces: string[] = [];
   const network = globalThis.fetch;
   try {
     spaces.push((await enroll('direct-throttling')).space);
@@ -391,10 +424,11 @@ test('Direkter Broker-Versand berücksichtigt dieselbe dauerhafte Versandpause',
     assert.equal(await tick(), false);
     assert.equal(attempts, 1);
     const queued = db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE mode='live' AND stage='waiting' AND tries=0").get();
-    assert.equal(queued.n, 2);
+    assert.equal(sqlNumber(queued, 'n'), 2);
   } finally {
     globalThis.fetch = network;
-    process.env.PRIVACY_DISPATCH_KEYS = saved;
+    if (saved === undefined) delete process.env.PRIVACY_DISPATCH_KEYS;
+    else process.env.PRIVACY_DISPATCH_KEYS = saved;
     delete process.env.RESEND_API_KEY;
     db.prepare('DELETE FROM broker_send_cooldown').run();
     for (const space of spaces) cleanup(space);
@@ -425,7 +459,7 @@ test('Eine neue Frist hält auch eine bereits reservierte Nachfrage zurück', as
     );
     assert.equal((await gateway('/permit', reminder)).status, 409);
     assert.equal((await gateway('/result', { ...reminder, outcome: 'not-started' })).status, 200);
-    const job = db.prepare('SELECT tries,first_attempt FROM jobs WHERE id=?').get(reminder.id);
+    const job = required(db.prepare('SELECT tries,first_attempt FROM jobs WHERE id=?').get(reminder.id));
     assert.equal(job.tries, 0);
     assert.equal(job.first_attempt, null);
     db.prepare('UPDATE jobs SET next_at=0 WHERE id=?').run(reminder.id);
@@ -451,24 +485,9 @@ test('Aus einem separaten Prozess erfolgt der Versand ohne Datenbankzugriff', as
     assert.equal((await gateway('/claim', {})).status, 204);
     await signExistingMandate(space, signature);
     assert.equal(snapshot(space).signatureRequired, false);
-    const script = `
-      import assert from 'node:assert/strict';
-      import { dispatchClientConfig } from '${new URL('../services/dispatch-config.ts', import.meta.url)}';
-      import { brokerDeliveryTick } from '${new URL('../services/broker-worker.ts', import.meta.url)}';
-      const request = globalThis.fetch;
-      globalThis.fetch = async (url, init) => {
-        if (url.startsWith(process.env.PRIVACY_DISPATCH_ORIGIN)) return request(url, init);
-        assert.equal(url, 'https://api.resend.com/emails');
-        assert.equal(init.headers.Authorization, 'Bearer ' + process.env.RESEND_API_KEY);
-        const message = JSON.parse(init.body);
-        assert.equal(message.to, 'privacy@apollo.io');
-        assert.equal(message.attachments[0].filename, 'Vollmacht.pdf');
-        return Response.json({ id: 'independent-worker-receipt' });
-      };
-      assert.equal(await brokerDeliveryTick(dispatchClientConfig()), true);
-    `;
+    const script = fileURLToPath(new URL('./helpers/dispatch-worker.ts', import.meta.url));
     const workerRuntime = join(runtime, 'worker-no-database');
-    const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
+    const child = spawn(process.execPath, [script], {
       env: {
         ...process.env,
         PRIVACY_DISPATCH_ORIGIN: origin,

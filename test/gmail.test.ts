@@ -4,8 +4,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { isRecord } from '../services/validation.ts';
+import { required, sqlNumber, sqlText } from './helpers/sql.ts';
 
-process.env.PRIVACY_DATA = mkdtempSync(join(tmpdir(), 'privacy-gmail-'));
+const runtime = mkdtempSync(join(tmpdir(), 'privacy-gmail-'));
+process.env.PRIVACY_DATA = runtime;
 const redirect = 'http://127.0.0.1:4387/api/gmail/callback';
 Object.assign(process.env, {
   PRIVACY_GOOGLE_CLIENT_ID: 'local-test-id',
@@ -13,7 +16,7 @@ Object.assign(process.env, {
   PRIVACY_GOOGLE_REDIRECT: redirect,
 });
 const { db, digest, brokerById } = await import('../services/store.ts');
-const { session, snapshot, createProfile, recordReply, scheduleCycles, withdraw, exportSpace } = await import(
+const { own, session, snapshot, createProfile, recordReply, scheduleCycles, withdraw, exportSpace } = await import(
   '../services/flow.ts'
 );
 const { startGmailConnection, finishGmailConnection, disconnectGmail, gmailSendScope } = await import(
@@ -27,7 +30,7 @@ globalThis.fetch = async () => {
 after(() => {
   globalThis.fetch = fetchOrig;
   db.close();
-  rmSync(process.env.PRIVACY_DATA, { recursive: true, force: true });
+  rmSync(runtime, { recursive: true, force: true });
 });
 
 const profile = {
@@ -42,13 +45,13 @@ const profile = {
   signature: { name: 'Testperson für Datenschutz', version: 2, agent: 'Vergissmich (Testbetrieb)' },
   intervalMonths: 2,
 };
-const create = async (input = {}) => {
-  const space = session().space;
+const create = async (input: Partial<typeof profile> = {}) => {
+  const space = required(session(undefined).space);
   await createProfile(space.id, { ...profile, ...input });
   return space.id;
 };
-const spaceById = (id) => db.prepare('SELECT * FROM spaces WHERE id=?').get(id);
-const remove = (id) => db.prepare('DELETE FROM spaces WHERE id=?').run(id);
+const spaceById = (id: string) => required(own(id));
+const remove = (id: string) => db.prepare('DELETE FROM spaces WHERE id=?').run(id);
 const validIdentity = (email = profile.email) => ({
   email,
   email_verified: true,
@@ -56,19 +59,30 @@ const validIdentity = (email = profile.email) => ({
   sub: 'synthetic-google-user',
 });
 
-function mockGoogle(overrides = {}) {
-  const calls = [];
+type GoogleFixture = {
+  challenge?: string | null;
+  invalidRefresh?: boolean;
+  expiresIn?: number;
+  identity?: ReturnType<typeof validIdentity>;
+  send?: (raw: string) => void | Promise<void>;
+};
+
+function mockGoogle(overrides: GoogleFixture = {}) {
+  const calls: string[] = [];
   globalThis.fetch = async (url, options) => {
+    if (typeof url !== 'string') assert.fail('Expected a Google endpoint URL');
+    assert.ok(options);
     calls.push(url);
     if (url === 'https://oauth2.googleapis.com/token') {
       const data = options.body;
+      assert.ok(data instanceof URLSearchParams);
       const isAuth = data.get('grant_type') === 'authorization_code';
       assert.equal(data.get('client_secret'), 'local-test-secret');
       if (isAuth) {
         assert.equal(data.get('redirect_uri'), redirect);
         if (overrides.challenge)
           assert.equal(
-            createHash('sha256').update(data.get('code_verifier')).digest('base64url'),
+            createHash('sha256').update(required(data.get('code_verifier'))).digest('base64url'),
             overrides.challenge,
           );
       }
@@ -82,16 +96,21 @@ function mockGoogle(overrides = {}) {
       });
     }
     if (url === 'https://openidconnect.googleapis.com/v1/userinfo') {
-      assert.equal(options.headers.Authorization, 'Bearer mock-access');
+      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer mock-access');
       return Response.json(overrides.identity ?? validIdentity());
     }
     if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send') {
-      assert.equal(options.headers.Authorization, 'Bearer mock-access');
-      const raw = Buffer.from(JSON.parse(options.body).raw, 'base64url').toString('utf8');
+      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer mock-access');
+      const { body } = options;
+      if (typeof body !== 'string') assert.fail('Expected a JSON body for Gmail delivery');
+      const mail: unknown = JSON.parse(body);
+      if (!isRecord(mail) || typeof mail.raw !== 'string') assert.fail('Expected Gmail MIME content');
+      const raw = Buffer.from(mail.raw, 'base64url').toString('utf8');
       if (overrides.send) await overrides.send(raw);
       return Response.json({ id: 'simulated-gmail-receipt' });
     }
     if (url === 'https://oauth2.googleapis.com/revoke') {
+      assert.ok(options.body instanceof URLSearchParams);
       assert.equal(options.body.get('token'), 'mock-refresh');
       return new Response('');
     }
@@ -99,31 +118,36 @@ function mockGoogle(overrides = {}) {
   };
   return calls;
 }
-async function connect(id, options = {}) {
+const callbackFor = (url: string) => new URLSearchParams({
+  state: required(new URL(url).searchParams.get('state')), code: 'synthetic-code',
+});
+
+async function connect(id: string, options: GoogleFixture = {}) {
   const { url, browser } = startGmailConnection(spaceById(id), '127.0.0.1:4387');
   const intent = new URL(url);
   assert.equal(intent.hostname, 'accounts.google.com');
-  assert.match(intent.searchParams.get('scope'), /gmail\.send/);
-  assert.doesNotMatch(intent.searchParams.get('scope'), /mail\.google\.com|readonly|modify/);
+  const scope = required(intent.searchParams.get('scope'));
+  assert.match(scope, /gmail\.send/);
+  assert.doesNotMatch(scope, /mail\.google\.com|readonly|modify/);
   const calls = mockGoogle({ ...options, challenge: intent.searchParams.get('code_challenge') });
-  const result = new URLSearchParams({ state: intent.searchParams.get('state'), code: 'synthetic-code' });
+  const result = callbackFor(url);
   await finishGmailConnection(result, browser, '127.0.0.1:4387');
   return { calls, result, browser };
 }
 
 test('Direkte Anfragen benötigen eine ausgewählte passende Route und eine Gmail-Verbindung', async () => {
-  const trial = session().space.id;
+  const trial = required(session(undefined).space).id;
   await assert.rejects(() => createProfile(trial, { ...profile, brokers: ['abis'] }), /Gmail-Verfahren/);
   await assert.rejects(() => createProfile(trial, { ...profile, workEmail: false }), /Gmail-Verfahren/);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM personal_routes WHERE space=?').get(trial).n, 0);
+  assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM personal_routes WHERE space=?').get(trial), 'n'), 0);
   remove(trial);
   const id = await create({ brokers: ['deeplead', 'abis'] });
   assert.equal(snapshot(id).gmailConnected, false);
   const cases = snapshot(id).cases;
-  assert.equal(cases.find((c) => c.broker === 'deeplead').status, 'queued');
-  assert.equal(cases.find((c) => c.broker === 'abis').status, 'review');
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM personal_routes WHERE space=?').get(id).n, 1);
-  assert.equal(snapshot(id).profile.address, '');
+  assert.equal(required(cases.find((c) => c.broker === 'deeplead')).status, 'queued');
+  assert.equal(required(cases.find((c) => c.broker === 'abis')).status, 'review');
+  assert.equal(sqlNumber(db.prepare('SELECT COUNT(*) AS n FROM personal_routes WHERE space=?').get(id), 'n'), 1);
+  assert.equal(required(snapshot(id).profile).address, '');
   assert.equal(await tick(), false);
   remove(id);
 });
@@ -131,10 +155,7 @@ test('OAuth-Status ist einmalig und gehört zu Browser, Sitzung und bestätigter
   const id = await create();
   assert.throws(() => startGmailConnection(spaceById(id), 'localhost:4387'), /lokalen Adresse/);
   const { url, browser } = startGmailConnection(spaceById(id), '127.0.0.1:4387');
-  const callback = new URLSearchParams({
-    state: new URL(url).searchParams.get('state'),
-    code: 'synthetic-code',
-  });
+  const callback = callbackFor(url);
   const calls = mockGoogle({ identity: validIdentity('other@example.invalid') });
   await assert.rejects(
     () => finishGmailConnection(callback, 'wrong-browser-token', '127.0.0.1:4387'),
@@ -152,7 +173,7 @@ test('OAuth-Status ist einmalig und gehört zu Browser, Sitzung und bestätigter
   await assert.rejects(
     () =>
       finishGmailConnection(
-        new URLSearchParams({ state: new URL(next.url).searchParams.get('state'), code: 'synthetic-code' }),
+        callbackFor(next.url),
         next.browser,
         '127.0.0.1:4387',
       ),
@@ -173,7 +194,7 @@ test('Gmail versendet datensparsam und wiederholt den Schutzlauf nach erfasstem 
     },
   });
   const tokenRow = db.prepare('SELECT grant_data FROM gmail_connections WHERE space=?').get(id);
-  assert.doesNotMatch(tokenRow.grant_data, /mock-refresh|mock-access/);
+  assert.doesNotMatch(sqlText(tokenRow, 'grant_data'), /mock-refresh|mock-access/);
   await Promise.all([tick(), tick()]);
   const { cases } = snapshot(id);
   assert.equal(cases[0].status, 'sent');
@@ -221,7 +242,7 @@ test('Unklare Gmail-Zustellung erzeugt keinen zweiten Versand nach Worker-Ausfal
 test('Geänderter Datenschutzkontakt und widerrufene OAuth-Freigabe sperren den Versand', async () => {
   const first = await create();
   const calls = (await connect(first)).calls;
-  const broker = brokerById.get('deeplead'),
+  const broker = required(brokerById.get('deeplead')),
     original = broker.email;
   try {
     broker.email = 'different@example.invalid';
