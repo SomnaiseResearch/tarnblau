@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -110,6 +111,57 @@ const permitShape = z.looseObject({
 
 const claim = async (worker?: Worker) => responseJson(await gateway('/claim', {}, worker), grantShape);
 const permit = async (grant: DeliveryLease, worker?: Worker) => responseJson(await gateway('/permit', grant, worker), permitShape);
+
+test('Versand-Gateway behält exakte Pfade, Antwortheader und das 1600-Byte-Limit', async () => {
+  const { port } = address;
+  const rawStatus = (path: string, method: string) => new Promise<number>((resolve, reject) => {
+    const req = request({ hostname: '127.0.0.1', port, path, method }, (response) => {
+      response.resume();
+      response.once('end', () => resolve(required(response.statusCode)));
+      response.once('error', reject);
+    });
+    req.once('error', reject);
+    req.end();
+  });
+  for (const path of ['/claim?', '/claim?x=1', '/%63laim', '/claim/', '/x/../claim', '/healthz?'])
+    assert.equal(await rawStatus(path, 'POST'), 404, path);
+  assert.equal(await rawStatus('*', 'OPTIONS'), 404);
+  for (const path of ['/claim', '/permit', '/result'])
+    assert.equal(await rawStatus(path, 'GET'), 405, path);
+
+  for (const method of ['GET', 'HEAD', 'POST']) {
+    const response = await fetch(origin + '/healthz', { method });
+    assert.equal(response.status, method === 'POST' ? 405 : 204);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('allow'), method === 'POST' ? 'GET, HEAD' : null);
+    assert.equal(response.headers.get('content-type'), null);
+    assert.equal(await response.text(), '');
+  }
+
+  const bodyWithPadding = (padding: string) => JSON.stringify({ providerKey: fingerprintKey(provider), padding });
+  const needed = 1600 - Buffer.byteLength(bodyWithPadding(''));
+  const padding = 'ü'.repeat(Math.floor(needed / 2)) + 'x'.repeat(needed % 2);
+  assert.equal(Buffer.byteLength(bodyWithPadding(padding)), 1600);
+  const postClaim = (body: string, contentType = 'application/json') => fetch(origin + '/claim', {
+    method: 'POST', body,
+    headers: {
+      Authorization: 'Bearer ' + tokens.north, 'X-Dispatch-Worker': 'north', 'Content-Type': contentType,
+    },
+  });
+  for (const [response, expected] of [
+    [await postClaim(bodyWithPadding(padding)), 204],
+    [await postClaim(bodyWithPadding(padding + 'x')), 400],
+    [await postClaim('[]'), 400],
+    [await postClaim('{'), 400],
+    [await postClaim(bodyWithPadding(''), 'application/json; charset=utf-8'), 415],
+  ] as const) {
+    assert.equal(response.status, expected);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(await response.text(), '');
+  }
+});
 
 test('Leere Abholung braucht keine Schreibsperre, fällige Aufträge werden einmal reserviert', async () => {
   const writer = new DatabaseSync(join(runtime, 'workspace.sqlite'));

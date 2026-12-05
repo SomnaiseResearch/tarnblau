@@ -1,4 +1,3 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import { statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -14,14 +13,6 @@ export function listenAddress() {
   return process.env.PRIVACY_DEPLOYMENT === 'production' && process.env.PRIVACY_CONTAINER_BIND === '0.0.0.0'
     ? '0.0.0.0'
     : '127.0.0.1';
-}
-
-export function serveHealth(req: IncomingMessage, res: ServerResponse) {
-  if (req.url !== healthPath) return false;
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'GET' || req.method === 'HEAD') res.writeHead(204).end();
-  else res.writeHead(405, { Allow: 'GET, HEAD' }).end();
-  return true;
 }
 
 export function startHeartbeat(role: string) {

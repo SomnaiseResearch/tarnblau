@@ -1,40 +1,34 @@
 import type { Profile } from './engine-types.ts';
-import { createServer } from 'node:http';
+import { Hono } from 'hono';
+import { serve, type HttpBindings } from '@hono/node-server';
+import { z } from 'zod';
+import { readBody } from './http/request.ts';
 import { db, mailboxAuth, now, unseal, transaction, setStatus, nextMonth } from './store.ts';
 import { applySuppressionOutcome } from './case-outcomes.ts';
-const server = createServer(async (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  if (
-    req.method !== 'POST' ||
-    req.url !== '/deliver' ||
-    req.headers.authorization !== 'Bearer ' + mailboxAuth
-  ) {
-    res.writeHead(403).end('{}');
-    return;
-  }
+const app = new Hono<{ Bindings: HttpBindings }>();
+const localDelivery = z.object({ id: z.string() });
+app.notFound(c => c.json({}, 403));
+app.post('/deliver', async c => {
+  if (c.env.incoming.url !== '/deliver' || c.req.header('authorization') !== 'Bearer ' + mailboxAuth)
+    return c.json({}, 403);
   try {
-    let data = '';
-    for await (const part of req) {
-      data += part;
-      if (data.length > 512) throw Error();
-    }
-    const parsed: unknown = JSON.parse(data);
-    if (!parsed || typeof parsed !== 'object' || !('id' in parsed) || typeof parsed.id !== 'string') throw Error();
-    const { id } = parsed;
+    const raw = await readBody(c, 2048, 'Eingabe zu groß.');
+    if (raw.length > 512) return c.json({}, 400);
+    const input = localDelivery.safeParse(JSON.parse(raw));
+    if (!input.success) return c.json({}, 400);
+    const { id } = input.data;
     const job = db.prepare("SELECT payload FROM jobs WHERE id=? AND mode='test' AND stage='leased'").get(id);
-    if (!job) {
-      res.writeHead(404).end('{}');
-      return;
-    }
+    if (!job) return c.json({}, 404);
     db.prepare('INSERT OR IGNORE INTO mail(id,content,accepted) VALUES(?,?,?)').run(id, job.payload, now());
-    res.end(JSON.stringify({ id }));
+    return c.json({ id });
   } catch {
-    res.writeHead(400).end('{}');
+    return c.json({}, 400);
   }
 });
-server.listen(Number(process.env.MAILBOX_PORT || 4388), '127.0.0.1', () =>
-  console.log('Lokales Testpostfach bereit.'),
-);
+serve({
+  fetch: app.fetch, hostname: '127.0.0.1', port: Number(process.env.MAILBOX_PORT || 4388),
+  overrideGlobalObjects: false,
+}, () => console.log('Lokales Testpostfach bereit.'));
 
 // Only the dedicated, server-created example profile receives synthetic broker replies.
 setInterval(() => {
