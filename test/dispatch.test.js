@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,10 +22,12 @@ Object.assign(process.env, {
 delete process.env.RESEND_API_KEY;
 delete process.env.PRIVACY_INBOUND_DOMAIN;
 
-const { db } = await import('../services/store.js');
+const { db, seal } = await import('../services/store.js');
 const { storedAuthorization } = await import('../services/authorization.js');
 const { dispatchServer } = await import('../services/dispatch-api.js');
 const { brokerDeliveryTick } = await import('../services/broker-worker.js');
+const { providerEvent } = await import('../services/inbound.js');
+const { brokerDeliveryTag } = await import('../services/resend-delivery.js');
 const {
   session,
   createProfile,
@@ -104,6 +107,82 @@ test('Worker erhält erst nach erneuter Prüfung Inhalt, und Widerruf zwischen R
     assert.equal((await gateway('/claim', {})).status, 204);
   } finally {
     cleanup(space);
+  }
+});
+
+test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtigen Auftrag zugeordnet', async () => {
+  const key = Buffer.alloc(32, 18);
+  process.env.RESEND_WEBHOOK_SECRET = 'whsec_' + key.toString('base64');
+  process.env.PRIVACY_INBOUND_DOMAIN = 'reply.example.invalid';
+  const spaces = [];
+  const hook = (id, type, data) => {
+    const raw = JSON.stringify({ type: 'email.' + type, data });
+    const at = String(Math.floor(Date.now() / 1000));
+    const mac = createHmac('sha256', key).update(id + '.' + at + '.' + raw).digest('base64');
+    return providerEvent(raw, { 'svix-id': id, 'svix-timestamp': at, 'svix-signature': 'v1,' + mac });
+  };
+  const expired = db.prepare('UPDATE jobs SET next_at=0 WHERE id=?');
+  const stage = db.prepare('SELECT stage FROM jobs WHERE id=?');
+  try {
+    const withdrawn = await enroll('withdrawn-worker');
+    spaces.push(withdrawn.space);
+    const inFlight = await claim();
+    const { payload } = await permit(inFlight);
+    assert.deepEqual(payload.tags, [{ name: brokerDeliveryTag, value: inFlight.id }]);
+    withdraw(withdrawn.space);
+    expired.run(inFlight.id);
+    assert.equal((await gateway('/claim', {}, 'south')).status, 204);
+    const incoming = { email_id: 'answer-after-crash', to: [payload.reply_to] };
+    const delivered = {
+      email_id: 'receipt-after-crash', to: [payload.to], tags: { [brokerDeliveryTag]: inFlight.id },
+    };
+    assert.deepEqual(hook('foreign', 'delivered', { email_id: 'foreign-1', to: [payload.to] }), { ignored: true });
+    assert.deepEqual(hook('early-answer', 'received', incoming), { ignored: true });
+    assert.deepEqual(hook('wrong-target', 'delivered', { ...delivered, to: ['other@example.invalid'] }), { ignored: true });
+    assert.equal(stage.get(inFlight.id).stage, 'leased');
+    assert.deepEqual(hook('late-delivered', 'delivered', delivered), { accepted: true });
+    assert.deepEqual(hook('late-delivered', 'delivered', delivered), { duplicate: true });
+    assert.deepEqual(hook('late-answer', 'received', incoming), { accepted: true });
+    assert.equal(stage.get(inFlight.id).stage, 'done');
+    assert.equal(snapshot(withdrawn.space).cases[0].status, 'review');
+
+    const blocked = await enroll('before-payload-release');
+    spaces.push(blocked.space);
+    const reserved = await claim();
+    withdraw(blocked.space);
+    const wrongRef = { email_id: 'receipt-unreleased', to: [payload.to], tags: { [brokerDeliveryTag]: reserved.id } };
+    assert.deepEqual(hook('never-released', 'sent', wrongRef), { ignored: true });
+    assert.deepEqual(hook('wrong-reference', 'bounced', { ...delivered, tags: wrongRef.tags }), { ignored: true });
+    assert.equal(stage.get(reserved.id).stage, 'leased');
+
+    const retry = await enroll('timeout-before-withdrawal');
+    spaces.push(retry.space);
+    const lostResponse = await claim();
+    await permit(lostResponse);
+    assert.equal((await gateway('/result', { ...lostResponse, outcome: 'retry' })).status, 200);
+    withdraw(retry.space);
+    assert.equal(stage.get(lostResponse.id).stage, 'waiting');
+    assert.deepEqual(hook('receipt-after-timeout', 'sent', {
+      email_id: 'receipt-after-timeout', to: [payload.to], tags: { [brokerDeliveryTag]: lostResponse.id },
+    }), { accepted: true });
+    assert.equal(stage.get(lostResponse.id).stage, 'done');
+    assert.equal((await gateway('/claim', {}, 'south')).status, 204);
+
+    const legacy = await enroll('legacy-envelope');
+    spaces.push(legacy.space);
+    const old = await claim();
+    const oldPermit = await permit(old);
+    delete oldPermit.payload.tags;
+    db.prepare('UPDATE broker_delivery_envelopes SET payload=? WHERE job=?').run(seal(oldPermit.payload), old.id);
+    withdraw(legacy.space);
+    const legacyCallback = { email_id: 'legacy-unmatched', to: [payload.to] };
+    assert.throws(() => hook('legacy', 'delivered', legacyCallback), { status: 503 });
+    expired.run(old.id);
+    assert.deepEqual(hook('legacy', 'delivered', legacyCallback), { ignored: true });
+  } finally {
+    delete process.env.RESEND_WEBHOOK_SECRET;
+    delete process.env.PRIVACY_INBOUND_DOMAIN;
+    for (const space of spaces) cleanup(space);
   }
 });
 

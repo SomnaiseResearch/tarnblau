@@ -348,9 +348,11 @@ export function withdraw(space) {
     db.prepare('UPDATE spaces SET paused=1,mandate=NULL WHERE id=?').run(space);
     forgetGmailInTransaction(space);
     requestDrpCancellation(space);
-    db.prepare(
-      "DELETE FROM jobs WHERE stage='waiting' AND case_id IN (SELECT id FROM cases WHERE space=?)",
-    ).run(space);
+    // Keep references for uncertain submissions so their receipts can arrive after withdrawal.
+    db.prepare(`
+      DELETE FROM jobs WHERE stage='waiting' AND case_id IN (SELECT id FROM cases WHERE space=?)
+      AND NOT (mode='live' AND tries>0 AND EXISTS (SELECT 1 FROM broker_delivery_envelopes e WHERE e.job=jobs.id))
+    `).run(space);
     for (const c of db.prepare("SELECT * FROM cases WHERE space=? AND status='queued'").all(space))
       setStatus(c, 'review', 'Auftrag widerrufen. Bereits begonnene Zustellungen können noch eintreffen.');
     log(space, null, 'profile', 'Auftrag widerrufen. Neue Sendungen sind gesperrt.');
@@ -644,16 +646,21 @@ export function scheduleCoverage(at = now()) {
 export function scheduleChangedMail(after = 0) {
   const limit = 50;
   return transaction(() => {
+    // Replace unsent drafts only. A released payload can have reached the provider before a worker reports back.
     const cases = db.prepare(`
-      SELECT c.*,s.profile,j.rowid AS sequence,j.id AS draft,t.id AS task,o.automatic FROM cases c
+      SELECT c.*,s.profile,j.rowid AS sequence,j.id AS draft,t.id AS task FROM cases c
       JOIN spaces s ON s.id=c.space
       JOIN jobs j ON j.case_id=c.id
       LEFT JOIN office_outbox o ON o.job=j.id LEFT JOIN office_tasks t ON t.id=o.task
-      WHERE j.stage='data_changed' AND j.rowid>? AND j.kind<>'recipient-followup'
+      WHERE j.stage='data_changed' AND j.rowid>? AND j.kind='initial' AND j.mode='live' AND j.lease IS NULL
         AND s.mandate IS NOT NULL AND s.paused=0 AND c.status='review'
         AND j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
           AND x.kind<>'recipient-followup' ORDER BY x.rowid DESC LIMIT 1)
-        AND (o.job IS NULL OR t.stage='unclear')
+        AND (o.job IS NULL OR t.stage IN ('unclear','claimed','ready'))
+        AND NOT EXISTS (SELECT 1 FROM provider_receipts p WHERE p.job=j.id)
+        AND NOT EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL)
+        AND (NOT EXISTS (SELECT 1 FROM broker_delivery_envelopes e WHERE e.job=j.id)
+          OR EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id))
       ORDER BY j.rowid LIMIT ?
     `).all(after, limit);
     for (const c of cases) {
@@ -667,9 +674,9 @@ export function scheduleChangedMail(after = 0) {
         cancelUndeliveredIdentifierRound(c);
         continue;
       }
-      if (current.missing.length || (c.task && !c.automatic)) continue;
+      if (current.missing.length) continue;
       db.prepare('DELETE FROM jobs WHERE id=?').run(c.draft);
-      if (c.task) db.prepare("UPDATE office_tasks SET stage='ready' WHERE id=?").run(c.task);
+      if (c.task) db.prepare("UPDATE office_tasks SET stage='ready' WHERE id=? AND stage='unclear'").run(c.task);
       else planCase(c.space, profile, broker, 'live', c);
     }
     return cases.length === limit ? cases.at(-1).sequence : 0;

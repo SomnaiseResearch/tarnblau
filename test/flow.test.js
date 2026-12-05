@@ -966,6 +966,68 @@ test('Nach geprüfter Vertretung kann der Dienst selbst eine betreute E-Mail ver
   delete process.env.PRIVACY_OFFICE_ENABLED;
 });
 
+test('Betreute Mail wird nach einer Adressänderung mit der neuen Anschrift erneut geprüft', async (t) => {
+  mockPilotTransport();
+  process.env.PRIVACY_OFFICE_ENABLED = '1';
+  const { activeAccount, registerAccount } = await import('../services/accounts.js');
+  const { scheduleChangedMail } = await import('../services/flow.js');
+  const { claimOfficeTask, finishOfficeTask } = await import('../services/office.js');
+  const { makePilotInvite } = await import('../services/pilot.js');
+  const { addProfileData, removeProfileData } = await import('../services/profile-data.js');
+  const previousAddress = 'Beispielstraße 10, 12345 Musterstadt';
+  const currentAddress = 'Beispielstraße 20, 12345 Musterstadt';
+  const person = input({
+    email: 'office-address-change@example.invalid',
+    brokers: ['az-direct'],
+    workEmail: false,
+    address: previousAddress,
+    mode: 'live',
+  });
+  const deliveries = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    const payload = JSON.parse(init.body);
+    assert.equal(payload.to, 'datenschutz@az-direct.com');
+    deliveries.push(payload.text);
+    return Response.json({ id: 'synthetic-new-address-delivery' });
+  });
+  const { token } = await registerAccount({ email: person.email, password: 'Fiktives-Testpasswort-20' }, {});
+  const { id, space } = activeAccount(token);
+  t.after(() => {
+    db.prepare('DELETE FROM accounts WHERE id=?').run(id);
+    cleanup(space);
+    delete process.env.PRIVACY_OFFICE_ENABLED;
+  });
+  db.prepare('INSERT INTO account_email_verifications VALUES(?,?)').run(id, Date.now());
+  const account = activeAccount(token);
+  const grant = makePilotInvite({ ...person, assisted: true, validUntil: '2099-01-01T00:00:00Z' });
+  await createProfile(space, { ...person, pilotCode: grant.token }, false, account);
+  const caseId = snapshot(space).cases[0].id;
+  const originalTask = claimOfficeTask(caseId);
+  assert.equal(originalTask.identifiers.address, previousAddress);
+  const evidence = 'Synthetische Prüfung des Vertretungswegs.';
+  finishOfficeTask({ ...originalTask, result: 'queue-email', evidence });
+  const oldDraft = db.prepare('SELECT job FROM office_outbox WHERE task=?').get(originalTask.taskId).job;
+  removeProfileData(account, 'legacy-address');
+  addProfileData(account, 'address', currentAddress);
+  assert.equal(await tick(), true);
+  assert.deepEqual(deliveries, []);
+  assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(oldDraft).stage, 'data_changed');
+
+  const currentTask = claimOfficeTask(caseId);
+  assert.equal(currentTask.identifiers.address, currentAddress);
+  scheduleChangedMail();
+  scheduleChangedMail();
+  assert.equal(db.prepare('SELECT id FROM jobs WHERE id=?').get(oldDraft), undefined);
+  assert.equal(db.prepare('SELECT job FROM office_outbox WHERE job=?').get(oldDraft), undefined);
+  finishOfficeTask({ ...currentTask, result: 'queue-email', evidence });
+  await Promise.all([tick(), tick()]);
+  assert.equal(deliveries.length, 1);
+  assert.ok(deliveries[0].includes(currentAddress));
+  assert.ok(!deliveries[0].includes(previousAddress));
+  assert.equal(snapshot(space).cases[0].status, 'sent');
+});
+
 test('Nationale EU-Neuzugänge bleiben regional und gehen ohne Versandfreigabe in die Dienstprüfung', async () => {
   const { makePilotInvite, previewPilotInvite } = await import('../services/pilot.js');
   const { claimOfficeTask } = await import('../services/office.js');

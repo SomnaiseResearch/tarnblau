@@ -1,5 +1,6 @@
 const receiptFormat = /^[A-Za-z0-9._~+\-/=]{1,160}$/;
 export const isReceiptId = (id) => typeof id === 'string' && receiptFormat.test(id);
+export const brokerDeliveryTag = 'forget_me_dispatch';
 
 export const minResendRetryAfterMs = 1000;
 export const maxResendRetryAfterMs = 24 * 60 * 60 * 1000;

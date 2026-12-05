@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { approvedOfficeEmail, recordOfficeEmail } from './office.js';
 import { brokerRequestProfile, pilotAllows, pilotExpiry } from './pilot.js';
 import { brokerSender } from './dispatch-config.js';
-import { isReceiptId } from './resend-delivery.js';
+import { brokerDeliveryTag, isReceiptId } from './resend-delivery.js';
 import { authorizationAttachment } from './authorization.js';
 import { advanceAfterFollowup, awaitingReply, awaitingReplySql } from './followup-clock.js';
 import { terminalOutcomes } from './case-outcomes.js';
@@ -142,13 +142,16 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
     throw Object.assign(new Error('Früherer Versandversuch vor der Trennung der Dienste.'), {
       permanent: true,
     });
-  const payload = { ...body, attachments, from: sender.from, reply_to: replyTo };
+  const payload = {
+    ...body, attachments, from: sender.from, reply_to: replyTo,
+    tags: [{ name: brokerDeliveryTag, value: job.id }],
+  };
   db.prepare('INSERT INTO broker_delivery_envelopes VALUES(?,?,?)').run(job.id, seal(payload), providerKey);
   return { payload, sendBefore };
 }
 
 // Called inside the same transaction that records the outcome of an attempt.
-export function acceptDelivery(job, receiptId) {
+export function acceptDelivery(job, receiptId, stage = 'leased') {
   const c = { id: job.case_id, space: job.space };
   const external = job.mode !== 'test';
   if (!isReceiptId(receiptId)) throw new Error('Zustellbeleg fehlt.');
@@ -158,18 +161,22 @@ export function acceptDelivery(job, receiptId) {
       throw Object.assign(new Error('Versandbeleg passt nicht zum Auftrag.'), { permanent: true });
   }
   const change = db
-    .prepare("UPDATE jobs SET stage='done',lease=NULL WHERE id=? AND lease=?")
-    .run(job.id, job.lease);
+    .prepare("UPDATE jobs SET stage='done',lease=NULL WHERE id=? AND stage=? AND lease IS ?")
+    .run(job.id, stage, job.lease);
   if (!change.changes) return false;
   if (job.mode === 'live') {
     recordOfficeEmail(job.id, 'submitted');
     db.prepare('INSERT OR IGNORE INTO provider_receipts(receipt,job) VALUES(?,?)').run(receiptId, job.id);
     db.prepare('DELETE FROM broker_send_cooldown WHERE retry_at<=?').run(Date.now());
   }
+  const currentRound = db.prepare(`
+    SELECT j.rowid>=COALESCE((SELECT MAX(x.rowid) FROM jobs x WHERE x.case_id=j.case_id AND x.kind='initial'),0)
+      AS current_round FROM jobs j WHERE j.id=?
+  `).get(job.id).current_round;
   if (job.kind === 'recipient-followup') {
     log(c.space, c.id, 'recipient-followup', 'Der Versanddienst hat die Nachfrage zur Empfängerauskunft angenommen.');
   } else if (job.kind === 'followup') {
-    advanceAfterFollowup(c.id);
+    if (currentRound) advanceAfterFollowup(c.id);
     log(
       c.space,
       c.id,
@@ -182,7 +189,7 @@ export function acceptDelivery(job, receiptId) {
     const note = external
       ? 'Versanddienst hat die Nachricht angenommen. Beleg ' + receiptId
       : 'Im lokalen Testpostfach angenommen. Es wurde keine externe E-Mail verschickt.';
-    if (db.prepare('SELECT status FROM cases WHERE id=?').get(c.id)?.status === 'queued')
+    if (currentRound && db.prepare('SELECT status FROM cases WHERE id=?').get(c.id)?.status === 'queued')
       setStatus(c, external ? 'sent' : 'testing', note);
     else log(c.space, c.id, 'dispatch_accepted', note);
   }
