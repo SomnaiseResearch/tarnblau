@@ -1,3 +1,5 @@
+import type { Broker as CatalogBroker } from '../shared/broker-catalog.ts';
+
 export interface FamilyState {
   role: 'manager' | 'member' | 'applicant' | null;
   summaryShared: boolean;
@@ -47,19 +49,10 @@ export interface ProfileDataState {
   verification?: { email: string; expiresAt: number; canResend: boolean } | null;
 }
 
-export type BrokerRoute = 'email' | 'form' | 'portal';
-
-export interface Broker {
-  id: string;
-  name: string;
-  category: string;
-  route: BrokerRoute;
-  dispatch: string;
-  regions: string[];
-  identifiers: string[];
-  notes: string;
-  agentPolicy: string;
-}
+export type Broker = Pick<CatalogBroker,
+  'id' | 'name' | 'category' | 'route' | 'dispatch' | 'regions' | 'identifiers' | 'notes' | 'agentPolicy'
+>;
+export type BrokerRoute = Broker['route'];
 
 export interface CatalogCandidate extends Pick<Broker, 'id' | 'name' | 'category' | 'regions'> {
   curatedId?: string | null;

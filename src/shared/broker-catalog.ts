@@ -1,0 +1,53 @@
+import { z } from 'zod';
+
+const identifier = z.enum(['name', 'email', 'workEmail', 'address', 'birthDate', 'profileUrl', 'phone', 'advertisingId']);
+const source = z.url({ protocol: /^https$/ });
+const text = z.string().trim().min(1);
+
+const broker = z.strictObject({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: text,
+  category: text,
+  regions: z.array(text).min(1),
+  route: z.enum(['email', 'form', 'portal']),
+  email: z.email().nullable(),
+  url: source,
+  identifiers: z.array(identifier),
+  agentPolicy: text,
+  dispatch: z.enum(['mandate', 'signed_mandate', 'assisted']),
+  notes: text,
+  sources: z.array(source).min(1),
+  checkedAt: z.iso.date(),
+  postalEmailMatch: source.optional(),
+  advertisingIdEmailMatch: source.optional(),
+  advertisingIdPlatform: z.boolean().optional(),
+  agentEmailRegions: z.array(text).optional(),
+  requestScope: text.optional(),
+  requestSubject: text.optional(),
+  suppression: z.literal('preventive').optional(),
+}).superRefine((entry, ctx) => {
+  function invalid(field: keyof typeof entry, message: string) {
+    ctx.addIssue({ code: 'custom', path: [field], message });
+  }
+  if (entry.route === 'email' && !entry.email) invalid('email', 'Für den E-Mail-Weg fehlt die Empfängeradresse.');
+  if (entry.dispatch !== 'assisted' && (entry.route !== 'email' || !entry.identifiers.length))
+    invalid('dispatch', 'Für den Versand fehlen ein E-Mail-Weg oder Angaben zur Zuordnung.');
+  if (new Set(entry.identifiers).size !== entry.identifiers.length)
+    invalid('identifiers', 'Eine Kennung ist doppelt eingetragen.');
+  const device = entry.identifiers.includes('advertisingId');
+  if (device && (entry.dispatch !== 'assisted' || entry.identifiers.length !== 1))
+    invalid('identifiers', 'Ein Geräteverfahren benötigt eine gesonderte Freigabe und eine einzelne Werbe-ID.');
+  if (entry.advertisingIdPlatform && !device)
+    invalid('advertisingIdPlatform', 'Die Plattform ist nur bei einem Geräteverfahren zulässig.');
+  if (entry.advertisingIdEmailMatch && (!device || entry.route !== 'email' || !entry.sources.includes(entry.advertisingIdEmailMatch)))
+    invalid('advertisingIdEmailMatch', 'Für den Geräteabgleich fehlt ein belegter E-Mail-Weg.');
+  if (entry.postalEmailMatch && (entry.route !== 'email' || !entry.identifiers.includes('address') || !entry.sources.includes(entry.postalEmailMatch)))
+    invalid('postalEmailMatch', 'Für den Adressabgleich fehlt ein belegter E-Mail-Weg.');
+});
+
+export const brokerCatalog = z.array(broker).min(1).refine(
+  (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
+  'Anbieter-IDs müssen eindeutig sein.',
+);
+export type Broker = z.infer<typeof broker>;
+export type IdentifierField = z.infer<typeof identifier>;

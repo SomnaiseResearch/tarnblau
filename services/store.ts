@@ -11,7 +11,7 @@ import { lstatSync, mkdirSync, readFileSync, writeFileSync, linkSync, unlinkSync
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireRunnableWorkspace } from './restore-guard.ts';
-import type { Broker } from './engine-types.ts';
+import { brokerCatalog, type Broker } from '../src/shared/broker-catalog.ts';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const runtime = resolve(process.env.PRIVACY_DATA || join(root, '.runtime'));
@@ -359,7 +359,7 @@ export function setStatus(c: { id: string; space: string }, status: string, deta
   db.prepare('UPDATE cases SET status=?,updated=? WHERE id=?').run(status, at, c.id);
   log(c.space, c.id, status, detail, at);
 }
-export const brokers: Broker[] = JSON.parse(readFileSync(join(root, 'data/brokers.json'), 'utf8'));
+export const brokers = brokerCatalog.parse(JSON.parse(readFileSync(join(root, 'data/brokers.json'), 'utf8')));
 export const brokerById = new Map(brokers.map((b) => [b.id, b]));
 export const eu = 'AT BE BG HR CY CZ DE DK EE ES FI FR GR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(
   ' ',

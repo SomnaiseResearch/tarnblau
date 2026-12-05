@@ -1,28 +1,7 @@
-export type IdentifierField = 'name' | 'email' | 'workEmail' | 'address' | 'birthDate' | 'phone' | 'profileUrl' | 'advertisingId';
-export type IdentifierValues = Partial<Record<IdentifierField, string | string[]>>;
+import type { IdentifierField } from '../src/shared/broker-catalog.ts';
+export type { Broker, IdentifierField } from '../src/shared/broker-catalog.ts';
 
-export interface Broker {
-  id: string;
-  name: string;
-  category: string;
-  regions: string[];
-  route: 'email' | 'form' | 'portal';
-  email: string | null;
-  url: string;
-  identifiers: IdentifierField[];
-  agentPolicy: string;
-  dispatch: 'mandate' | 'signed_mandate' | 'assisted';
-  notes: string;
-  sources: string[];
-  checkedAt: string;
-  postalEmailMatch?: string;
-  advertisingIdEmailMatch?: string;
-  advertisingIdPlatform?: boolean;
-  agentEmailRegions?: string[];
-  requestScope?: string;
-  requestSubject?: string;
-  suppression?: 'preventive';
-}
+export type IdentifierValues = Partial<Record<IdentifierField, string | string[]>>;
 
 export interface AdvertisingId {
   value: string;

@@ -7,6 +7,7 @@ import { parseArgs, promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
 import { entries } from 'tar';
 import { z } from 'zod';
+import { brokerCatalog } from '../src/shared/broker-catalog.ts';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const repository = 'https://github.com/datenanfragen/data';
@@ -47,7 +48,6 @@ const companySchema = z.object({
   sources: z.array(z.string()).optional(),
   quality: z.string().optional(),
 });
-const curatedSchema = z.array(z.object({ id: z.string() }));
 const reviewSchema = z.array(z.object({
   sourceId: z.string(),
   id: z.string().nullable(),
@@ -299,7 +299,7 @@ async function main(): Promise<void> {
   const archive = options.archive !== undefined
     ? await collectBytes(createReadStream(options.archive), archiveLimit)
     : await fetchSource(`https://codeload.github.com/datenanfragen/data/tar.gz/${revision}`, archiveLimit);
-  const curated = readJson(curatedSchema, await readFile(join(project, 'data/brokers.json')), 'Betriebskatalog');
+  const curated = readJson(brokerCatalog, await readFile(join(project, 'data/brokers.json')), 'Betriebskatalog');
   const reviewsBytes = await readFile(join(project, 'data/source-reviews.json')).catch((error: unknown) => {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
     throw error;
