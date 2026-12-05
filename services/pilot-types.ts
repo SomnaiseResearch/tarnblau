@@ -22,6 +22,7 @@ export interface PublishedRoute extends PolicyRoute {
   advertisingIdEvidence?: string;
   futureCoverage?: true;
   acceptsServiceReply?: true;
+  privateMailScope?: string;
 }
 
 export interface AutomaticPolicyDocument {
@@ -46,6 +47,7 @@ interface AutomaticRoute extends RouteIdentity {
   channel: PilotChannel;
   inlineMandate?: true;
   coveredBy?: string;
+  privateMailScope?: string;
 }
 
 interface ScopeIdentity {

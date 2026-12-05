@@ -8,6 +8,8 @@ import { brokerMailWire } from './helpers/account-wire.ts';
 import type { BrokerMail } from './helpers/account-wire.ts';
 import { required, sqlText } from './helpers/sql.ts';
 import type { ActiveAccount } from '../services/accounts.ts';
+import type { Broker } from '../services/engine-types.ts';
+import type { PilotScope } from '../services/pilot-types.ts';
 
 const runtime = mkdtempSync(join(tmpdir(), 'privacy-private-email-office-'));
 const agent = 'Synthetische EU-Vertretung';
@@ -23,7 +25,8 @@ Object.assign(process.env, {
   RESEND_API_KEY: 'synthetic-broker-key',
 });
 delete process.env.PRIVACY_DISPATCH_KEYS;
-const { db, digest, now, unseal } = await import('../services/store.ts');
+const { brokerById, db, digest, now, seal, unseal } = await import('../services/store.ts');
+const { storedAuthorization } = await import('../services/authorization.ts');
 const { activeAccount, registerAccount, verifyAccountEmail } = await import('../services/accounts.ts');
 const { beginLinkedEmail, removeProfileData, verifyLinkedEmail } = await import('../services/profile-data.ts');
 const { makePilotInvite, publishAutomaticPolicy } = await import('../services/pilot.ts');
@@ -92,9 +95,9 @@ function publish(route: ReturnType<typeof policyRoute>) {
   return publishAutomaticPolicy({ validUntil: '2099-01-01T00:00:00Z', routes: [route] });
 }
 
-async function automaticProfile(account: ActiveAccount, ids: string[], waiting = false) {
+async function automaticProfile(account: ActiveAccount, ids: string[], waiting = false, country = 'FR') {
   await createProfile(account.space, {
-    name, email: account.email, country: 'FR', mode: 'live', enrollment: 'automatic', consent: true,
+    name, email: account.email, country, mode: 'live', enrollment: 'automatic', consent: true,
     signature: { name, version: waiting ? 3 : 2, agent }, brokers: ids,
     ...(waiting ? { futureBrokers: true, awaitingCoverage: true, excludedBrokers: [] } : {}),
   }, false, account);
@@ -226,4 +229,246 @@ test('Ein später freigegebener Adresshändler erhält nur die bestätigte Haupt
   processOfficeAutomation();
   assert.equal(await tick(), false);
   assert.equal(mail.length, 1);
+});
+
+test('Ividence verarbeitet eine bestätigte Adresse pro Nachricht und beschränkt die Anfrage auf Newsli', async () => {
+  const broker = 'ividence-newsli-fr';
+  assert.throws(() => publish(policyRoute(broker, { futureCoverage: true })), /fortlaufenden Vollmacht/);
+  assert.equal(publish(policyRoute(broker)).routes, 1);
+  const account = await verifiedAccount();
+  linkEmail(account, first);
+  beginLinkedEmail(account, pending, false);
+  await automaticProfile(account, [broker]);
+  const c = required(snapshot(account.space).cases[0]);
+  processOfficeAutomation();
+  const initial = queued(c.id);
+  await expectIndividualDelivery(primary, 'privacy@ividence.com');
+  const primaryMail = required(mail[0]);
+  assert.match(primaryMail.text, /Ividence's own Newsli Media editorial newsletters/);
+  assert.ok(!primaryMail.text.includes(name));
+
+  db.prepare('UPDATE cases SET due=? WHERE id=?').run(new Date(Date.now() - 60000).toISOString(), c.id);
+  scheduleDueFollowups();
+  const followup = queued(c.id, 'followup');
+  assert.ok(followup.text.includes('Original transmission: ' + initial.id));
+  assert.equal(await tick(), true);
+  const followupMail = required(mail[1]);
+  assert.equal(followupMail.to, primaryMail.to);
+  assert.deepEqual(followupMail.attachments, []);
+  for (const value of [name, primary, first, pending]) assert.ok(!followupMail.text.includes(value));
+
+  const result = { status: 'confirmed', note: 'Synthetische Löschbestätigung' };
+  recordReply(account.space, c.id, { ...result, deliveryId: initial.id }, 'operator');
+  scheduleProfileRetries();
+  processOfficeAutomation();
+  const next = queued(c.id);
+  assert.notEqual(next.id, initial.id);
+  await expectIndividualDelivery(first, 'privacy@ividence.com');
+  assert.ok(!required(mail[2]).text.includes(name));
+  assert.throws(() => recordReply(account.space, c.id, { ...result, deliveryId: initial.id }, 'operator'), /aktuellen Versand/);
+  recordReply(account.space, c.id, { ...result, deliveryId: next.id }, 'operator');
+  const coverage = caseDetail(account.space, c.id).identifierCoverage;
+  assert.deepEqual(coverage.map(({ value, result }) => [value, result]), [[primary, 'confirmed'], [first, 'confirmed']]);
+  assert.ok(coverage.every(({ history }) => history.length === 1));
+});
+
+test('LoudingAds erhält in Spanien Name und jeweils eine Adresse und hält geänderte Freigaben zurück', async () => {
+  const broker = 'loudingads-es';
+  const recipient = 'info@loudingads.com';
+  const route = policyRoute(broker, { countries: ['ES'] });
+  const validUntil = '2099-01-01T00:00:00Z';
+  assert.throws(() => publish(policyRoute(broker)), /Land/);
+  assert.throws(() => publish({ ...route, acceptsServiceReply: false }), /E-Mail-Einreichung/);
+  assert.throws(() => publish({ ...route, acceptsOnlineMandate: false }), /Online-Vollmacht/);
+  assert.equal(publish(route).routes, 1);
+  const account = await verifiedAccount();
+  linkEmail(account, first);
+  await automaticProfile(account, [broker], false, 'ES');
+  const signedBeforeRefresh = required(storedAuthorization(account.space));
+  const c = required(snapshot(account.space).cases[0]);
+  processOfficeAutomation();
+  const primaryJob = queued(c.id);
+  publishAutomaticPolicy({ validUntil, routes: [] });
+  assert.equal(await tick(), true);
+  assert.equal(mail.length, 0);
+  assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(primaryJob.id), 'stage'), 'scope_blocked');
+  publish(route);
+  processOfficeAutomation();
+  assert.equal(queued(c.id).id, primaryJob.id);
+
+  const original = required(brokerById.get(broker));
+  const changedRights = 'https://fixture.example.invalid/changed-rights-document';
+  const privateEmailMatch = { ...required(original.privateEmailMatch), rights: changedRights };
+  brokerById.set(broker, { ...original, privateEmailMatch, sources: [...original.sources, changedRights] });
+  try {
+    assert.equal(await tick(), true);
+    assert.equal(mail.length, 0);
+    assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(primaryJob.id), 'stage'), 'scope_blocked');
+    publish(policyRoute(broker, { countries: ['ES'], autoSubmit: undefined }));
+    processOfficeAutomation();
+    assert.equal(await tick(), false);
+    assert.equal(publish(route).routes, 1);
+    processOfficeAutomation();
+    assert.equal(queued(c.id).id, primaryJob.id);
+    await expectIndividualDelivery(primary, recipient);
+    assert.equal(await tick(), false);
+    assert.deepEqual(storedAuthorization(account.space), signedBeforeRefresh);
+  } finally {
+    brokerById.set(broker, original);
+  }
+  publish(route);
+  assert.ok(required(mail[0]).text.includes('Name: ' + name));
+  assert.ok(required(mail[0]).text.includes('Email address: ' + primary));
+  assert.match(required(mail[0]).text, /consumer advertising records for which LoudingAds S\.L\. is the controller/);
+  db.prepare('UPDATE cases SET due=? WHERE id=?').run(new Date(Date.now() - 60000).toISOString(), c.id);
+  scheduleDueFollowups();
+  assert.ok(queued(c.id, 'followup').text.includes('Original transmission: ' + primaryJob.id));
+  assert.equal(await tick(), true);
+  const followup = required(mail[1]);
+  assert.deepEqual(followup.attachments, []);
+  for (const value of [name, primary, first]) assert.ok(!followup.text.includes(value));
+
+  const result = { status: 'confirmed', note: 'Synthetische Löschbestätigung' };
+  recordReply(account.space, c.id, { ...result, deliveryId: primaryJob.id }, 'operator');
+  scheduleProfileRetries();
+  processOfficeAutomation();
+  const aliasJob = queued(c.id);
+  for (const change of [
+    { email: 'changed@example.invalid' },
+    { requestScope: 'a different data processing purpose' },
+    { requestSubject: 'Different request subject' },
+    { regions: ['ES', 'FR'] },
+    { category: 'Werbedaten' },
+  ] satisfies Partial<Broker>[]) {
+    brokerById.set(broker, { ...original, ...change });
+    try {
+      assert.equal(await tick(), true);
+      assert.equal(mail.length, 2);
+      assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(aliasJob.id), 'stage'), 'scope_blocked');
+      publish(route);
+      processOfficeAutomation();
+      assert.equal(await tick(), false);
+      assert.equal(snapshot(account.space).automaticDeliveryUnavailable, true);
+    } finally {
+      brokerById.set(broker, original);
+    }
+    publish(route);
+    processOfficeAutomation();
+    assert.equal(queued(c.id).id, aliasJob.id);
+  }
+  await expectIndividualDelivery(first, recipient);
+  assert.ok(required(mail[2]).text.includes('Name: ' + name));
+  assert.ok(required(mail[2]).text.includes('Email address: ' + first));
+  recordReply(account.space, c.id, { ...result, deliveryId: aliasJob.id }, 'operator');
+  const coverage = caseDetail(account.space, c.id).identifierCoverage;
+  assert.deepEqual(coverage.map(({ value, result }) => [value, result]), [[primary, 'confirmed'], [first, 'confirmed']]);
+
+  scheduleProfileRetries();
+  scheduleCycles(required(snapshot(account.space).nextRun));
+  processOfficeAutomation();
+  const outgoing = queued(c.id);
+  brokerById.set(broker, { ...original, identifiers: ['email'] });
+  try {
+    publish(route);
+    assert.equal(await tick(), true);
+    assert.equal(mail.length, 3);
+    assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(outgoing.id), 'stage'), 'data_changed');
+    scheduleChangedMail();
+    processOfficeAutomation();
+    assert.equal(await tick(), false);
+  } finally {
+    brokerById.set(broker, original);
+  }
+});
+
+test('Fortlaufend aufgenommene Privatmail-Routen behalten nach neuer Quellenfreigabe nur den Hauptabgleich', async () => {
+  const broker = 'loudingads-es';
+  const route = policyRoute(broker, { countries: ['ES'], futureCoverage: true });
+  const account = await verifiedAccount();
+  linkEmail(account, first);
+  await automaticProfile(account, [], true, 'ES');
+  const originalAuthorization = required(storedAuthorization(account.space));
+  publish(route);
+  scheduleCoverage(now());
+  const c = required(snapshot(account.space).cases[0]);
+  processOfficeAutomation();
+  const job = queued(c.id);
+  const original = required(brokerById.get(broker));
+  const lookup = 'https://fixture.example.invalid/updated-lookup-source';
+  const privateEmailMatch = { ...required(original.privateEmailMatch), lookup };
+  brokerById.set(broker, { ...original, privateEmailMatch, sources: [...original.sources, lookup] });
+  try {
+    assert.equal(await tick(), true);
+    assert.equal(mail.length, 0);
+    publish(policyRoute(broker, { countries: ['ES'], futureCoverage: false }));
+    processOfficeAutomation();
+    assert.equal(await tick(), false);
+    publish(route);
+    processOfficeAutomation();
+    assert.equal(queued(c.id).id, job.id);
+    await expectIndividualDelivery(primary, 'info@loudingads.com');
+    assert.ok(required(mail[0]).text.includes('Name: ' + name));
+    assert.deepEqual(storedAuthorization(account.space), originalAuthorization);
+    recordReply(account.space, c.id, {
+      status: 'confirmed', note: 'Synthetische Löschbestätigung', deliveryId: job.id,
+    }, 'operator');
+    scheduleProfileRetries();
+    processOfficeAutomation();
+    assert.equal(await tick(), false);
+    assert.equal(mail.length, 1);
+  } finally {
+    brokerById.set(broker, original);
+  }
+});
+
+test('Alte Privatmail-Aufträge ohne gespeicherten Umfang bleiben nach Quellenwechsel angehalten', async () => {
+  const broker = 'ividence-newsli-fr';
+  const route = policyRoute(broker);
+  const account = await verifiedAccount();
+  publish(route);
+  await automaticProfile(account, [broker]);
+  const readScope = db.prepare('SELECT scope FROM pilot_scopes WHERE space=?');
+  const scope = unseal<PilotScope>(sqlText(readScope.get(account.space), 'scope'));
+  assert.ok(scope.automatic);
+  const pinned = required(scope.routes.find(({ id }) => id === broker));
+  assert.ok(pinned.privateMailScope);
+  delete pinned.privateMailScope;
+  db.prepare('UPDATE pilot_scopes SET scope=? WHERE space=?').run(seal(scope), account.space);
+  const c = required(snapshot(account.space).cases[0]);
+  processOfficeAutomation();
+  const job = queued(c.id);
+  const original = required(brokerById.get(broker));
+  const rights = 'https://fixture.example.invalid/new-legacy-rights-source';
+  const privateEmailMatch = { ...required(original.privateEmailMatch), rights };
+  brokerById.set(broker, { ...original, privateEmailMatch, sources: [...original.sources, rights] });
+  try {
+    publish(route);
+    assert.equal(await tick(), true);
+    processOfficeAutomation();
+    assert.equal(await tick(), false);
+    assert.equal(mail.length, 0);
+    assert.equal(sqlText(db.prepare('SELECT stage FROM jobs WHERE id=?').get(job.id), 'stage'), 'scope_blocked');
+  } finally {
+    brokerById.set(broker, original);
+  }
+  publish(route);
+  processOfficeAutomation();
+  await expectIndividualDelivery(primary, 'privacy@ividence.com');
+});
+
+test('Die katalogisierte Quellenstruktur erhält die Freigabe bisheriger Privatmail-Wege', async () => {
+  const broker = 'tagadamedia-fr';
+  const account = await verifiedAccount();
+  const current = required(brokerById.get(broker));
+  const { privateEmailMatch, ...previous } = current;
+  assert.ok(privateEmailMatch);
+  brokerById.set(broker, previous);
+  try {
+    publish(policyRoute(broker));
+    await automaticProfile(account, [broker]);
+  } finally {
+    brokerById.set(broker, current);
+  }
+  processOfficeAutomation();
+  await expectIndividualDelivery(primary, 'dpo@tagadamedia.com');
 });

@@ -105,6 +105,7 @@ export function authorizeBrokerEnvelope(
     return null;
   const broker = brokerById.get(job.broker);
   const directory = !!broker && directoryPhoneRoute(broker);
+  const privateEmail = !!broker && privateEmailRoute(broker);
   const sender = brokerSender();
   const { identifierKeys: previous, targetedIdentifierKeys, recipientNoticeRequested, ...body } = unseal<MailDraft>(job.payload);
   if (typeof body.text !== 'string')
@@ -133,7 +134,7 @@ export function authorizeBrokerEnvelope(
     !signed ||
     body.to !== broker.email ||
     !(
-      (!directory && pilotAllows(job.space, profile, broker, body.attachments?.[0]?.content ?? signed?.content, at)) ||
+      (!directory && !privateEmail && pilotAllows(job.space, profile, broker, body.attachments?.[0]?.content ?? signed?.content, at)) ||
       approvedOfficeEmail(job, profile, broker, { identifierKeys: previous, targetedIdentifierKeys }, at)
     )
   )
@@ -153,9 +154,8 @@ export function authorizeBrokerEnvelope(
   const stored = db
     .prepare('SELECT payload,provider_key FROM broker_delivery_envelopes WHERE job=?')
     .get(job.id) as { payload: string; provider_key: string } | undefined;
-  const referenceOnly = job.kind === 'recipient-followup' ||
-    (job.kind === 'followup' && (directory || privateEmailRoute(broker)));
-  const attachments = referenceOnly ? [] : directory ? [signed] : body.attachments ?? [signed];
+  const referenceOnly = job.kind === 'recipient-followup' || (job.kind === 'followup' && (directory || privateEmail));
+  const attachments = referenceOnly ? [] : directory || privateEmail ? [signed] : body.attachments ?? [signed];
   if (stored) {
     const payload = unseal<BrokerEnvelope>(stored.payload);
     if (

@@ -15,12 +15,25 @@ const directoryPublication = {
   text: 'Bitte entfernen Sie einen gegebenenfalls zu dieser Rufnummer veröffentlichten privaten Eintrag aus Das Telefonbuch und Das Örtliche. Die betroffene Person widerspricht der weiteren Veröffentlichung dieses Eintrags.',
 };
 const directoryEmailSource = 'https://www.telefonbuch.de/Datenschutz';
-const privateEmailSources = new Map<string, readonly string[]>([
-  ['tagadamedia-fr', ['https://contest-fr.tagadamedia.com/about/rgpd', 'https://subscription-fr.tagadamedia.com/']],
-  ['zecible-note-bleue-fr', ['https://mydata.zecible.fr/faq', 'https://mydata.zecible.fr/']],
+type PrivateEmailMatch = NonNullable<Broker['privateEmailMatch']>;
+const legacyPrivateSources = new Map<string, PrivateEmailMatch>([
+  ['tagadamedia-fr', { rights: 'https://contest-fr.tagadamedia.com/about/rgpd', lookup: 'https://subscription-fr.tagadamedia.com/' }],
+  ['zecible-note-bleue-fr', { rights: 'https://mydata.zecible.fr/faq', lookup: 'https://mydata.zecible.fr/' }],
 ]);
 
-export const privateEmailRoute = (broker: Broker) => privateEmailSources.has(broker.id);
+const privateEmailSources = (broker: Broker) => broker.privateEmailMatch ?? legacyPrivateSources.get(broker.id);
+export const privateEmailRoute = (broker: Broker) => !!privateEmailSources(broker);
+
+export function privateEmailRouteEvidence(broker: Broker) {
+  const sources = privateEmailSources(broker);
+  if (!sources) return null;
+  const previous = legacyPrivateSources.get(broker.id);
+  const complete = broker.sources.includes(sources.rights) && broker.sources.includes(sources.lookup);
+  // The annotation alone does not change approvals for the two previously documented routes.
+  if (complete && previous?.rights === sources.rights && previous.lookup === sources.lookup) return null;
+  return [sources.rights, sources.lookup, complete];
+}
+
 export const directoryPhoneRoute = (broker: Broker) => broker.id === 'dastelefonbuch';
 
 export function deviceEmailRoute(broker: Broker) {
@@ -39,12 +52,13 @@ export function officeMailRequest(broker: Broker | undefined, country: string) {
       broker.phoneEmailMatch === directoryEmailSource && broker.sources.includes(directoryEmailSource);
     return documented ? directoryPublication : null;
   }
-  const privateSources = privateEmailSources.get(broker.id);
+  const privateSources = privateEmailSources(broker);
   if (privateSources && (
     !eu.includes(country) || !matches(broker, country) ||
-    broker.dispatch !== 'assisted' || broker.category !== 'Adresshandel' ||
-    broker.identifiers.length !== 1 || broker.identifiers[0] !== 'email' ||
-    !headerEmail.test(broker.email) || !privateSources.every((source) => broker.sources.includes(source))
+    broker.dispatch !== 'assisted' || !broker.identifiers.includes('email') ||
+    broker.identifiers.some((field) => field !== 'name' && field !== 'email') ||
+    !headerEmail.test(broker.email) || !broker.sources.includes(privateSources.rights) ||
+    !broker.sources.includes(privateSources.lookup)
   )) return null;
   if (broker.identifiers.includes('advertisingId') && (!deviceEmailRoute(broker) || !eu.includes(country))) return null;
   if (eu.includes(country)) return gdpr;

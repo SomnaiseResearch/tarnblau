@@ -236,16 +236,17 @@ function queueReviewedEmail(
   const { values: allValues, missing, targeted, targets } = identifiersForRound(c.id, broker, profile);
   const privateEmail = privateEmailRoute(broker);
   const directory = directoryPhoneRoute(broker);
+  const referenceOnly = !isInitial && (privateEmail || directory);
   const single = isInitial && (singleIdentifierOfficeMail(broker) || automatic && broker.identifiers.includes('address'));
   const targetEntries = single ? officeCycleEntries(c.id, broker, profile, targets) : [];
   const singleTarget = targetEntries[0];
   const values = singleTarget?.values ?? allValues;
-  const earlier = previous ?? (!isInitial && directory ? previousOfficeRequest(c.id) : null);
+  const earlier = previous ?? (referenceOnly ? previousOfficeRequest(c.id) : null);
   const priorPayload = earlier?.payload;
   const recipient = broker.email;
   const request = officeMailRequest(broker, profile.country);
   const requestRecipients = isInitial && !directory && mayRequestRecipientNotice(c.space, profile.country, broker.id);
-  if (directory && !isInitial && !earlier)
+  if (referenceOnly && !earlier)
     reject('Für diese Nachfrage fehlt die Versandreferenz der ursprünglichen Nachricht.');
   if (
     !request ||
@@ -272,10 +273,10 @@ function queueReviewedEmail(
   const sentTargets = singleTarget ? [singleTarget.key] : targeted ? targets : undefined;
   const body: MailDraft = {
     to: recipient,
-    identifierKeys: isInitial || primaryOnly ? identifierKeys(values) : priorPayload?.identifierKeys,
-    targetedIdentifierKeys: isInitial ? sentTargets : primaryOnly ? undefined : priorPayload?.targetedIdentifierKeys,
+    identifierKeys: isInitial || (primaryOnly && !referenceOnly) ? identifierKeys(values) : priorPayload?.identifierKeys,
+    targetedIdentifierKeys: isInitial ? sentTargets : primaryOnly && !referenceOnly ? undefined : priorPayload?.targetedIdentifierKeys,
     ...(requestRecipients ? { recipientNoticeRequested: true } : {}),
-    ...(!isInitial && (privateEmail || directory) ? { attachments: [] } : {}),
+    ...(referenceOnly ? { attachments: [] } : {}),
     subject: isInitial && !directory && broker.requestSubject
       ? broker.requestSubject
       : (isInitial ? request.subject : directory ? 'Nachfrage zum privaten Verzeichniseintrag' : 'Follow-up regarding privacy request') + ' [' + c.id + ']',
@@ -301,7 +302,7 @@ function queueReviewedEmail(
         ? [
             'We are contacting you on behalf of the data subject identified below.',
             ...identifierLines(values),
-            ...(broker.requestScope ? ['This request concerns your ' + broker.requestScope + '.'] : []),
+            ...(broker.requestScope ? ['This request concerns ' + (privateEmail ? '' : 'your ') + broker.requestScope + '.'] : []),
             request.text,
             suppressionRequest(broker),
             ...(requestRecipients ? [recipientNoticeRequest] : []),
@@ -357,15 +358,18 @@ export function approvedOfficeEmail(
 ) {
   if (!officeEnabled() || !officeScopeAllows(job.space, profile, broker, at) ||
       !privateEmailScopeAvailable(broker, job.space, profile)) return false;
-  if (directoryPhoneRoute(broker)) {
-    if (!officeMailRequest(broker, profile.country) || !hasDirectoryMandate(job.space, broker.id) ||
-        job.kind === 'recipient-followup') return false;
-    if (job.kind === 'followup') {
-      const previous = previousOfficeRequest(job.case_id)?.payload;
-      if (previous?.identifierKeys?.length !== 2 || previous.targetedIdentifierKeys?.length !== 1 ||
-          !withinIdentifierScope(identifiers.identifierKeys, new Set(previous.identifierKeys), true) ||
-          !withinIdentifierScope(identifiers.targetedIdentifierKeys, new Set(previous.targetedIdentifierKeys), true)) return false;
-    }
+  const directory = directoryPhoneRoute(broker);
+  const privateEmail = privateEmailRoute(broker);
+  if (directory && (!officeMailRequest(broker, profile.country) || !hasDirectoryMandate(job.space, broker.id) ||
+      job.kind === 'recipient-followup')) return false;
+  if ((directory || privateEmail) && job.kind === 'followup') {
+    const previous = previousOfficeRequest(job.case_id)?.payload;
+    if (previous?.to !== broker.email || previous?.identifierKeys?.length !== broker.identifiers.length ||
+        previous.targetedIdentifierKeys?.length !== 1 ||
+        !withinIdentifierScope(identifiers.identifierKeys, new Set(previous.identifierKeys), true)) return false;
+    // Older continuing private-mail drafts kept only the complete, verified primary identity keys.
+    if ((directory || identifiers.targetedIdentifierKeys !== undefined) &&
+        !withinIdentifierScope(identifiers.targetedIdentifierKeys, new Set(previous.targetedIdentifierKeys), true)) return false;
   }
   const approval = job.kind === 'recipient-followup'
     ? db.prepare(`

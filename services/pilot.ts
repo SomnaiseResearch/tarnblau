@@ -3,7 +3,7 @@ import { drpConfigured, drpTarget } from './drp-wire.ts';
 import { brokerSender, dispatchGatewayConfig, remoteBrokerDelivery } from './dispatch-config.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { authorizationAttachment, authorizationTerms, isAuthorizationPdf, storedAuthorization } from './authorization.ts';
-import { canAutomateOfficeMail } from './office-mail-policy.ts';
+import { canAutomateOfficeMail, officeMailRequest, privateEmailRoute, privateEmailRouteEvidence } from './office-mail-policy.ts';
 import { identifiersForBroker, professionalAddress } from './identifiers.ts';
 import { withProfileData } from './profile-data.ts';
 import type { ActiveAccount } from './accounts.ts';
@@ -81,10 +81,28 @@ function routeDigest(broker: Broker) {
   if (broker.dispatch === 'assisted') descriptor.push(broker.url, broker.agentPolicy, broker.regions);
   if (broker.removalScope) descriptor.push(broker.removalScope, broker.phoneEmailMatch);
   if (broker.advertisingIdEmailMatch) descriptor.push(broker.advertisingIdEmailMatch, broker.advertisingIdPlatform === true);
+  const privateEvidence = privateEmailRouteEvidence(broker);
+  if (privateEvidence) descriptor.push(['private-email', ...privateEvidence]);
   if (broker.suppression) descriptor.push(broker.suppression);
   if (broker.requestScope) descriptor.push(broker.requestScope);
   if (broker.requestSubject) descriptor.push(broker.requestSubject);
   return digest(JSON.stringify(descriptor));
+}
+
+type PrivateMailApproval = Pick<PublishedRoute, 'channel' | 'autoSubmit' | 'acceptsServiceReply'>;
+
+function privateMailScopeDigest(broker: Broker, country: string, route: PrivateMailApproval) {
+  if (!broker.privateEmailMatch || route.channel !== 'office' || route.autoSubmit !== 'email' ||
+      route.acceptsServiceReply !== true) return null;
+  const request = officeMailRequest(broker, country);
+  if (!request) return null;
+  // Every published automatic mail route already requires affirmative acceptance of the online mandate.
+  return digest(JSON.stringify([
+    'private-office-mail-single-address-v1', broker.id, country, [...broker.regions].sort(), broker.email,
+    broker.route, broker.dispatch, route.channel, route.autoSubmit, [...broker.identifiers].sort(),
+    broker.category, broker.requestScope, broker.requestSubject ?? request.subject, request.text,
+    broker.suppression, broker.removalScope, 'accepted-online-mandate', route.acceptsServiceReply,
+  ]));
 }
 
 export const pilotTransportReady = () =>
@@ -121,7 +139,8 @@ function approvedRoute(broker: Broker | undefined, country: string, channel: unk
         }
       : null;
   }
-  if (channel === 'office' && broker.dispatch === 'assisted' && broker.url)
+  if (channel === 'office' && broker.dispatch === 'assisted' && broker.url &&
+      (!privateEmailRoute(broker) || officeMailRequest(broker, country)))
     return { id: broker.id, channel, fingerprint: routeDigest(broker), identifiers: broker.identifiers };
   if (
     channel === 'email' &&
@@ -146,6 +165,7 @@ function routeAvailable(route: PublishedRoute, country: string) {
   if (!broker) return false;
   const valid = approvedRoute(broker, country, route.channel);
   if (!valid || valid.fingerprint !== route.fingerprint) return false;
+  if (route.privateMailScope && route.privateMailScope !== privateMailScopeDigest(broker, country, route)) return false;
   if (route.autoSubmit === 'email' && !canAutomateOfficeMail(broker, country, route)) return false;
   if (route.channel === 'email') return pilotTransportReady();
   return route.channel === 'office' ? officeEnabled() : drpConfigured();
@@ -224,6 +244,9 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
         throw pilotError('Dieser Weg passt nicht zur fortlaufenden Vollmacht.');
       if ((approval.inlineMandate || autoSubmit === 'email' || futureCoverage === true) && acceptsOnlineMandate !== true)
         throw pilotError('Die Annahme der Online-Vollmacht muss für diesen Weg ausdrücklich bestätigt sein.');
+      const privateMailScope = privateMailScopeDigest(provider, country, {
+        channel: approval.channel, autoSubmit, acceptsServiceReply: acceptsServiceReply === true ? true : undefined,
+      });
       return {
         ...approval,
         country,
@@ -234,6 +257,7 @@ export function publishAutomaticPolicy(input: unknown, at = Date.now()) {
         ...(postalAddressEvidence !== undefined ? { postalAddressEvidence } : {}),
         ...(advertisingIdEvidence !== undefined ? { advertisingIdEvidence } : {}),
         ...(futureCoverage === true ? { futureCoverage: true } : {}),
+        ...(privateMailScope ? { privateMailScope } : {}),
       };
     });
   });
@@ -276,7 +300,15 @@ export function automaticScopeRoute(
   const pinned = scope.routes.find(({ id }) => id === broker.id);
   if (!policy || scope.agent !== policy.agent || !pinned) return null;
   if (!verifiedAutomaticEmail(space, scope.email)) return null;
-  return currentAutomaticRoute(scope, pinned, broker, policy);
+  const route = currentAutomaticRoute(scope, pinned, broker, policy);
+  if (!route || !pinned.privateMailScope) return route;
+  const signed = storedAuthorization(space);
+  if (!signed || signed.agent !== scope.agent) return null;
+  if (pinned.coveredBy) {
+    return signed.id === pinned.coveredBy && scope.coverage?.authorization === signed.id &&
+      signed.coverageCountry === scope.country ? route : null;
+  }
+  return signed.brokers.includes(broker.id) ? route : null;
 }
 
 function currentAutomaticRoute(
@@ -286,10 +318,13 @@ function currentAutomaticRoute(
     (r) =>
       r.id === broker.id &&
       r.country === scope.country &&
-      r.channel === pinned.channel &&
-      r.fingerprint === pinned.fingerprint,
+      r.channel === pinned.channel,
   );
   if (!route || !routeAvailable(route, scope.country)) return null;
+  if (pinned.privateMailScope) {
+    if (pinned.privateMailScope !== privateMailScopeDigest(broker, scope.country, route) ||
+        (route.fingerprint !== pinned.fingerprint && route.privateMailScope !== pinned.privateMailScope)) return null;
+  } else if (route.fingerprint !== pinned.fingerprint) return null;
   if (pinned.coveredBy && (!route.futureCoverage || !fitsContinuingAuthorization(broker, scope.country, route)))
     return null;
   return route;
@@ -468,9 +503,11 @@ export function consumeAutomaticEnrollment(
         409,
       );
     const { id, channel, fingerprint, inlineMandate } = approved;
+    const privateMailScope = privateMailScopeDigest(broker, profile.country, approved);
     if (channel === 'email' && broker.identifiers.includes('workEmail') && !professionalAddress(profile))
       throw pilotError('Für diese Anbieter wird eine bestätigte berufliche E-Mail-Adresse benötigt.');
-    return { id, channel, fingerprint, ...(inlineMandate ? { inlineMandate: true } : {}) };
+    return { id, channel, fingerprint, ...(inlineMandate ? { inlineMandate: true } : {}),
+      ...(privateMailScope ? { privateMailScope } : {}) };
   });
   const identity = identityOf(profile.email);
   if (db.prepare('SELECT 1 FROM pilot_scopes WHERE identity=?').get(identity))
@@ -532,7 +569,9 @@ export function expandAutomaticCoverage(at: number) {
         identifiersForBroker(broker, profile).missing.length
       ) continue;
       const { id, channel, fingerprint, inlineMandate } = route;
-      scope.routes.push({ id, channel, fingerprint, inlineMandate, coveredBy: authorization.id });
+      const privateMailScope = privateMailScopeDigest(broker, scope.country, route);
+      scope.routes.push({ id, channel, fingerprint, inlineMandate, coveredBy: authorization.id,
+        ...(privateMailScope ? { privateMailScope } : {}) });
       additions.push(broker);
     }
     if (additions.length) {
@@ -757,7 +796,7 @@ function matchesScope(
   if (!route) return false;
   if (route.channel === 'drp')
     return includeAssisted === true && drpTarget(broker, profile.country)?.fingerprint === route.fingerprint;
-  if (route.fingerprint !== routeDigest(broker)) return false;
+  if (!scope.automatic && route.fingerprint !== routeDigest(broker)) return false;
   if (broker.dispatch === 'assisted') return includeAssisted;
   if (broker.identifiers.includes('workEmail') && !professionalAddress(profile)) return false;
   if (broker.dispatch === 'mandate') return true;

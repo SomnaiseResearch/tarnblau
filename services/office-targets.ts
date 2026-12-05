@@ -41,7 +41,7 @@ function currentTargets(caseId: string, broker: Broker, profile: Profile): Cycle
       if (field === 'phone' && typeof values.name === 'string')
         entries.push({ key, values: { name: values.name, phone: value } });
     } else if (field === 'email' && singlePrivateEmail)
-      entries.push({ key, values: { email: value } });
+      entries.push({ key, values: typeof values.name === 'string' ? { name: values.name, email: value } : { email: value } });
     else if (field === 'advertisingId' && broker.identifiers.length === 1)
       entries.push({ key, values: { advertisingId: value } });
     else if (field === 'address' && typeof values.name === 'string')
