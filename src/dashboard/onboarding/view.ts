@@ -1,7 +1,8 @@
 import { html, nothing } from 'lit';
-import { countryName, pixelIcon } from './presentation.ts';
-import { advertisingIdForm, linkedEmailForm } from './profile-data-ui.ts';
-import type { AuthorizationTerms, Broker, DashboardState } from './types.ts';
+import { countryName, pixelIcon } from '../presentation.ts';
+import { advertisingIdForm, linkedEmailForm } from '../profile-data-ui.ts';
+import type { AuthorizationTerms, Broker, DashboardState } from '../types.ts';
+import type { SetupMode } from './offer.ts';
 
 export function signaturePanel(terms: AuthorizationTerms | undefined | null) {
   return terms ? html`<fieldset class="signature-panel">
@@ -12,7 +13,7 @@ export function signaturePanel(terms: AuthorizationTerms | undefined | null) {
   </fieldset>` : nothing;
 }
 
-export function onboardingForm(state: DashboardState, modes: readonly (readonly [string, string])[]) {
+export function onboardingForm(state: DashboardState, modes: readonly (readonly [SetupMode, string])[]) {
   const modeSelector = state.production && modes.length === 1
     ? html`<input type="hidden" name="sendMode" value=${modes[0][0]}>`
     : modes.length > 1

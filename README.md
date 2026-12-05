@@ -15,6 +15,8 @@ Kontozugang, Dashboard und die Animationen der öffentlichen Website liegen als 
 
 - `src/account/` enthält die mit Hono serverseitig gerenderten Kontoformulare, Sprachtexte und mit Zod geprüfte API-Antworten. Die Sprache folgt der Browsereinstellung und lässt sich wechseln.
 - `src/dashboard/` enthält Lit-Komponenten für Übersicht, Anfragen, Verlauf, Anbieter, Profil und die Eingabedialoge. Der Katalog unter `src/shared/broker-catalog.ts` definiert den gemeinsamen Datentyp und prüft die Betriebsdaten beim Laden.
+- `src/dashboard/onboarding/` bündelt die Anbieterauswahl, das Formular und die Zustimmung beim ersten Schutzauftrag.
+- `services/marketing/` trennt redaktionelle Inhalte von den Hono-Templates für öffentlich erreichbare Seiten und die Sitemap.
 - `services/api.ts` und `services/http/` bilden die Hono-Web-API. Die Dienste für Terminplanung, Mailversand, Löschanfragen und Rückmeldungen starten als eigene Node.js-Prozesse.
 
 `npm run build` prüft Browsercode, Dienste, Betriebsskripte und Katalogimport und erstellt die Browserpakete. `npm run typecheck` und `npm test` prüfen zusätzlich sämtliche TypeScript-Dateien unter `test/`, einschließlich der Hilfsprogramme für isolierte Worker. `npm run lint` prüft die TypeScript-Dateien mit Biome auf Programmierfehler und versehentlich deaktivierte Tests. Die CI führt diesen Schritt vor dem Build und den Tests aus. Die gemeinsame Konfiguration in `tsconfig.base.json` aktiviert strikte Typprüfung und prüft auf ungenutzten Code und fehlende Rückgabepfade. `npm test` führt anschließend alle Testsuiten aus.
