@@ -1068,9 +1068,15 @@ export function renewPilot(space, input, actor = 'account') {
     );
     for (const c of cases) {
       const last = db
-        .prepare("SELECT kind,stage FROM jobs WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1")
+        .prepare(`
+          SELECT kind,stage,
+            EXISTS(SELECT 1 FROM provider_receipts r WHERE r.job=j.id) OR EXISTS(
+              SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL
+            ) AS attempted
+          FROM jobs j WHERE case_id=? AND kind<>'recipient-followup' ORDER BY rowid DESC LIMIT 1
+        `)
         .get(c.id);
-      if (last?.stage === 'scope_blocked' && c.status === 'review' && last.kind === 'initial')
+      if (last?.stage === 'scope_blocked' && c.status === 'review' && last.kind === 'initial' && !last.attempted)
         planCase(space, profile, brokerById.get(c.broker), 'live', c);
     }
     log(

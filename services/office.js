@@ -252,7 +252,9 @@ export function processOfficeAutomation(after = 0) {
         AND t.id=(SELECT x.id FROM office_tasks x WHERE x.case_id=c.id ORDER BY x.rowid DESC LIMIT 1)
         AND t.operator_started=0
         AND ((t.stage='ready' AND o.job IS NULL) OR
-          (t.stage='unclear' AND o.automatic=1 AND j.stage='scope_blocked'))
+          (t.stage='unclear' AND o.automatic=1 AND j.stage='scope_blocked'
+            AND NOT EXISTS (SELECT 1 FROM provider_receipts p WHERE p.job=j.id)
+            AND NOT EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL)))
       ORDER BY t.rowid LIMIT 50
     `).all(after, JSON.stringify(approved));
     for (const task of tasks) {

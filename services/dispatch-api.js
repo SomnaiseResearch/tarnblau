@@ -66,7 +66,8 @@ function releasePayload(worker, { id, lease }, providerKey) {
       return { payload: grant.payload, sendBefore: Math.min(deadline, grant.sendBefore) };
     } catch (error) {
       if (!error.permanent) throw error;
-      if (error.dataChanged && entry.released_at) return null;
+      // A worker that already received the payload can still report its delivery result.
+      if (entry.released_at !== null) return null;
       rejectDelivery(attempt, error, at);
       return null;
     }

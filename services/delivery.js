@@ -69,6 +69,12 @@ function revisableInitialDraft(job, remote) {
   return !accepted && !released && (!frozen || (remote && tracked));
 }
 
+function canHoldUnsentDelivery(job) {
+  return job.tries === 0 && !db.prepare(`
+    SELECT 1 FROM broker_delivery_leases WHERE job=? AND released_at IS NOT NULL LIMIT 1
+  `).get(job.id);
+}
+
 export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remote = false) {
   if (brokerCooldownUntil(at)) return null;
   const space = db
@@ -92,7 +98,7 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
   const signed = authorizationAttachment(job.space, job.broker);
   if (recipientNoticeRequested && !mayRequestRecipientNotice(job.space, profile.country, job.broker))
     throw Object.assign(new Error('Die Empfängerauskunft ist ausgeschaltet.'), {
-      permanent: true, dataChanged: job.tries === 0 && job.kind === 'initial',
+      permanent: true, dataChanged: revisableInitialDraft(job, remote),
     });
   if (broker && (previous || primaryOnly)) {
     const { values, missing } = identifiersForBroker(broker, profile);
@@ -118,7 +124,7 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
   )
     throw Object.assign(new Error('Versandfreigabe prüfen.'), {
       permanent: true,
-      scopeBlocked: job.tries === 0,
+      scopeBlocked: canHoldUnsentDelivery(job),
     });
   if (job.first_attempt && at - job.first_attempt > 23 * 3600000)
     throw Object.assign(new Error('Wiederholungsfenster prüfen.'), { permanent: true });
@@ -126,7 +132,7 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
   if (sendBefore <= at)
     throw Object.assign(new Error('Versandfreigabe abgelaufen.'), {
       permanent: true,
-      scopeBlocked: job.tries === 0,
+      scopeBlocked: canHoldUnsentDelivery(job),
     });
   const replyTo = sender.inboundDomain ? job.id + '@' + sender.inboundDomain : sender.replyTo;
   const stored = db

@@ -223,6 +223,8 @@ function restoreAutomaticMail(at) {
     JOIN jobs j ON j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
       AND x.kind<>'recipient-followup' ORDER BY x.rowid DESC LIMIT 1)
     WHERE c.status='review' AND s.mandate IS NOT NULL AND j.kind='initial' AND j.stage='scope_blocked'
+      AND NOT EXISTS (SELECT 1 FROM provider_receipts r WHERE r.job=j.id)
+      AND NOT EXISTS (SELECT 1 FROM broker_delivery_leases l WHERE l.job=j.id AND l.released_at IS NOT NULL)
   `,
     )
     .all();

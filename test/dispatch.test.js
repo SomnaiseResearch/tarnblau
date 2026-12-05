@@ -135,6 +135,25 @@ test('Worker erhält erst nach erneuter Prüfung Inhalt, und Widerruf zwischen R
   }
 });
 
+test('Eine abgelaufene Freigabe sperrt weitere Inhalte und lässt den laufenden Versandbeleg zu', async () => {
+  const { space } = await enroll('expired-after-release');
+  try {
+    const grant = await claim();
+    assert.equal((await gateway('/permit', grant)).status, 200);
+    db.prepare('UPDATE pilot_scopes SET valid_until=? WHERE space=?').run(Date.now() - 1, space);
+    assert.equal((await gateway('/permit', grant)).status, 409);
+    assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(grant.id).stage, 'leased');
+
+    const receipt = 'synthetic-receipt-after-expiry';
+    assert.equal((await gateway('/result', { ...grant, outcome: 'accepted', receipt })).status, 200);
+    assert.equal(db.prepare('SELECT receipt FROM provider_receipts WHERE job=?').get(grant.id).receipt, receipt);
+    assert.equal(snapshot(space).cases[0].status, 'sent');
+    assert.equal((await gateway('/claim', {})).status, 204);
+  } finally {
+    cleanup(space);
+  }
+});
+
 test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtigen Auftrag zugeordnet', async () => {
   const key = Buffer.alloc(32, 18);
   process.env.RESEND_WEBHOOK_SECRET = 'whsec_' + key.toString('base64');
