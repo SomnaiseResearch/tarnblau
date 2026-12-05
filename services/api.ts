@@ -19,6 +19,7 @@ import {
   addProfileData, beginLinkedEmail, linkedProfessionalCount, profileDataState,
   removeProfileData, resendLinkedEmail, verifyLinkedEmail,
 } from './profile-data.ts';
+import { profileDataAction } from './profile-data-contract.ts';
 import {
   approveFamilyRequest, cancelFamilyRequest, createFamily, familyState, inviteFamilyMember, joinFamily, leaveFamily,
   previewFamilyInvite, removeFamilyMember, revokeFamilyInvite, setFamilySharing,
@@ -277,17 +278,20 @@ app.all('/api/profile-data', async (c) => {
     ...profileDataState(account, browser), emailVerificationAvailable: verificationAvailable(),
   });
   if (method !== 'POST') problem('Methode nicht verfügbar.', 405);
-  const { action, email, code, id, kind, value, professional } = await readJson(c, 2048);
-  if (action === 'add') return c.json(addProfileData(account, kind, value));
-  if (action === 'remove') return c.json(removeProfileData(account, id));
-  if (action === 'resend') return c.json(resendLinkedEmail(account, browser));
-  if (action === 'verify') {
-    const result = verifyLinkedEmail(account, browser, code);
+  const raw = await readJson(c, 2048);
+  if (!account?.emailVerified) problem('Melde dich mit einer bestätigten Konto-E-Mail an.', 401);
+  const parsed = profileDataAction.safeParse(raw);
+  if (!parsed.success) problem(parsed.error.issues[0]?.message ?? 'Prüfe deine Eingaben.');
+  const input = parsed.data;
+  if (input.action === 'add') return c.json(addProfileData(account, input.kind, input.value));
+  if (input.action === 'remove') return c.json(removeProfileData(account, input.id));
+  if (input.action === 'resend') return c.json(resendLinkedEmail(account, browser));
+  if (input.action === 'verify') {
+    const result = verifyLinkedEmail(account, browser, input.code);
     c.header('Set-Cookie', sessionCookie(dataVerificationName, '', 0, secure));
     return c.json(result);
   }
-  if (action !== 'start') problem('Unbekannte Aktion.', 400);
-  const linked = beginLinkedEmail(account, email, professional);
+  const linked = beginLinkedEmail(account, input.email, input.professional);
   if ('browser' in linked && linked.browser) {
     const { browser: token, ...result } = linked;
     c.header('Set-Cookie', sessionCookie(dataVerificationName, token, verificationSeconds, secure));
