@@ -3,13 +3,15 @@ import type { TemplateResult } from 'lit';
 import { icon } from '../shared/icons.ts';
 import { familyInvitationFromFragment, takeFamilyInvitation } from '../shared/family-invitation.ts';
 import { brokerDetails, caseDetails } from './case-detail-ui.ts';
+import { candidateDetails, catalogPage, isCatalogMode } from './catalog-view.ts';
+import type { CatalogMode } from './catalog-view.ts';
 import { createFamilyUi, renderFamily } from './family-ui.ts';
 import { advertisingIdForm, createProfileDataUi, linkedEmailForm, profileDataCard } from './profile-data-ui.ts';
 import { errorMessage } from './types.ts';
 import { createHistoryChart } from './history-chart.ts';
 import { dashboardViews, renderNavigation, viewFromHash } from './navigation.ts';
 import type { DashboardView } from './navigation.ts';
-import { brokerOperation, countryName, escapeMarkup as e, formatDay as day, labelRoute, routeIcon, statusStyle } from './presentation.ts';
+import { brokerInitials, countryName, escapeMarkup as e, euList, fits, formatDay as day, labelRoute, statusStyle } from './presentation.ts';
 import type {
   AuthorizationTerms, Broker, BrokerCatalog, CaseDetail, DashboardCase, DashboardEvent,
   DashboardState, PilotPreview,
@@ -23,6 +25,7 @@ function $<ElementType extends Element = HTMLElement>(selector: string, parent: 
 
 const dialog = () => $<HTMLDialogElement>('#dialog');
 const familySlot = '<div data-family-view></div>';
+const profileDataSlot = '<div data-profile-data-view></div>';
 $('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   $('#content').focus();
@@ -31,7 +34,7 @@ let S: DashboardState,
   view: DashboardView = 'overview',
   filter = 'all',
   query = '',
-  catalogMode = 'verified',
+  catalogMode: CatalogMode = 'verified',
   region = 'all',
   period = 30,
   catalog: BrokerCatalog | null = null,
@@ -44,17 +47,7 @@ const badge = (status: string) => {
   return '<span class="pill ' + col + '">' + icon(ic, 13) + e(S.states[status] || status) + '</span>';
 };
 const brokerMark = (b: Pick<Broker, 'name'>) =>
-  '<span class="broker-mark" aria-hidden="true">' +
-  e(
-    b.name
-      .replace('Deutsche Post Direkt', 'DP')
-      .split(/\s/)
-      .map((x) => x[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase(),
-  ) +
-  '</span>';
+  '<span class="broker-mark" aria-hidden="true">' + e(brokerInitials(b.name)) + '</span>';
 const toolBtn = (id: string, label: string, ic?: string | null, primary = false) =>
   '<button type="button" class="btn ' +
   (primary ? 'primary' : '') +
@@ -378,157 +371,13 @@ function casesPage() {
     casesTable(S.cases.filter(caseFilter))
   );
 }
-function catalogRows() {
-  const isCandidate = catalogMode === 'candidates';
-  const items = (
-    isCandidate
-      ? (catalog?.candidates || []).filter((b) => !b.curatedId && b.reviewStatus !== 'excluded')
-      : S.brokers
-  ).filter(
-    (b) =>
-      (b.name + ' ' + b.category).toLowerCase().includes(query.toLowerCase()) &&
-      (region === 'all' ||
-        fits(b, region) ||
-        (region === 'US' && b.regions.includes('US-CA')) ||
-        (region === 'EU' && b.regions.some((c) => euList.includes(c)))),
-  );
-  const localCount =
-    !isCandidate && euList.includes(region) ? items.filter((b) => b.regions.includes(region)).length : null;
-  return (
-    '<p class="hint">' +
-    items.length +
-    ' ' +
-    (isCandidate ? 'Prüfkandidaten' : 'geprüfte Einträge') +
-    (localCount === null
-      ? ''
-      : ' · ' + localCount + ' landesspezifisch · ' + (items.length - localCount) + ' EU-weit') +
-    '</p>' +
-    (items.length
-      ? '<div class="tablebox"><table class="table"><thead><tr><th>Organisation</th><th>' +
-        (isCandidate ? 'Kategorie' : 'Verfahren') +
-        '</th><th>Region</th><th>Details</th></tr></thead><tbody>' +
-        items
-          .map((b) => {
-              const broker = !isCandidate && 'agentPolicy' in b ? b : null;
-              return (
-              '<tr><td><div class="broker-cell">' +
-              brokerMark(b) +
-              '<div><strong>' +
-              e(b.name) +
-              '</strong>' +
-              (isCandidate ? '' : '<span class="item-sub">' + e(b.category) + '</span>') +
-              '</div></div></td><td>' +
-              (broker
-                ? '<span class="route-label">' + icon(routeIcon[broker.route], 14) + e(labelRoute[broker.route]) + '</span>'
-                : e(b.category)) +
-              (broker ? '<span class="item-sub">' + e(brokerOperation(broker, !!S.personalRoutes?.[broker.id])) + '</span>' : '') +
-              '</td><td>' +
-              e(b.regions.join(' · ') || 'International, ungeprüft') +
-              '</td><td><button class="inline-link" ' +
-              (isCandidate ? 'data-candidate' : 'data-broker') +
-              '="' +
-              e(b.id) +
-              '">' +
-              icon('file', 14) +
-              'Ansehen</button></td></tr>');
-          })
-          .join('') +
-        '</tbody></table></div>'
-      : empty('Keine passenden Einträge.'))
-  );
-}
-function catalogPage() {
-  const modes = [
-    ['verified', 'db', 'Geprüfte Anbieter · ' + S.brokers.length],
-    ['more', 'link', 'Weitere Löschwege'],
-    ['candidates', 'search', 'In Prüfung'],
-  ];
-  const tabs =
-    '<div class="tabs">' +
-    modes
-      .map(
-        ([key, glyph, label]) =>
-          '<button class="tab" data-cat="' +
-          key +
-          '" aria-pressed="' +
-          (catalogMode === key) +
-          '">' +
-          icon(glyph, 15) +
-          label +
-          '</button>',
-      )
-      .join('') +
-    '</div>';
-  if (catalogMode === 'more') {
-    const routes = [
-      [
-        'search',
-        'Google-Suchergebnisse',
-        'Wenn Google deine Adresse, Telefonnummer oder andere persönliche Daten zeigt, kannst du die Entfernung des Treffers beantragen.',
-        'https://support.google.com/websearch/answer/11080680?hl=de',
-        'Entfernung bei Google',
-      ],
-      [
-        'link',
-        'Bing-Suchergebnisse',
-        'In Europa kannst du einzelne Treffer zur Suche nach deinem Namen von Microsoft prüfen lassen.',
-        'https://www.microsoft.com/de-de/privacy/privacy-support-requests',
-        'Bing-Formular finden',
-      ],
-      [
-        'clock',
-        'Veraltete Suchtreffer',
-        'Ist die Information auf der ursprünglichen Website schon verschwunden, kannst du Google um eine Aktualisierung bitten.',
-        'https://support.google.com/webmasters/answer/7041154?hl=de',
-        'Treffer aktualisieren',
-      ],
-    ];
-    return (
-      tabs +
-      '<p class="hint">Diese Formulare gehören zu den Suchmaschinen. Wenn deine Angaben noch auf einer Website stehen, kann die Website selbst sie an der Quelle entfernen.</p>' +
-      '<section class="extra-routes" aria-label="Löschwege bei Suchmaschinen">' +
-      routes
-        .map(
-          ([glyph, title, copy, url, link]) =>
-            '<article class="card"><span class="item-icon blue">' +
-            icon(glyph, 20) +
-            '</span><h2>' +
-            e(title) +
-            '</h2><p>' +
-            e(copy) +
-            '</p>' +
-            safeLink(url, link) +
-            '</article>',
-        )
-        .join('') +
-      '</section>'
-    );
-  }
-  return (
-    tabs +
-    '<div class="tools"><label class="searchbox">' +
-    icon('search', 16) +
-    '<input type="search" id="catalog-search" aria-label="Anbieter suchen" placeholder="Anbieter suchen" value="' +
-    e(query) +
-    '"></label><select id="region" aria-label="Region filtern">' +
-    [['all', 'Alle Regionen'], ...['EU', ...S.countries].map((c) => [c, countryName(c)])]
-      .map(
-        ([k, v]) =>
-          '<option value="' + k + '" ' + (region === k ? 'selected' : '') + '>' + e(v) + '</option>',
-      )
-      .join('') +
-    '</select></div><div id="catalog-rows">' +
-    catalogRows() +
-    '</div>'
-  );
-}
 function profilePage() {
   if (S.setupRequired)
     return (
       '<section class="card"><h2>Schutzauftrag einrichten</h2><p>Dein Konto ist bereit. Ergänze deine Angaben für den ersten Schutzlauf.</p><div class="actions">' +
       toolBtn('onboard', 'Schutzprofil anlegen', 'shield', true) +
       '</div></section>' +
-      (S.profileDataAvailable ? profileDataCard() : '') +
+      (S.profileDataAvailable ? profileDataSlot : '') +
       (S.family ? familySlot : '') +
       accountSettings()
     );
@@ -610,7 +459,7 @@ function profilePage() {
       : '') +
     (S.pilotCanRenew ? toolBtn('renew-pilot', 'Pilotmandat verlängern', 'calendar') : '') +
     '</div></section></div>' +
-    (S.profileDataAvailable ? profileDataCard() : '') +
+    (S.profileDataAvailable ? profileDataSlot : '') +
     (S.family ? familySlot : '') +
     (S.mode === 'gmail'
       ? '<section class="card connected-mail"><div class="card-head"><div><h2>Eigenes Postfach</h2><p>' +
@@ -653,6 +502,19 @@ function accountSettings() {
     '</div></section>'
   );
 }
+function renderCatalog() {
+  const content = $('#content');
+  let mount = content.querySelector<HTMLElement>('[data-catalog-view]');
+  if (!mount) {
+    mount = document.createElement('div');
+    mount.dataset.catalogView = '';
+    content.replaceChildren(mount);
+  }
+  renderTemplate(catalogPage({
+    brokers: S.brokers, countries: S.countries, personalRoutes: S.personalRoutes,
+    mode: catalogMode, query, region, catalog,
+  }), mount);
+}
 function render() {
   renderNavigation($('#top'), view, !!S.account);
   $('#content').setAttribute('aria-label', dashboardViews[view].title);
@@ -662,29 +524,25 @@ function render() {
       accountSettings();
     return;
   }
+  if (view === 'brokers') return renderCatalog();
   $('#content').innerHTML =
     view === 'overview'
       ? overview()
       : view === 'cases'
         ? casesPage()
-        : view === 'brokers'
-          ? catalogPage()
-          : view === 'activity'
-            ? heading(toolBtn('export', 'Verlauf exportieren', 'download')) +
-              '<section class="card">' +
-              (S.events.map(eventHtml).join('') || empty('Noch keine Aktivitäten.')) +
-              '</section>'
-            : profilePage();
+        : view === 'activity'
+          ? heading(toolBtn('export', 'Verlauf exportieren', 'download')) +
+            '<section class="card">' +
+            (S.events.map(eventHtml).join('') || empty('Noch keine Aktivitäten.')) +
+            '</section>'
+          : profilePage();
   const familyView = document.querySelector<HTMLElement>('[data-family-view]');
   if (familyView) renderFamily(familyView, S.family);
+  const profileDataView = document.querySelector<HTMLElement>('[data-profile-data-view]');
+  if (profileDataView) renderTemplate(profileDataCard(), profileDataView);
   const historyView = document.querySelector<HTMLElement>('[data-history-chart]');
   if (historyView) chart(historyView, S.cases, S.events, period);
 }
-const euList = 'AT BE BG HR CY CZ DE DK EE ES FI FR GR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
-const fits = (b: Pick<Broker, 'regions'>, c: string) =>
-  b.regions.includes(c) ||
-  (euList.includes(c) && b.regions.includes('EU')) ||
-  (c === 'US-CA' && b.regions.includes('US'));
 const safeLink = (url: string, label: string) => {
   try {
     const u = new URL(url);
@@ -781,14 +639,14 @@ function onboarding() {
       '<label class="field" data-identifier="phone">Telefonnummer mit Ländervorwahl<input type="tel" name="phone" maxlength="36" placeholder="+49 …" autocomplete="tel"></label>' +
       '<label class="field" data-identifier="profileUrl">Link zu deinem Eintrag beim Anbieter<input type="url" name="profileUrl" maxlength="512" placeholder="https://…"></label>' +
       (S.account?.emailVerified && S.profileDataAvailable
-        ? '<div data-identifier="advertisingId" data-profile-data-editor hidden>' + advertisingIdForm() + '</div>'
+        ? '<div data-identifier="advertisingId" data-profile-data-editor hidden></div>'
         : '') +
       '</fieldset>' +
       '<details id="on-work" hidden><summary>Berufliche Kontaktdaten · freiwillig</summary>' +
       '<p class="hint">Diese Anbieter ordnen Anfragen einer beruflichen E-Mail-Adresse zu.</p>' +
       '<label class="check"><input type="checkbox" name="workEmail">Die oben eingegebene E-Mail-Adresse nutze ich beruflich.</label>' +
       '<div id="linked-profile-setup" data-profile-data-editor hidden><p class="hint">Du kannst auch eine berufliche Adresse per Code bestätigen. Markiere sie dafür als beruflich.</p>' +
-      '<p id="linked-work-count" class="hint" role="status"></p>' + linkedEmailForm() + '</div>' +
+      '<p id="linked-work-count" class="hint" role="status"></p><div data-linked-editor-view></div></div>' +
       '<div id="on-work-targets"></div></details>' +
       '<div id="on-proof"></div>' +
       '<div id="future-coverage" hidden><label class="check"><input type="checkbox" name="futureBrokers" disabled>Weitere freigegebene Anbieter automatisch aufnehmen</label><p class="hint">Wir verwenden dafür deine bestätigte Konto-E-Mail. Deine abgewählten Anbieter bleiben ausgenommen.</p></div>' +
@@ -801,6 +659,9 @@ function onboarding() {
   const form = $<HTMLFormElement>('#onboard-form');
   const entriesForm = $<HTMLFormElement>('#onboarding-profile-entries');
   const linkedSetup = $('#linked-profile-setup', form);
+  renderTemplate(linkedEmailForm(), $('[data-linked-editor-view]', linkedSetup));
+  const advertisingView = form.querySelector<HTMLElement>('[data-identifier="advertisingId"]');
+  if (advertisingView) renderTemplate(advertisingIdForm(), advertisingView);
   // Extra entries are saved independently and never get included in the signed profile payload.
   for (const entry of form.querySelectorAll('[data-profile-data-editor] :is(input, select)'))
     entry.setAttribute('form', entriesForm.id);
@@ -1182,7 +1043,7 @@ document.addEventListener('input', (ev) => {
   }
   if (ev.target.id === 'catalog-search') {
     query = ev.target.value;
-    $('#catalog-rows').innerHTML = catalogRows();
+    renderCatalog();
   }
   if (ev.target.id === 'global-query') globalResults(ev.target.value);
 });
@@ -1195,7 +1056,7 @@ document.addEventListener('change', (ev) => {
   }
   if (ev.target.id === 'region') {
     region = ev.target.value;
-    $('#catalog-rows').innerHTML = catalogRows();
+    renderCatalog();
   }
   if (ev.target.id === 'on-country' || ['sendMode', 'futureBrokers', 'trackRecipients'].includes(ev.target.name))
     updateTargets();
@@ -1214,9 +1075,9 @@ document.addEventListener('click', async (ev) => {
       filter = d.filter;
       return go('cases');
     }
-    if (d.cat) {
+    if (isCatalogMode(d.cat)) {
       catalogMode = d.cat;
-      return render();
+      return renderCatalog();
     }
     if (d.case) return await inspectCase(d.case);
     if (d.broker) {
@@ -1227,14 +1088,7 @@ document.addEventListener('click', async (ev) => {
     if (d.candidate) {
       const b = catalog?.candidates.find((b) => b.id === d.candidate);
       if (!b) return;
-      return modal(
-        b.name,
-        '<span class="pill amber">In Prüfung</span><p>' +
-          e(b.category) +
-          ' · ' +
-          e(b.regions.join(', ') || 'International, Region offen') +
-          '</p><p>Wir prüfen, ob der Anbieter für Löschanfragen infrage kommt.</p>',
-      );
+      return modal(b.name, candidateDetails(b));
     }
     if (!act || !(el instanceof HTMLButtonElement)) return;
     if (act.startsWith('family-')) return await familyUi.click(act, el);

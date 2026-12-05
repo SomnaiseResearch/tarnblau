@@ -40,6 +40,20 @@ export const statusStyle: Readonly<Record<string, readonly [string, string]>> = 
 
 export const labelRoute = { email: 'E-Mail', form: 'Formular', portal: 'Portal' };
 export const routeIcon = { email: 'send', form: 'file', portal: 'link' };
+export const euList = 'AT BE BG HR CY CZ DE DK EE ES FI FR GR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
+
+export const fits = (broker: Pick<Broker, 'regions'>, country: string) =>
+  broker.regions.includes(country) ||
+  (euList.includes(country) && broker.regions.includes('EU')) ||
+  (country === 'US-CA' && broker.regions.includes('US'));
+
+export const brokerInitials = (name: string) => name
+  .replace('Deutsche Post Direkt', 'DP')
+  .split(/\s/)
+  .slice(0, 2)
+  .map(word => word[0])
+  .join('')
+  .toUpperCase();
 
 export function countryName(country: string) {
   if (country === 'EU') return 'EU-weit';
