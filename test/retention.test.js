@@ -16,7 +16,7 @@ process.env.PRIVACY_ACCOUNT_RESEND_KEY = 'synthetic-retention-account-key';
 const { db, digest, seal, transaction, unseal } = await import('../services/store.js');
 const { activeAccount, registerAccount, verifyAccountEmail } = await import('../services/accounts.js');
 const { beginVerification } = await import('../services/account-verification.js');
-const { discardExpiredGuestDemos } = await import('../services/retention.js');
+const { discardExpiredGuestDemos, discardExpiredMailCopies } = await import('../services/retention.js');
 
 after(() => {
   db.close();
@@ -51,6 +51,55 @@ function verificationCode(browser) {
   return unseal(db.prepare('SELECT mail FROM account_verification_intents WHERE browser_hash=?')
     .get(digest(browser)).mail).code;
 }
+
+test('only conclusively accepted live mail copies expire in bounded batches', () => {
+  const at = Date.now();
+  const day = timestamp(at, 0);
+  space('mail-copy-space', day, { demo: 0, mode: 'live' });
+  demoCase('mail-copy-case', 'mail-copy-space', day);
+  const addJob = db.prepare(`INSERT INTO jobs(id,case_id,mode,payload,stage,lease)
+    VALUES(?,'mail-copy-case',?,?,?,?)`);
+  const addReceipt = db.prepare('INSERT INTO provider_receipts(receipt,job,accepted_at) VALUES(?,?,?)');
+  const addEnvelope = db.prepare('INSERT INTO broker_delivery_envelopes VALUES(?,?,?)');
+  const draft = { to: 'supplier@example.invalid', subject: 'Anfrage · Test', text: 'Synthetischer Versandtext',
+    identifierKeys: ['fixture-private-index'], targetedIdentifierKeys: ['fixture-private-index'],
+    recipientNoticeRequested: true, attachments: [{ filename: 'Geprüfter Beleg.pdf', content: 'fixture' }] };
+  const envelope = { ...draft, reply_to: 'case@reply.example.invalid' };
+  const older = at - 90 * dayMs;
+  function fixture(id, { mode = 'live', stage = 'done', lease = null, accepted = older } = {}) {
+    addJob.run(id, mode, seal(draft), stage, lease);
+    addEnvelope.run(id, seal(envelope), 'synthetic-provider-key');
+    if (accepted !== false) addReceipt.run('receipt-' + id, id, accepted);
+  }
+  for (let n = 0; n < 21; n++) fixture('old-copy-' + n);
+  fixture('legacy-copy', { accepted: null });
+  fixture('new-copy', { accepted: at - dayMs });
+  fixture('failed-copy', { stage: 'failed' });
+  fixture('done-with-lease', { lease: 'running' });
+  fixture('uncertain-copy', { stage: 'waiting', accepted: false });
+  fixture('other-channel', { mode: 'test' });
+
+  const count = () => db.prepare('SELECT COUNT(*) AS n FROM provider_receipts WHERE copies_removed_at IS NOT NULL').get().n;
+  const body = (id) => unseal(db.prepare('SELECT payload FROM jobs WHERE id=?').get(id).payload);
+  assert.equal(discardExpiredMailCopies(null, at), false);
+  assert.equal(count(), 0);
+  assert.equal(discardExpiredMailCopies(7, at), true);
+  assert.equal(count(), 20);
+  assert.equal(discardExpiredMailCopies(7, at), false);
+  assert.equal(count(), 21);
+  assert.equal(body('old-copy-0').text, undefined);
+  assert.deepEqual(body('old-copy-0').identifierKeys, draft.identifierKeys);
+  assert.deepEqual(body('old-copy-0').attachments, draft.attachments);
+  const frozen = unseal(db.prepare("SELECT payload FROM broker_delivery_envelopes WHERE job='old-copy-0'").get().payload);
+  assert.deepEqual(frozen, { to: draft.to, reply_to: envelope.reply_to });
+  for (const id of ['legacy-copy', 'new-copy', 'failed-copy', 'done-with-lease', 'uncertain-copy', 'other-channel'])
+    assert.equal(body(id).text, draft.text, id);
+  assert.equal(db.prepare("SELECT accepted_at FROM provider_receipts WHERE job='legacy-copy'").get().accepted_at, at);
+  assert.equal(discardExpiredMailCopies(7, at + 7 * dayMs), false);
+  assert.equal(body('legacy-copy').text, undefined);
+  assert.equal(body('failed-copy').text, draft.text);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+});
 
 test('only expired guest demos are removed and ongoing signups retain their intended workspace', async () => {
   const at = Date.now();

@@ -7,8 +7,10 @@ import { discardExpiredFamilyInvites } from './family.js';
 import { processOfficeAutomation } from './office.js';
 import { scheduleAutomaticMail } from './pilot.js';
 import { scheduleRecipientFollowups } from './recipient-notices.js';
+import { mailCopyRetentionDays } from './production-check.js';
 import {
   discardExpiredAccountLimits, discardExpiredAccountSessions, discardExpiredGmailChallenges, discardExpiredGuestDemos,
+  discardExpiredMailCopies,
 } from './retention.js';
 export function flagDue(at = now()) {
   const limit = 50;
@@ -35,6 +37,7 @@ export function flagDue(at = now()) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const retentionDays = mailCopyRetentionDays();
   console.log('Kalenderdienst bereit.');
   const idleMs = 30_000;
   const backlogMs = 250;
@@ -54,6 +57,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     () => discardExpiredAccountLimits(),
     () => discardExpiredGmailChallenges(),
     () => discardExpiredGuestDemos(),
+    () => discardExpiredMailCopies(retentionDays),
   ].map((run) => ({ run, cursor: undefined, next: 0 }));
 
   for (;;) {

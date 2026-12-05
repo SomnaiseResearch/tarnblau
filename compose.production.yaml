@@ -34,6 +34,9 @@ x-config:
   central: &central-config
     path: ${PRIVACY_CENTRAL_ENV_FILE:-/etc/vergissmich/central.env}
     required: false
+  scheduler: &scheduler-config
+    path: ${PRIVACY_SCHEDULER_ENV_FILE:-/etc/vergissmich/scheduler.env}
+    required: false
   account: &account-config
     path: ${PRIVACY_ACCOUNT_ENV_FILE:-/etc/vergissmich/account.env}
     required: false
@@ -84,7 +87,7 @@ services:
   scheduler:
     <<: *application
     command: ["node", "services/container-start.js", "scheduler"]
-    env_file: [*central-config, *broker-config, *drp-config]
+    env_file: [*central-config, *broker-config, *drp-config, *scheduler-config]
     network_mode: none
     tmpfs: *heartbeat
     depends_on: *after-api

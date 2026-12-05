@@ -9,6 +9,7 @@ mkdir "$fixture/secrets"
 chmod 700 "$fixture"
 
 export PRIVACY_CENTRAL_ENV_FILE="$fixture/central.env"
+export PRIVACY_SCHEDULER_ENV_FILE="$fixture/scheduler.env"
 export PRIVACY_ACCOUNT_ENV_FILE="$fixture/account.env"
 export PRIVACY_API_ENV_FILE="$fixture/unused-api.env"
 export PRIVACY_BROKER_ENV_FILE="$fixture/broker.env"
@@ -31,6 +32,7 @@ cat > "$PRIVACY_CENTRAL_ENV_FILE" <<'EOF'
 PRIVACY_PUBLIC_ORIGIN=https://product.example.invalid
 PRIVACY_MANDATE_AGENT=Isolated Compose Check
 EOF
+printf '%s\n' 'PRIVACY_MAIL_COPY_RETENTION_DAYS=30' > "$PRIVACY_SCHEDULER_ENV_FILE"
 printf '%s\n' 'PRIVACY_ACCOUNT_FROM=login@example.invalid' > "$PRIVACY_ACCOUNT_ENV_FILE"
 cat > "$PRIVACY_BROKER_ENV_FILE" <<'EOF'
 PRIVACY_DISPATCH_ENABLED=1
@@ -61,6 +63,7 @@ host='Host: product.example.invalid'
 [[ $(status --header "Authorization: Bearer $worker_token" --header 'X-Dispatch-Worker: fixture' \
   --header 'Content-Type: application/json' --data "{\"providerKey\":\"$provider_fingerprint\"}" \
   "http://$dispatch/claim") == 204 ]]
+"${compose[@]}" exec -T scheduler node -e 'if (process.env.PRIVACY_MAIL_COPY_RETENTION_DAYS !== "30") process.exit(1)'
 
 "${compose[@]}" exec -T api node --input-type=module -e '
   import { DatabaseSync } from "node:sqlite";

@@ -37,6 +37,7 @@ const {
 const { storedAuthorization } = await import('../services/authorization.js');
 const { acceptPartner } = await import('../services/partner.js');
 const { scheduleRecipientFollowups } = await import('../services/recipient-notices.js');
+const { discardExpiredMailCopies } = await import('../services/retention.js');
 const { recordMailEvidence } = await import('../services/broker-mail-evidence.js');
 const { enqueueBrokerReply } = await import('../services/broker-reply-queue.js');
 const { tick } = await import('../services/worker.js');
@@ -732,6 +733,13 @@ test(
         assert.equal(await tick(), false);
         const erasedAt = db.prepare('SELECT erased_at FROM recipient_requests WHERE initial_job=?').get(originalDispatch).erased_at;
         const due = nextMonth(erasedAt);
+        const removedAt = Date.parse(due);
+        assert.equal(discardExpiredMailCopies(7, removedAt), false);
+        const archived = await details();
+        assert.equal(archived.copiesRemovedAt, new Date(removedAt).toISOString());
+        assert.equal(archived.message, null);
+        assert.equal(archived.preparation, null);
+        assert.equal(archived.identifierCoverage[0].result, 'confirmed');
         const closePending = db.prepare("UPDATE broker_replies SET stage='closed' WHERE job=?");
         enqueueBrokerReply(originalDispatch, 'awaiting-review', 'a@example.invalid');
         scheduleRecipientFollowups(due);
@@ -793,6 +801,9 @@ test(
         const data = JSON.parse((await call('/api/export', undefined, cookie)).body);
         assert.equal(data.cases.length, 1);
         assert.deepEqual(data.cases[0].recipientHistory, final.recipientHistory);
+        const archivedExport = data.messages.find(({ id }) => id === originalDispatch);
+        assert.equal(archivedExport.copiesRemovedAt, new Date(removedAt).toISOString());
+        assert.equal(archivedExport.message.text, undefined);
       });
     } finally {
       for (const [key, value] of Object.entries(original))
@@ -1125,7 +1136,7 @@ test('Wiederfreigabe arbeitet begrenzte Stapel ab und erfasst später blockierte
         addDraft.run(id, id, seal({ ...payload, to: n === 3 ? 'other@example.invalid' : payload.to }),
           n === 1 ? 'waiting' : 'scope_blocked');
       }
-      db.prepare('INSERT INTO provider_receipts VALUES(?,?)').run('prior-delivery-fixture', 'sweep-fixture-2');
+      db.prepare('INSERT INTO provider_receipts(receipt,job) VALUES(?,?)').run('prior-delivery-fixture', 'sweep-fixture-2');
 
       const waiting = () => db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE stage='waiting'").get().n;
       const stage = (id) => db.prepare('SELECT stage FROM jobs WHERE id=?').get(id).stage;

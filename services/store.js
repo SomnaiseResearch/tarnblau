@@ -102,7 +102,10 @@ CREATE INDEX IF NOT EXISTS profile_retry_due ON profile_retry(next_at);
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, case_id TEXT REFERENCES cases(id) ON DELETE CASCADE, kind TEXT NOT NULL, detail TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, mode TEXT NOT NULL, payload TEXT NOT NULL, stage TEXT NOT NULL DEFAULT 'waiting', tries INTEGER DEFAULT 0, next_at INTEGER DEFAULT 0, lease TEXT, first_attempt INTEGER);
 CREATE TABLE IF NOT EXISTS mail (id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, content TEXT NOT NULL, accepted TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS provider_receipts (receipt TEXT PRIMARY KEY, job TEXT UNIQUE NOT NULL REFERENCES jobs(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS provider_receipts (
+  receipt TEXT PRIMARY KEY, job TEXT UNIQUE NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  accepted_at INTEGER, copies_removed_at TEXT
+);
 CREATE TABLE IF NOT EXISTS broker_mail_evidence (
   job TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
   message_id TEXT, delivered_at TEXT, failed_at TEXT
@@ -213,6 +216,13 @@ try {
   if (!verificationColumns.some(({ name }) => name === 'owner_space'))
     db.exec('ALTER TABLE account_verification_intents ADD COLUMN owner_space TEXT REFERENCES spaces(id) ON DELETE CASCADE');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS account_verification_owner ON account_verification_intents(owner_session) WHERE owner_session IS NOT NULL');
+  const receiptColumns = db.prepare('PRAGMA table_info(provider_receipts)').all();
+  if (!receiptColumns.some(({ name }) => name === 'accepted_at'))
+    db.exec('ALTER TABLE provider_receipts ADD COLUMN accepted_at INTEGER');
+  if (!receiptColumns.some(({ name }) => name === 'copies_removed_at'))
+    db.exec('ALTER TABLE provider_receipts ADD COLUMN copies_removed_at TEXT');
+  db.exec(`CREATE INDEX IF NOT EXISTS broker_mail_copy_age ON provider_receipts(accepted_at,job)
+    WHERE copies_removed_at IS NULL`);
   if (
     !db.prepare('PRAGMA table_info(office_tasks)').all().some(({ name }) => name === 'operator_started')
   ) {

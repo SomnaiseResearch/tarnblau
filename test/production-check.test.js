@@ -142,6 +142,54 @@ function preflight(role, env) {
   return result;
 }
 
+test('mail copy retention is optional and accepts the boundary values for central and scheduler', (t) => {
+  const path = runtime(t);
+  const env = { PRIVACY_DEPLOYMENT: 'production', PRIVACY_DATA: path };
+  assert.equal(preflight('scheduler', env).status, 0);
+  for (const days of ['1', '3650']) {
+    assert.equal(check({ ...central(path), PRIVACY_MAIL_COPY_RETENTION_DAYS: days }).exit, 0);
+    assert.equal(preflight('scheduler', { ...env, PRIVACY_MAIL_COPY_RETENTION_DAYS: days }).status, 0);
+  }
+  assert.deepEqual(readdirSync(path), []);
+});
+
+test('mail copy retention rejects malformed values before checking the workspace or starting the scheduler', (t) => {
+  const directory = runtime(t);
+  const absent = join(directory, 'missing-workspace');
+  for (const days of ['', '0', '-1', '+1', '01', '3651', '1e2', '1.0', ' 1', '1\n']) {
+    const result = check({ ...central(absent), PRIVACY_MAIL_COPY_RETENTION_DAYS: days });
+    assert.equal(result.exit, 1, JSON.stringify(days));
+    assert.deepEqual(codes(result), ['mail-copy-retention-days']);
+  }
+
+  const privateValue = 'fixture-invalid-value';
+  const result = spawnSync(process.execPath, [launcher, 'scheduler'], {
+    env: { PRIVACY_DEPLOYMENT: 'production', PRIVACY_DATA: absent, PRIVACY_MAIL_COPY_RETENTION_DAYS: privateValue },
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /PRIVACY_MAIL_COPY_RETENTION_DAYS.*1 und 3650/);
+  assert.doesNotMatch(result.stderr, /fixture-invalid-value|Laufzeitverzeichnis|Kalenderdienst bereit/);
+  assert.deepEqual(readdirSync(directory), []);
+});
+
+test('mail copy retention is rejected in API and broker worker configuration', (t) => {
+  const path = runtime(t);
+  const env = { PRIVACY_DEPLOYMENT: 'production', PRIVACY_DATA: path, PRIVACY_MAIL_COPY_RETENTION_DAYS: '30' };
+  for (const role of ['api', 'broker-worker']) {
+    const result = preflight(role, env);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ausschließlich.*Kalenderdienst/);
+  }
+  const worker = check(env, '--role', 'broker-worker');
+  assert.equal(worker.exit, 1);
+  assert.deepEqual(codes(worker), ['mail-copy-retention-role']);
+  assert.deepEqual(readdirSync(path), []);
+});
+
 test('container API queues account mail without holding the provider secret', (t) => {
   const path = runtime(t);
   const env = {

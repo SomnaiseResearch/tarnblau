@@ -15,6 +15,7 @@ Die folgenden Pfade sind die Standardwerte. Umgebungsdateien liegen außerhalb d
 | Datei unter `/etc/vergissmich` | Rollen und Inhalt |
 |---|---|
 | `central.env` | Zentrale Rollen. `PRIVACY_PUBLIC_ORIGIN` mit der vorgesehenen HTTPS-Herkunft ohne Pfad und `PRIVACY_MANDATE_AGENT` mit dem Betreibernamen aus der Vollmacht. Falls für den Betrieb ausdrücklich eingerichtet, `PRIVACY_OFFICE_ENABLED=1`. |
+| `scheduler.env` | Optional nur Kalenderdienst. `PRIVACY_MAIL_COPY_RETENTION_DAYS` legt die Aufbewahrung erfolgreicher Versandkopien als ganze Zahl von 1 bis 3650 Tagen fest. |
 | `account.env` | API und Konto-Mail. `PRIVACY_ACCOUNT_FROM` mit der verifizierten Absenderadresse. |
 | `secrets/account-resend.key` | Nur Konto-Mail. Dedizierter Resend-Schlüssel zur E-Mail-Bestätigung. Compose stellt ihn über `PRIVACY_ACCOUNT_RESEND_KEY_FILE` bereit. |
 | `broker.env` | Optional für API, Kalender, Dispatch und Antwortworker. Bei aktiviertem Broker-Versand `PRIVACY_DISPATCH_ENABLED=1`, `PRIVACY_FROM` und `PRIVACY_REPLY_TO` oder `PRIVACY_INBOUND_DOMAIN`. |
@@ -25,6 +26,10 @@ Die folgenden Pfade sind die Standardwerte. Umgebungsdateien liegen außerhalb d
 | `reply.env` und `secrets/resend-inbound.key` | Optional nur Antwortworker. Die Umgebungsdatei enthält `PRIVACY_INBOUND_RULES` mit gültigem Ablaufdatum und geprüften Regeln. Der getrennte Abrufschlüssel für eingehende E-Mails kommt über `PRIVACY_RESEND_INBOUND_KEY_FILE`. |
 
 Pfade für Umgebungsdateien lassen sich mit den in der Compose-Datei genannten Variablen `PRIVACY_*_ENV_FILE` setzen. Die `PRIVACY_*_SOURCE`-Variablen legen die Host-Pfade der Secret-Dateien fest. Verwende zur Konfigurationsprüfung `config --quiet`, weil eine Ausgabe der aufgelösten Konfiguration auch vertrauliche Umgebungswerte enthalten kann. Die Launcher prüfen die jeweilige Rollenkonfiguration vor dem Start. [Docker zu getrennten Umgebungsdateien](https://docs.docker.com/reference/compose-file/services/#env_file)
+
+Lege die Aufbewahrungsfrist für lokale Kopien erfolgreich versandter Broker-E-Mails nach deinem dokumentierten Aufbewahrungskonzept fest. Mit ungesetzter Variable bleibt die Bereinigung deaktiviert. Trage den Wert ausschließlich in `scheduler.env` ein. Deren Pfad kann über `PRIVACY_SCHEDULER_ENV_FILE` gesetzt werden. Der Kalenderdienst zählt die Tage ab der lokalen Erfassung des Versandbelegs. Bei älteren Versandbelegen ohne Zeitangabe läuft die Frist ab der ersten Erfassung durch die Bereinigung. Ein ungültiger Wert stoppt den Rollenstart schon vor Zugriff auf die Datenbank.
+
+Nach Ablauf entfernt der Kalenderdienst den gespeicherten Nachrichtentext und die doppelte Kopie der Anlagen im Versandumschlag. Der Fallverlauf, bestätigte Belege, der historische Kontaktweg und die Zuordnung zu den betroffenen Angaben bleiben für Rückmeldungen erhalten. Eine für Nachfragen benötigte geprüfte Anlage kann weiter im ursprünglichen Auftrag liegen. Die Funktion verarbeitet abgeschlossene Jobs mit Provider-Beleg. Kopien beim E-Mail-Dienst, beim Empfänger und in bereits erstellten Sicherungen haben eigene Aufbewahrungsfristen.
 
 ## Zentraler Start
 

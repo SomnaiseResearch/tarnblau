@@ -401,13 +401,13 @@ export function caseDetail(space, id) {
   const b = brokerById.get(c.broker),
     s = own(space);
   const job = db.prepare(`
-    SELECT j.payload,j.kind,p.job IS NOT NULL AS accepted FROM jobs j
+    SELECT j.payload,j.kind,p.job IS NOT NULL AS accepted,p.copies_removed_at AS copiesRemovedAt FROM jobs j
     LEFT JOIN provider_receipts p ON p.job=j.id
     WHERE j.case_id=? AND j.kind<>'recipient-followup' ORDER BY j.rowid DESC LIMIT 1
   `).get(id);
   const profile = s.profile && unseal(s.profile);
   const scope = profile && s.mode === 'live' && b ? brokerRequestProfile(space, b.id, profile) : null;
-  let message = job ? visibleMail(job.payload) : null;
+  let message = job && !job.copiesRemovedAt ? visibleMail(job.payload) : null;
   if (job && scope?.primaryOnly && job.kind === 'initial' && !job.accepted) {
     const { values, missing } = identifiersForBroker(b, scope.profile);
     const current = new Set(identifierKeys(values));
@@ -417,7 +417,7 @@ export function caseDetail(space, id) {
   if (message?.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
   const partnerRequest = !!db.prepare('SELECT 1 FROM drp_requests WHERE case_id=? LIMIT 1').get(id);
   let preparation = null;
-  if (!s.demo && !message && !partnerRequest && b) {
+  if (!s.demo && !message && !job?.copiesRemovedAt && !partnerRequest && b) {
     const p = scope?.profile ?? withProfileData(space, profile);
     const { values, missing } = identifiersForRound(c.id, b, p);
     const labels = {
@@ -445,7 +445,8 @@ export function caseDetail(space, id) {
     ].join('\n');
     preparation = { missing: missing.map((k) => labels[k] || k), text, channel: b.route };
   }
-  return { message, broker: b, preparation, partnerRequest, suppression: suppressionDetails(c.id),
+  return { message, broker: b, preparation, partnerRequest, copiesRemovedAt: job?.copiesRemovedAt ?? null,
+    suppression: suppressionDetails(c.id),
     previousSuppressions: pastSuppressions(c.id), recipientHistory: recipientHistory(c.id),
     identifierCoverage: scope ? identifierCoverage(c, b, scope.profile, !!s.mandate && !s.paused && !!message)
       : s.demo ? demoIdentifierCoverage(c) : [] };
@@ -1010,14 +1011,15 @@ export function exportSpace(space) {
   const { demo, mode, profile, mandate, nextRun, intervalMonths, paused, cases, events } = snapshot(space);
   const jobs = db
     .prepare(
-      `SELECT j.id,j.case_id,j.kind,j.stage,j.payload FROM jobs j JOIN cases c ON c.id=j.case_id
+      `SELECT j.id,j.case_id,j.kind,j.stage,j.payload,p.copies_removed_at AS copiesRemovedAt
+       FROM jobs j JOIN cases c ON c.id=j.case_id LEFT JOIN provider_receipts p ON p.job=j.id
     WHERE c.space=? ORDER BY j.rowid`,
     )
     .all(space);
-  const messages = jobs.map(({ payload, ...job }) => {
+  const messages = jobs.map(({ payload, copiesRemovedAt, ...job }) => {
     const message = visibleMail(payload);
     if (message.attachments) message.attachments = message.attachments.map(({ filename }) => ({ filename }));
-    return { ...job, message };
+    return { ...job, ...(copiesRemovedAt ? { copiesRemovedAt } : {}), message };
   });
   const documents = db
     .prepare('SELECT broker,pdf FROM documents WHERE space=?')

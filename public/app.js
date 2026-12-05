@@ -1193,7 +1193,7 @@ async function inspectCase(id) {
   const c = row(id);
   if (!c) return;
   const {
-    message, broker: b, suppression, previousSuppressions = [], recipientHistory = [], identifierCoverage = [],
+    message, broker: b, suppression, copiesRemovedAt, previousSuppressions = [], recipientHistory = [], identifierCoverage = [],
   } = await api('/api/cases/' + encodeURIComponent(id));
   const history = S.events.filter((ev) => ev.caseId === id);
   const sample = S.demo
@@ -1242,7 +1242,9 @@ async function inspectCase(id) {
         ? '<details><summary>Anfragetext ansehen</summary><div class="msg">' +
           e('An: ' + message.to + '\nBetreff: ' + message.subject + '\n\n' + message.text) +
           '</div></details>'
-        : '') +
+        : copiesRemovedAt
+          ? '<p class="hint">Der gespeicherte Anfragetext wurde am ' + e(day(copiesRemovedAt, true)) + ' entfernt.</p>'
+          : '') +
       '<h3>Fallverlauf</h3>' +
       history
         .map(

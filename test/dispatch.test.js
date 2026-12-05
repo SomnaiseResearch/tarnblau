@@ -23,7 +23,8 @@ Object.assign(process.env, {
 delete process.env.RESEND_API_KEY;
 delete process.env.PRIVACY_INBOUND_DOMAIN;
 
-const { db, seal } = await import('../services/store.js');
+const { db, seal, unseal } = await import('../services/store.js');
+const { discardExpiredMailCopies } = await import('../services/retention.js');
 const { storedAuthorization } = await import('../services/authorization.js');
 const { dispatchServer } = await import('../services/dispatch-api.js');
 const { brokerDeliveryTick } = await import('../services/broker-worker.js');
@@ -186,6 +187,13 @@ test('Späte Provider-Belege werden nach Worker-Ausfall und Widerruf dem richtig
     assert.deepEqual(hook('wrong-sender', 'delivered', { ...delivered, from: 'other@example.invalid' }), { ignored: true });
     assert.equal(stage.get(inFlight.id).stage, 'leased');
     assert.deepEqual(hook('late-delivered', 'delivered', delivered), { accepted: true });
+    const acceptedAt = db.prepare('SELECT accepted_at FROM provider_receipts WHERE job=?').get(inFlight.id).accepted_at;
+    assert.ok(acceptedAt > 0);
+    discardExpiredMailCopies(1, acceptedAt + 86400000);
+    const frozen = unseal(db.prepare('SELECT payload FROM broker_delivery_envelopes WHERE job=?').get(inFlight.id).payload);
+    assert.equal(frozen.reply_to, payload.reply_to);
+    assert.equal(frozen.text, undefined);
+    assert.equal(frozen.attachments, undefined);
     assert.deepEqual(hook('late-delivered', 'delivered', delivered), { duplicate: true });
     assert.deepEqual(hook('late-answer', 'received', incoming), { accepted: true });
     assert.equal(stage.get(inFlight.id).stage, 'done');

@@ -94,6 +94,8 @@ export function authorizeBrokerEnvelope(job, providerKey, at = Date.now(), remot
   const broker = brokerById.get(job.broker);
   const sender = brokerSender();
   const { identifierKeys: previous, targetedIdentifierKeys, recipientNoticeRequested, ...body } = unseal(job.payload);
+  if (typeof body.text !== 'string')
+    throw Object.assign(new Error('Für diesen Versandauftrag ist kein Nachrichtentext verfügbar.'), { permanent: true });
   const { profile, primaryOnly } = brokerRequestProfile(job.space, job.broker, unseal(space.profile));
   const signed = authorizationAttachment(job.space, job.broker);
   if (recipientNoticeRequested && !mayRequestRecipientNotice(job.space, profile.country, job.broker))
@@ -178,8 +180,10 @@ export function acceptDelivery(job, receiptId, stage = 'leased') {
   if (!change.changes) return false;
   if (job.mode === 'live') {
     recordOfficeEmail(job.id, 'submitted');
-    db.prepare('INSERT OR IGNORE INTO provider_receipts(receipt,job) VALUES(?,?)').run(receiptId, job.id);
-    db.prepare('DELETE FROM broker_send_cooldown WHERE retry_at<=?').run(Date.now());
+    const acceptedAt = Date.now();
+    db.prepare('INSERT OR IGNORE INTO provider_receipts(receipt,job,accepted_at) VALUES(?,?,?)')
+      .run(receiptId, job.id, acceptedAt);
+    db.prepare('DELETE FROM broker_send_cooldown WHERE retry_at<=?').run(acceptedAt);
   }
   const currentRound = db.prepare(`
     SELECT j.rowid>=COALESCE((SELECT MAX(x.rowid) FROM jobs x WHERE x.case_id=j.case_id AND x.kind='initial'),0)

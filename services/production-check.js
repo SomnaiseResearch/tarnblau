@@ -18,7 +18,15 @@ const project = fileURLToPath(new URL('../', import.meta.url));
 const apiKey = /^[\x21-\x7e]{8,512}$/;
 const emailAddress = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const emailDomain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+const mailCopyRetentionSetting = 'PRIVACY_MAIL_COPY_RETENTION_DAYS';
 export const containerRoles = ['api', 'scheduler', 'account-mail', 'dispatch-api', 'drp', 'broker-replies', 'broker-worker'];
+
+export function mailCopyRetentionDays(raw = env[mailCopyRetentionSetting]) {
+  if (raw === undefined) return null;
+  if (typeof raw !== 'string' || !/^[1-9][0-9]{0,3}$/.test(raw) || Number(raw) > 3650)
+    throw new RangeError(`${mailCopyRetentionSetting} muss eine ganze Zahl zwischen 1 und 3650 sein.`);
+  return Number(raw);
+}
 
 function httpsOrigin(value) {
   try {
@@ -243,6 +251,13 @@ export function productionConfiguration(role, container = false) {
   const errors = [], warnings = [];
   const error = (code, message) => errors.push({ code, message });
   const warning = (code, message) => warnings.push({ code, message });
+  if (env[mailCopyRetentionSetting] !== undefined && role !== (container ? 'scheduler' : 'central')) {
+    error('mail-copy-retention-role', `${mailCopyRetentionSetting} gehört ausschließlich in die Konfiguration des Kalenderdienstes.`);
+  } else {
+    try { mailCopyRetentionDays(); }
+    catch (issue) { error('mail-copy-retention-days', issue.message); }
+  }
+  if (errors.length) return { role, ok: false, errors, warnings };
   if (Number(process.versions.node.split('.')[0]) < 24)
     error('node-version', 'Für den Betrieb ist Node.js ab Version 24 erforderlich.');
   if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0')

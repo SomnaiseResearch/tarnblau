@@ -173,7 +173,7 @@ test('a quarantined restore retains evidence but invalidates old access and bloc
       VALUES('partner-request','case','partner','open','partner-reference','old-challenge',0,'old-drp-lease',9999999999999);
     INSERT INTO jobs(id,case_id,mode,payload,stage,lease,first_attempt)
       VALUES('job','case','live','preserved-draft','leased','old-lease',1630000000000);
-    INSERT INTO provider_receipts VALUES('provider-reference','job');
+    INSERT INTO provider_receipts(receipt,job) VALUES('provider-reference','job');
     INSERT INTO broker_delivery_leases VALUES('old-lease-hash','job','sender','settled-hash',1630000000000);
     INSERT INTO account_verification_intents
       (browser_hash,intent,code_hash,expires,resend_at,delivery_id,stage,mail,next_at)
