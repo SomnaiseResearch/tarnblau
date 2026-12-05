@@ -70,6 +70,8 @@ Für den getrennten lokalen Betrieb steht eine Compose-Konfiguration mit skalier
 
 `npm run --silent production-check -- --role central --json` prüft die zentrale Produktionskonfiguration. Mit `--role broker-worker` gilt die Prüfung für einen ausgelagerten Versandworker. Die Prüfung umfasst Zugriffsrechte, HTTPS-Konfiguration und getrennte Zugangsdaten. Sie startet keine Dienste und stellt keine Netzwerkverbindung her. [Produktionsprüfung](deploy/readiness.md)
 
+`npm run --silent queue-status` liefert aggregierte Zahlen über fällige Aufträge, Rückstaualter, abgelaufene Reservierungen und Zustellfehler. Die Betriebsabfrage liest die Datenbank lokal und benötigt keinen Laufzeitschlüssel. [Betriebsübersicht](deploy/queue-status.md)
+
 `npm run backup -- create <archiv>` sichert die laufende Datenbank und den Laufzeitschlüssel gemeinsam mit einem separaten Sicherungsschlüssel. `npm run backup -- restore <archiv> <neuer-ordner>` prüft das Archiv und schreibt die Daten in einen neuen Ordner. [Datensicherung und Wiederherstellung](deploy/backup.md)
 
 ## Wiederkehrendes Verhalten

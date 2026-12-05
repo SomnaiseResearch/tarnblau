@@ -19,6 +19,7 @@
     "broker-worker": "node services/broker-worker.js",
     "broker-replies": "node services/broker-replies.js",
     "broker-inbox": "node services/broker-inbox.js",
+    "queue-status": "node services/queue-status.js",
     "backup": "node services/backup.js",
     "production-check": "node services/production-check.js"
   },
