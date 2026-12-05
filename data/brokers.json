@@ -2958,5 +2958,110 @@
       "https://privacy.cision.com/dataprivacynotice_influencers"
     ],
     "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "news-aktuell-zimpel-de",
+    "name": "news aktuell GmbH · zimpel",
+    "category": "Geschäftskontakte",
+    "regions": [
+      "DE"
+    ],
+    "route": "email",
+    "email": "datenschutz@newsaktuell.de",
+    "url": "https://www.newsaktuell.de/datenschutz/akkreditierung/",
+    "identifiers": [],
+    "agentPolicy": "Der Datenschutzkontakt ist veröffentlicht. Der Dienst klärt die Zuordnung zum Medienprofil und die Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "zimpel bündelt freigegebene Kontaktdaten und Themen von Medienschaffenden und Influencern. news aktuell bietet die Entfernung einzelner Kontaktangaben oder des gesamten Datensatzes mit schriftlicher Bestätigung an.",
+    "sources": [
+      "https://www.newsaktuell.de/datenschutz/akkreditierung/",
+      "https://www.newsaktuell.de/datenschutz/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "crif-at",
+    "name": "CRIF Österreich · Adressverlag und Auskunftei",
+    "category": "Adresshandel",
+    "regions": [
+      "AT"
+    ],
+    "route": "email",
+    "email": "auskunft@crif.com",
+    "url": "https://www.crif.at/datenschutz/",
+    "identifiers": [],
+    "agentPolicy": "Die österreichische CRIF nennt eine E-Mail-Adresse für Löschung und Widerspruch. Für die Selbstauskunft nennt sie eine Zustelladresse und einen Identitätsnachweis. Der Dienst prüft die Anforderungen an den konkreten Löschantrag und die Vollmacht.",
+    "dispatch": "assisted",
+    "notes": "Die österreichische CRIF betreibt einen Adressverlag für Marketing Dritter und eine Auskunftei. Der Widerspruch gegen Direktwerbung beendet die Verarbeitung für diesen Zweck. Für die Löschung von Bonitätsdaten prüft CRIF den konkreten Löschgrund und etwaige Speicherpflichten.",
+    "sources": [
+      "https://www.crif.at/datenschutz/",
+      "https://www.crif.at/fuer-privatpersonen/faqs-zur-selbtsauskunft/fragen-fuer-konsumentinnen/"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "solocal-pagesjaunes-fr",
+    "name": "Solocal SA · PagesJaunes und PagesBlanches",
+    "category": "Personen- und Firmenverzeichnisse",
+    "regions": [
+      "FR"
+    ],
+    "route": "email",
+    "email": "dpo@solocal.com",
+    "url": "https://www.pagesjaunes.fr/infoslegales/vieprivee-protection/",
+    "identifiers": [],
+    "agentPolicy": "Solocal verlangt in der E-Mail die Beschreibung des Anliegens und die Benennung des Verzeichnisses. Solocal kann einen einfachen Nachweis nachfordern. Der Dienst prüft den Nachweis der Vertretung im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Solocal veröffentlicht private und berufliche Kontaktdaten in seinen Verzeichnissen und nennt einen E-Mail-Kanal für Löschung und Widerspruch. Bei privaten Festnetzdaten verhindert die Sperrliste des Telefonanbieters eine erneute Übermittlung für Verzeichnisse.",
+    "sources": [
+      "https://www.pagesjaunes.fr/infoslegales/vieprivee-protection/",
+      "https://www.solocal.com/sites/default/storage/files/2025-05/Solocal_URD_2024_FR_def.pdf#page=99",
+      "https://www.cnil.fr/fr/plainte/telephonie/supprimer-vos-coordonnees-des-annuaires-telephoniques-118712-pagesblanche",
+      "https://help-bridge.solocal.com/hc/en-us/articles/11272376912924-Respect-of-private-life"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "rejestr-io-pl",
+    "name": "Fundacja Moje Państwo · Rejestr.io",
+    "category": "Wirtschaftsinformationen",
+    "regions": [
+      "PL"
+    ],
+    "route": "email",
+    "email": "portal@rejestr.io",
+    "url": "https://rejestr.io/regulamin/polityka-prywatnosci",
+    "identifiers": [],
+    "agentPolicy": "Rejestr.io nennt E-Mail als Antragsweg und kann Nachweise zur Person oder Vertretungsbefugnis anfordern. Die Richtlinie bittet darum, überflüssige Ausweiskopien zu vermeiden. Die konkrete Form des Mandats wird im Fall geprüft.",
+    "dispatch": "assisted",
+    "notes": "Rejestr.io bereitet Daten zu Personen und Unternehmensverbindungen aus polnischen öffentlichen Registern auf, auch zu Personen ohne Nutzerkonto. Die Richtlinie nennt Löschung und Widerspruch. Eine Entfernung im Portal betrifft dessen eigenen Datenbestand.",
+    "sources": [
+      "https://rejestr.io/regulamin/polityka-prywatnosci",
+      "https://rejestr.io/dokumenty/versions/40/pdf#page=9"
+    ],
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "infirmy-cz",
+    "name": "Primecore s.r.o. · InFirmy.cz",
+    "category": "Unternehmensverzeichnis",
+    "regions": [
+      "CZ"
+    ],
+    "route": "email",
+    "email": "info@infirmy.cz",
+    "url": "https://infirmy.cz/obchodni-podminky",
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "agentPolicy": "InFirmy verlangt eine eindeutig erkennbare Person, den Löschumfang und eine E-Mail- oder Postadresse für die Antwort. Die Bestätigung geht laut Bedingungen direkt an die betroffene Person. Der Dienst prüft den Vertretungs- und Rückkanal im Einzelfall.",
+    "dispatch": "assisted",
+    "notes": "Einträge im tschechischen Firmenverzeichnis können Daten zu Selbstständigen oder anderen natürlichen Personen enthalten. Betroffene können ihre Veröffentlichung entfernen lassen. Die Bedingungen beschreiben die vollständige Entfernung aus der öffentlichen Datenbank und gesetzliche Speicherpflichten für interne Bestände.",
+    "sources": [
+      "https://infirmy.cz/obchodni-podminky",
+      "https://infirmy.cz/kontakt"
+    ],
+    "checkedAt": "2026-12-05"
   }
 ]
