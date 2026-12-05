@@ -136,6 +136,38 @@ test('Freigabe der Online-Vollmacht bleibt bei Wiederholungen und neuen Schutzl�
   }
 });
 
+test('Fällige Wiederholungen und abgelaufene Leases kommen vor neu eingereihten Anfragen', async () => {
+  const spaces = [];
+  try {
+    for (const alias of ['fair-retry', 'fair-expired']) {
+      const { space } = await enroll(alias);
+      spaces.push(space);
+    }
+    const retry = await claim('north');
+    const expired = await claim('south');
+    assert.ok((await permit(retry, 'north')).payload);
+    assert.ok((await permit(expired, 'south')).payload);
+    assert.equal((await gateway('/result', { ...retry, outcome: 'retry' }, 'north')).status, 200);
+
+    const at = Date.now();
+    const reschedule = db.prepare('UPDATE jobs SET next_at=? WHERE id=?');
+    reschedule.run(at - 10_000, retry.id);
+    reschedule.run(at - 5_000, expired.id);
+    const fresh = await enroll('fair-new');
+    spaces.push(fresh.space);
+    const queued = db.prepare('SELECT id,next_at FROM jobs WHERE case_id=?').get(fresh.caseId);
+
+    assert.equal((await claim('north')).id, retry.id);
+    const recovered = await claim('south');
+    assert.equal(recovered.id, expired.id);
+    assert.notEqual(recovered.lease, expired.lease);
+    assert.equal((await claim('north')).id, queued.id);
+    assert.ok(queued.next_at >= at);
+  } finally {
+    for (const space of spaces) cleanup(space);
+  }
+});
+
 test('Eine neue Frist hält auch eine bereits reservierte Nachfrage zurück', async () => {
   const { space, caseId } = await enroll('extended');
   try {

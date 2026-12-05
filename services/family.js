@@ -131,7 +131,12 @@ export function createFamily(account, at = Date.now()) {
 }
 
 export function discardExpiredFamilyInvites(at = Date.now()) {
-  db.prepare('DELETE FROM family_invites WHERE expires<=?').run(at);
+  const limit = 100;
+  const removed = db.prepare(`
+    DELETE FROM family_invites WHERE rowid IN (
+      SELECT rowid FROM family_invites WHERE expires<=? ORDER BY expires LIMIT ?)
+  `).run(at, limit);
+  return removed.changes === limit;
 }
 
 export function inviteFamilyMember(account, { email: input }, at = Date.now()) {

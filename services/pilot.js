@@ -272,16 +272,17 @@ export function consumeAutomaticEnrollment(space, profile, brokers, account, aut
 
 // Called in the same transaction that plans the cases for the returned providers.
 export function expandAutomaticCoverage(at) {
-  if (!pilotTransportReady()) return [];
+  if (!pilotTransportReady()) return { expanded: [], more: false };
   const policy = automaticPolicy(at);
-  if (!policy?.routes.some((route) => route.futureCoverage)) return [];
+  if (!policy?.routes.some((route) => route.futureCoverage)) return { expanded: [], more: false };
   const revision = policy.revision + (officeEnabled() ? ':office' : ':mail');
+  const limit = 20;
   const due = db.prepare(`
     SELECT s.id,s.profile,p.scope FROM automatic_coverage a JOIN spaces s ON s.id=a.space
     JOIN pilot_scopes p ON p.space=s.id
     WHERE a.enabled=1 AND a.checked_policy IS NOT ? AND s.paused=0 AND s.mandate IS NOT NULL AND s.mode='live'
-    ORDER BY a.space LIMIT 20
-  `).all(revision);
+    ORDER BY a.space LIMIT ?
+  `).all(revision, limit);
   const expanded = [];
   for (const row of due) {
     const { id: space } = row;
@@ -318,7 +319,7 @@ export function expandAutomaticCoverage(at) {
       expanded.push({ space, profile, additions });
     }
   }
-  return expanded;
+  return { expanded, more: due.length === limit };
 }
 
 export function makePilotInvite(input, at = Date.now()) {

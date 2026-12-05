@@ -96,6 +96,7 @@ export function scheduleRecipientFollowups(at = now()) {
       return { erased_at, initial };
     }
   });
+  return !!lastScannedRecipientRequest;
 }
 
 export function mayRequestRecipientNotice(space, country, brokerId) {

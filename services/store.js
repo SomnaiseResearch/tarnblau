@@ -147,8 +147,25 @@ CREATE TABLE IF NOT EXISTS recipient_tracking (
 );
 CREATE TABLE IF NOT EXISTS callbacks (provider TEXT NOT NULL, token TEXT NOT NULL, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, PRIMARY KEY(provider,token));
 CREATE INDEX IF NOT EXISTS jobs_ready ON jobs(stage,next_at);
+CREATE INDEX IF NOT EXISTS jobs_channel_ready ON jobs(mode,next_at) WHERE stage IN ('waiting','leased');
+-- Record the ready time in Unix milliseconds. Existing zero dates stay eligible in their original order.
+CREATE TRIGGER IF NOT EXISTS jobs_set_initial_ready_time
+  AFTER INSERT ON jobs WHEN NEW.stage='waiting' AND NEW.next_at=0
+  BEGIN
+    UPDATE jobs SET next_at=CAST(ROUND(unixepoch('subsec') * 1000) AS INTEGER) WHERE id=NEW.id;
+  END;
+CREATE TRIGGER IF NOT EXISTS jobs_set_reopened_ready_time
+  AFTER UPDATE OF stage ON jobs
+  WHEN OLD.stage='scope_blocked' AND NEW.stage='waiting' AND NEW.next_at=0
+  BEGIN
+    UPDATE jobs SET next_at=CAST(ROUND(unixepoch('subsec') * 1000) AS INTEGER) WHERE id=NEW.id;
+  END;
 CREATE INDEX IF NOT EXISTS events_space_at ON events(space,at);
+CREATE INDEX IF NOT EXISTS events_deadlines_by_case ON events(case_id,at) WHERE kind='deadline';
 CREATE INDEX IF NOT EXISTS cases_followup_due ON cases(due) WHERE due IS NOT NULL;
+CREATE INDEX IF NOT EXISTS active_spaces_next_run ON spaces(next_run,id)
+  WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run IS NOT NULL;
+CREATE INDEX IF NOT EXISTS office_tasks_by_case ON office_tasks(case_id);
 `);
 // Keep existing local workspaces usable after introducing follow-ups.
 db.exec('BEGIN IMMEDIATE');

@@ -602,28 +602,33 @@ export function changeRecipientTracking(space, enabled) {
 }
 
 export function scheduleCoverage(at = now()) {
-  transaction(() => {
-    for (const { space, profile, additions } of expandAutomaticCoverage(Date.parse(at))) {
+  return transaction(() => {
+    const { expanded, more } = expandAutomaticCoverage(Date.parse(at));
+    for (const { space, profile, additions } of expanded) {
       for (const broker of additions) {
         planCase(space, profile, broker, 'live');
         log(space, null, 'profile', broker.name + ' wurde deinem Schutzauftrag hinzugefügt.', at);
       }
     }
+    return more;
   });
 }
 
-export function scheduleChangedMail() {
-  transaction(() => {
+export function scheduleChangedMail(after = 0) {
+  const limit = 50;
+  return transaction(() => {
     const cases = db.prepare(`
-      SELECT c.*,s.profile,j.id AS draft,t.id AS task,o.automatic FROM cases c
+      SELECT c.*,s.profile,j.rowid AS sequence,j.id AS draft,t.id AS task,o.automatic FROM cases c
       JOIN spaces s ON s.id=c.space
-      JOIN jobs j ON j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
-        AND x.kind<>'recipient-followup' ORDER BY x.rowid DESC LIMIT 1)
+      JOIN jobs j ON j.case_id=c.id
       LEFT JOIN office_outbox o ON o.job=j.id LEFT JOIN office_tasks t ON t.id=o.task
-      WHERE s.mandate IS NOT NULL AND s.paused=0 AND c.status='review' AND j.stage='data_changed'
+      WHERE j.stage='data_changed' AND j.rowid>? AND j.kind<>'recipient-followup'
+        AND s.mandate IS NOT NULL AND s.paused=0 AND c.status='review'
+        AND j.rowid=(SELECT x.rowid FROM jobs x WHERE x.case_id=c.id
+          AND x.kind<>'recipient-followup' ORDER BY x.rowid DESC LIMIT 1)
         AND (o.job IS NULL OR t.stage='unclear')
-      ORDER BY j.rowid
-    `).all();
+      ORDER BY j.rowid LIMIT ?
+    `).all(after, limit);
     for (const c of cases) {
       const broker = brokerById.get(c.broker);
       if (!broker) continue;
@@ -640,6 +645,7 @@ export function scheduleChangedMail() {
       if (c.task) db.prepare("UPDATE office_tasks SET stage='ready' WHERE id=?").run(c.task);
       else planCase(c.space, profile, broker, 'live', c);
     }
+    return cases.length === limit ? cases.at(-1).sequence : 0;
   });
 }
 
@@ -655,12 +661,13 @@ function mayPlanMailRound(c, broker, profile, timestamp) {
 
 export function scheduleProfileRetries(at = now()) {
   const timestamp = Date.parse(at);
-  transaction(() => {
+  const limit = 10;
+  return transaction(() => {
     const requests = db.prepare(`
       SELECT s.id,s.profile FROM profile_retry q JOIN spaces s ON s.id=q.space
       WHERE q.next_at<=? AND s.mode='live' AND s.mandate IS NOT NULL AND s.paused=0
-      ORDER BY q.next_at,s.id LIMIT 30
-    `).all(timestamp);
+      ORDER BY q.next_at,s.id LIMIT ?
+    `).all(timestamp, limit);
     for (const { id, profile: sealed } of requests) {
       const profile = withProfileData(id, unseal(sealed));
       const cases = db.prepare(`
@@ -687,20 +694,22 @@ export function scheduleProfileRetries(at = now()) {
       if (held) db.prepare('UPDATE profile_retry SET next_at=? WHERE space=?').run(timestamp + 300000, id);
       else db.prepare('DELETE FROM profile_retry WHERE space=?').run(id);
     }
+    return requests.length === limit;
   });
 }
 
 export function scheduleCycles(at = now()) {
   // Select and advance each due workspace under one write lock, even with multiple workers.
-  transaction(() => {
+  const limit = 10;
+  return transaction(() => {
     const due = db
       .prepare(
         `SELECT * FROM spaces WHERE demo=0 AND paused=0 AND mandate IS NOT NULL AND next_run<=?
          AND (mode<>'live' OR EXISTS (SELECT 1 FROM authorizations a WHERE a.space=spaces.id))
          AND (mode<>'gmail' OR EXISTS (SELECT 1 FROM gmail_connections g WHERE g.space=spaces.id AND g.grant_data IS NOT NULL))
-         ORDER BY next_run LIMIT 20`,
+         ORDER BY next_run,id LIMIT ?`,
       )
-      .all(at);
+      .all(at, limit);
     for (const s of due) {
       const p = unseal(s.profile),
         mode = s.mode;
@@ -709,9 +718,10 @@ export function scheduleCycles(at = now()) {
         log(s.id, null, 'profile', 'Mandat abgelaufen. Der nächste Versandlauf wurde ausgesetzt.', at);
         continue;
       }
-      const cases = db.prepare(`SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?`).all(s.id);
+      const cases = new Map(db.prepare(`SELECT c.*, ${pendingMailReply} AS replyPending FROM cases c WHERE c.space=?`)
+        .all(s.id).map((c) => [c.broker, c]));
       for (const b of brokers.filter((b) => matches(b, p.country))) {
-        const c = cases.find((v) => v.broker === b.id);
+        const c = cases.get(b.id);
         // New recipients require a new explicit scope decision for the controlled live pilot.
         if (!c && s.auto_expand && mode === 'test') planCase(s.id, p, b, mode);
         else if (c && (['confirmed', 'no_match'].includes(c.status) || (mode === 'live' && c.status === 'suppressed'))) {
@@ -733,19 +743,21 @@ export function scheduleCycles(at = now()) {
       db.prepare('UPDATE spaces SET next_run=? WHERE id=?').run(nextMonth(at, s.interval_months), s.id);
       log(s.id, null, 'cycle', 'Schutzlauf ausgeführt. Rückfragen und aktive Vorgänge wurden geprüft.', at);
     }
+    return due.length === limit;
   });
 }
 
-export function scheduleDueFollowups(at = now()) {
+export function scheduleDueFollowups(at = now(), after = null) {
   const timestamp = Date.parse(at);
   const legacyExpiry = Date.parse(process.env.PRIVACY_PILOT_VALID_UNTIL) || 0;
-  transaction(() => {
+  const limit = 50;
+  return transaction(() => {
     const cases = db
       .prepare(
         `
       SELECT c.*,s.profile FROM cases c JOIN spaces s ON s.id=c.space
       LEFT JOIN pilot_scopes p ON p.space=s.id
-      WHERE c.due<=? AND c.status IN ${awaitingReplySql}
+      WHERE c.due<=? AND (c.due,c.id)>(?,?) AND c.status IN ${awaitingReplySql}
         AND s.demo=0 AND s.paused=0 AND s.mandate IS NOT NULL
         AND NOT ${pendingMailReply}
         AND (s.mode<>'live' OR (COALESCE(p.valid_until,?)>? AND EXISTS (
@@ -757,14 +769,17 @@ export function scheduleDueFollowups(at = now()) {
           (SELECT j.stage='done' FROM jobs j WHERE j.case_id=c.id AND j.kind<>'recipient-followup' ORDER BY j.rowid DESC LIMIT 1),
           0
         )
-      ORDER BY c.due,c.id LIMIT 50
+      ORDER BY c.due,c.id LIMIT ?
     `,
       )
-      .all(at, legacyExpiry, timestamp);
+      .all(at, after?.due ?? '', after?.id ?? '', legacyExpiry, timestamp, limit);
     for (const c of cases) {
       const broker = brokerById.get(c.broker);
       if (broker) followUp(c, broker, at, unseal(c.profile));
     }
+    if (cases.length !== limit) return null;
+    const { id, due } = cases.at(-1);
+    return { id, due };
   });
 }
 

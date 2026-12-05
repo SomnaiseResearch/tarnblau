@@ -29,7 +29,12 @@ export function requireVerificationSender() {
   return config;
 }
 export function discardExpiredVerifications(at = Date.now()) {
-  db.prepare('DELETE FROM account_verification_intents WHERE expires<=?').run(at);
+  const limit = 100;
+  const removed = db.prepare(`
+    DELETE FROM account_verification_intents WHERE rowid IN (
+      SELECT rowid FROM account_verification_intents WHERE expires<=? ORDER BY expires LIMIT ?)
+  `).run(at, limit);
+  return removed.changes === limit;
 }
 function browserKey(browser) {
   return typeof browser === 'string' && browserFormat.test(browser) ? digest(browser) : null;
