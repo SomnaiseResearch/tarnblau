@@ -32,7 +32,6 @@ jobs:
 
       - name: TypeScript prüfen, Browserpakete bauen und Tests starten
         env:
-          PRIVACY_DATA: ${{ runner.temp }}/vergissmich-test
           TMPDIR: ${{ runner.temp }}
         run: npm test
 

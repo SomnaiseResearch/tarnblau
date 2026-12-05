@@ -14,7 +14,10 @@ import { requireRunnableWorkspace } from './restore-guard.ts';
 import { brokerCatalog, type Broker } from '../src/shared/broker-catalog.ts';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
-export const runtime = resolve(process.env.PRIVACY_DATA || join(root, '.runtime'));
+const defaultRuntime = join(root, '.runtime');
+export const runtime = resolve(process.env.PRIVACY_DATA || defaultRuntime);
+if (process.env.NODE_TEST_CONTEXT && runtime === defaultRuntime)
+  throw new Error('Tests benötigen vor dem Laden des Datenspeichers einen eigenen Datenordner.');
 mkdirSync(runtime, { recursive: true, mode: 0o700 });
 const keyPath = join(runtime, 'workspace.key');
 function workspaceKey() {
