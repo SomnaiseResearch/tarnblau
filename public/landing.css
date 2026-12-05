@@ -59,9 +59,13 @@ main:focus { outline: none; }
 .brand-home span { min-inline-size: 0; overflow-wrap: anywhere; }
 .hero-utility {
   display: flex;
-  justify-content: end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding-block-start: clamp(8px, 2vw, 26px);
 }
+.hero-utility .brand-home { color: #eef4ff; }
+.hero-utility .login-link { flex: 0 0 auto; }
 .login-link {
   display: inline-flex;
   align-items: center;
@@ -499,7 +503,6 @@ main:focus { outline: none; }
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.footer-brand { margin-top: clamp(24px, 4vw, 46px); padding-top: 16px; border-top: 1px solid #cdd9e9; }
 
 .article-hero {
   color: white;

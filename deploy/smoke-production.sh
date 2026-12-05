@@ -57,6 +57,10 @@ status() {
 host='Host: product.example.invalid'
 [[ $(status --header "$host" "http://$api/healthz") == 204 ]]
 [[ $(status --header "$host" "http://$api/") == 200 ]]
+[[ $(status --header "$host" "http://$api/api/catalog") == 200 ]]
+for path in /build/account.js /app.js /landing-motion.js /icons.js; do
+  [[ $(status --header "$host" "http://$api$path") == 200 ]]
+done
 [[ $(status --header "$host" "http://$api/demo") == 404 ]]
 [[ $(status --header "$host" "http://$api/api/state") == 401 ]]
 [[ $(status "http://$dispatch/healthz") == 204 ]]

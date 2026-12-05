@@ -7,23 +7,41 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node services/start.js",
-    "api": "node services/api.js",
-    "worker": "node services/worker.js",
-    "mailbox": "node services/mailbox.js",
-    "test": "node --test test/*.test.js",
-    "scheduler": "node services/scheduler.js",
-    "drp": "node services/drp.js",
-    "account-mail": "node services/account-mail.js",
-    "dispatch-api": "node services/dispatch-api.js",
-    "broker-worker": "node services/broker-worker.js",
-    "broker-replies": "node services/broker-replies.js",
-    "broker-inbox": "node services/broker-inbox.js",
-    "queue-status": "node services/queue-status.js",
-    "backup": "node services/backup.js",
-    "production-check": "node services/production-check.js"
+    "build": "npm run typecheck:services && npm run build:web",
+    "build:web": "npm run typecheck:web && esbuild account=src/account/index.ts app=src/dashboard/app.ts landing-motion=src/marketing/landing-motion.ts icons=src/shared/icons.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outdir=public/build",
+    "typecheck": "npm run typecheck:web && npm run typecheck:services",
+    "typecheck:web": "tsc -p tsconfig.json",
+    "typecheck:services": "node scripts/check-services.ts",
+    "typecheck:services:raw": "tsc -p tsconfig.services.json --pretty false",
+    "prestart": "npm run build",
+    "start": "node services/start.ts",
+    "preapi": "npm run build",
+    "api": "node services/api.ts",
+    "worker": "node services/worker.ts",
+    "mailbox": "node services/mailbox.ts",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.ts",
+    "scheduler": "node services/scheduler.ts",
+    "drp": "node services/drp.ts",
+    "account-mail": "node services/account-mail.ts",
+    "dispatch-api": "node services/dispatch-api.ts",
+    "broker-worker": "node services/broker-worker.ts",
+    "broker-replies": "node services/broker-replies.ts",
+    "broker-inbox": "node services/broker-inbox.ts",
+    "queue-status": "node services/queue-status.ts",
+    "backup": "node services/backup.ts",
+    "production-check": "node services/production-check.ts"
   },
   "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "hono": "4.13.23",
     "pdfkit": "0.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "lit": "3.3.3",
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
   }
 }

@@ -68,7 +68,7 @@ services:
     build:
       context: .
       target: application
-    command: ["node", "services/container-start.js", "api"]
+    command: ["node", "services/container-start.ts", "api"]
     env_file: [*central-config, *account-config, *broker-config, *api-config, *drp-config]
     environment:
       <<: *process-env
@@ -82,22 +82,22 @@ services:
         host_ip: 127.0.0.1
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "node", "services/production-health.js", "api"]
+      test: ["CMD", "node", "services/production-health.ts", "api"]
 
   scheduler:
     <<: *application
-    command: ["node", "services/container-start.js", "scheduler"]
+    command: ["node", "services/container-start.ts", "scheduler"]
     env_file: [*central-config, *broker-config, *drp-config, *scheduler-config]
     network_mode: none
     tmpfs: *heartbeat
     depends_on: *after-api
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "node", "services/production-health.js", "scheduler"]
+      test: ["CMD", "node", "services/production-health.ts", "scheduler"]
 
   account-mail:
     <<: *application
-    command: ["node", "services/container-start.js", "account-mail"]
+    command: ["node", "services/container-start.ts", "account-mail"]
     env_file: [*central-config, *account-config]
     environment:
       <<: *process-env
@@ -108,12 +108,12 @@ services:
     depends_on: *after-api
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "node", "services/production-health.js", "account-mail"]
+      test: ["CMD", "node", "services/production-health.ts", "account-mail"]
 
   dispatch-api:
     <<: *application
     profiles: [broker-mail]
-    command: ["node", "services/container-start.js", "dispatch-api"]
+    command: ["node", "services/container-start.ts", "dispatch-api"]
     env_file: [*central-config, *broker-config, *dispatch-config]
     environment:
       <<: *process-env
@@ -129,24 +129,24 @@ services:
     depends_on: *after-api
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "node", "services/production-health.js", "dispatch-api"]
+      test: ["CMD", "node", "services/production-health.ts", "dispatch-api"]
 
   drp:
     <<: *application
     profiles: [drp]
-    command: ["node", "services/container-start.js", "drp"]
+    command: ["node", "services/container-start.ts", "drp"]
     env_file: [*central-config, *drp-config]
     networks: [drp-egress]
     tmpfs: *heartbeat
     depends_on: *after-api
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "node", "services/production-health.js", "drp"]
+      test: ["CMD", "node", "services/production-health.ts", "drp"]
 
   broker-replies:
     <<: *application
     profiles: [broker-replies]
-    command: ["node", "services/container-start.js", "broker-replies"]
+    command: ["node", "services/container-start.ts", "broker-replies"]
     env_file: [*central-config, *broker-config, *reply-config]
     environment:
       <<: *process-env
@@ -157,7 +157,7 @@ services:
     depends_on: *after-api
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "node", "services/production-health.js", "broker-replies"]
+      test: ["CMD", "node", "services/production-health.ts", "broker-replies"]
 
 networks:
   web: {}

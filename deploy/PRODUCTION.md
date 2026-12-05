@@ -42,7 +42,7 @@ docker compose -f compose.production.yaml config --quiet
 docker compose -f compose.production.yaml build api
 docker compose -f compose.production.yaml up -d --wait
 docker compose -f compose.production.yaml ps
-docker compose -f compose.production.yaml exec -T api node services/production-health.js api
+docker compose -f compose.production.yaml exec -T api node services/production-health.ts api
 ```
 
 Für eingerichtete optionale Wege zusätzlich die betreffenden Profile angeben. Dieses Beispiel startet Dispatch und den Antwortworker.

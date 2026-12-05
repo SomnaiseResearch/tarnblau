@@ -37,7 +37,7 @@ services:
 
   mailbox:
     <<: *application
-    command: ["node", "services/mailbox.js"]
+    command: ["node", "services/mailbox.ts"]
     network_mode: "service:api"
     depends_on:
       api:
@@ -52,7 +52,7 @@ services:
 
   worker:
     <<: *application
-    command: ["node", "services/worker.js"]
+    command: ["node", "services/worker.ts"]
     network_mode: "service:api"
     depends_on:
       api:
@@ -64,7 +64,7 @@ services:
 
   scheduler:
     <<: *application
-    command: ["node", "services/scheduler.js"]
+    command: ["node", "services/scheduler.ts"]
     network_mode: none
     depends_on:
       api:
@@ -72,7 +72,7 @@ services:
 
   drp:
     <<: *application
-    command: ["node", "services/drp.js"]
+    command: ["node", "services/drp.ts"]
     network_mode: none
     profiles: [auxiliary]
     depends_on:
@@ -81,7 +81,7 @@ services:
 
   account-mail:
     <<: *application
-    command: ["node", "services/account-mail.js"]
+    command: ["node", "services/account-mail.ts"]
     network_mode: none
     profiles: [auxiliary]
     depends_on:

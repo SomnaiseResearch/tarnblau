@@ -21,7 +21,7 @@ export PRIVACY_DATA=/srv/vergissmich/runtime
 Den Schlüssel über die geschützte Datei bereitstellen und pro Sicherung einen neuen Dateinamen wählen. Der Archivpfad liegt außerhalb des Laufzeitordners. Das Ziellaufwerk muss Hardlinks unterstützen.
 
 ```sh
-node services/backup.js create /srv/backup-archives/vergissmich-2026-12-05.vmb
+node services/backup.ts create /srv/backup-archives/vergissmich-2026-12-05.vmb
 ```
 
 ## Wiederherstellen
@@ -29,8 +29,8 @@ node services/backup.js create /srv/backup-archives/vergissmich-2026-12-05.vmb
 Den zum Archiv passenden Sicherungsschlüssel verwenden. Das Ziel muss ein neuer Ordner außerhalb des Laufzeitordners sein. Vor der Veröffentlichung prüft die Routine alle verschlüsselten Blöcke, die SQLite-Integrität und die Zuordnung des Laufzeitschlüssels anhand vorhandener verschlüsselter Datensätze. Sie markiert die Datenbank im temporären Verzeichnis als wiederhergestellt und gesperrt.
 
 ```sh
-node services/backup.js restore /srv/backup-archives/vergissmich-2026-12-05.vmb /srv/restore/vergissmich-2026-12-05
-node services/backup.js inspect /srv/restore/vergissmich-2026-12-05
+node services/backup.ts restore /srv/backup-archives/vergissmich-2026-12-05.vmb /srv/restore/vergissmich-2026-12-05
+node services/backup.ts inspect /srv/restore/vergissmich-2026-12-05
 ```
 
 Ein erfolgreicher Restore enthält `workspace.sqlite` und `workspace.key`. Die Sperre steht in der SQLite-Tabelle `restored_workspace_quarantine` und bleibt beim Kopieren der Datenbank bestehen. Das Dashboard, die Dienste mit Datenbankzugriff und der Sicherungsbefehl weisen den gesperrten Stand zurück. `inspect` liest den Wiederherstellungszeitpunkt und aggregierte Bestandszahlen. Der ausgegebene Zeitpunkt bezeichnet die Wiederherstellung. Das Archivformat enthält keinen verifizierten Zeitpunkt des gesicherten Datenstands.

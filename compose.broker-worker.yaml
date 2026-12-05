@@ -7,7 +7,7 @@ services:
     build:
       context: .
       target: broker-worker
-    command: ["node", "services/container-start.js", "broker-worker"]
+    command: ["node", "services/container-start.ts", "broker-worker"]
     env_file:
       - path: ${PRIVACY_BROKER_WORKER_ENV_FILE:-/etc/vergissmich/broker-worker.env}
         required: false
@@ -31,7 +31,7 @@ services:
         max-size: "10m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "node", "services/production-health.js", "broker-worker"]
+      test: ["CMD", "node", "services/production-health.ts", "broker-worker"]
       interval: 15s
       timeout: 5s
       retries: 4

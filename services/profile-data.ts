@@ -1,0 +1,175 @@
+import { beginVerification, completeVerification, resendVerification, verificationState } from './account-verification.ts';
+import { limitAccountOperation, readAccountEmail } from './accounts.ts';
+import type { ActiveAccount } from './accounts.ts';
+import { randomUUID } from 'node:crypto';
+import { db, log, now, privateIndex, seal, transaction, unseal } from './store.ts';
+import { requestProfileRetry } from './identifier-rounds.ts';
+import type { Profile } from './engine-types.ts';
+
+type Session = ActiveAccount | null | undefined;
+type ProfileValueKind = 'email' | 'address' | 'phone';
+
+interface ProfileValue {
+  id: string;
+  kind: ProfileValueKind;
+  value: string;
+  professional: boolean;
+}
+
+type ProfileValueRow = Omit<ProfileValue, 'professional'> & { professional: 0 | 1 };
+type LegacyValue =
+  | { id: 'legacy-address'; kind: 'address'; value: string }
+  | { id: 'legacy-phone'; kind: 'phone'; value: string };
+
+interface ProfileDataState {
+  items: (ProfileValue | LegacyValue)[];
+  verification: ReturnType<typeof verificationState>;
+  primaryEmail: string;
+  primaryProfessional: boolean;
+}
+
+function problem(message: string, status: number): never {
+  throw Object.assign(new Error(message), { status });
+}
+
+function requireProfileOwner(account: Session, at = Date.now()): asserts account is ActiveAccount {
+  if (!account?.emailVerified) problem('Melde dich mit einer bestätigten Konto-E-Mail an.', 401);
+  const workspace = db.prepare(`
+    SELECT 1 FROM accounts a JOIN spaces s ON s.id=a.space JOIN account_sessions x ON x.account=a.id
+    WHERE a.id=? AND s.id=? AND x.token_hash=? AND x.expires>?
+  `).get(account.id, account.space, account.sessionHash, at);
+  if (!workspace) problem('Deine Sitzung hat sich geändert. Melde dich erneut an.', 401);
+}
+
+export function profileValues(space: string): ProfileValue[] {
+  const rows = db.prepare(`
+    SELECT id,kind,value,professional FROM profile_values WHERE space=? ORDER BY created_at,id
+  `).all(space) as unknown as ProfileValueRow[];
+  return rows.map(({ id, kind, value, professional }) => ({
+    id, kind, value: unseal<string>(value), professional: !!professional,
+  }));
+}
+export function linkedProfessionalCount(space: string) {
+  const { count } = db.prepare("SELECT COUNT(*) AS count FROM profile_values WHERE space=? AND kind='email' AND professional=1")
+    .get(space) as { count: number };
+  return count;
+}
+
+export function withProfileData(space: string, profile: Profile): Profile {
+  const values = profileValues(space);
+  return {
+    ...profile,
+    linkedEmails: values.filter(({ kind }) => kind === 'email').map(({ value }) => value),
+    linkedWorkEmails: values.filter(({ kind, professional }) => kind === 'email' && professional)
+      .map(({ value }) => value),
+    linkedAddresses: values.filter(({ kind }) => kind === 'address').map(({ value }) => value),
+    linkedPhones: values.filter(({ kind }) => kind === 'phone').map(({ value }) => value),
+  };
+}
+
+function loadProfile(space: string): Profile | null {
+  const saved = db.prepare('SELECT profile FROM spaces WHERE id=?').get(space) as { profile: string | null } | undefined;
+  return saved?.profile ? unseal<Profile>(saved.profile) : null;
+}
+
+export function profileDataState(account: Session, browser?: string | null, at = Date.now()): ProfileDataState {
+  requireProfileOwner(account, at);
+  const base = loadProfile(account.space);
+  const items: ProfileDataState['items'] = profileValues(account.space);
+  if (base?.address && !items.some(({ kind, value }) => kind === 'address' && value === base.address))
+    items.unshift({ id: 'legacy-address', kind: 'address', value: base.address });
+  if (base?.phone && !items.some(({ kind, value }) => kind === 'phone' && value === base.phone))
+    items.unshift({ id: 'legacy-phone', kind: 'phone', value: base.phone });
+  return {
+    items,
+    verification: verificationState(browser, at, account),
+    primaryEmail: account.email,
+    primaryProfessional: base?.workEmail ?? false,
+  };
+}
+
+function lookup(space: string, kind: ProfileValueKind, value: string) {
+  return privateIndex('profile data ' + space + ':' + kind, value);
+}
+function remember(space: string, kind: ProfileValueKind, value: string, professional: boolean) {
+  const inserted = db.prepare(`
+    INSERT INTO profile_values(id,space,kind,lookup,value,professional,created_at)
+    VALUES(?,?,?,?,?,?,?) ON CONFLICT(space,kind,lookup) DO NOTHING
+  `).run(randomUUID(), space, kind, lookup(space, kind, value), seal(value), +professional, now());
+  if (inserted.changes) {
+    log(space, null, 'profile', {
+      email: 'Eine weitere E-Mail-Adresse wurde bestätigt und verknüpft.',
+      address: 'Eine Anschrift wurde im Schutzprofil ergänzt.',
+      phone: 'Eine Telefonnummer wurde im Schutzprofil ergänzt.',
+    }[kind]);
+    requestProfileRetry(space);
+  }
+}
+
+export function beginLinkedEmail(account: Session, value: unknown, professional: unknown, at = Date.now()) {
+  requireProfileOwner(account, at);
+  const email = readAccountEmail(value);
+  if (email === account.email)
+    problem('Diese Adresse gehört bereits zu deinem Konto.', 400);
+  if (db.prepare("SELECT 1 FROM profile_values WHERE space=? AND kind='email' AND lookup=?")
+    .get(account.space, lookup(account.space, 'email', email)))
+    return profileDataState(account);
+  limitAccountOperation('work-email-global', 'all', 30, 60000);
+  limitAccountOperation('work-email-account', account.id, 4);
+  limitAccountOperation('work-email-destination', email, 4);
+  return beginVerification({ kind: 'linked-email', email, professional: professional === true }, null, at, account);
+}
+
+export function resendLinkedEmail(account: Session, browser: string | null | undefined, at = Date.now()) {
+  requireProfileOwner(account, at);
+  return { verification: resendVerification(browser, at, account) };
+}
+
+export function verifyLinkedEmail(account: Session, browser: string | null | undefined, code: unknown, at = Date.now()) {
+  requireProfileOwner(account, at);
+  completeVerification(browser, code, (intent) => {
+    requireProfileOwner(account, at);
+    if (intent.kind !== 'linked-email') problem('Dieser Bestätigungscode gehört zu einer anderen Aktion.', 403);
+    remember(account.space, 'email', intent.email, intent.professional);
+  }, at, account);
+  return profileDataState(account);
+}
+
+export function addProfileData(account: Session, kind: unknown, raw: unknown) {
+  requireProfileOwner(account);
+  const value = typeof raw === 'string' && !/[\x00-\x1f\x7f]/.test(raw) ? raw.trim() : '';
+  let normalized = value;
+  if (kind === 'address') {
+    if (!value || value.length > 240) problem('Gib eine vollständige Anschrift ein.', 400);
+  } else if (kind === 'phone') {
+    normalized = value.replace(/[ ()-]/g, '');
+    if (!/^\+[1-9]\d{6,14}$/.test(normalized)) problem('Gib die Telefonnummer mit Ländervorwahl ein.', 400);
+  } else problem('Diese Angabe kann nicht ergänzt werden.', 400);
+  transaction(() => {
+    requireProfileOwner(account);
+    remember(account.space, kind, normalized, false);
+  });
+  return profileDataState(account);
+}
+
+export function removeProfileData(account: Session, id: unknown) {
+  requireProfileOwner(account);
+  if (typeof id !== 'string' || !/^(?:[a-f0-9-]{36}|legacy-address|legacy-phone)$/.test(id))
+    problem('Gib an, welche Angabe entfernt werden soll.', 400);
+  transaction(() => {
+    requireProfileOwner(account);
+    const profile = loadProfile(account.space);
+    const item = db.prepare('DELETE FROM profile_values WHERE id=? AND space=? RETURNING kind,value')
+      .get(id, account.space) as Pick<ProfileValueRow, 'kind' | 'value'> | undefined;
+    const field = id === 'legacy-address' || item?.kind === 'address' ? 'address'
+      : id === 'legacy-phone' || item?.kind === 'phone' ? 'phone' : null;
+    const removesBaseValue = field !== null && profile !== null && !!profile[field] &&
+      (!item || unseal<string>(item.value) === profile[field]);
+    if (removesBaseValue) {
+      profile[field] = '';
+      db.prepare('UPDATE spaces SET profile=? WHERE id=?').run(seal(profile), account.space);
+    }
+    if (item || removesBaseValue) log(account.space, null, 'profile', 'Eine Angabe wurde aus dem Schutzprofil entfernt.');
+  });
+  return profileDataState(account);
+}

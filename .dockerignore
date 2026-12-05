@@ -1,14 +1,18 @@
 **
 !package.json
 !package-lock.json
+!tsconfig.json
+!src/
+!src/**
 !services/
 !services/**
 !public/
 !public/**
+/public/build/
 !data/
 !data/**
 !deploy/
-!deploy/forward.mjs
+!deploy/forward.ts
 
 **/.env*
 **/*.env

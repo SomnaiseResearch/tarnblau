@@ -3,6 +3,7 @@
 .env.*
 .runtime/
 node_modules/
+/public/build/
 __pycache__/
 *.sqlite*
 *.db*

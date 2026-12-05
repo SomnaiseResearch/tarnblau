@@ -1,0 +1,204 @@
+{
+  "services/authorization.ts": {
+    "TS2345": 2,
+    "TS2769": 1,
+    "TS7005": 1,
+    "TS7006": 18,
+    "TS7016": 1,
+    "TS7031": 1,
+    "TS7034": 1
+  },
+  "services/backup.ts": {
+    "TS18046": 3,
+    "TS2345": 1,
+    "TS2532": 4,
+    "TS2769": 2,
+    "TS7006": 42,
+    "TS7023": 1,
+    "TS7031": 3
+  },
+  "services/broker-mail-evidence.ts": {
+    "TS2345": 1,
+    "TS7006": 6
+  },
+  "services/broker-replies.ts": {
+    "TS18046": 1,
+    "TS18047": 1,
+    "TS2339": 6,
+    "TS2345": 4,
+    "TS2365": 1,
+    "TS7006": 14
+  },
+  "services/broker-reply-queue.ts": {
+    "TS7006": 6
+  },
+  "services/case-outcomes.ts": {
+    "TS2345": 2,
+    "TS7006": 9
+  },
+  "services/container-start.ts": {
+    "TS18046": 1
+  },
+  "services/drp-wire.ts": {
+    "TS2339": 2,
+    "TS2345": 2,
+    "TS2353": 4,
+    "TS7006": 27
+  },
+  "services/drp.ts": {
+    "TS18046": 2,
+    "TS18047": 1,
+    "TS18049": 1,
+    "TS2339": 21,
+    "TS2345": 2,
+    "TS2365": 1,
+    "TS7005": 1,
+    "TS7006": 20,
+    "TS7034": 1,
+    "TS7053": 2
+  },
+  "services/flow.ts": {
+    "TS18048": 47,
+    "TS2339": 11,
+    "TS2345": 27,
+    "TS2365": 1,
+    "TS2531": 3,
+    "TS2532": 3,
+    "TS2554": 2,
+    "TS2739": 1,
+    "TS7005": 2,
+    "TS7006": 58,
+    "TS7031": 3,
+    "TS7034": 1,
+    "TS7053": 1
+  },
+  "services/followup-clock.ts": {
+    "TS2345": 1,
+    "TS7006": 3
+  },
+  "services/gmail.ts": {
+    "TS18046": 1,
+    "TS18048": 1,
+    "TS2322": 1,
+    "TS2345": 8,
+    "TS2531": 1,
+    "TS2769": 1,
+    "TS7006": 20
+  },
+  "services/identifier-rounds.ts": {
+    "TS2339": 4,
+    "TS2345": 4,
+    "TS7006": 20,
+    "TS7031": 2
+  },
+  "services/inbound.ts": {
+    "TS18047": 3,
+    "TS18048": 1,
+    "TS2345": 8,
+    "TS2365": 1,
+    "TS2739": 2,
+    "TS2740": 1,
+    "TS7006": 13,
+    "TS7031": 2
+  },
+  "services/mailbox.ts": {
+    "TS2345": 2,
+    "TS2739": 2
+  },
+  "services/office-mail-policy.ts": {
+    "TS7006": 7
+  },
+  "services/office-postal.ts": {
+    "TS2345": 1,
+    "TS7006": 21,
+    "TS7031": 1
+  },
+  "services/office.ts": {
+    "TS18046": 2,
+    "TS18047": 3,
+    "TS18048": 57,
+    "TS2322": 2,
+    "TS2339": 7,
+    "TS2345": 19,
+    "TS2532": 1,
+    "TS7006": 17,
+    "TS7031": 4,
+    "TS7053": 1
+  },
+  "services/partner.ts": {
+    "TS7006": 5
+  },
+  "services/personal.ts": {
+    "TS2345": 1,
+    "TS7006": 14,
+    "TS7053": 1
+  },
+  "services/pilot.ts": {
+    "TS18047": 2,
+    "TS18049": 1,
+    "TS2339": 3,
+    "TS2345": 20,
+    "TS2365": 3,
+    "TS2531": 1,
+    "TS2532": 3,
+    "TS2533": 1,
+    "TS2554": 6,
+    "TS2739": 1,
+    "TS7006": 84,
+    "TS7031": 32
+  },
+  "services/production-check.ts": {
+    "TS18046": 1,
+    "TS18048": 4,
+    "TS2345": 3,
+    "TS7005": 4,
+    "TS7006": 12,
+    "TS7031": 4,
+    "TS7034": 2
+  },
+  "services/production-health.ts": {
+    "TS7006": 5
+  },
+  "services/queue-status.ts": {
+    "TS2363": 1,
+    "TS2365": 1,
+    "TS2769": 1,
+    "TS7006": 10
+  },
+  "services/recipient-notices.ts": {
+    "TS18048": 2,
+    "TS2339": 2,
+    "TS2345": 10,
+    "TS7005": 2,
+    "TS7006": 16,
+    "TS7034": 1
+  },
+  "services/recovery.ts": {
+    "TS2345": 1,
+    "TS7006": 6
+  },
+  "services/retention.ts": {
+    "TS2339": 2,
+    "TS7006": 2
+  },
+  "services/scheduler.ts": {
+    "TS18046": 2,
+    "TS2322": 1,
+    "TS2345": 1,
+    "TS7006": 1
+  },
+  "services/start.ts": {
+    "TS7006": 1
+  },
+  "services/worker.ts": {
+    "TS18046": 1,
+    "TS18048": 1,
+    "TS2339": 7,
+    "TS2345": 4,
+    "TS7005": 4,
+    "TS7034": 1
+  },
+  "services/worklist.ts": {
+    "TS2345": 1
+  }
+}

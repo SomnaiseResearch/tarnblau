@@ -25,9 +25,9 @@ jobs:
           package-manager-cache: false
 
       - name: Abhängigkeiten installieren
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Tests mit lokalen Testdaten ausführen
+      - name: TypeScript prüfen, Browserpakete bauen und Tests starten
         env:
           PRIVACY_DATA: ${{ runner.temp }}/vergissmich-test
           TMPDIR: ${{ runner.temp }}
@@ -49,16 +49,28 @@ jobs:
               test "$(id -u)" -ne 0
               test -O /var/lib/vergissmich/workspace
               test "$(stat -c %a /var/lib/vergissmich/workspace)" = 700
-              node --check services/container-start.js
-              node --check services/production-health.js
+              test -r data/candidates.json
+              for dependency in typescript esbuild lit zod; do
+                test ! -e "node_modules/$dependency"
+              done
+              for entry in account app landing-motion icons; do
+                test -s "public/build/$entry.js"
+                node --check "public/build/$entry.js"
+              done
+              node --input-type=module -e "await import(\"./src/account/render.ts\"); await import(\"./src/shared/icons.ts\")"
+              node --check services/container-start.ts
+              node --check services/production-health.ts
             '
           docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges=true vergissmich-broker-worker:ci sh -ec '
               test "$(id -u)" -ne 0
               test ! -e /var/lib/vergissmich/workspace
-              test ! -e services/store.js
+              test ! -e services/store.ts
               test ! -e public
-              node --check services/container-start.js
-              node --check services/production-health.js
+              test ! -e src
+              test ! -e node_modules
+              node --check services/container-start.ts
+              node --check services/production-health.ts
+              node --input-type=module -e "await import(\"./services/broker-worker.ts\")"
             '
 
       - name: Produktionsstack mit leerem Datenvolume starten

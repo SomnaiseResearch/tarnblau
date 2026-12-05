@@ -12,8 +12,8 @@ Die Container prüfen beim Start ihre eigene Konfiguration für `api`, `schedule
 
 ```sh
 docker compose -f compose.production.yaml config --quiet
-docker compose -f compose.production.yaml run --rm --no-deps api node services/container-start.js api --check
-node services/production-check.js --role broker-worker --json
+docker compose -f compose.production.yaml run --rm --no-deps api node services/container-start.ts api --check
+node services/production-check.ts --role broker-worker --json
 ```
 
 Exitcode `0` steht für eine gültige lokale Konfiguration, `1` für einen Konfigurationsfehler und `2` für einen ungültigen Aufruf. Das eigenständige CLI nimmt die aufgelöste Prozessumgebung entgegen. Seine Option `central` prüft eine gemeinsame Prozessumgebung. Für den Containerbetrieb ist der Rollen-Launcher maßgeblich. Eine gültige Konfiguration bestätigt ausschließlich die lokal prüfbaren Voraussetzungen. [Betriebsanleitung](PRODUCTION.md)
