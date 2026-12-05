@@ -1,4 +1,4 @@
-export type IdentifierField = 'name' | 'email' | 'workEmail' | 'address' | 'birthDate' | 'phone' | 'profileUrl';
+export type IdentifierField = 'name' | 'email' | 'workEmail' | 'address' | 'birthDate' | 'phone' | 'profileUrl' | 'advertisingId';
 export type IdentifierValues = Partial<Record<IdentifierField, string | string[]>>;
 
 export interface Broker {
@@ -16,10 +16,17 @@ export interface Broker {
   sources: string[];
   checkedAt: string;
   postalEmailMatch?: string;
+  advertisingIdEmailMatch?: string;
+  advertisingIdPlatform?: boolean;
   agentEmailRegions?: string[];
   requestScope?: string;
   requestSubject?: string;
   suppression?: 'preventive';
+}
+
+export interface AdvertisingId {
+  value: string;
+  platform: 'ios' | 'android';
 }
 
 export interface Profile {
@@ -36,6 +43,7 @@ export interface Profile {
   linkedWorkEmails?: string[];
   linkedAddresses?: string[];
   linkedPhones?: string[];
+  linkedAdvertisingIds?: AdvertisingId[];
 }
 
 export type DeliveryMode = 'live' | 'gmail' | 'test';

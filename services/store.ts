@@ -50,6 +50,13 @@ function openWorkspace() {
 const existingDatabase = lstatSync(databasePath, { throwIfNoEntry: false }) ? openWorkspace() : null;
 const key = workspaceKey();
 export const db = existingDatabase ?? openWorkspace();
+const profileValuesSchema = `(
+  id TEXT PRIMARY KEY, space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN ('email','address','phone','advertisingId')), lookup TEXT NOT NULL,
+  value TEXT NOT NULL, professional INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+  UNIQUE(space,kind,lookup)
+)`;
+
 db.exec(`PRAGMA busy_timeout=10000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS spaces (id TEXT PRIMARY KEY, session_hash TEXT UNIQUE, demo INTEGER NOT NULL, profile TEXT, mandate INTEGER, paused INTEGER DEFAULT 0, mode TEXT DEFAULT 'test', created TEXT NOT NULL, interval_months INTEGER DEFAULT 3, next_run TEXT, auto_expand INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, space TEXT UNIQUE NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
@@ -69,12 +76,7 @@ CREATE TABLE IF NOT EXISTS account_verification_intents (
   owner_session TEXT REFERENCES account_sessions(token_hash) ON DELETE CASCADE,
   owner_space TEXT REFERENCES spaces(id) ON DELETE CASCADE
 );
-CREATE TABLE IF NOT EXISTS profile_values (
-  id TEXT PRIMARY KEY, space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK(kind IN ('email','address','phone')), lookup TEXT NOT NULL,
-  value TEXT NOT NULL, professional INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
-  UNIQUE(space,kind,lookup)
-);
+CREATE TABLE IF NOT EXISTS profile_values ${profileValuesSchema};
 CREATE INDEX IF NOT EXISTS account_verification_due ON account_verification_intents(stage,next_at);
 CREATE INDEX IF NOT EXISTS account_verification_expiry ON account_verification_intents(expires);
 CREATE TABLE IF NOT EXISTS cases (id TEXT PRIMARY KEY, space TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE, broker TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, due TEXT, UNIQUE(space,broker));
@@ -208,6 +210,40 @@ CREATE INDEX IF NOT EXISTS guest_demo_age ON spaces(created)
     AND paused=0 AND session_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS office_tasks_by_case ON office_tasks(case_id);
 `);
+
+function profileValuesNeedMigration() {
+  const { sql } = db.prepare("SELECT sql FROM sqlite_schema WHERE type='table' AND name='profile_values'").get() ?? {};
+  if (typeof sql !== 'string') throw new Error('Das Schema für Profilangaben fehlt.');
+  return !sql.includes("'advertisingId'");
+}
+
+if (profileValuesNeedMigration()) {
+  // Disable cascades only on this connection while replacing the table. Recheck under the write lock.
+  db.exec('PRAGMA foreign_keys=OFF');
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (profileValuesNeedMigration()) {
+        db.exec(`
+          CREATE TABLE profile_values_advertising_migration ${profileValuesSchema};
+          INSERT INTO profile_values_advertising_migration (id,space,kind,lookup,value,professional,created_at)
+            SELECT id,space,kind,lookup,value,professional,created_at FROM profile_values;
+          DROP TABLE profile_values;
+          ALTER TABLE profile_values_advertising_migration RENAME TO profile_values;
+        `);
+        if (db.prepare('PRAGMA foreign_key_check').get())
+          throw new Error('Fremdschlüsselprüfung nach Migration der Profilangaben fehlgeschlagen.');
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  } finally {
+    db.exec('PRAGMA foreign_keys=ON');
+  }
+}
+
 // Keep existing local workspaces usable after introducing follow-ups.
 db.exec('BEGIN IMMEDIATE');
 try {
