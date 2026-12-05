@@ -9,6 +9,7 @@ import test from 'node:test';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { renderPage } from '../services/marketing/render.ts';
 import {
   availablePort, caseSummary, firstCookie, parseJson, requestHttp, responseHeader,
 } from './helpers/http.ts';
@@ -48,6 +49,20 @@ const previewWorkspace = caseList.extend({
   brokers: z.array(z.unknown()),
   demo: z.boolean(),
   profile: z.null(),
+});
+
+test('marketing templates escape plain copy and preserve committed editorial markup', () => {
+  const body = renderPage('/wissen/test', {
+    title: 'Ratgeber <und> "Antworten"',
+    description: 'Erste & zweite Antwort „im Wortlaut“',
+    intro: 'Was & wo?',
+    sections: [{ heading: 'Ankunft < Dauer', html: '<p>Antwort <strong>im Wortlaut</strong>.</p>' }],
+  }, publicOrigin);
+  assert.match(body, /<title>Ratgeber &lt;und&gt; &quot;Antworten&quot; · Vergissmich<\/title>/);
+  assert.match(body, /name="description" content="Erste &amp; zweite Antwort „im Wortlaut“"/);
+  assert.match(body, /<p>Was &amp; wo\?<\/p>/);
+  assert.match(body, /href="#teil-1">Ankunft &lt; Dauer<\/a>/);
+  assert.match(body, /<h2 id="teil-1">Ankunft &lt; Dauer<\/h2><p>Antwort <strong>im Wortlaut<\/strong>\.<\/p>/);
 });
 
 async function startApi(t: TestContext, configuredOrigin = '', environment: NodeJS.ProcessEnv = {}) {
