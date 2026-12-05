@@ -16,6 +16,6 @@ function stop(code: number) {
   for (const cp of children) cp.kill();
   process.exitCode = code;
 }
-children.forEach((child) => child.on('exit', (code) => stop(code ?? 1)));
+for (const child of children) child.on('exit', (code) => stop(code ?? 1));
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));

@@ -7,6 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "lint": "biome lint --error-on-warnings",
     "build": "npm run typecheck:services && npm run build:web",
     "build:web": "npm run typecheck:web && esbuild account=src/account/index.ts app=src/dashboard/app.ts landing-motion=src/marketing/landing-motion.ts icons=src/shared/icons.ts --bundle --platform=browser --format=esm --target=es2022 --minify --outdir=public/build",
     "typecheck": "npm run typecheck:web && npm run typecheck:services && npm run typecheck:tests",
@@ -41,6 +42,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@types/node": "24.19.4",
     "@types/pdfkit": "0.17.7",
     "esbuild": "0.28.2",

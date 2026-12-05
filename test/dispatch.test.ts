@@ -499,7 +499,9 @@ test('Aus einem separaten Prozess erfolgt der Versand ohne Datenbankzugriff', as
       stdio: ['ignore', 'ignore', 'pipe'],
     });
     let errors = '';
-    child.stderr.setEncoding('utf8').on('data', (data) => (errors += data));
+    child.stderr.setEncoding('utf8').on('data', (data) => {
+      errors += data;
+    });
     const [exit] = await once(child, 'close');
     assert.equal(exit, 0, errors);
     assert.equal(existsSync(workerRuntime), false);

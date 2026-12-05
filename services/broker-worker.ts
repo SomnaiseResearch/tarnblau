@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { deliveryIdFormat, dispatchClientConfig } from './dispatch-config.ts';
 import { sendBrokerMail } from './resend-delivery.ts';
@@ -101,6 +102,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (!failing) console.error('Broker-Worker wartet auf die zentrale Versandfreigabe oder Belegannahme.');
       failing = true;
     }
-    await new Promise((resolve) => setTimeout(resolve, failing ? 5000 : 1200));
+    await delay(failing ? 5000 : 1200);
   }
 }
