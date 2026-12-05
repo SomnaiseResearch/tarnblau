@@ -86,7 +86,7 @@ Für den getrennten lokalen Betrieb steht eine Compose-Konfiguration mit skalier
 
 `npm run --silent queue-status` liefert aggregierte Zahlen über fällige Aufträge, Rückstaualter, abgelaufene Reservierungen und Zustellfehler. Die Betriebsabfrage liest die Datenbank lokal und benötigt keinen Laufzeitschlüssel. [Betriebsübersicht](deploy/queue-status.md)
 
-`npm run backup -- create <archiv>` sichert die laufende Datenbank und den Laufzeitschlüssel gemeinsam mit einem separaten Sicherungsschlüssel. `npm run backup -- restore <archiv> <neuer-ordner>` prüft das Archiv und schreibt die Daten in einen neuen Ordner. [Datensicherung und Wiederherstellung](deploy/backup.md)
+`npm run backup -- create <archiv>` sichert die laufende Datenbank und den Laufzeitschlüssel gemeinsam mit einem separaten Sicherungsschlüssel. `npm run backup -- restore <archiv> <neuer-ordner>` stellt den Bestand unter Startquarantäne wieder her. `npm run backup -- inspect <neuer-ordner>` liefert einen Offline-Bericht mit aggregierten Bestandszahlen. [Datensicherung und Wiederherstellung](deploy/backup.md)
 
 ## Wiederkehrendes Verhalten
 

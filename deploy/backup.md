@@ -26,10 +26,21 @@ node services/backup.js create /srv/backup-archives/vergissmich-2026-12-05.vmb
 
 ## Wiederherstellen
 
-Den zum Archiv passenden Sicherungsschlüssel verwenden. Das Ziel muss ein neuer Ordner außerhalb des Laufzeitordners sein. Vor der Veröffentlichung prüft die Routine alle verschlüsselten Blöcke, die SQLite-Integrität und die Zuordnung des Laufzeitschlüssels anhand vorhandener verschlüsselter Beispieldatensätze. Das Archiv stellt den Stand seiner Sicherung wieder her und enthält daher auch den damaligen Stand der Warteschlangen. Wiederhergestellte Daten zuerst in einer isolierten Umgebung prüfen. Vor einem späteren Betriebswechsel den Zustand des bereits erfolgten Versands und der offenen Warteschlangen abgleichen.
+Den zum Archiv passenden Sicherungsschlüssel verwenden. Das Ziel muss ein neuer Ordner außerhalb des Laufzeitordners sein. Vor der Veröffentlichung prüft die Routine alle verschlüsselten Blöcke, die SQLite-Integrität und die Zuordnung des Laufzeitschlüssels anhand vorhandener verschlüsselter Datensätze. Sie markiert die Datenbank im temporären Verzeichnis als wiederhergestellt und gesperrt.
 
 ```sh
 node services/backup.js restore /srv/backup-archives/vergissmich-2026-12-05.vmb /srv/restore/vergissmich-2026-12-05
+node services/backup.js inspect /srv/restore/vergissmich-2026-12-05
 ```
 
-Ein erfolgreicher Restore enthält `workspace.sqlite` und `workspace.key`. SQLite legt beim Start der Anwendung neue WAL-Dateien an. Laufzeit- und Wiederherstellungsverzeichnisse auf verschlüsselten Datenträgern betreiben. Ein hart beendeter Prozess kann einen temporären Ordner `.backup-*` oder `.restore-*` oder ein leeres reserviertes Ziel hinterlassen. Solche Ordner nach Prüfung bereinigen, sobald dort kein Sicherungs- oder Wiederherstellungsprozess mehr arbeitet.
+Ein erfolgreicher Restore enthält `workspace.sqlite` und `workspace.key`. Die Sperre steht in der SQLite-Tabelle `restored_workspace_quarantine` und bleibt beim Kopieren der Datenbank bestehen. Das Dashboard, die Dienste mit Datenbankzugriff und der Sicherungsbefehl weisen den gesperrten Stand zurück. `inspect` liest den Wiederherstellungszeitpunkt und aggregierte Bestandszahlen. Der ausgegebene Zeitpunkt bezeichnet die Wiederherstellung. Das Archivformat enthält keinen verifizierten Zeitpunkt des gesicherten Datenstands.
+
+Die Wiederherstellung macht frühere Sitzungen und Einmalcodes für Kontozugänge, Familien- und Pilot-Einladungen unbrauchbar. Offene Verifikationen und OAuth-Anmeldungen sowie gespeicherte Gmail-Versand- und DRP-Zugriffstoken werden entfernt. Fallakten, Versandbelege und externe Vorgangsreferenzen bleiben für den Abgleich erhalten. Die wiederhergestellte Datenbank enthält weiterhin personenbezogene Daten. Den Ordner auf einem verschlüsselten Datenträger betreiben und nur für den zuständigen Dienstnutzer zugänglich machen.
+
+## Wiederanlauf nach einem Ausfall
+
+Wenn ein Archiv älter ist als der letzte produktive Stand, können inzwischen gelöschte Konten, frühere Passwort-Hashes und Profilangaben, widerrufene Vollmachten oder beendete Familienfreigaben darin wieder auftauchen. Vor einer späteren Übernahme müssen die betreffenden Daten mit einer verlässlichen, unabhängigen Quelle abgeglichen werden. Für offene Vorgänge braucht es zusätzlich den aktuellen Versand- oder Partnerbeleg, damit bereits begonnene Anfragen nicht wiederholt werden. Dazu zählen auch bereits vorbereitete Nachfragen. Vor einem späteren Betriebswechsel die bisherigen Dienste und getrennten Versand-Worker stoppen und noch laufende Übermittlungen in den Abgleich einbeziehen.
+
+Die wiederhergestellte Datenbank bleibt gesperrt, solange der spätere Abgleich und ein eigener Freigabeweg fehlen. Bleiben Löschungen, Widerrufe oder Änderungen unklar, bleibt der betroffene Stand unter Quarantäne. Die Wiederherstellung kann für eine isolierte Bestandsprüfung verwendet werden. Für einen Betrieb nach einem Verlust ohne vollständigen Abgleich kommt eine neue Instanz mit neu bestätigten Daten und Aufträgen infrage.
+
+Ein hart beendeter Prozess kann einen temporären Ordner `.backup-*` oder `.restore-*` oder ein leeres reserviertes Ziel hinterlassen. Solche Ordner nach Prüfung bereinigen, sobald dort kein Sicherungs- oder Wiederherstellungsprozess mehr arbeitet.

@@ -1,6 +1,7 @@
 import { createPrivateKey } from 'node:crypto';
 import { accessSync, constants, lstatSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
@@ -10,6 +11,7 @@ import {
   fingerprintKey,
   remoteBrokerDelivery,
 } from './dispatch-config.js';
+import { isRestoreQuarantined, restoreQuarantineMessage } from './restore-guard.js';
 
 const env = process.env;
 const project = fileURLToPath(new URL('../', import.meta.url));
@@ -70,6 +72,15 @@ function checkRuntime({ error, warning }) {
     ))) error('runtime-database', 'SQLite-Dateien müssen dem Dienst gehören und private Schreibrechte haben.');
     else if (databaseFiles.some((file) => file.mode & 0o044))
       warning('runtime-database-mode', 'Für SQLite-Dateien wird im privaten Ordner zusätzlich Modus 0600 empfohlen.');
+    if (database?.isFile() && key?.isFile()) {
+      const state = new DatabaseSync(join(location, 'workspace.sqlite'), { readOnly: true });
+      try {
+        state.exec('PRAGMA busy_timeout=2000');
+        if (isRestoreQuarantined(state)) error('restore-quarantine', restoreQuarantineMessage);
+      } finally {
+        state.close();
+      }
+    }
     if (!key && !database) warning('runtime-empty', 'Der Dienst initialisiert ein neues Laufzeitverzeichnis.');
   } catch {
     error('runtime-access', 'Der Dienst muss das Laufzeitverzeichnis und dessen Dateien erreichen können.');

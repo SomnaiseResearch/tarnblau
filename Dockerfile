@@ -14,7 +14,7 @@ ENTRYPOINT ["node", "deploy/forward.mjs"]
 
 FROM base AS broker-worker
 COPY package.json ./
-COPY services/broker-worker.js services/container-start.js services/dispatch-config.js services/production-check.js services/production-health.js services/resend-delivery.js ./services/
+COPY services/broker-worker.js services/container-start.js services/dispatch-config.js services/production-check.js services/production-health.js services/resend-delivery.js services/restore-guard.js ./services/
 USER node
 CMD ["node", "services/broker-worker.js"]
 

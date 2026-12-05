@@ -7,9 +7,10 @@ import {
   randomBytes,
   randomUUID,
 } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, linkSync, unlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, writeFileSync, linkSync, unlinkSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireRunnableWorkspace } from './restore-guard.js';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const runtime = resolve(process.env.PRIVACY_DATA || join(root, '.runtime'));
@@ -32,8 +33,22 @@ function workspaceKey() {
   }
   return readFileSync(keyPath);
 }
+const databasePath = join(runtime, 'workspace.sqlite');
+function openWorkspace() {
+  const connection = new DatabaseSync(databasePath);
+  try {
+    connection.exec('PRAGMA busy_timeout=10000');
+    requireRunnableWorkspace(connection);
+    return connection;
+  } catch (error) {
+    connection.close();
+    throw error;
+  }
+}
+// For an existing database, reject a quarantined copy before reading or creating a key.
+const existingDatabase = lstatSync(databasePath, { throwIfNoEntry: false }) ? openWorkspace() : null;
 const key = workspaceKey();
-export const db = new DatabaseSync(join(runtime, 'workspace.sqlite'));
+export const db = existingDatabase ?? openWorkspace();
 db.exec(`PRAGMA busy_timeout=10000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS spaces (id TEXT PRIMARY KEY, session_hash TEXT UNIQUE, demo INTEGER NOT NULL, profile TEXT, mandate INTEGER, paused INTEGER DEFAULT 0, mode TEXT DEFAULT 'test', created TEXT NOT NULL, interval_months INTEGER DEFAULT 3, next_run TEXT, auto_expand INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, space TEXT UNIQUE NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,

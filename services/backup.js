@@ -4,6 +4,7 @@ import { link, lstat, mkdir, mkdtemp, open, realpath, rename, rm, rmdir } from '
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isRestoreQuarantined, requireRunnableWorkspace, restoreQuarantineTable } from './restore-guard.js';
 
 const magic = Buffer.from('VERGISSMICH-BACKUP\x01');
 const saltLength = 32;
@@ -225,6 +226,7 @@ async function onlineSnapshot(runtime, snapshot) {
   const source = new DatabaseSync(join(runtime, 'workspace.sqlite'), { readOnly: true });
   try {
     source.exec('PRAGMA busy_timeout = 10000');
+    requireRunnableWorkspace(source);
     await backup(source, snapshot);
   } finally {
     source.close();
@@ -236,6 +238,72 @@ async function onlineSnapshot(runtime, snapshot) {
     copy.exec('PRAGMA journal_mode = DELETE');
   } finally {
     copy.close();
+  }
+}
+
+const restoredCredentialTables = [
+  'account_verification_intents', 'account_sessions', 'recovery_credentials', 'family_invites',
+  'pilot_grants', 'pilot_invites', 'gmail_oauth', 'drp_tokens', 'drp_pair_leases',
+];
+const restoredClaims = {
+  spaces: 'session_hash=NULL',
+  gmail_connections: 'grant_data=NULL',
+  jobs: 'lease=NULL',
+  broker_replies: 'lease=NULL',
+  office_tasks: 'claim_hash=NULL',
+  drp_requests: 'lease=NULL,verification=NULL',
+};
+
+function quarantineRestore(path) {
+  const db = new DatabaseSync(path);
+  try {
+    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA synchronous=FULL');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      // Older archives can omit features introduced by later schema changes.
+      const tables = new Set(db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").all().map(row => row.name));
+      for (const table of restoredCredentialTables)
+        if (tables.has(table)) db.exec(`DELETE FROM ${table}`);
+      for (const [table, reset] of Object.entries(restoredClaims))
+        if (tables.has(table)) db.exec(`UPDATE ${table} SET ${reset}`);
+      db.exec(`CREATE TABLE ${restoreQuarantineTable} (id INTEGER PRIMARY KEY CHECK(id=1), restored_at TEXT NOT NULL)`);
+      db.prepare(`INSERT INTO ${restoreQuarantineTable} VALUES(1,?)`).run(new Date().toISOString());
+      if (db.prepare('PRAGMA foreign_key_check').get())
+        throw new Error('Integritätsprüfung der Wiederherstellung fehlgeschlagen.');
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  } finally {
+    db.close();
+  }
+}
+
+export async function inspectRestore(directory) {
+  directory = await realpath(directory);
+  const path = join(directory, 'workspace.sqlite');
+  if (!(await lstat(path)).isFile()) throw new Error('Die Wiederherstellung braucht eine reguläre SQLite-Datei.');
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    db.exec('PRAGMA trusted_schema=OFF');
+    if (!isRestoreQuarantined(db)) throw new Error('Nur Bestände in Wiederherstellungsquarantäne können geprüft werden.');
+    if (db.prepare('PRAGMA integrity_check(1)').get().integrity_check !== 'ok' ||
+        db.prepare('PRAGMA foreign_key_check').get())
+      throw new Error('Integritätsprüfung der Wiederherstellung fehlgeschlagen.');
+    const restored = db.prepare(`SELECT restored_at FROM ${restoreQuarantineTable} WHERE id=1`).get();
+    if (!restored?.restored_at) throw new Error('Der Quarantäne-Nachweis ist unvollständig.');
+    const existing = db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?");
+    const entries = {
+      workspaces: 'spaces', accounts: 'accounts', cases: 'cases', jobs: 'jobs',
+      providerReceipts: 'provider_receipts', partnerRequests: 'drp_requests',
+    };
+    const counts = Object.fromEntries(Object.entries(entries).map(([label, table]) => [
+      label, existing.get(table) ? db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get().count : 0,
+    ]));
+    return { status: 'quarantined', restoredAt: restored.restored_at, counts };
+  } finally {
+    db.close();
   }
 }
 
@@ -312,6 +380,7 @@ export async function restoreBackup({
   try {
     staged = await mkdtemp(join(dirname(destination), '.restore-'));
     await writeRestoredDatabase(await realpath(archive), staged, master);
+    quarantineRestore(join(staged, 'workspace.sqlite'));
     await publishRestore(staged, destination);
   } finally {
     master.fill(0);
@@ -327,9 +396,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('Verschlüsselte Sicherung erstellt.');
     } else if (command === 'restore' && archive && destination && !extra.length) {
       await restoreBackup({ archive, destination });
-      console.log('Sicherung in einem neuen Verzeichnis wiederhergestellt.');
+      console.log('Sicherung in einem neuen Verzeichnis unter Startquarantäne wiederhergestellt.');
+    } else if (command === 'inspect' && archive && !destination) {
+      console.log(JSON.stringify(await inspectRestore(archive), null, 2));
     } else {
-      throw new Error('Aufruf\n  node services/backup.js create <backup.vmb>\n  node services/backup.js restore <backup.vmb> <neues-Verzeichnis>');
+      throw new Error('Aufruf\n  node services/backup.js create <backup.vmb>\n  node services/backup.js restore <backup.vmb> <neues-Verzeichnis>\n  node services/backup.js inspect <wiederhergestelltes-Verzeichnis>');
     }
   } catch (error) {
     console.error(error.message);
