@@ -1281,3 +1281,247 @@ test('Neuer Code ersetzt den alten; fünf Fehlversuche und Ablauf verbrauchen de
   discardExpiredVerifications(expires);
   assert.equal(queued(expiring), undefined);
 });
+
+test('Ogury bearbeitet Werbe-IDs einzeln und wiederholt nur Löschungen ohne bestätigte Sperre', { timeout: 20000 }, async () => {
+  const config = {
+    PRIVACY_MANDATE_AGENT: 'Fiktiver Datenschutzdienst GmbH',
+    PRIVACY_OFFICE_ENABLED: '1',
+    PRIVACY_FROM: 'broker-mail@example.invalid',
+    PRIVACY_REPLY_TO: 'broker-reply@example.invalid',
+    RESEND_API_KEY: 'synthetic-broker-mail-key',
+  };
+  const original = Object.fromEntries(Object.keys(config).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  const route = {
+    broker: 'ogury-eu', countries: ['DE'], channel: 'office', autoSubmit: 'email',
+    evidence: 'Synthetische Prüfung der Vollmacht und der Antworten an den Dienst',
+    advertisingIdEvidence: 'https://www.ogury.com/user-choice-portal/',
+    acceptsOnlineMandate: true, acceptsServiceReply: true,
+  };
+  const publish = (overrides = {}) => publishAutomaticPolicy({
+    validUntil: '2099-01-01T00:00:00Z', routes: [{ ...route, ...overrides }],
+  });
+  try {
+    assert.throws(() => publish({ advertisingIdEvidence: undefined }), /nicht geeignet/);
+    assert.throws(() => publish({ advertisingIdEvidence: 'https://privacy.ogury.com/' }), /nicht geeignet/);
+    assert.throws(() => publish({ broker: 'adsquare-eu' }), /nicht geeignet/);
+    assert.throws(() => publish({ acceptsServiceReply: false }), /Antworten an den Dienst/);
+    assert.throws(() => publish({ acceptsOnlineMandate: false }), /ausdrücklich bestätigt/);
+    assert.throws(() => publish({ futureCoverage: true }), /fortlaufenden Vollmacht/);
+    assert.equal(publish().routes, 1);
+
+    const messages = fakeSender();
+    await spawnApi(async (call) => {
+      const ios = { platform: 'ios', value: '40952d33-5929-4260-8ff1-990a77543848' };
+      const android = { platform: 'android', value: 'de49a7e8-53f1-4321-8c43-2b9f1ddca094' };
+      const removed = { platform: 'android', value: 'ba0270e9-d576-4f4b-8b5a-84d998b3b69f' };
+      const address = 'Musterweg 1, 12345 Musterstadt';
+      const name = 'Fiktive Pilotperson';
+      const displayId = ({ platform, value }) => `${value} (${platform === 'ios' ? 'iOS' : 'Android'})`;
+      const addId = (value) => ({ action: 'add', kind: 'advertisingId', value });
+      const signup = await call('/api/auth/signup', testCredential);
+      assert.equal(signup.status, 202, signup.body);
+      const verification = publicCookie(signup, '__Host-vergissmich-verification');
+      assert.equal((await call('/api/profile-data', addId(ios), verification)).status, 401);
+      assert.equal(await processVerificationMail(), true);
+      const confirmed = await call('/api/auth/verify', { code: messages[0].code }, verification);
+      assert.equal(confirmed.status, 200, confirmed.body);
+      const cookie = publicCookie(confirmed, '__Host-vergissmich');
+      const data = (body) => call('/api/profile-data', body, cookie);
+      assert.equal((await data({ action: 'add', kind: 'address', value: address })).status, 200);
+      const started = await call('/api/profile', {
+        name, email: testCredential.email, country: 'DE', mode: 'live', enrollment: 'automatic', consent: true,
+        intervalMonths: 2, signature: { name, version: 2, agent: config.PRIVACY_MANDATE_AGENT }, brokers: ['ogury-eu'],
+      }, cookie);
+      assert.equal(started.status, 200, started.body);
+      const { cases, intervalMonths, nextRun } = JSON.parse(started.body);
+      assert.equal(intervalMonths, 2);
+      const [{ id: caseId, broker }] = cases;
+      assert.equal(cases.length, 1);
+      assert.equal(broker, 'ogury-eu');
+      const { space } = db.prepare('SELECT space FROM accounts').get();
+      const authorization = storedAuthorization(space);
+      assert.deepEqual(authorization.brokers, ['ogury-eu']);
+      const queue = () => db.prepare("SELECT id FROM jobs WHERE case_id=? AND stage='waiting'").all(caseId);
+      const onlyQueued = () => {
+        const jobs = queue();
+        assert.equal(jobs.length, 1);
+        return jobs[0].id;
+      };
+      const coverage = async () => {
+        const result = await call('/api/cases/' + caseId, undefined, cookie);
+        assert.equal(result.status, 200, result.body);
+        const rows = JSON.parse(result.body).identifierCoverage;
+        assert.ok(rows.every(({ field }) => field === 'advertisingId'));
+        return Object.fromEntries(rows.map(({ value, result, requestOpen }) => [value, [result, requestOpen]]));
+      };
+      const respond = (deliveryId, status = 'confirmed', extra = {}) => recordReply(space, caseId, {
+        deliveryId, status, note: 'Synthetische Antwort', ...extra,
+      }, 'operator');
+      const sent = [];
+      globalThis.fetch = async (target, call) => {
+        assert.equal(target, 'https://api.resend.com/emails');
+        sent.push(JSON.parse(call.body));
+        return Response.json({ id: 'synthetic-maid-' + sent.length });
+      };
+      const deliverOnly = async (expected) => {
+        const job = onlyQueued();
+        const count = sent.length;
+        assert.equal(await tick(), true);
+        assert.equal(sent.length, count + 1);
+        const mail = sent.at(-1);
+        assert.equal(mail.to, 'dpo@ogury.co');
+        assert.equal(mail.reply_to, config.PRIVACY_REPLY_TO);
+        assert.deepEqual(mail.attachments, [{ filename: 'Vollmacht.pdf', content: authorization.pdf }]);
+        assert.ok(mail.text.includes('Mobile advertising ID: ' + displayId(expected)));
+        assert.deepEqual([ios, android, removed].filter(({ value }) => mail.text.includes(value)), [expected]);
+        for (const extra of [testCredential.email, address, name]) assert.ok(!mail.text.includes(extra));
+        assert.ok(mail.text.includes('Case reference: ' + caseId));
+        assert.ok(mail.text.includes('Transmission reference: ' + job));
+        return job;
+      };
+
+      processOfficeAutomation();
+      assert.deepEqual(queue(), []);
+      assert.equal(await tick(), false);
+      assert.deepEqual(sent, []);
+
+      const first = await data(addId(ios));
+      assert.equal(first.status, 200, first.body);
+      assert.ok(JSON.parse(first.body).items.some(({ kind, value, platform }) =>
+        kind === 'advertisingId' && value === ios.value && platform === ios.platform));
+      processOfficeAutomation();
+      const initial = onlyQueued();
+      const second = await data(addId(android));
+      assert.equal(second.status, 200, second.body);
+      processOfficeAutomation();
+      assert.equal(onlyQueued(), initial);
+      assert.deepEqual(await coverage(), { [displayId(ios)]: [null, true], [displayId(android)]: [null, false] });
+      assert.equal(await deliverOnly(ios), initial);
+      assert.throws(() => respond(undefined), /Versandreferenz/);
+      assert.throws(() => respond('abb226fc-35b1-42b9-b383-8f3c1b5605bd'), /passt nicht zum aktuellen Versand/);
+      processOfficeAutomation();
+      assert.deepEqual(queue(), []);
+      assert.deepEqual(await coverage(), { [displayId(ios)]: [null, true], [displayId(android)]: [null, false] });
+      respond(initial, 'suppressed', { suppressionScope: 'Fiktive Werbesperrdatei' });
+      scheduleProfileRetries();
+      assert.throws(() => respond(initial), /passt nicht zum aktuellen Versand/);
+
+      processOfficeAutomation();
+      const firstAndroid = await deliverOnly(android);
+      assert.notEqual(firstAndroid, initial);
+      assert.throws(() => respond(initial), /passt nicht zum aktuellen Versand/);
+      assert.deepEqual(await coverage(), { [displayId(ios)]: ['suppressed', false], [displayId(android)]: [null, true] });
+      respond(firstAndroid);
+      assert.deepEqual(await coverage(), { [displayId(ios)]: ['suppressed', false], [displayId(android)]: ['confirmed', false] });
+
+      scheduleProfileRetries();
+      scheduleCycles(nextRun);
+      processOfficeAutomation();
+      assert.deepEqual(await coverage(), { [displayId(ios)]: ['suppressed', false], [displayId(android)]: ['confirmed', true] });
+      const renewedAndroid = await deliverOnly(android);
+      assert.notEqual(renewedAndroid, firstAndroid);
+      assert.throws(() => respond(firstAndroid), /passt nicht zum aktuellen Versand/);
+      respond(renewedAndroid);
+      scheduleProfileRetries();
+      assert.deepEqual(queue(), []);
+
+      const third = await data(addId(removed));
+      assert.equal(third.status, 200, third.body);
+      const toRemove = JSON.parse(third.body).items.find(({ value }) => value === removed.value);
+      assert.ok(toRemove);
+      scheduleProfileRetries();
+      processOfficeAutomation();
+      const abandoned = onlyQueued();
+      assert.deepEqual((await coverage())[displayId(removed)], [null, true]);
+      assert.equal((await data({ action: 'remove', id: toRemove.id })).status, 200);
+      assert.equal(await tick(), true);
+      assert.equal(sent.length, 3);
+      assert.equal(db.prepare('SELECT stage FROM jobs WHERE id=?').get(abandoned).stage, 'data_changed');
+      scheduleChangedMail();
+      scheduleProfileRetries();
+      processOfficeAutomation();
+      assert.deepEqual(queue(), []);
+      assert.equal(await tick(), false);
+      assert.deepEqual(await coverage(), { [displayId(ios)]: ['suppressed', false], [displayId(android)]: ['confirmed', false] });
+      assert.equal(db.prepare('SELECT COUNT(*) AS count FROM cases WHERE space=?').get(space).count, 1);
+    });
+  } finally {
+    for (const [key, value] of Object.entries(original))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  }
+});
+
+test('Index Exchange erhält die reine Werbe-ID und Apollo erhält nur seine berufliche Suchkennung', { timeout: 20000 }, async () => {
+  const config = {
+    PRIVACY_MANDATE_AGENT: 'Fiktiver Datenschutzdienst GmbH',
+    PRIVACY_OFFICE_ENABLED: '1',
+    PRIVACY_FROM: 'broker-mail@example.invalid',
+    PRIVACY_REPLY_TO: 'broker-reply@example.invalid',
+    RESEND_API_KEY: 'synthetic-broker-mail-key',
+  };
+  const original = Object.fromEntries(Object.keys(config).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  try {
+    assert.equal(publishAutomaticPolicy({
+      validUntil: '2099-01-01T00:00:00Z',
+      routes: [
+        { broker: 'apollo', countries: ['DE'], channel: 'email', evidence: 'Synthetische Prüfung' },
+        {
+          broker: 'index-exchange-eu', countries: ['DE'], channel: 'office', autoSubmit: 'email',
+          evidence: 'Synthetische Prüfung der Vollmacht und der Antworten an den Dienst',
+          advertisingIdEvidence: 'https://www.indexexchange.com/privacy/rights-exercising-rights/',
+          acceptsOnlineMandate: true, acceptsServiceReply: true,
+        },
+      ],
+    }).routes, 2);
+    const messages = fakeSender();
+    await spawnApi(async (call) => {
+      const signup = await call('/api/auth/signup', testCredential);
+      assert.equal(signup.status, 202, signup.body);
+      assert.equal(await processVerificationMail(), true);
+      const verification = publicCookie(signup, '__Host-vergissmich-verification');
+      const confirmed = await call('/api/auth/verify', { code: messages[0].code }, verification);
+      assert.equal(confirmed.status, 200, confirmed.body);
+      const cookie = publicCookie(confirmed, '__Host-vergissmich');
+      const uuid = '66e88366-8b5a-45b4-b77f-2ae9cb0d21a6';
+      const added = await call('/api/profile-data', { action: 'add', kind: 'advertisingId',
+        value: { platform: 'android', value: uuid } }, cookie);
+      assert.equal(added.status, 200, added.body);
+      const name = 'Fiktive Pilotperson';
+      const started = await call('/api/profile', {
+        name, email: testCredential.email, country: 'DE', workEmail: true, mode: 'live',
+        enrollment: 'automatic', consent: true, signature: { name, version: 2, agent: config.PRIVACY_MANDATE_AGENT },
+        brokers: ['apollo', 'index-exchange-eu'],
+      }, cookie);
+      assert.equal(started.status, 200, started.body);
+
+      processOfficeAutomation();
+      const sent = new Map();
+      globalThis.fetch = async (target, call) => {
+        assert.equal(target, 'https://api.resend.com/emails');
+        const mail = JSON.parse(call.body);
+        assert.ok(!sent.has(mail.to));
+        sent.set(mail.to, mail);
+        return Response.json({ id: 'synthetic-maid-isolation-' + sent.size });
+      };
+      assert.equal(await tick(), true);
+      assert.equal(await tick(), true);
+      assert.equal(await tick(), false);
+      assert.equal(sent.size, 2);
+      const index = sent.get('privacy@indexexchange.com');
+      assert.ok(index.text.split('\n').includes('Mobile advertising ID: ' + uuid));
+      assert.doesNotMatch(index.text, /Android|iOS/);
+      assert.ok(!index.text.includes(testCredential.email));
+      const apollo = sent.get('privacy@apollo.io');
+      assert.ok(apollo.text.includes(testCredential.email));
+      assert.ok(!apollo.text.includes(uuid));
+      assert.doesNotMatch(apollo.text, /Mobile advertising ID|Android|iOS/);
+    });
+  } finally {
+    for (const [key, value] of Object.entries(original))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  }
+});

@@ -48,7 +48,7 @@ export function lastSubmittedIdentifiers(caseId: string) {
   return requestedKeys(unseal<MailDraft>(last.payload));
 }
 
-export function lastSubmittedPostalTarget(caseId: string) {
+export function lastSubmittedOfficeTarget(caseId: string) {
   const last = latestIdentifierRequest(caseId);
   return last?.stage === 'done' && last.mode === 'live' && last.receipt ? last.postal_target : null;
 }

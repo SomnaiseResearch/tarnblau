@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { db, now, privateIndex, seal } from './store.ts';
 
-// A prepared postal round has no current mail reference until its own draft exists.
-export const latestPostalOfficeTask = `(SELECT t.id FROM office_tasks t WHERE t.case_id=c.id
+// A prepared single-identifier round has no current mail reference until its own draft exists.
+export const latestSingleTargetOfficeTask = `(SELECT t.id FROM office_tasks t WHERE t.case_id=c.id
   AND t.kind='initial' AND t.stage<>'closed' ORDER BY t.rowid DESC LIMIT 1)`;
 export const latestMailRound = `(CASE WHEN EXISTS (SELECT 1 FROM office_postal_progress q WHERE q.case_id=c.id)
-  AND EXISTS (SELECT 1 FROM office_tasks t WHERE t.id=${latestPostalOfficeTask}
+  AND EXISTS (SELECT 1 FROM office_tasks t WHERE t.id=${latestSingleTargetOfficeTask}
     AND NOT EXISTS (SELECT 1 FROM office_outbox o WHERE o.task=t.id)) THEN NULL
   ELSE (SELECT MAX(i.rowid) FROM jobs i WHERE i.case_id=c.id AND i.kind='initial') END)`;
 export const pendingMailReply = `EXISTS (

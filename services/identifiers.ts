@@ -12,6 +12,7 @@ export const englishIdentifierLabels: Record<IdentifierField, string> = {
   birthDate: 'Date of birth',
   profileUrl: 'Profile URL',
   phone: 'Phone number',
+  advertisingId: 'Mobile advertising ID',
 };
 
 function readField(value: unknown, limit: number, label: string) {
@@ -129,7 +130,7 @@ export function selectIdentifiers(values: IdentifierValues, targetKeys: Iterable
   }));
 }
 
-export function identifiersForBroker(broker: Pick<Broker, 'identifiers' | 'url'>, profile: Profile) {
+export function identifiersForBroker(broker: Pick<Broker, 'identifiers' | 'url' | 'advertisingIdPlatform'>, profile: Profile) {
   const fields = {
     name: profile.name,
     email: distinct(profile.email, profile.linkedEmails),
@@ -137,6 +138,10 @@ export function identifiersForBroker(broker: Pick<Broker, 'identifiers' | 'url'>
     address: distinct(profile.address, profile.linkedAddresses),
     birthDate: profile.birthDate,
     phone: distinct(profile.phone, profile.linkedPhones),
+    advertisingId: broker.identifiers.includes('advertisingId')
+      ? distinct(null, profile.linkedAdvertisingIds?.map(({ value, platform }) =>
+        broker.advertisingIdPlatform ? value + (platform === 'ios' ? ' (iOS)' : ' (Android)') : value))
+      : null,
     profileUrl: broker.identifiers.includes('profileUrl') ? profileLink(profile.profileUrl, broker) : null,
   };
   const values: IdentifierValues = Object.fromEntries(

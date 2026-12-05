@@ -1,8 +1,9 @@
+import { deviceEmailRoute } from './office-mail-policy.ts';
 import { approvedDrpConfiguration, queueDrp, requestDrpCancellation } from './drp.ts';
 import { queueOffice, officeFollowup } from './office.ts';
 import {
-  finishPostalTarget, postalCycleEntries, postalCycleTargets, postalReplyNeedsReference, rememberPostalCycle, stopPostalCycle,
-} from './office-postal.ts';
+  finishOfficeTarget, officeCycleEntries, officeCycleTargets, officeReplyNeedsReference, rememberOfficeCycle, stopOfficeCycle,
+} from './office-targets.ts';
 import { activeWorkspaceAccount } from './accounts.ts';
 import type { ActiveAccount } from './accounts.ts';
 import type { Broker, CaseRecord, DeliveryJob, DeliveryMode, MailDocument, MailDraft, Profile } from './engine-types.ts';
@@ -443,6 +444,7 @@ export function caseDetail(space: string, id: string) {
       birthDate: 'Geburtsdatum',
       profileUrl: 'Profiladresse',
       phone: 'Telefonnummer',
+      advertisingId: 'Mobile Werbe-ID',
     };
     const available = identifierLines(values, labels);
     const text = [
@@ -501,8 +503,8 @@ export function recordReplyInTransaction(
   const s = own(space);
   if (!s || s.demo || (s.mode === 'live' && !['operator', 'partner', 'verified_mail'].includes(source)))
     problem('Für diesen Vorgang ist nur eine belegte Betreiberprüfung möglich.', 403);
-  if (s.mode === 'live' && status !== 'recipients' && input.deliveryId === undefined && postalReplyNeedsReference(id))
-    problem('Für diesen Anschriftenvorgang wird die Versandreferenz benötigt.', 409);
+  if (s.mode === 'live' && status !== 'recipients' && input.deliveryId === undefined && officeReplyNeedsReference(id))
+    problem('Für diese einzelne Anfrage wird die Versandreferenz benötigt.', 409);
   if (s.mode === 'live' && status !== 'recipients' && input.deliveryId !== undefined &&
       !matchesCurrentDelivery(id, input.deliveryId))
     problem('Beleg passt nicht zum aktuellen Versand.', 409);
@@ -545,8 +547,8 @@ export function recordReplyInTransaction(
     db.prepare('UPDATE cases SET due=? WHERE id=?').run(initialReviewDeadline(c.space, receivedAt), id);
   if (terminalOutcomes.includes(status)) {
     recordIdentifierOutcome(c, status);
-    if (status === 'declined') stopPostalCycle(c.id);
-    else finishPostalTarget(c.id);
+    if (status === 'declined') stopOfficeCycle(c.id);
+    else finishOfficeTarget(c.id);
     recordRecipientErasure(c, status, input);
     finishIdentifierRound(c.id);
     db.prepare('UPDATE cases SET due=NULL WHERE id=?').run(id);
@@ -560,7 +562,8 @@ export function recordReplyInTransaction(
   }
 }
 
-function postalAutomationReady(space: string, broker: Broker, profile: Profile, timestamp: number) {
+function singleTargetRouteReady(space: string, broker: Broker, profile: Profile, timestamp: number) {
+  if (deviceEmailRoute(broker)) return officeScopeAllows(space, profile, broker, timestamp);
   return broker.identifiers.includes('address') && officeAutomationAllows(space, profile, broker, timestamp);
 }
 
@@ -622,8 +625,8 @@ function planCase(space: string, profile: Profile, b: Broker, mode: DeliveryMode
   }
   if (office) {
     const task = queueOffice({ id, space }, 'initial', at);
-    if (task && postalAutomationReady(space, b, submittedProfile, Date.parse(at)) && !postalCycleTargets(id))
-      rememberPostalCycle(id, postalCycleEntries(id, b, submittedProfile, targets));
+    if (task && singleTargetRouteReady(space, b, submittedProfile, Date.parse(at)) && !officeCycleTargets(id))
+      rememberOfficeCycle(id, officeCycleEntries(id, b, submittedProfile, targets));
   }
   if (!auto || !b.email) return;
   const { name: individual, ...contactValues } = values;
@@ -792,21 +795,21 @@ export function scheduleProfileRetries(at = now()) {
         if (!coverageStatuses(c.id).size) recordIdentifierOutcome(c, c.status, false);
         const covered = coverageStatuses(c.id);
         const { values, missing } = identifiersForBroker(broker, profile);
-        const remaining = postalCycleTargets(c.id) && postalCycleEntries(c.id, broker, profile);
-        if (remaining && !remaining.length) stopPostalCycle(c.id);
-        const continuingPostalCycle = !!remaining?.length;
-        const targets = continuingPostalCycle ? remaining.map(({ key }) => key)
+        const remaining = officeCycleTargets(c.id) && officeCycleEntries(c.id, broker, profile);
+        if (remaining && !remaining.length) stopOfficeCycle(c.id);
+        const continuingCycle = !!remaining?.length;
+        const targets = continuingCycle ? remaining.map(({ key }) => key)
           : identifierTargets(values).filter((key) => !covered.has(key));
         if (!targets.length || missing.length) continue;
         if (c.replyPending || !mayPlanMailRound(c, broker, profile, timestamp) ||
-          (continuingPostalCycle && !postalAutomationReady(c.space, broker, profile, timestamp))) {
+          (continuingCycle && !singleTargetRouteReady(c.space, broker, profile, timestamp))) {
           held = true;
           continue;
         }
         beginIdentifierRound(c, targets);
         planCase(id, base, broker, 'live', c);
-        log(id, c.id, 'profile', continuingPostalCycle
-          ? 'Der Dienst bearbeitet die nächste Anschrift im laufenden Schutzzyklus.'
+        log(id, c.id, 'profile', continuingCycle
+          ? 'Der Dienst bearbeitet die nächste Angabe im laufenden Schutzzyklus.'
           : 'Der Dienst beantragt Löschung für die neu hinzugekommenen Angaben.', at);
       }
       if (held) db.prepare('UPDATE profile_retry SET next_at=? WHERE space=?').run(timestamp + 300000, id);
@@ -846,15 +849,15 @@ export function scheduleCycles(at = now()) {
         // New recipients require a new explicit scope decision for the controlled live pilot.
         if (!c && s.auto_expand && mode === 'test') planCase(s.id, p, b, mode);
         else if (c && (['confirmed', 'no_match'].includes(c.status) || (mode === 'live' && c.status === 'suppressed'))) {
-          if (mode === 'live' && postalCycleTargets(c.id)) {
+          if (mode === 'live' && officeCycleTargets(c.id)) {
             requestProfileRetry(s.id, Date.parse(at));
             continue;
           }
           const suppressed = mode === 'live' ? coverageStatuses(c.id) : new Map<string, string>();
           const hasProtectedIdentifiers = [...suppressed.values()].includes('suppressed');
           if (c.status === 'suppressed' && !hasProtectedIdentifiers) continue;
-          const postal = mode === 'live' && postalAutomationReady(c.space, b, p, Date.parse(at));
-          if (postal || hasProtectedIdentifiers) {
+          const single = mode === 'live' && singleTargetRouteReady(c.space, b, p, Date.parse(at));
+          if (single || hasProtectedIdentifiers) {
             const { profile } = brokerRequestProfile(s.id, b.id, p);
             const { values, missing } = identifiersForBroker(b, profile);
             const targets = identifierTargets(values).filter((key) => suppressed.get(key) !== 'suppressed');
