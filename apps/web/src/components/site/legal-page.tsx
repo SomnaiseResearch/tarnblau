@@ -15,6 +15,7 @@ export async function LegalPage({ locale, name }: { locale: Locale; name: 'impri
   const details = operator();
   const missing = `**[${t('notConfigured')}]**`;
   const values: Record<string, string> = {
+    'operator.phone': details.phone ?? missing,
     'operator.name': details.name ?? missing,
     'operator.address': details.address ?? missing,
     'operator.email': details.email ?? missing,
@@ -28,6 +29,21 @@ export async function LegalPage({ locale, name }: { locale: Locale; name: 'impri
     origin: site.origin,
   };
   const configured = !!details.name && !!details.address && !!details.email;
+  const optional: Record<string, string | null> = {
+    'operator.representative': details.representative,
+    'operator.register': details.register,
+    'operator.vatId': details.vatId,
+    'operator.dpo': details.dpo,
+    'operator.phone': details.phone,
+  };
+  const production = process.env.FM_ENV === 'production';
+  const prepare = (body: string) =>
+    body
+      // Optional sections disappear when the operator has not set the value.
+      .replace(/<!-- if ([\w.]+) -->\n?([\s\S]*?)<!-- endif -->\n?/g, (_, key: string, inner: string) => (optional[key] ? inner : ''))
+      // Notes for the operator: hidden in production, highlighted elsewhere so they get addressed.
+      .replace(/^\[Operator: ([^\]]*)\]$/gm, (_, note: string) => (production ? '' : `> **Operator:** ${note}`))
+      .replace(/ ?\[Operator: ([^\]]*)\]/g, (_, note: string) => (production ? '' : ` **[Operator: ${note}]**`));
   return (
     <>
       <SiteHeader />
@@ -46,7 +62,7 @@ export async function LegalPage({ locale, name }: { locale: Locale; name: 'impri
             <article
               className="prose-content"
               // biome-ignore lint/security/noDangerouslySetInnerHtml: Markdown from our own repository
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(doc.body, values) }}
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(prepare(doc.body), values) }}
             />
           ) : null}
         </div>

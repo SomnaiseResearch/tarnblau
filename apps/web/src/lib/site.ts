@@ -20,6 +20,7 @@ export function operator() {
     name: process.env.FM_OPERATOR_NAME ?? null,
     address: process.env.FM_OPERATOR_ADDRESS ?? null,
     email: process.env.FM_OPERATOR_EMAIL ?? null,
+    phone: process.env.FM_OPERATOR_PHONE ?? null,
     representative: process.env.FM_OPERATOR_REPRESENTATIVE ?? null,
     register: process.env.FM_OPERATOR_REGISTER ?? null,
     vatId: process.env.FM_OPERATOR_VAT_ID ?? null,
