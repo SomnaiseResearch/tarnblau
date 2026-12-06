@@ -1,0 +1,167 @@
+{
+  "meta": {
+    "homeTitle": "{brand}: Persönliche Daten bei Datenbrokern automatisch löschen lassen",
+    "homeDescription": "Angaben einmal eintragen, eine Vollmacht unterschreiben. {brand} schickt Löschanträge nach DSGVO an {count} Datenbroker, hakt nach und wiederholt sie. Open Source und aus der EU."
+  },
+  "nav": {
+    "howItWorks": "So funktioniert's",
+    "brokers": "Datenbroker",
+    "security": "Sicherheit",
+    "guides": "Ratgeber",
+    "openSource": "Open Source",
+    "faq": "FAQ",
+    "signIn": "Anmelden",
+    "getStarted": "Jetzt starten",
+    "dashboard": "Dashboard",
+    "menu": "Menü",
+    "language": "Sprache",
+    "skip": "Zum Inhalt springen"
+  },
+  "footer": {
+    "tagline": "Entfernt deine persönlichen Daten bei Datenbrokern. Automatisch, wiederkehrend, transparent.",
+    "product": "Produkt",
+    "resources": "Ratgeber",
+    "countries": "Länder",
+    "company": "Projekt",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "AGB",
+    "github": "Quellcode",
+    "license": "Open Source unter der Apache License 2.0.",
+    "madeIn": "Entwickelt in der EU von {organization}.",
+    "noTracking": "Diese Seite nutzt kein Tracking, keine Analyse und keine Skripte von Dritten."
+  },
+  "home": {
+    "eyebrow": "Open Source · Made in the EU",
+    "title": "Lass deine Daten bei Datenbrokern löschen.",
+    "highlight": "Automatisch.",
+    "lead": "Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. {brand} schickt Löschanträge nach DSGVO an {count} Datenbroker, beantwortet Rückfragen, hakt nach und wiederholt alles alle paar Monate. Du verfolgst nur noch den Fortschritt.",
+    "cta": "Jetzt starten",
+    "secondary": "So funktioniert's",
+    "trust1": "Ein eigener Schlüssel für jede Person",
+    "trust2": "Kein Tracking, keine Werbung",
+    "trust3": "Open Source, Apache 2.0",
+    "previewLabel": "Beispiel-Dashboard",
+    "statBrokers": "Datenbroker im Katalog",
+    "statAutomated": "vollautomatisch angeschrieben",
+    "statLanguages": "Sprachen für Anträge",
+    "statTrackers": "Tracker auf dieser Seite",
+    "stepsEyebrow": "So funktioniert's",
+    "stepsTitle": "Fünf Minuten von dir. Danach übernehmen wir.",
+    "step1Title": "Angaben einmal eintragen",
+    "step1Text": "Dein Name sowie die E-Mail-Adressen, Anschriften und Telefonnummern, die verschwinden sollen. Jede E-Mail-Adresse bestätigen wir, bevor wir sie verwenden.",
+    "step2Title": "Eine Vollmacht unterschreiben",
+    "step2Text": "Du unterschreibst, indem du deinen Namen eintippst. Mit der Vollmacht machen wir deine DSGVO-Rechte gegenüber Datenbrokern in deinem Namen geltend. Du kannst sie jederzeit widerrufen.",
+    "step3Title": "Wir erledigen den Rest",
+    "step3Text": "Anträge, Antworten, Identitätsfragen, Erinnerungen und Folgerunden. Dein Dashboard zeigt, was jeder Broker bestätigt hat.",
+    "autoEyebrow": "Automatisierung",
+    "autoTitle": "Nach der Einrichtung läuft alles ohne dich",
+    "autoLead": "Datenbroker setzen darauf, dass Menschen aufgeben. {brand} gibt nicht auf und dokumentiert jeden Schritt.",
+    "auto1Title": "Anträge gehen noch am selben Tag raus",
+    "auto1Text": "Jeder Broker erhält einen Löschantrag und einen Widerspruch gegen Direktwerbung in seiner Sprache, mit genau den Angaben, die er zur Zuordnung braucht.",
+    "auto2Title": "Antworten werden gelesen und eingeordnet",
+    "auto2Text": "Gelöscht, keine Daten gefunden, gesperrt, Identitätsprüfung, Formular verlangt: Jede Antwort bringt deinen Fall weiter oder landet bei unserem Team.",
+    "auto3Title": "Identitätsfragen beantworten wir für dich",
+    "auto3Text": "Verlangt ein Broker eine Ausweiskopie, antworten wir mit deiner Vollmacht und der DSGVO-Regel, die solche Nachweise begrenzt. Du schickst selbst nichts.",
+    "auto4Title": "Erinnerungen nach Fristablauf",
+    "auto4Text": "Broker haben einen Monat Zeit. Schweigen sie, erinnern wir. Bleibt es still, halten wir das fest, damit du dich bei der Aufsicht beschweren kannst.",
+    "auto5Title": "Alle paar Monate wiederholt",
+    "auto5Text": "Broker kaufen und sammeln Daten immer wieder. Alle zwei, drei oder sechs Monate startet eine neue Runde, und neue Broker im Katalog kommen automatisch dazu.",
+    "coverageEyebrow": "Abdeckung",
+    "coverageTitle": "Von der Personensuche bis zur Werbetechnik",
+    "coverageLead": "Der Katalog ist offen, jeder Eintrag ist mit Quellen belegt, und die Community kann Broker ergänzen. Anträge gehen an die Broker, die für dein Wohnsitzland relevant sind.",
+    "coverageCta": "Alle Datenbroker ansehen",
+    "coverageCount": "{count, plural, one {# Broker} other {# Broker}}",
+    "securityEyebrow": "Datenschutz durch Technik",
+    "securityTitle": "Wir schützen deine Daten, während wir sie anderswo löschen",
+    "security1Title": "Ein Schlüssel pro Person",
+    "security1Text": "Dein Profil ist mit einem eigenen Schlüssel verschlüsselt. Löschst du dein Konto, vernichten wir diesen Schlüssel. Verbleibende verschlüsselte Kopien sind dann nicht mehr lesbar.",
+    "security2Title": "Nur, was jeder Broker braucht",
+    "security2Text": "Ein Broker, der über die Anschrift zuordnet, erfährt deine E-Mail-Adresse nicht. Die Vollmacht selbst enthält nur deinen Namen und dein Land.",
+    "security3Title": "Kein Tracking, keine Werbung",
+    "security3Text": "Keine Analyse, keine Werbepixel, keine Skripte von Dritten. Das einzige Cookie hält dich angemeldet.",
+    "security4Title": "Offen und überprüfbar",
+    "security4Text": "Code, Anschreiben und Broker-Katalog sind öffentlich. Alle können sie prüfen, selbst betreiben oder verbessern.",
+    "securityCta": "So schützen wir deine Daten",
+    "openEyebrow": "Open Source",
+    "openTitle": "Offen entwickelt, auf Wunsch selbst betrieben",
+    "openText": "{brand} ist freie Software unter der Apache License 2.0. Betreibe es selbst mit Docker, prüfe den Code oder hilf uns, Datenbroker aus deinem Land zu ergänzen.",
+    "openCta": "Auf GitHub ansehen",
+    "openSecondary": "Warum Open Source",
+    "faqEyebrow": "Fragen",
+    "faqTitle": "Häufige Fragen",
+    "faqMore": "Alle Fragen",
+    "finalTitle": "Sorg dafür, dass Datenbroker dich vergessen",
+    "finalText": "Einmal einrichten. {brand} macht weiter, so lange du willst.",
+    "finalCta": "Jetzt starten",
+    "previewEyebrow": "Dein Dashboard",
+    "previewTitle": "Sieh zu, wie die Antworten eintreffen",
+    "previewLead": "Jede Antwort eines Brokers wird für dich eingeordnet: bestätigt, keine Daten, wartet noch oder bei unserem Team. Nichts zu lesen, nichts weiterzuleiten."
+  },
+  "preview": {
+    "title": "Dein Fortschritt",
+    "subtitle": "Beispieldaten",
+    "resolved": "erledigt",
+    "deleted": "Gelöscht",
+    "noData": "Keine Daten gespeichert",
+    "waiting": "Wartet auf Antwort",
+    "team": "Bei unserem Team",
+    "activity": "Letzte Aktivität",
+    "event1": "Löschung bestätigt",
+    "event2": "Erinnerung verschickt",
+    "event3": "Identitätsfrage beantwortet",
+    "nextRound": "Nächste Runde in 3 Monaten"
+  },
+  "common": {
+    "learnMore": "Mehr erfahren",
+    "back": "Zurück",
+    "continue": "Weiter",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "loading": "Wird geladen",
+    "example": "Beispiel",
+    "sources": "Quellen",
+    "lastVerified": "Zuletzt geprüft am {date}",
+    "close": "Schließen",
+    "copy": "Kopieren",
+    "copied": "Kopiert"
+  },
+  "faq": {
+    "title": "Häufige Fragen",
+    "description": "Antworten zur automatischen Löschung bei Datenbrokern, zur Vollmacht, zu deinen Daten und zum Open-Source-Projekt.",
+    "items": [
+      {
+        "q": "Muss ich selbst etwas verschicken?",
+        "a": "Nein. Nachdem du die Vollmacht unterschrieben hast, schreibt, versendet und verfolgt {brand} jeden Antrag. Verlangt ein Broker etwas, das nur du liefern kannst, übernimmt unser Team und meldet sich nur bei dir, wenn es keinen anderen Weg gibt."
+      },
+      {
+        "q": "Welche Datenbroker schreibt ihr an?",
+        "a": "Alle Broker aus unserem Katalog, die für dein Wohnsitzland relevant sind und für die du die nötigen Angaben gemacht hast. Du siehst die Liste und kannst Broker vor und nach der Unterschrift ausschließen."
+      },
+      {
+        "q": "Ist es erlaubt, Anträge von anderen stellen zu lassen?",
+        "a": "Ja. Nach der DSGVO kannst du deine Rechte über eine bevollmächtigte Vertretung geltend machen. Zusätzliche Informationen darf ein Broker nur bei begründeten Zweifeln an deiner Identität verlangen (Art. 12 Abs. 6 DSGVO)."
+      },
+      {
+        "q": "Warum werden die Anträge wiederholt?",
+        "a": "Datenbroker kaufen und sammeln immer neue Daten. Ein Antrag entfernt, was heute gespeichert ist. Die Wiederholung alle paar Monate entfernt, was neu dazukommt."
+      },
+      {
+        "q": "Was macht ihr mit meinen Daten?",
+        "a": "Wir nutzen sie nur, um deine Anträge zu stellen und zu verfolgen. Sie sind mit einem eigenen Schlüssel deines Profils verschlüsselt, und jeder Broker erhält nur die Angaben, die er braucht. Du kannst alles jederzeit exportieren oder löschen."
+      },
+      {
+        "q": "Wie lange dauert das?",
+        "a": "Broker haben einen Monat Zeit für die Antwort und können die Frist in komplexen Fällen um zwei Monate verlängern. Viele antworten innerhalb weniger Tage. Dein Dashboard zeigt jede Antwort, sobald sie eingeht."
+      },
+      {
+        "q": "Können Datenbroker wirklich alles löschen?",
+        "a": "Sie müssen Daten löschen, für die sie keine Rechtsgrundlage haben. Manche behalten einen minimalen Eintrag auf einer Sperrliste, damit deine Daten nicht erneut aufgenommen werden. Auskunfteien dürfen gesetzlich erlaubte Daten behalten. Auch solche Antworten dokumentieren wir."
+      },
+      {
+        "q": "Kann ich das selbst betreiben?",
+        "a": "Ja. Der Code ist Open Source unter der Apache License 2.0 und enthält ein Docker-Setup zum Selbstbetrieb."
+      }
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "meta": {
+    "homeTitle": "{brand}: remove your personal data from data brokers automatically",
+    "homeDescription": "Enter your details once and sign one authorisation. {brand} sends GDPR erasure requests to {count} data brokers, follows up and repeats them. Open source and made in the EU."
+  },
+  "nav": {
+    "howItWorks": "How it works",
+    "brokers": "Data brokers",
+    "security": "Security",
+    "guides": "Guides",
+    "openSource": "Open source",
+    "faq": "FAQ",
+    "signIn": "Sign in",
+    "getStarted": "Get started",
+    "dashboard": "Dashboard",
+    "menu": "Menu",
+    "language": "Language",
+    "skip": "Skip to content"
+  },
+  "footer": {
+    "tagline": "Removes your personal data from data brokers. Automatically, repeatedly, in the open.",
+    "product": "Product",
+    "resources": "Guides",
+    "countries": "Countries",
+    "company": "Project",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "github": "Source code",
+    "license": "Open source under the Apache License 2.0.",
+    "madeIn": "Built in the EU by {organization}.",
+    "noTracking": "This site uses no tracking, no analytics and no third-party scripts."
+  },
+  "home": {
+    "eyebrow": "Open source · Made in the EU",
+    "title": "Get your data deleted from data brokers.",
+    "highlight": "Automatically.",
+    "lead": "Enter your details once and sign one authorisation. {brand} sends GDPR erasure requests to {count} data brokers, answers their questions, follows up and repeats every few months. You just watch the progress.",
+    "cta": "Get started",
+    "secondary": "See how it works",
+    "trust1": "A separate encryption key for every person",
+    "trust2": "No tracking, no ads",
+    "trust3": "Open source, Apache 2.0",
+    "previewLabel": "Example dashboard",
+    "statBrokers": "data brokers in the catalog",
+    "statAutomated": "contacted fully automatically",
+    "statLanguages": "letter languages",
+    "statTrackers": "trackers on this site",
+    "stepsEyebrow": "How it works",
+    "stepsTitle": "Five minutes of your time. Then we take over.",
+    "step1Title": "Enter your details once",
+    "step1Text": "Your name, the e-mail addresses, postal addresses and phone numbers you want removed. We confirm every e-mail address before we use it.",
+    "step2Title": "Sign one authorisation",
+    "step2Text": "Type your name to sign. The authorisation lets us exercise your GDPR rights towards data brokers in your name. You can revoke it at any time.",
+    "step3Title": "We handle the rest",
+    "step3Text": "Requests, replies, identity questions, reminders and repeat rounds. Your dashboard shows what each broker confirmed.",
+    "autoEyebrow": "Automation",
+    "autoTitle": "After setup, everything runs without you",
+    "autoLead": "Data brokers count on people giving up. {brand} does not give up, and it keeps a record of every step.",
+    "auto1Title": "Requests go out the same day",
+    "auto1Text": "Each broker receives an erasure request and an objection to direct marketing in its own language, with only the details it needs to find you.",
+    "auto2Title": "Replies are read and sorted",
+    "auto2Text": "Deleted, no data found, added to a block list, identity check, form required: every answer moves your case forward or lands with our team.",
+    "auto3Title": "Identity questions answered for you",
+    "auto3Text": "When a broker asks for an ID copy, we reply with your signed authorisation and the GDPR rule that limits such requests. You send nothing yourself.",
+    "auto4Title": "Reminders when the deadline passes",
+    "auto4Text": "Brokers have one month to respond. Silence gets a reminder, continued silence is recorded so you can complain to the regulator.",
+    "auto5Title": "Repeated every few months",
+    "auto5Text": "Brokers buy and scrape data again. Every two, three or six months a new round starts, and new brokers in the catalog are added automatically.",
+    "coverageEyebrow": "Coverage",
+    "coverageTitle": "From people search to ad tech",
+    "coverageLead": "The catalog is open, every entry has sources, and the community can add brokers. Requests go to the brokers that concern your country of residence.",
+    "coverageCta": "Browse all data brokers",
+    "coverageCount": "{count, plural, one {# broker} other {# brokers}}",
+    "securityEyebrow": "Privacy by design",
+    "securityTitle": "We protect your data while we delete it elsewhere",
+    "security1Title": "A key for every person",
+    "security1Text": "Your profile is encrypted with a key of its own. Deleting your account destroys that key, so remaining encrypted copies can no longer be read.",
+    "security2Title": "Only what each broker needs",
+    "security2Text": "A broker that matches by address never learns your e-mail. The authorisation itself contains only your name and country.",
+    "security3Title": "No tracking, no ads",
+    "security3Text": "No analytics, no advertising pixels, no third-party scripts. The only cookie is the one that keeps you signed in.",
+    "security4Title": "Open and checkable",
+    "security4Text": "The code, the letters and the broker catalog are public. Anyone can review them, run their own instance or improve them.",
+    "securityCta": "Read how we secure your data",
+    "openEyebrow": "Open source",
+    "openTitle": "Built in the open, run it yourself if you like",
+    "openText": "{brand} is free software under the Apache License 2.0. Self-host it with Docker, audit the code, or help us add data brokers from your country.",
+    "openCta": "View on GitHub",
+    "openSecondary": "Why open source",
+    "faqEyebrow": "Questions",
+    "faqTitle": "Frequently asked questions",
+    "faqMore": "All questions",
+    "finalTitle": "Make data brokers forget you",
+    "finalText": "Set it up once. {brand} keeps going for as long as you want.",
+    "finalCta": "Get started",
+    "previewEyebrow": "Your dashboard",
+    "previewTitle": "Watch every answer arrive",
+    "previewLead": "Each broker reply is sorted for you: confirmed, no data, still waiting or handed to our team. Nothing to read, nothing to forward."
+  },
+  "preview": {
+    "title": "Your progress",
+    "subtitle": "Example data",
+    "resolved": "resolved",
+    "deleted": "Deleted",
+    "noData": "No data held",
+    "waiting": "Waiting for reply",
+    "team": "With our team",
+    "activity": "Latest activity",
+    "event1": "Deletion confirmed",
+    "event2": "Reminder sent",
+    "event3": "Identity question answered",
+    "nextRound": "Next round in 3 months"
+  },
+  "common": {
+    "learnMore": "Learn more",
+    "back": "Back",
+    "continue": "Continue",
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading",
+    "example": "Example",
+    "sources": "Sources",
+    "lastVerified": "Last verified {date}",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "description": "Answers about automatic data broker removal, the authorisation, your data and the open source project.",
+    "items": [
+      {
+        "q": "Do I have to send anything myself?",
+        "a": "No. After you sign the authorisation, {brand} writes, sends and follows up on every request. If a broker insists on something only you can provide, our team takes over and contacts you only when there is no other way."
+      },
+      {
+        "q": "Which data brokers do you contact?",
+        "a": "Every broker in our catalog that concerns your country of residence and for which you gave the details it needs to find you. You can see the list and exclude brokers before and after signing."
+      },
+      {
+        "q": "Is it legal to have someone else send my requests?",
+        "a": "Yes. Under the GDPR you can exercise your rights through a representative you authorised. A broker may ask for more information only if it has reasonable doubts about your identity (Article 12(6) GDPR)."
+      },
+      {
+        "q": "Why are the requests repeated?",
+        "a": "Data brokers keep buying and collecting data. A request removes what they hold today; repeating it every few months removes what comes back."
+      },
+      {
+        "q": "What do you do with my data?",
+        "a": "We use it only to file and follow up your requests. It is encrypted with a key that belongs to your profile, and each broker receives only the details it needs. You can export or delete everything at any time."
+      },
+      {
+        "q": "How long does it take?",
+        "a": "Brokers have one month to respond, which they can extend by two months in complex cases. Many answer within days. Your dashboard shows each answer as it arrives."
+      },
+      {
+        "q": "Can data brokers really delete everything?",
+        "a": "They must erase data they have no legal ground to keep. Some keep a minimal entry on a block list so that your data is not added again. Credit bureaus may keep data they are allowed to process by law; we record those answers too."
+      },
+      {
+        "q": "Can I run it myself?",
+        "a": "Yes. The code is open source under the Apache License 2.0 and comes with a Docker setup for self-hosting."
+      }
+    ]
+  }
+}

@@ -29,3 +29,6 @@ secrets/
 
 # Private working notes
 .work/
+
+# Next.js
+next-env.d.ts
