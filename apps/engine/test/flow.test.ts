@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
 import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import type { EngineContext } from '../src/context.ts';
+import { sendDigests } from '../src/digest.ts';
 import { engineHandlers } from '../src/handlers.ts';
 import { checkDeadline } from '../src/replies.ts';
 
@@ -190,6 +191,17 @@ describe('automatic removal flow', () => {
     expect(stored[0]!.contentEnc!.toString('utf8')).not.toContain('gelöscht');
   });
 
+  it('sends one weekly digest with counts when something happened', async () => {
+    const before = transport.sent.length;
+    expect(await sendDigests(engine)).toBe(1);
+    expect(await sendDigests(engine)).toBe(0);
+    await drain();
+    const digest = transport.sent.slice(before).find((m) => m.subject.startsWith('Deine Woche'));
+    expect(digest?.to).toEqual(['mika@example.org']);
+    expect(digest?.text).toContain('Löschungen und Sperren bestätigt');
+    expect(digest?.text).not.toContain('alpha');
+  });
+
   it('answers an identity request automatically, then reminds and gives up on silence', async () => {
     const index = transport.sent.findIndex((m) => m.to[0] === 'privacy@beta.example');
     await brokerReply(
@@ -197,8 +209,9 @@ describe('automatic removal flow', () => {
       'Hello, before we can proceed we need to verify your identity. Please send a copy of your ID.',
     );
     await drain();
-    expect(transport.sent).toHaveLength(3);
-    const identity = transport.sent[2]!;
+    const beforeIdentity = transport.sent.length;
+    const identity = transport.sent.at(-1)!;
+    expect(identity.to).toEqual(['privacy@beta.example']);
     expect(identity.subject).toMatch(/^Re: Erasure request · FM-/);
     expect(identity.text).toContain('Article 12(6) GDPR');
     expect(identity.inReplyTo).toMatch(/^<reply-/);
@@ -209,9 +222,9 @@ describe('automatic removal flow', () => {
     clock = new Date('2027-01-07T09:00:00Z');
     expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);
     await drain();
-    expect(transport.sent).toHaveLength(4);
-    expect(transport.sent[3]!.subject).toMatch(/^Reminder: erasure request of/);
-    expect(transport.sent[3]!.text).toContain('Erasure request under Article 17 GDPR');
+    expect(transport.sent).toHaveLength(beforeIdentity + 1);
+    expect(transport.sent.at(-1)!.subject).toMatch(/^Reminder: erasure request of/);
+    expect(transport.sent.at(-1)!.text).toContain('Erasure request under Article 17 GDPR');
 
     clock = new Date('2027-01-22T09:00:00Z');
     expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);

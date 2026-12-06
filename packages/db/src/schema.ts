@@ -63,6 +63,7 @@ export const users = pgTable('users', {
   totpEnabledAt: at('totp_enabled_at'),
   totpLastCounter: bigint('totp_last_counter', { mode: 'number' }),
   notifyDigest: boolean('notify_digest').notNull().default(true),
+  digestSentAt: at('digest_sent_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

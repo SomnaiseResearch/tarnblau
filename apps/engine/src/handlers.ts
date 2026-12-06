@@ -3,6 +3,7 @@ import type { Job, JobHandler } from '@forget-me/db';
 import { QUEUES } from '@forget-me/platform';
 import { composeFollowup, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
+import { sendDigests } from './digest.ts';
 import { rotateKeys, scheduleCycles, sweepRetention } from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { nextRound, planUser } from './planning.ts';
@@ -62,7 +63,8 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       if (now - lastSweep > 3600_000) {
         lastSweep = now;
         const { purged } = await sweepRetention(ctx);
-        ctx.logger.info('retention sweep', { purged });
+        const digests = await sendDigests(ctx);
+        ctx.logger.info('hourly maintenance', { purged, digests });
       }
       if (now - lastRotation > 6 * 3600_000) {
         lastRotation = now;
