@@ -1,11 +1,13 @@
 import Image from 'next/image';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LanguageSwitch } from '@/components/site/language-switch';
 import { Logo } from '@/components/site/logo';
+import type { Locale } from '@/i18n/routing';
 import { site, stats } from '@/lib/site';
 
 /** Split layout for sign-in and sign-up: the form on the right, the pixel night scene on the left. */
-export default async function AuthLayout({ children }: LayoutProps<'/[locale]'>) {
+export default async function AuthLayout({ children, params }: LayoutProps<'/[locale]'>) {
+  setRequestLocale((await params).locale as Locale);
   const t = await getTranslations('home');
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
