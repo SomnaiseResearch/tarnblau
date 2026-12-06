@@ -43,7 +43,7 @@ export default async function BrokerPage({ params }: Props) {
   const { locale, id } = (await params) as { locale: Locale; id: string };
   setRequestLocale(locale);
   const broker = brokerById.get(id);
-  if (!broker || broker.status !== 'active') notFound();
+  if (broker?.status !== 'active') notFound();
   const t = await getTranslations('brokers');
   const { removal } = broker;
   const related = relatedBrokers(broker);
