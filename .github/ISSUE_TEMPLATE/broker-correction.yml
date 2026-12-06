@@ -1,0 +1,32 @@
+name: Correct a catalog entry
+description: An e-mail address, form, policy or other fact about a broker is wrong or out of date.
+title: "Correction: "
+labels: ["catalog", "broker-correction"]
+body:
+  - type: input
+    id: broker
+    attributes:
+      label: Broker
+      description: Name or catalog id, as shown on the broker's page.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What is correct, and where does it say so?
+      description: Please link the public page that shows the correct information.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I did not include personal data, replies from brokers or case references.
+          required: true

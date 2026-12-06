@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, types and tests
+    if: vars.FM_SKIP_COMMUNITY_WORKFLOWS != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint and format
+        run: npx biome ci .
+      - name: Type-check every workspace
+        run: npm run typecheck
+      - name: Validate the broker catalog
+        run: npm run catalog:check
+      - name: Run the test suites
+        run: npm test
+      - name: Check copy for en and em dashes
+        run: |
+          set -euo pipefail
+          if grep -rnP '[\x{2013}\x{2014}]' apps/web/messages packages/core/src/letters apps/web/content 2>/dev/null; then
+            echo "User-facing copy must not contain en or em dashes." >&2
+            exit 1
+          fi
+
+  web:
+    name: Web production build
+    if: vars.FM_SKIP_COMMUNITY_WORKFLOWS != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build the website and app
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build --workspace @forget-me/web

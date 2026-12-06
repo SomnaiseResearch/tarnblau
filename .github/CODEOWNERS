@@ -1,0 +1,21 @@
+# Founding-maintainer ownership. Replace individual ownership with reviewed organisation teams as the maintainer
+# group grows.
+* @L4XB
+
+# Policy, contribution and automation
+/.github/ @L4XB
+/CLA.md @L4XB
+/CODE_OF_CONDUCT.md @L4XB
+/CONTRIBUTING.md @L4XB
+/DCO @L4XB
+/GOVERNANCE.md @L4XB
+/LICENSE @L4XB
+/SECURITY.md @L4XB
+/TRADEMARKS.md @L4XB
+
+# Trust boundaries: keys, personal data, what is sent to brokers
+/packages/security/ @L4XB
+/packages/db/ @L4XB
+/packages/core/src/letters/ @L4XB
+/apps/dispatcher/ @L4XB
+/apps/inbound/ @L4XB

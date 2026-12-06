@@ -1,0 +1,43 @@
+name: Suggest a data broker
+description: A company that collects or sells personal data and is missing from the catalog.
+title: "Broker: "
+labels: ["catalog", "broker-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping us cover more brokers. Every catalog entry needs public sources, so please link the pages that show
+        the facts below. Do not include personal data about yourself or anyone else.
+  - type: input
+    id: name
+    attributes:
+      label: Broker name and website
+      placeholder: "Example Data GmbH, https://example-data.example"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What data does it hold and about whom?
+      description: People search, address trading, B2B contacts, ad tech ... and the countries whose residents it concerns.
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Privacy contact
+      description: The e-mail address, form or postal address the company publishes for data protection requests.
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Links to the privacy policy, imprint or opt-out page that show the facts above.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I only included public company information and no personal data.
+          required: true

@@ -1,0 +1,25 @@
+name: Self-hosting problem
+description: Trouble running Forget Me on your own infrastructure.
+labels: ["self-hosting"]
+body:
+  - type: markdown
+    attributes:
+      value: Remove secrets, keys, domains you do not want to share and any personal data before posting.
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: How do you run it (Docker Compose, versions, mail provider type)?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      render: text
