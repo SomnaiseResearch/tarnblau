@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "zoznam-telefonny-sk",
-  "name": "Zoznam, s.r.o. · Telefónny zoznam",
-  "legalName": null,
+  "name": "Telefónny zoznam",
+  "legalName": "Zoznam, s.r.o.",
   "website": "https://telefonny.zoznam.sk",
   "categories": [
     "phone-directory"
@@ -10,36 +10,100 @@
   "jurisdictions": [
     "SK"
   ],
-  "headquarters": null,
+  "headquarters": "SK",
   "summary": {
-    "en": "Zoznam, s.r.o. · Telefónny zoznam appears in our catalog in this category: Telephone directories and reverse lookup services for private numbers.",
-    "de": "Zoznam veröffentlicht in der Slowakei von Telekommunikationsanbietern bezogene Telefonnummern, Namen und Adressen. Auf Löschantrag entfernt der Anbieter den Eintrag aus seinem Online-Verzeichnis und informiert den liefernden Netzbetreiber. Bei unrichtigen Quelldaten verweist er an den jeweiligen Anbieter."
+    "en": "Telefónny zoznam is the Slovak online telephone directory of Zoznam, s.r.o. It publishes phone numbers, names and permanent addresses of subscribers supplied by telecom operators, except for subscribers who asked not to be listed.",
+    "de": "Telefónny zoznam ist das slowakische Online-Telefonverzeichnis der Zoznam, s.r.o. Es veröffentlicht Telefonnummern, Namen und Wohnanschriften von Teilnehmenden, die Telekommunikationsanbieter übermitteln, außer bei Teilnehmenden, die einer Veröffentlichung widersprochen haben."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "phone",
+    "name",
+    "address"
+  ],
   "removal": {
-    "email": "telefonny.zoznam@zoznam.sk",
-    "emailLanguages": [],
+    "email": null,
+    "emailLanguages": [
+      "sk"
+    ],
     "formUrl": null,
-    "postal": null,
-    "identifiers": [],
-    "optionalIdentifiers": [],
+    "postal": "Zoznam, s.r.o., Svätoplukova II.18892/2 A, 821 08 Bratislava, Slovakia",
+    "identifiers": [
+      "name",
+      "phone"
+    ],
+    "optionalIdentifiers": [
+      "address"
+    ],
     "agents": "unclear",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "On a deletion request Zoznam removes the entry from telefonny.zoznam.sk and informs the operator that supplied the data. Errors in the published data should be raised with the person's own operator. The legal page gives telefonny.zoznam@zoznam.sk as the operator's email and names no separate privacy contact.",
+      "de": "Auf einen Löschantrag entfernt Zoznam den Eintrag von telefonny.zoznam.sk und informiert den Anbieter, der die Daten geliefert hat. Fehler in den veröffentlichten Daten sind beim eigenen Telefonanbieter zu melden. Die rechtlichen Hinweise nennen telefonny.zoznam@zoznam.sk als E-Mail-Adresse des Betreibers und keinen gesonderten Datenschutzkontakt."
+    }
   },
-  "automation": "email",
+  "automation": "assisted",
   "status": "active",
   "sources": [
     {
       "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "evidence": "V prípadne žiadosti o vymazanie osobných údajov odstránime záznam zo stránky telefonny.zoznam.sk",
       "supports": [
         "exists",
         "email"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "evidence": "adresa elektronickej pošty telefonny.zoznam@zoznam.sk",
+      "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "evidence": "Zoznam, s.r.o. so sídlom Svätoplukova II.18892/2 A, 821 08 Bratislava-mestská časť Ružinov, IČO: 36 029 076",
+      "supports": [
+        "postal",
+        "jurisdictions"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "evidence": "Relevantnými údajmi o účastníkoch sú telefónne číslo, meno, priezvisko a adresa trvalého pobytu",
+      "supports": [
+        "dataCategories",
+        "identifiers",
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "evidence": "V prípade nezrovnalostí v uverejnených údajoch, kontaktujte svojho operátora.",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "evidence": "Slovak Telekom, a. s. - 19.11.2026",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "partial"
 }

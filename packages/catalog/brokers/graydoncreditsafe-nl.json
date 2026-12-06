@@ -1,52 +1,91 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "graydoncreditsafe-nl",
-  "name": "Creditsafe Nederland B.V. · GraydonCreditsafe",
-  "legalName": null,
+  "name": "GraydonCreditsafe",
+  "legalName": "Creditsafe Nederland B.V.",
   "website": "https://www.creditsafe.com",
   "categories": [
-    "business-information"
+    "business-information",
+    "marketing-lists"
   ],
   "jurisdictions": [
     "NL"
   ],
-  "headquarters": null,
+  "headquarters": "NL",
   "summary": {
-    "en": "Creditsafe Nederland B.V. · GraydonCreditsafe appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
-    "de": "GraydonCreditsafe verarbeitet auch personenbezogene Geschäftsdaten von Inhabern und Geschäftsleitungen. Ein Marketingwiderspruch beendet die Verwendung für Direktmarketing einschließlich Prospects. Der Anbieter prüft Löschanträge für andere Zwecke gesondert."
+    "en": "GraydonCreditsafe (Creditsafe Nederland B.V.) provides company credit reports, compliance checks and prospect lists. It processes data on individuals in their role at a company, such as name, date and place of birth, address and payment behaviour, and passes postal addresses and phone numbers to partners for marketing.",
+    "de": "GraydonCreditsafe (Creditsafe Nederland B.V.) bietet Wirtschaftsauskünfte, Compliance-Prüfungen und Interessentenlisten an. Es verarbeitet Daten über Personen in ihrer Funktion in einem Unternehmen, etwa Name, Geburtsdatum und Geburtsort, Anschrift und Zahlungsverhalten, und gibt Postanschriften und Telefonnummern zu Marketingzwecken an Partner weiter."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "birthDate",
+    "address",
+    "phone",
+    "creditData",
+    "companyRoles"
+  ],
   "removal": {
     "email": "avg@graydoncreditsafe.nl",
-    "emailLanguages": [],
+    "emailLanguages": [
+      "nl"
+    ],
     "formUrl": null,
-    "postal": null,
+    "postal": "Creditsafe Nederland B.V., Jan Pietersz. Coenstraat 10, 2595 WP Den Haag, Netherlands",
     "identifiers": [],
-    "optionalIdentifiers": [],
+    "optionalIdentifiers": [
+      "name"
+    ],
     "agents": "unclear",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "Access, correction, deletion and objection requests go to avg@graydoncreditsafe.nl. An objection to direct marketing is absolute and removes the business from the direct marketing database, including the Prospects product. For other services deletion is not absolute: Creditsafe relies on legitimate interest and asks for the person's specific circumstances to redo the balancing. Data from public registers such as the KVK should be corrected or shielded at the source. The DPO is reachable at dpocsgroup@creditsafe.com.",
+      "de": "Anträge auf Auskunft, Berichtigung, Löschung und Widerspruch gehen an avg@graydoncreditsafe.nl. Ein Widerspruch gegen Direktmarketing ist absolut und entfernt das Unternehmen aus der Direktmarketing-Datenbank, auch für das Produkt Prospects. Für andere Dienste ist die Löschung nicht absolut: Creditsafe beruft sich auf berechtigtes Interesse und bittet um die konkreten persönlichen Umstände, um die Abwägung neu vorzunehmen. Daten aus öffentlichen Registern wie der KVK sollten an der Quelle berichtigt oder abgeschirmt werden. Der Datenschutzbeauftragte ist unter dpocsgroup@creditsafe.com erreichbar."
+    }
   },
   "automation": "email",
   "status": "active",
   "sources": [
     {
       "url": "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+      "evidence": "U kunt hiervoor contact opnemen via avg@graydoncreditsafe.nl. ... Neem hiervoor contact met ons op via avg@graydoncreditsafe.nl.",
       "supports": [
         "exists",
         "email"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://www.creditsafe.com/content/dam/nl/legal/creditsafe-notificatiebrief-nl.pdf",
+      "url": "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+      "evidence": "Gegevens over individuen (in functie van een bedrijf), bijvoorbeeld naam, voornaam, geboortedatum, geboorteplaats, adres, ... Wij geven contactgegevens (postadressen en telefoonnummers) door aan partners voor marketingdoeleinden",
       "supports": [
-        "exists"
+        "summary",
+        "dataCategories",
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+      "evidence": "GraydonCreditsafe haalt uw onderneming dan ook uit de database voor direct marketing doeleinden. ... Voor onze andere diensten is dit geen absoluut recht en maakt GraydonCreditsafe gebruik van een gerechtvaardigd belang",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+      "evidence": "Creditsafe Nederland B.V. kan worden gecontacteerd op: ... Jan Pietersz. Coenstraat 10, 2595 WP Den Haag",
+      "supports": [
+        "postal"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

@@ -2,58 +2,103 @@
   "$schema": "../schema/broker.schema.json",
   "id": "creditinfo-lt",
   "name": "Creditinfo Lietuva",
-  "legalName": null,
-  "website": "https://www.manocreditinfo.lt",
+  "legalName": "UAB Creditinfo Lietuva",
+  "website": "https://www.creditinfo.lt",
   "categories": [
     "credit-bureau"
   ],
   "jurisdictions": [
     "LT"
   ],
-  "headquarters": null,
+  "headquarters": "LT",
   "summary": {
-    "en": "Creditinfo Lietuva appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
-    "de": "Das litauische Kreditbüro verarbeitet Informationen zur Kreditwürdigkeit und Zahlungshistorie. Bei unrichtigen Einträgen können Betroffene den konkreten Datensatz benennen. Creditinfo beschreibt die Rücksprache mit dem meldenden Gläubiger."
+    "en": "Creditinfo Lietuva is a Lithuanian credit bureau that collects credit histories, meaning the financial obligations and payment histories of individuals, and runs the Mano Creditinfo self-service site.",
+    "de": "Creditinfo Lietuva ist ein litauisches Kreditbüro, das Kredithistorien sammelt, also finanzielle Verpflichtungen und Zahlungsverläufe von Personen, und das Selbstauskunftsportal Mano Creditinfo betreibt."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "creditData"
+  ],
   "removal": {
-    "email": null,
-    "emailLanguages": [],
-    "formUrl": "https://www.manocreditinfo.lt/privatumas",
-    "postal": null,
-    "identifiers": [],
+    "email": "duomenu.apsauga@creditinfo.lt",
+    "emailLanguages": [
+      "lt"
+    ],
+    "formUrl": null,
+    "postal": "UAB Creditinfo Lietuva, Lvivo g. 21A, 09309 Vilnius, Lithuania",
+    "identifiers": [
+      "name"
+    ],
     "optionalIdentifiers": [],
     "agents": "unclear",
-    "identityCheck": "unknown",
+    "identityCheck": "id-required",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "The data protection officer is reachable at duomenu.apsauga@creditinfo.lt, and information is provided by email from info@manocreditinfo.lt. Electronic requests are accepted only in the manner set by law, through channels that identify the person, and in-person requests at the Vilnius office need an identity document. Credit data is kept 10 years after the obligation is fulfilled, so erasure mainly applies to wrong entries, which Creditinfo checks with the reporting creditor.",
+      "de": "Der Datenschutzbeauftragte ist unter duomenu.apsauga@creditinfo.lt erreichbar, Auskünfte erfolgen per E-Mail über info@manocreditinfo.lt. Elektronische Anfragen werden nur in der gesetzlich vorgesehenen Form über Kanäle angenommen, die die Person identifizieren, persönliche Anfragen im Büro in Vilnius brauchen einen Ausweis. Kreditdaten werden 10 Jahre nach Erfüllung der Verpflichtung gespeichert, eine Löschung betrifft daher vor allem falsche Einträge, die Creditinfo mit dem meldenden Gläubiger klärt."
+    }
   },
   "automation": "assisted",
   "status": "active",
   "sources": [
     {
       "url": "https://www.manocreditinfo.lt/privatumas",
+      "evidence": "Duomenų apsaugos pareigūnas pasiekiamas el. paštu duomenu.apsauga@creditinfo.lt",
       "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.manocreditinfo.lt/privatumas",
+      "evidence": "Elektroniniu būdu paklausimai priimami tik teisės aktų nustatyta tvarka",
+      "supports": [
+        "identityCheck"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.manocreditinfo.lt/privatumas",
+      "evidence": "Informacija teikiama el. paštu info@manocreditinfo.lt",
+      "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.manocreditinfo.lt/privatumas",
+      "evidence": "Creditinfo taip pat kaupia kredito istoriją, t.y. finansinius asmenų įsipareigojimus bei įvairių mokėjimų istoriją",
+      "supports": [
+        "summary",
+        "dataCategories",
         "exists",
-        "formUrl"
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://www.manocreditinfo.lt/klausimai",
+      "url": "https://www.manocreditinfo.lt/privatumas",
+      "evidence": "Duomenys saugomi 10 metų nuo įsipareigojimų įvykdymo dienos",
       "supports": [
-        "exists"
+        "summary"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://www.manocreditinfo.lt/mano",
+      "url": "https://www.manocreditinfo.lt/privatumas",
+      "evidence": "UAB „Creditinfo Lietuva“ ... Lvivo g. 21A, 09309 Vilnius",
       "supports": [
-        "exists"
+        "postal"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

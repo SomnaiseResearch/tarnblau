@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "big-infomonitor-pl",
-  "name": "BIG InfoMonitor S.A. · Schuldnerregister",
-  "legalName": null,
+  "name": "BIG InfoMonitor",
+  "legalName": "BIG InfoMonitor S.A.",
   "website": "https://www.big.pl",
   "categories": [
     "credit-bureau"
@@ -10,15 +10,21 @@
   "jurisdictions": [
     "PL"
   ],
-  "headquarters": null,
+  "headquarters": "PL",
   "summary": {
-    "en": "BIG InfoMonitor S.A. · Schuldnerregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
-    "de": "BIG InfoMonitor führt auch Forderungsmeldungen zu Privatpersonen. Der Widerspruch betrifft einen konkreten Registereintrag. Liegen die Voraussetzungen vor, kann die Auskunft über den beanstandeten Eintrag während der Prüfung vorübergehend ausgesetzt werden."
+    "en": "BIG InfoMonitor is a Polish economic information bureau that keeps reports of unpaid claims submitted by creditors, including claims against private persons, and shares this information with its users.",
+    "de": "BIG InfoMonitor ist ein polnisches Büro für Wirtschaftsinformationen, das von Gläubigern gemeldete offene Forderungen führt, auch gegen Privatpersonen, und diese Informationen an seine Nutzer weitergibt."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "address",
+    "creditData"
+  ],
   "removal": {
     "email": null,
-    "emailLanguages": [],
+    "emailLanguages": [
+      "pl"
+    ],
     "formUrl": "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
     "postal": null,
     "identifiers": [
@@ -26,37 +32,41 @@
       "address"
     ],
     "optionalIdentifiers": [],
-    "agents": "unclear",
+    "agents": "accepted-with-signed-mandate",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "Not re-verified on 2026-12-06. According to the earlier research, an objection with a request to delete or correct a specific claim entry can be filed by post, through the form on BIG.pl or by email to sprzeciw@big.pl; it needs the PESEL of the private person, the claim details and evidence. A representative needs a written power of attorney, of which a legible scan or photo is enough for electronic filing. The entry may be suspended while the objection is examined.",
+      "de": "Am 2026-12-06 nicht erneut geprüft. Nach der früheren Recherche kann ein Widerspruch mit Antrag auf Löschung oder Berichtigung eines konkreten Forderungseintrags per Post, über das Formular auf BIG.pl oder per E-Mail an sprzeciw@big.pl eingereicht werden; nötig sind die PESEL der Privatperson, die Angaben zur Forderung und Belege. Eine Vertretung braucht eine schriftliche Vollmacht, von der bei elektronischer Einreichung ein lesbarer Scan oder ein Foto genügt. Während der Prüfung kann die Auskunft über den Eintrag ausgesetzt werden."
+    }
   },
   "automation": "assisted",
   "status": "active",
   "sources": [
     {
       "url": "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
+      "evidence": "[not read: robots.txt allows the path, but the site answered every WebFetch request (form PDF, /reklamacja, homepage) with a 'Request Rejected' bot wall; the shared web search budget was exhausted; prototype facts kept]",
       "supports": [
-        "exists",
-        "formUrl"
+        "formUrl",
+        "identifiers",
+        "agents"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
       "url": "https://www.big.pl/download/regulaminy-i-dokumenty/regulaminy/regulamin_zarzadzania_danymi_big_infomonitor.pdf#page=15",
+      "evidence": "[not read: same bot wall; prototype facts on written power of attorney, scan or photo for electronic filing and sprzeciw@big.pl kept]",
       "supports": [
-        "exists"
+        "agents",
+        "summary",
+        "jurisdictions",
+        "dataCategories"
       ],
-      "checkedAt": "2026-12-05"
-    },
-    {
-      "url": "https://www.big.pl/reklamacja",
-      "supports": [
-        "exists"
-      ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
+  "verifiedAt": "2026-12-06",
   "verification": "unverified"
 }

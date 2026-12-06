@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "companywall-hr",
-  "name": "CompanyWall Kroatien",
-  "legalName": null,
+  "name": "CompanyWall",
+  "legalName": "CompanyWall d.o.o.",
   "website": "https://www.companywall.hr",
   "categories": [
     "business-information"
@@ -10,43 +10,99 @@
   "jurisdictions": [
     "HR"
   ],
-  "headquarters": null,
+  "headquarters": "HR",
   "summary": {
-    "en": "CompanyWall Kroatien appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
-    "de": "CompanyWall in Zagreb veröffentlicht Wirtschaftsinformationen, auch über natürliche Personen mit selbstständiger Tätigkeit. Die Anbietererklärung beschreibt das Löschrecht und Aufbewahrungsausnahmen."
+    "en": "CompanyWall publishes business information on Croatian companies, including natural persons who run a business such as craft owners and sole traders, compiled from public registers and data obtained from FINA.",
+    "de": "CompanyWall veröffentlicht Wirtschaftsinformationen über kroatische Unternehmen, auch über natürliche Personen mit eigener Geschäftstätigkeit wie Inhaber von Handwerksbetrieben und Selbstständige, zusammengestellt aus öffentlichen Registern und Daten der FINA."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "address",
+    "email",
+    "phone",
+    "companyRoles"
+  ],
   "removal": {
     "email": "gdpr@companywall.hr",
-    "emailLanguages": [],
+    "emailLanguages": [
+      "hr"
+    ],
     "formUrl": null,
-    "postal": null,
-    "identifiers": [],
-    "optionalIdentifiers": [],
+    "postal": "COMPANYWALL d.o.o., za Službenika za zaštitu podataka, Ulica Divka Budaka 1D, Zagreb, Croatia",
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [
+      "address",
+      "email"
+    ],
     "agents": "unclear",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "The privacy policy names the data protection officer at gdpr@companywall.hr and a postal address. CompanyWall grants erasure unless it finds a legal basis to keep processing, and keeps data as long as the purpose of collection lasts. Errors in public register data must first be corrected at the register concerned.",
+      "de": "Die Datenschutzerklärung nennt den Datenschutzbeauftragten unter gdpr@companywall.hr und eine Postanschrift. CompanyWall gibt einem Löschantrag statt, sofern keine Rechtsgrundlage für die weitere Verarbeitung besteht, und speichert Daten, solange der Erhebungszweck besteht. Fehler in Daten aus öffentlichen Registern sind zuerst beim zuständigen Register zu berichtigen."
+    }
   },
   "automation": "email",
   "status": "active",
   "sources": [
     {
       "url": "https://www.companywall.hr/privatnost",
-      "supports": [
-        "exists",
-        "email"
-      ],
-      "checkedAt": "2026-12-05"
-    },
-    {
-      "url": "https://www.companywall.hr/Home/PersonalData",
+      "evidence": "CompanyWall d.o.o. Zagreb, Ulica Divka Budaka 10, OIB: 93441573210, MBS: 080838598",
       "supports": [
         "exists"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.companywall.hr/privatnost",
+      "evidence": "e-mailom na adresu: gdpr@companywall.hr.",
+      "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.companywall.hr/privatnost",
+      "evidence": "COMPANYWALL d.o.o., Zagreb, Ulica Divka Budaka 1D, za Službenika za zaštitu podataka",
+      "supports": [
+        "postal"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.companywall.hr/privatnost",
+      "evidence": "fizičkih osoba koje su poslovni subjekti (vlasnici ili nositelji obrta, slobodne djelatnosti, obiteljskog-poljoprivrednog gospodarstva ili drugog oblika poslovne djelatnosti",
+      "supports": [
+        "summary",
+        "jurisdictions"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.companywall.hr/privatnost",
+      "evidence": "Svojstvo funkcije (nositelj, ovlaštena osoba za zastupanje, vlasnik)",
+      "supports": [
+        "dataCategories"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.companywall.hr/Home/PersonalData",
+      "evidence": "možete od nas zatražiti brisanje Vaših osobnih podataka.",
+      "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

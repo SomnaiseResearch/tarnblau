@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "abis",
-  "name": "ABIS GmbH",
-  "legalName": null,
+  "name": "ABIS",
+  "legalName": "ABIS GmbH",
   "website": "https://www.abis-online.de",
   "categories": [
     "data-enrichment"
@@ -10,46 +10,126 @@
   "jurisdictions": [
     "DE"
   ],
-  "headquarters": null,
+  "headquarters": "DE",
   "summary": {
-    "en": "ABIS GmbH appears in our catalog in this category: Services that add contact details and attributes to existing customer records.",
-    "de": "ABIS gibt die neue Anschrift an Kunden heraus, die die alte Anschrift kennen. Für die Selbstauskunft verlangt ABIS Vor- und Nachnamen, gegebenenfalls Geburtsnamen und aktuelle Postanschrift. Frühere Adressen sind freiwillig. Die Antwort kommt grundsätzlich per Post."
+    "en": "ABIS validates, corrects and updates customer address data for companies. It gives a person's new postal address only to companies that already know the old one and says it does not rent or sell addresses for acquiring new customers.",
+    "de": "ABIS prüft, korrigiert und aktualisiert Kundenadressdaten für Unternehmen. Eine neue Postanschrift gibt ABIS nur an Unternehmen heraus, die die alte Anschrift bereits kennen, und vermietet oder verkauft nach eigenen Angaben keine Adressen zur Neukundengewinnung."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "address"
+  ],
   "removal": {
     "email": "datenschutz@abis-online.de",
-    "emailLanguages": [],
-    "formUrl": null,
-    "postal": null,
+    "emailLanguages": [
+      "de"
+    ],
+    "formUrl": "https://www.abis-online.de/betroffenenanfrage/",
+    "postal": "ABIS GmbH, Abteilung Datenschutz, Lyoner Str. 20, 60528 Frankfurt am Main, Germany",
     "identifiers": [
       "name",
       "address"
     ],
     "optionalIdentifiers": [],
-    "agents": "unclear",
-    "identityCheck": "unknown",
+    "agents": "not-accepted",
+    "identityCheck": "may-request-id",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "ABIS states that data subject requests may in principle only be made in one's own name, so the request has to come from the person. Required are surname and birth name if different, first names and the current address (no PO box). Addresses of the last five years are optional. ABIS answers by post unless the person explicitly asks for another form, and may ask for more information if there are justified doubts about identity.",
+      "de": "ABIS erklärt, dass Betroffenenanfragen grundsätzlich nur im eigenen Namen gestellt werden dürfen, der Antrag muss also von der Person selbst kommen. Pflicht sind Nachname und gegebenenfalls Geburtsname, Vornamen und aktuelle Anschrift (kein Postfach). Voranschriften der letzten fünf Jahre sind freiwillig. ABIS antwortet per Post, sofern nicht ausdrücklich eine andere Form gewünscht wird, und kann bei begründeten Zweifeln an der Identität weitere Informationen anfordern."
+    }
   },
-  "automation": "email",
+  "automation": "assisted",
   "status": "active",
   "sources": [
     {
       "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "Betroffenenanfragen dürfen grundsätzlich nur im eigenen Namen gestellt werden.",
       "supports": [
-        "exists",
-        "email"
-      ],
-      "checkedAt": "2026-12-05"
-    },
-    {
-      "url": "https://www.abis-online.de/ueber-uns/datenschutz/",
-      "supports": [
+        "agents",
         "exists"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "Nachname und ggf. Geburtsname ... Vorname(n) ... aktuelle Anschrift (keine Postfachanschrift!)",
+      "supports": [
+        "identifiers"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "ABIS GmbH, Abteilung Datenschutz, Lyoner Str. 20, 60528 Frankfurt am Main ... datenschutz@abis-online.de",
+      "supports": [
+        "email",
+        "postal",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "begründeten Zweifeln ... zusätzliche Informationen anfordern",
+      "supports": [
+        "identityCheck"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "Wer Ihre alte Anschrift nicht kennt, bekommt von uns auch nicht Ihre neue Anschrift.",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "Wir vermieten oder verkaufen keine Adressen zur Neukundengewinnung",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "evidence": "Über die postalische Adresse hinausgehende Informationen sind bei uns nicht gespeichert.",
+      "supports": [
+        "dataCategories"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/datenschutzerklaerung/",
+      "evidence": "ABIS GmbH, Lyoner Straße 20, 60528 Frankfurt a. M. ... datenschutz@abis-online.de",
+      "supports": [
+        "email",
+        "exists",
+        "jurisdictions"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.abis-online.de/",
+      "evidence": "Wir validieren, korrigieren und aktualisieren Ihre Daten für Sie",
+      "supports": [
+        "summary",
+        "exists"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

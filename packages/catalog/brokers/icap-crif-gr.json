@@ -1,52 +1,127 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "icap-crif-gr",
-  "name": "ICAP CRIF Griechenland",
-  "legalName": null,
+  "name": "ICAP CRIF",
+  "legalName": "ICAP CRIF S.A.",
   "website": "https://icapcrif.com",
   "categories": [
-    "business-information"
+    "business-information",
+    "b2b-contacts"
   ],
   "jurisdictions": [
     "GR"
   ],
-  "headquarters": null,
+  "headquarters": "GR",
   "summary": {
-    "en": "ICAP CRIF Griechenland appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
-    "de": "Die Datenschutzerklärung erfasst Unternehmensinformationen und berufliche Kontaktdaten. Auch eine Datenbank mit Pressekontakten wird ausdrücklich genannt."
+    "en": "ICAP CRIF S.A. is a Greek business information company that collects and provides commercial and financial information on companies, including shareholder and partner relationships of the individuals linked to them, for credit risk assessment. It also keeps business contact data and contact details of journalists.",
+    "de": "Die ICAP CRIF S.A. ist ein griechischer Anbieter von Wirtschaftsinformationen, der Handels- und Finanzinformationen über Unternehmen sammelt und bereitstellt, einschließlich der Gesellschafter- und Partnerbeziehungen verbundener Personen, für die Bewertung von Kreditrisiken. Außerdem führt sie geschäftliche Kontaktdaten und Kontaktdaten von Journalisten."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "jobTitle",
+    "employer",
+    "workEmail",
+    "email",
+    "address",
+    "phone",
+    "companyRoles",
+    "creditData"
+  ],
   "removal": {
     "email": "privacy@icapcrif.com",
-    "emailLanguages": [],
+    "emailLanguages": [
+      "el",
+      "en"
+    ],
     "formUrl": null,
-    "postal": null,
-    "identifiers": [],
-    "optionalIdentifiers": [],
-    "agents": "unclear",
-    "identityCheck": "unknown",
+    "postal": "ICAP CRIF S.A., Data Protection Officer, Eleftheriou Venizelou Ave. 2, 17676 Kallithea, Athens, Greece",
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [
+      "workEmail",
+      "phone"
+    ],
+    "agents": "accepted",
+    "identityCheck": "may-request-id",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "ICAP CRIF's privacy notice sends rights requests free of charge to its DPO by letter or to privacy@icapcrif.com. Its subject access request procedure accepts requests from a third party or representative after verifying their authority and may ask for evidence of identity. The notice does not cover personal data in business documents that customers transmit, which ICAP CRIF processes on their behalf.",
+      "de": "Die Datenschutzerklärung von ICAP CRIF leitet Betroffenenanträge kostenlos per Brief an den Datenschutzbeauftragten oder an privacy@icapcrif.com. Das Verfahren für Auskunftsanträge akzeptiert Anträge von Dritten oder Vertretern, nachdem deren Befugnis geprüft wurde, und kann einen Identitätsnachweis verlangen. Für personenbezogene Daten in Geschäftsunterlagen, die Kunden übermitteln und die ICAP CRIF in deren Auftrag verarbeitet, gilt die Erklärung nicht."
+    }
   },
   "automation": "email",
   "status": "active",
   "sources": [
     {
       "url": "https://icapcrif.com/en/privacy-policy/",
+      "evidence": "number 2, Kallithea, PC 17676, Athens, ICAP CRIF S.A., +302107200000 or via e-mail to privacy@icapcrif.com",
       "supports": [
+        "email",
+        "postal",
         "exists",
-        "email"
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://icapcrif.com/privacy-policy/",
+      "url": "https://icapcrif.com/en/privacy-policy/",
+      "evidence": "Q. Journalists: name, surname, company (Media), position, e-mail (business & personal), address, phone number",
       "supports": [
-        "exists"
+        "dataCategories",
+        "summary"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://icapcrif.com/en/privacy-policy/",
+      "evidence": "commercial and financial information (business information) ... shareholder/ partner relationship",
+      "supports": [
+        "summary",
+        "dataCategories"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://icapcrif.com/en/privacy-policy/",
+      "evidence": "This Privacy Notice does not apply to personal data mentioned on business documents",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://icapcrif.com/en/subject-access-request-procedure",
+      "evidence": "If a third party, relative or representative is requesting the information on your behalf, we will verify their",
+      "supports": [
+        "agents"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://icapcrif.com/en/subject-access-request-procedure",
+      "evidence": "may contact you for further information, or ask you to provide evidence of your identity prior to actioning any request.",
+      "supports": [
+        "identityCheck"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://icapcrif.com/en/subject-access-request-procedure",
+      "evidence": "To submit your SAR, you can contact us at privacy@icapcrif.com or visit our Subject Access Request page on our website",
+      "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "cribis-cz",
-  "name": "CRIBIS · CRIF CZ",
-  "legalName": null,
+  "name": "CRIBIS",
+  "legalName": "CRIF - Czech Credit Bureau, a.s.",
   "website": "https://www3.cribis.cz",
   "categories": [
     "business-information"
@@ -10,43 +10,68 @@
   "jurisdictions": [
     "CZ"
   ],
-  "headquarters": null,
+  "headquarters": "CZ",
   "summary": {
-    "en": "CRIBIS · CRIF CZ appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
-    "de": "CRIBIS enthält Angaben zu selbstständig tätigen und mit Unternehmen verbundenen Personen. Als Quellen nennt CRIF öffentliche Register und Daten von Kunden."
+    "en": "CRIBIS is a business information service of CRIF - Czech Credit Bureau, a.s. in Prague with data on companies, self-employed persons and persons linked to companies, drawn from public registers and customer data.",
+    "de": "CRIBIS ist ein Wirtschaftsinformationsdienst der CRIF - Czech Credit Bureau, a.s. in Prag mit Daten zu Unternehmen, Selbstständigen und mit Unternehmen verbundenen Personen aus öffentlichen Registern und Kundendaten."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "companyRoles"
+  ],
   "removal": {
-    "email": "helpdesk.cz@crif.com",
-    "emailLanguages": [],
+    "email": null,
+    "emailLanguages": [
+      "cs",
+      "en"
+    ],
     "formUrl": null,
-    "postal": null,
+    "postal": "CRIF - Czech Credit Bureau, a.s., Štětkova 1638/18, Nusle, 140 00 Praha 4, Czech Republic",
     "identifiers": [],
     "optionalIdentifiers": [],
     "agents": "unclear",
-    "identityCheck": "unknown",
+    "identityCheck": "may-request-id",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "Prototype facts kept: the CRIBIS personal data rights page names the helpdesk mailbox helpdesk.cz@crif.com for data subject rights, and CRIF may ask for further details to verify identity. The www3.cribis.cz robots.txt disallows ClaudeBot and anthropic-ai and the web search budget was exhausted, so that page could not be re-read; a CRIF CZ contract appendix confirms that the helpdesk mailbox exists. The crif.cz privacy page covers only website visitors.",
+      "de": "Prototyp-Angaben übernommen: Die CRIBIS-Seite zu Betroffenenrechten nennt das Helpdesk-Postfach helpdesk.cz@crif.com für Betroffenenrechte, und CRIF kann weitere Angaben zur Identitätsprüfung anfordern. Die robots.txt von www3.cribis.cz sperrt ClaudeBot und anthropic-ai und das Websuche-Kontingent war erschöpft, daher konnte die Seite nicht erneut gelesen werden; ein Vertragsanhang von CRIF CZ belegt, dass das Helpdesk-Postfach existiert. Die Datenschutzseite von crif.cz betrifft nur Website-Besucher."
+    }
   },
-  "automation": "email",
+  "automation": "assisted",
   "status": "active",
   "sources": [
     {
-      "url": "https://www3.cribis.cz/personal-data-rights",
+      "url": "https://www.crif.cz/ochrana-osobnich-udaju/",
+      "evidence": "CRIF ... Czech Credit Bureau, a.s., IČO: 262 12 242, se sídlem Štětkova 1638/18, Nusle, 140 00 Praha 4",
       "supports": [
         "exists",
-        "email"
+        "postal",
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://www3.cribis.cz/",
+      "url": "https://smlouvy.gov.cz/smlouva/soubor/34960563/Priloha.pdf",
+      "evidence": "e-mailu helpdesk.cz©crif.com [search snippet of an OCR scanned CRIF CZ contract appendix; © is the OCR reading of @]",
       "supports": [
-        "exists"
+        "email"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "unknown"
+    },
+    {
+      "url": "https://www3.cribis.cz/personal-data-rights",
+      "evidence": "[not read: robots.txt of www3.cribis.cz disallows ClaudeBot and anthropic-ai, and no search snippet of this page was available]",
+      "supports": [
+        "email",
+        "identityCheck",
+        "dataCategories"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "disallowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
+  "verifiedAt": "2026-12-06",
   "verification": "unverified"
 }

@@ -200,7 +200,7 @@
             {
               "type": "string",
               "format": "email",
-              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              "pattern": "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"
             },
             {
               "type": "null"
@@ -305,12 +305,12 @@
                 "en": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 600
+                  "maxLength": 1000
                 },
                 "de": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 600
+                  "maxLength": 1000
                 }
               },
               "required": [

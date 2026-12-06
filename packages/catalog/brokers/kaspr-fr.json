@@ -2,60 +2,111 @@
   "$schema": "../schema/broker.schema.json",
   "id": "kaspr-fr",
   "name": "Kaspr",
-  "legalName": null,
-  "website": "https://help.kaspr.io",
+  "legalName": "KASPR SAS",
+  "website": "https://www.kaspr.io",
   "categories": [
     "b2b-contacts"
   ],
   "jurisdictions": [
-    "EU"
+    "EU",
+    "GB"
   ],
-  "headquarters": null,
+  "headquarters": "FR",
   "summary": {
-    "en": "Kaspr appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
-    "de": "Im Portal lässt sich die Entfernung einer einzelnen E-Mail-Adresse oder aller eigenen Kontaktdaten auswählen. Bei einem vollständigen Opt-out bittet Kaspr seine Kunden auch um die Entfernung gespeicherter Kontaktdaten."
+    "en": "Kaspr collects professional contact profiles with name, employer, job title, approximate location and professional contact details such as email address, phone number and social profile URL, and makes this database available to its customers.",
+    "de": "Kaspr sammelt berufliche Kontaktprofile mit Name, Arbeitgeber, Funktion, ungefährem Standort und beruflichen Kontaktdaten wie E-Mail-Adresse, Telefonnummer und Profiladresse in sozialen Netzwerken und stellt diese Datenbank seinen Kunden zur Verfügung."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "employer",
+    "jobTitle",
+    "location",
+    "workEmail",
+    "phone",
+    "socialProfiles"
+  ],
   "removal": {
-    "email": null,
-    "emailLanguages": [],
+    "email": "privacy@kaspr.io",
+    "emailLanguages": [
+      "fr",
+      "en"
+    ],
     "formUrl": "https://kaspr.privacy.saymine.io/kaspr",
-    "postal": null,
+    "postal": "KASPR SAS, 8 rue Dunois, 75013 Paris, France",
     "identifiers": [
       "email"
     ],
     "optionalIdentifiers": [],
     "agents": "unclear",
-    "identityCheck": "unknown",
-    "suppressionList": null,
-    "notes": null
+    "identityCheck": "email-confirmation",
+    "suppressionList": true,
+    "notes": {
+      "en": "The privacy policy names privacy@kaspr.io for exercising rights. In the privacy portal a person can remove a single email address or all contact data and confirms the request through an email verification. After a full opt-out Kaspr notifies its users and asks them to delete saved email addresses and phone numbers; after an objection the data is only collected again on express request. Representatives are not mentioned.",
+      "de": "Die Datenschutzerklärung nennt privacy@kaspr.io für die Ausübung der Rechte. Im Datenschutzportal kann eine Person eine einzelne E-Mail-Adresse oder alle Kontaktdaten entfernen lassen und bestätigt den Antrag über eine E-Mail-Prüfung. Nach einem vollständigen Opt-out informiert Kaspr seine Nutzer und bittet sie, gespeicherte E-Mail-Adressen und Telefonnummern zu löschen; nach einem Widerspruch werden die Daten nur auf ausdrücklichen Wunsch erneut erhoben. Vertreter werden nicht erwähnt."
+    }
   },
-  "automation": "assisted",
+  "automation": "email",
   "status": "active",
   "sources": [
     {
-      "url": "https://help.kaspr.io/fr/articles/8813768-comment-supprimer-vos-donnees-de-la-base-de-donnees-kaspr",
+      "url": "https://www.kaspr.io/fr/politique-de-confidentialite",
+      "evidence": "Si vous souhaitez exercer vos droits, veuillez nous contacter par email à l'adresse suivante : privacy@kaspr.io.",
       "supports": [
         "exists",
-        "formUrl"
+        "email"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
       "url": "https://www.kaspr.io/fr/politique-de-confidentialite",
+      "evidence": "Nous sommes KASPR SAS ... ayant son siège social situé au 8 rue Dunois - 75013 Paris (France)",
       "supports": [
-        "exists"
+        "postal"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://kaspr.privacy.saymine.io/kaspr",
+      "url": "https://www.kaspr.io/fr/politique-de-confidentialite",
+      "evidence": "Coordonnées professionnelles (y compris l'adresse email, le numéro de téléphone, l'URL du profil sur les réseaux sociaux) ... Nous mettons notre base de données à la disposition de nos clients aux fins suivantes :",
       "supports": [
-        "exists"
+        "dataCategories",
+        "summary"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.kaspr.io/fr/politique-de-confidentialite",
+      "evidence": "vos informations ne pourront donner lieu à une nouvelle collecte au sein de notre base que sur requête expresse",
+      "supports": [
+        "suppressionList"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.kaspr.io/fr/politique-de-confidentialite",
+      "evidence": "Si vous êtes basé au sein du Royaume-Uni/de l'Union européenne/de l'Espace Economique Européen",
+      "supports": [
+        "jurisdictions"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://help.kaspr.io/en/articles/8813768",
+      "evidence": "Go to https://kaspr.privacy.saymine.io/kaspr. Select Delete my data from the options. ... Check your email for a verification link. ... All Kaspr users will be notified of your opt-out request",
+      "supports": [
+        "formUrl",
+        "identityCheck",
+        "identifiers"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

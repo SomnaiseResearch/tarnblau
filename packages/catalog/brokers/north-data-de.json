@@ -1,59 +1,116 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "north-data-de",
-  "name": "North Data GmbH",
-  "legalName": null,
-  "website": "https://help.northdata.com",
+  "name": "North Data",
+  "legalName": "North Data GmbH",
+  "website": "https://www.northdata.de",
   "categories": [
     "business-information"
   ],
   "jurisdictions": [
     "DE"
   ],
-  "headquarters": null,
+  "headquarters": "DE",
   "summary": {
-    "en": "North Data GmbH appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
-    "de": "North Data bereitet Registerinformationen mit Personenbezug auf, etwa frühere und aktuelle Vertretungsfunktionen. Der Anbieter beschreibt Sperrungen auf Antrag bei veralteten Einträgen oder besonderer Schutzbedürftigkeit. Als Beispiele nennt er für frühere Geschäftsführungen fünf Jahre und für frühere Prokuren ein Jahr nach Ausscheiden. Die Sperrung betrifft die Anzeige bei North Data."
+    "en": "North Data compiles business information from legally required publications such as the commercial register, the insolvency register and the Bundesanzeiger. Its company profiles name legal representatives and show networks of persons.",
+    "de": "North Data bereitet Wirtschaftsinformationen aus gesetzlich vorgeschriebenen Veröffentlichungen wie Handelsregister, Insolvenzregister und Bundesanzeiger auf. Die Firmenprofile nennen gesetzliche Vertreter und zeigen Personen-Netzwerke."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "companyRoles"
+  ],
   "removal": {
-    "email": "info@northdata.de",
-    "emailLanguages": [],
+    "email": "privacy@northdata.de",
+    "emailLanguages": [
+      "de",
+      "en"
+    ],
     "formUrl": null,
-    "postal": null,
-    "identifiers": [],
+    "postal": "North Data GmbH, Hermannstraße 22, 20095 Hamburg",
+    "identifiers": [
+      "name",
+      "profileUrl"
+    ],
     "optionalIdentifiers": [],
-    "agents": "unclear",
-    "identityCheck": "unknown",
+    "agents": "accepted-with-signed-mandate",
+    "identityCheck": "may-request-id",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "The help center asks for blocking requests in writing, ideally by email to info@northdata.de, with the entry URLs, the reason, the entitlement and a legitimation or a power of attorney; the applicant's email address is usually enough as legitimation. Outdated entries are blocked after set periods, for example five years after leaving a managing director role and one year after leaving a Prokura role. Phone requests are not accepted.",
+      "de": "Das Hilfecenter verlangt Sperranträge schriftlich, am besten per E-Mail an info@northdata.de, mit den Eintrags-URLs, einer Begründung, der Berechtigung und einer Legitimation oder einer Vollmacht. Als Legitimation genügt meist die E-Mail-Adresse des Antragstellers. Veraltete Einträge werden nach festen Fristen gesperrt, etwa fünf Jahre nach dem Ausscheiden aus der Geschäftsführung und ein Jahr nach dem Ende einer Prokura. Telefonische Anfragen nimmt North Data nicht an."
+    }
   },
   "automation": "email",
   "status": "active",
   "sources": [
     {
-      "url": "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+      "url": "https://www.northdata.de/_privacy",
+      "evidence": "Zum Thema Datenschutz wende dich an: E-Mail: privacy@northdata.de über den du unseren Datenschutzbeauftragten erreichst.",
       "supports": [
-        "exists",
         "email"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://help.northdata.com/de/center/warum-sind-registerdaten-%C3%B6ffentlich-und-wie-wirkt-der-datenschutz",
+      "url": "https://www.northdata.de/_privacy",
+      "evidence": "Verantwortlicher im Sinne der DSGVO ist die: North Data GmbH Hermannstraße 22, 20095 Hamburg.",
       "supports": [
-        "exists"
+        "postal",
+        "exists",
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.northdata.de/_privacy",
+      "evidence": "basiert auf den gesetzlich vorgeschriebenen Veröffentlichungen",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
       "url": "https://www.northdata.de/_data",
+      "evidence": "Gesetzliche Vertreter",
+      "supports": [
+        "dataCategories",
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+      "evidence": "Die Angabe der Web-Adresse (URL) bzw. der Web-Adressen, auf die sich die Sperr-Anfrage bezieht,",
+      "supports": [
+        "identifiers"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+      "evidence": "Legitimation (die E-Mail-Adresse des Antragstellers ist in den meisten Fällen ausreichend) oder Darstellung deiner Vollmacht",
+      "supports": [
+        "agents",
+        "identityCheck"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+      "evidence": "idealerweise per E-Mail an info@northdata.de.",
       "supports": [
         "exists"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

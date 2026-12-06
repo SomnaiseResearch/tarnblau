@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "crefo-birojs-lv",
-  "name": "AS CREFO Birojs",
-  "legalName": null,
+  "name": "CREFO Birojs",
+  "legalName": "AS CREFO Birojs",
   "website": "https://crefobirojs.lv",
   "categories": [
     "credit-bureau"
@@ -10,36 +10,86 @@
   "jurisdictions": [
     "LV"
   ],
-  "headquarters": null,
+  "headquarters": "LV",
   "summary": {
-    "en": "AS CREFO Birojs appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
-    "de": "CREFO betreibt ein eigenes lizenziertes lettisches Kreditinformationsregister. Es verarbeitet Meldungen von Dienstleistern zu Zahlungsverpflichtungen sowie Daten aus gesetzlich benannten Quellen. Betroffene können die Löschung fehlerhafter oder unrechtmäßig aufgenommener Angaben und die Einschränkung der Verarbeitung beantragen. Für die Richtigkeit der übermittelten Daten ist der jeweilige Melder verantwortlich."
+    "en": "CREFO Birojs is a Latvian credit information bureau whose database holds information that credit information users report under the Credit Information Bureaus Law, supplemented by public registers and other external sources.",
+    "de": "CREFO Birojs ist ein lettisches Kreditinformationsbüro, dessen Datenbank Angaben enthält, die Nutzer nach dem Gesetz über Kreditinformationsbüros melden, ergänzt um öffentliche Register und andere externe Quellen."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "creditData"
+  ],
   "removal": {
     "email": "datuaizsardziba@crefobirojs.lv",
-    "emailLanguages": [],
+    "emailLanguages": [
+      "lv"
+    ],
     "formUrl": null,
-    "postal": null,
-    "identifiers": [],
+    "postal": "AS CREFO Birojs, Datu aizsardzība, K. Valdemāra iela 118, Rīga, LV-1013, Latvia",
+    "identifiers": [
+      "name"
+    ],
     "optionalIdentifiers": [],
     "agents": "unclear",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "The data protection specialist is reachable at datuaizsardziba@crefobirojs.lv for questions on access, correction and complaints; written requests can also go by post marked Datu aizsardzība. Data subjects can ask for correction, restriction and deletion of erroneous or unlawfully included information. The reporting user is responsible for the accuracy of the data it submitted.",
+      "de": "Der Datenschutzspezialist ist unter datuaizsardziba@crefobirojs.lv für Fragen zu Auskunft, Berichtigung und Beschwerden erreichbar; schriftliche Anträge können auch per Post mit dem Vermerk Datu aizsardzība gehen. Betroffene können Berichtigung, Einschränkung und Löschung fehlerhafter oder unrechtmäßig aufgenommener Angaben verlangen. Für die Richtigkeit der gemeldeten Daten ist der meldende Nutzer verantwortlich."
+    }
   },
   "automation": "email",
   "status": "active",
   "sources": [
     {
       "url": "https://crefobirojs.lv/data-protection/",
+      "evidence": "Datu subjekts var sazināties ar CREFO saistībā ar jautājumiem par ... datuaizsardziba@crefobirojs.lv",
       "supports": [
-        "exists",
         "email"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://crefobirojs.lv/data-protection/",
+      "evidence": "Akciju sabiedrība CREFO Birojs, reģ.Nr.40103947718, juridiskā adrese: K.Valdemāra iela 118, Rīga, LV-1013, Latvija.",
+      "supports": [
+        "exists",
+        "postal",
+        "jurisdictions"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://crefobirojs.lv/data-protection/",
+      "evidence": "ierosināt personas datu labošanu, personas datu apstrādes ierobežošanu un kļūdainu vai nelikumīgi iekļauto ziņu dzēšanu",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://crefobirojs.lv/data-protection/",
+      "evidence": "Pamatā CREFO personas datus iegūst no kredītinformācijas lietotājiem.",
+      "supports": [
+        "summary",
+        "dataCategories"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://crefobirojs.lv/data-protection/",
+      "evidence": "par nodoto datu pareizību atbild CREFO lietotājs",
+      "supports": [
+        "summary"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "verified"
 }

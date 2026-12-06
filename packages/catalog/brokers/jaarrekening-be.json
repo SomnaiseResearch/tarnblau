@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/broker.schema.json",
   "id": "jaarrekening-be",
-  "name": "Velosofy BV · Jaarrekening.be",
-  "legalName": null,
+  "name": "Jaarrekening.be",
+  "legalName": "Velosofy BV",
   "website": "https://jaarrekening.be",
   "categories": [
     "business-information"
@@ -10,15 +10,20 @@
   "jurisdictions": [
     "BE"
   ],
-  "headquarters": null,
+  "headquarters": "BE",
   "summary": {
-    "en": "Velosofy BV · Jaarrekening.be appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
-    "de": "Jaarrekening.be führt belgische Unternehmensinformationen aus öffentlichen Quellen zusammen. Die Oberfläche zeigt unter anderem Personenprofile, Leitungsmandate, Beteiligungen und Adressen. Der Löschantrag betrifft die Veröffentlichung bei Jaarrekening.be."
+    "en": "Jaarrekening.be, operated by Velosofy BV, publishes information on Belgian companies from public sources, with company pages and person pages; for sole traders the business information is also information about a person.",
+    "de": "Jaarrekening.be, betrieben von der Velosofy BV, veröffentlicht Informationen über belgische Unternehmen aus öffentlichen Quellen, mit Unternehmens- und Personenseiten; bei Einzelunternehmen sind die Unternehmensangaben zugleich Angaben über eine Person."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name"
+  ],
   "removal": {
     "email": null,
-    "emailLanguages": [],
+    "emailLanguages": [
+      "nl",
+      "en"
+    ],
     "formUrl": "https://jaarrekening.be/nl/data-removal",
     "postal": null,
     "identifiers": [
@@ -30,41 +35,45 @@
     "agents": "unclear",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "The removal form asks for the URL of the company or person page that shows the data, and requests are handled within 30 days. The privacy policy also offers an email route, but the address is hidden by email obfuscation in the readable snippets and the site refuses automated access (HTTP 403), so no address is recorded. Removal concerns the publication on Jaarrekening.be, not the public source registers.",
+      "de": "Das Löschformular fragt nach der URL der Unternehmens- oder Personenseite mit den Daten, Anträge werden innerhalb von 30 Tagen bearbeitet. Die Datenschutzerklärung nennt zusätzlich einen E-Mail-Weg, doch die Adresse ist in den lesbaren Auszügen verschleiert und die Website verweigert automatisierte Zugriffe (HTTP 403), daher ist keine Adresse eingetragen. Die Löschung betrifft die Veröffentlichung auf Jaarrekening.be, nicht die öffentlichen Ausgangsregister."
+    }
   },
   "automation": "assisted",
   "status": "active",
   "sources": [
     {
-      "url": "https://jaarrekening.be/nl/data-removal",
+      "url": "https://jaarrekening.be/en/terms",
+      "evidence": "Velosofy BV, operating Jaarrekening.be",
       "supports": [
         "exists",
-        "formUrl"
+        "summary"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://jaarrekening.be/nl/privacy",
+      "url": "https://jaarrekening.be/index.php/en/data-removal",
+      "evidence": "[search result summary, page refused WebFetch with HTTP 403: requests are handled within 30 days and the form asks to copy the URL of the company or person page where the data appears]",
       "supports": [
-        "exists"
+        "formUrl",
+        "identifiers"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://jaarrekening.be/nl/terms",
+      "url": "https://jaarrekening.be/en/privacy",
+      "evidence": "[email protected] ... you do not have to contact us first ... Gegevensbeschermingsautoriteit (GBA)",
       "supports": [
-        "exists"
+        "email",
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
-    },
-    {
-      "url": "https://jaarrekening.be/nl/contact",
-      "supports": [
-        "exists"
-      ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "partial"
 }

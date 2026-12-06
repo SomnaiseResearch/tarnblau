@@ -2,59 +2,97 @@
   "$schema": "../schema/broker.schema.json",
   "id": "infobel-be",
   "name": "Infobel",
-  "legalName": null,
+  "legalName": "Infobel SA",
   "website": "https://www.infobel.com",
   "categories": [
-    "people-search"
+    "phone-directory",
+    "company-directory",
+    "b2b-contacts"
   ],
   "jurisdictions": [
     "BE",
     "FR"
   ],
-  "headquarters": null,
+  "headquarters": "BE",
   "summary": {
-    "en": "Infobel appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
-    "de": "Die Verzeichnisse enthalten private und berufliche Kontaktdaten. Eine Entfernung aus dem Verzeichnis kann einen zeitlich begrenzten Nachweis im internen Archiv hinterlassen."
+    "en": "Infobel SA (formerly Kapitol SA) in Brussels runs the Infobel online telephone directories with private and business listings and sells B2B data through Infobel Pro.",
+    "de": "Die Infobel SA (früher Kapitol SA) in Brüssel betreibt die Online-Telefonverzeichnisse von Infobel mit Privat- und Firmeneinträgen und verkauft B2B-Daten über Infobel Pro."
   },
-  "dataCategories": [],
+  "dataCategories": [
+    "name",
+    "phone"
+  ],
   "removal": {
-    "email": null,
-    "emailLanguages": [],
+    "email": "dpo@infobel.com",
+    "emailLanguages": [
+      "fr",
+      "nl",
+      "en"
+    ],
     "formUrl": "https://dpo.infobel.com/",
-    "postal": null,
+    "postal": "DPO, INFOBEL S.A., Chaussée de Saint-Job 506, 1180 Brussels (Uccle), Belgium",
     "identifiers": [],
     "optionalIdentifiers": [],
     "agents": "unclear",
     "identityCheck": "unknown",
     "suppressionList": null,
-    "notes": null
+    "notes": {
+      "en": "Infobel takes access, correction and deletion requests through its DPO form at dpo.infobel.com, by email to its data protection officer at dpo@infobel.com or by post to the DPO in Brussels; deletion is subject to conditions. In 2024 the Belgian data protection authority noted three ways to request erasure. The Infobel websites refused automated access (HTTP 403 or robots rules), so this record relies on search result snippets and the EDPB summary.",
+      "de": "Infobel nimmt Anträge auf Auskunft, Berichtigung und Löschung über das DPO-Formular unter dpo.infobel.com, per E-Mail an den Datenschutzbeauftragten unter dpo@infobel.com oder per Post an den DPO in Brüssel entgegen; die Löschung ist an Bedingungen geknüpft. Die belgische Datenschutzbehörde stellte 2024 drei Wege für Löschanträge fest. Die Infobel-Websites verweigerten automatisierte Zugriffe (HTTP 403 oder robots-Regeln), daher stützt sich dieser Eintrag auf Suchergebnis-Auszüge und die EDPB-Zusammenfassung."
+    }
   },
-  "automation": "assisted",
+  "automation": "email",
   "status": "active",
   "sources": [
     {
-      "url": "https://www.infobel.com/fr/france/Landing/PersonalDataProtection",
+      "url": "https://www.infobelpro.com/infobel-privacy-data-protection-overview",
+      "evidence": "Requests can be directed to our Data Protection Officer at dpo@infobel.com",
       "supports": [
-        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.infobelpro.com/infobel-privacy-data-protection-overview",
+      "evidence": "Data subjects can request access, correction, or deletion of their data through our dedicated DPO form (https://dpo.infobel.com).",
+      "supports": [
         "formUrl"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
     },
     {
-      "url": "https://www.infobelpro.com/privacy",
+      "url": "https://infobelpro.com/en/privacy-policy",
+      "evidence": "INFOBEL SA, registered office at 1180 Uccle, Chaussée De Saint-Job 506",
       "supports": [
-        "exists"
+        "exists",
+        "postal",
+        "jurisdictions"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "unknown"
     },
     {
-      "url": "https://dpo.infobel.com/",
+      "url": "https://www.edpb.europa.eu/news/belgian-sa-rejects-a-complaint-against-an-online-telephone-directory_en",
+      "evidence": "KAPITOL S.A. (new name: INFOBEL S.A.), controller name anonymised in the decision sent to the EDPB ... data subjects have three ways to request data erasure ... Date of final decision: 26 June 2024",
       "supports": [
-        "exists"
+        "exists",
+        "summary"
       ],
-      "checkedAt": "2026-12-05"
+      "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.infobel.com/fr/france/Landing/PersonalDataProtection",
+      "evidence": "[not read: robots.txt disallows ClaudeBot and anthropic-ai on www.infobel.com, and no snippet of this page was found]",
+      "supports": [
+        "dataCategories"
+      ],
+      "checkedAt": "2026-12-06",
+      "robots": "disallowed"
     }
   ],
-  "verifiedAt": "2026-12-05",
-  "verification": "unverified"
+  "verifiedAt": "2026-12-06",
+  "verification": "partial"
 }

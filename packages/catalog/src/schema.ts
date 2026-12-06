@@ -11,6 +11,17 @@ const text = z.string().trim().min(1).max(600);
 const noDashes = (value: string) => !/[–—]/.test(value);
 const copy = text.refine(noDashes, 'use a period, comma or colon instead of an en or em dash');
 const localized = z.strictObject({ en: copy, de: copy });
+const note = z
+  .string()
+  .trim()
+  .min(1)
+  .max(1000)
+  .refine(noDashes, 'use a period, comma or colon instead of an en or em dash');
+const localizedNote = z.strictObject({ en: note, de: note });
+// Privacy mailboxes may use any RFC 5322 local-part character (legal&compliance@...); the domain must be dotted.
+const mailbox = z.email({
+  pattern: /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/,
+});
 const isoDate = z.iso.date();
 
 export const sourceFields = [
@@ -41,7 +52,7 @@ export const identityChecks = ['none', 'email-confirmation', 'may-request-id', '
 export const automationModes = ['email', 'assisted', 'unsupported'] as const;
 
 export const removalSchema = z.strictObject({
-  email: z.email().nullable(),
+  email: mailbox.nullable(),
   emailLanguages: z.array(z.string().regex(/^[a-z]{2}$/)).default([]),
   formUrl: https.nullable(),
   postal: text.nullable(),
@@ -50,7 +61,7 @@ export const removalSchema = z.strictObject({
   agents: z.enum(agentPolicies),
   identityCheck: z.enum(identityChecks),
   suppressionList: z.boolean().nullable(),
-  notes: localized.nullable().default(null),
+  notes: localizedNote.nullable().default(null),
 });
 
 export const brokerSchema = z
