@@ -24,10 +24,6 @@ const schema = z
       .enum(['0', '1'])
       .default('0')
       .transform((v) => v === '1'),
-    FM_REQUEST_COPY_TO_USER: z
-      .enum(['0', '1'])
-      .default('0')
-      .transform((v) => v === '1'),
   })
   .superRefine((config, ctx) => {
     if (config.FM_ENV !== 'production') return;
