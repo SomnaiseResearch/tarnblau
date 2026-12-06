@@ -61,13 +61,31 @@ export function jurisdictionFor(country: Country, california: boolean): Jurisdic
 
 const supportedLanguages = new Set<string>(letterLanguages);
 
-/** Letter language: the broker's first consumer language we have a template for, English otherwise. */
+/** Countries with one main language we have letters for; multilingual countries fall back to English. */
+const countryLanguage: Partial<Record<string, LetterLanguage>> = {
+  DE: 'de',
+  AT: 'de',
+  LI: 'de',
+  FR: 'fr',
+  ES: 'es',
+  IT: 'it',
+  NL: 'nl',
+  PL: 'pl',
+};
+
+/**
+ * Letter language: the broker's first consumer language we have a template for; failing that, the language of
+ * the single country the broker focuses on; English otherwise.
+ */
 export function languageFor(broker: Broker, jurisdiction: Jurisdiction): LetterLanguage {
   if (jurisdiction === 'ccpa' || jurisdiction === 'uk-gdpr' || jurisdiction === 'generic') return 'en';
-  for (const language of broker.removal.emailLanguages) {
-    if (!supportedLanguages.has(language)) continue;
-    if (jurisdiction === 'ch-fadp' && !['de', 'fr', 'it', 'en'].includes(language)) continue;
-    return language as LetterLanguage;
+  const allowed = (language: string) =>
+    supportedLanguages.has(language) && (jurisdiction !== 'ch-fadp' || ['de', 'fr', 'it', 'en'].includes(language));
+  for (const language of broker.removal.emailLanguages) if (allowed(language)) return language as LetterLanguage;
+  const countries = broker.jurisdictions.filter((tag) => tag.length === 2 && tag !== 'EU');
+  if (countries.length === 1) {
+    const language = countryLanguage[countries[0]!];
+    if (language && allowed(language)) return language;
   }
   return 'en';
 }

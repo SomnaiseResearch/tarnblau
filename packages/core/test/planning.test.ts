@@ -58,5 +58,14 @@ describe('planRequests', () => {
     expect(languageFor(broker({ id: 'x', removal: { emailLanguages: ['sv', 'fr'] } as never }), 'gdpr')).toBe('fr');
     expect(languageFor(broker({ id: 'y', removal: { emailLanguages: ['pl'] } as never }), 'ch-fadp')).toBe('en');
     expect(languageFor(broker({ id: 'z', removal: { emailLanguages: ['de'] } as never }), 'uk-gdpr')).toBe('en');
+    expect(
+      languageFor(broker({ id: 'at', jurisdictions: ['AT'], removal: { emailLanguages: [] } as never }), 'gdpr'),
+    ).toBe('de');
+    expect(
+      languageFor(broker({ id: 'be', jurisdictions: ['BE'], removal: { emailLanguages: [] } as never }), 'gdpr'),
+    ).toBe('en');
+    expect(
+      languageFor(broker({ id: 'eu', jurisdictions: ['EU'], removal: { emailLanguages: [] } as never }), 'gdpr'),
+    ).toBe('en');
   });
 });
