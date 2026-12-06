@@ -1,0 +1,62 @@
+import type { Job, JobHandler } from '@forget-me/db';
+import { QUEUES } from '@forget-me/platform';
+import { composeFollowup, composeRequest } from './compose.ts';
+import type { EngineContext } from './context.ts';
+import { rotateKeys, scheduleCycles, sweepRetention } from './maintenance.ts';
+import { nextRound, planUser } from './planning.ts';
+import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
+
+function field(job: Job, name: string): string {
+  const value = job.payload[name];
+  if (typeof value !== 'string' || !value) throw new Error(`job ${job.id} lacks ${name}`);
+  return value;
+}
+
+/** Queue handlers of the engine service. */
+export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
+  let lastSweep = 0;
+  let lastRotation = 0;
+  return {
+    [QUEUES.planUser]: async (job) => {
+      await planUser(ctx, field(job, 'userId'));
+    },
+    [QUEUES.composeRequest]: async (job) => {
+      await composeRequest(ctx, field(job, 'requestId'));
+    },
+    [QUEUES.composeFollowup]: async (job) => {
+      const kind = field(job, 'kind');
+      if (kind !== 'followup' && kind !== 'identity-reply') throw new Error(`unknown follow-up kind ${kind}`);
+      const inReplyTo = typeof job.payload.inReplyTo === 'string' ? job.payload.inReplyTo : null;
+      await composeFollowup(ctx, field(job, 'requestId'), kind, inReplyTo);
+    },
+    [QUEUES.messageEvent]: async (job) => {
+      const event = field(job, 'event');
+      if (!['sent', 'delivered', 'failed', 'bounced'].includes(event)) throw new Error(`unknown event ${event}`);
+      await onMessageEvent(ctx, field(job, 'messageId'), event as 'sent' | 'delivered' | 'failed' | 'bounced');
+    },
+    [QUEUES.classifyReply]: async (job) => {
+      await classifyInbound(ctx, field(job, 'messageId'));
+    },
+    [QUEUES.requestDeadline]: async (job) => {
+      await checkDeadline(ctx, field(job, 'requestId'));
+    },
+    [QUEUES.caseRound]: async (job) => {
+      await nextRound(ctx, field(job, 'caseId'));
+    },
+    [QUEUES.tick]: async () => {
+      const now = ctx.now().getTime();
+      const planned = await scheduleCycles(ctx);
+      if (now - lastSweep > 3600_000) {
+        lastSweep = now;
+        const { purged } = await sweepRetention(ctx);
+        ctx.logger.info('retention sweep', { purged });
+      }
+      if (now - lastRotation > 6 * 3600_000) {
+        lastRotation = now;
+        const rotated = await rotateKeys(ctx);
+        if (rotated) ctx.logger.info('rotated data keys', { rotated });
+      }
+      if (planned) ctx.logger.info('scheduled planning cycles', { profiles: planned });
+    },
+  };
+}

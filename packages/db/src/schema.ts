@@ -195,7 +195,7 @@ export const authorizations = pgTable(
     signedNameEnc: bytea('signed_name_enc').notNull(),
     documentEnc: bytea('document_enc').notNull(),
     documentSha256: text('document_sha256').notNull(),
-    scope: jsonb('scope').$type<{ countries: string[]; includeNewBrokers: boolean }>().notNull(),
+    scope: jsonb('scope').$type<{ countries: string[]; includeNewBrokers: boolean; brokerIds: string[] }>().notNull(),
     signedAt: at('signed_at').notNull(),
     revokedAt: at('revoked_at'),
     createdAt: createdAt(),

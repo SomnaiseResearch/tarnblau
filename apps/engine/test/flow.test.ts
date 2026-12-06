@@ -1,0 +1,261 @@
+import type { Broker } from '@forget-me/catalog';
+import { caseEvents, cases, claim, complete, jobs, messages, requests } from '@forget-me/db';
+import { memoryTransport, parseRawMail } from '@forget-me/mail';
+import {
+  addIdentifier,
+  createUser,
+  memoryLogger,
+  QUEUES,
+  revokeAuthorization,
+  saveProfile,
+  signAuthorization,
+} from '@forget-me/platform';
+import { createTestPlatform } from '@forget-me/platform/testing';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
+import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
+import type { EngineContext } from '../src/context.ts';
+import { engineHandlers } from '../src/handlers.ts';
+import { checkDeadline } from '../src/replies.ts';
+
+function broker(id: string, overrides: Partial<Broker> = {}): Broker {
+  return {
+    id,
+    name: `${id} GmbH`,
+    legalName: null,
+    website: `https://${id}.example`,
+    categories: ['address-trading'],
+    jurisdictions: ['EU'],
+    headquarters: null,
+    summary: { en: 'Test broker.', de: 'Testanbieter.' },
+    dataCategories: [],
+    removal: {
+      email: `privacy@${id}.example`,
+      emailLanguages: ['de'],
+      formUrl: null,
+      postal: null,
+      identifiers: ['name', 'email'],
+      optionalIdentifiers: ['address'],
+      agents: 'accepted',
+      identityCheck: 'none',
+      suppressionList: null,
+      notes: null,
+    },
+    automation: 'email',
+    status: 'active',
+    sources: [{ url: `https://${id}.example/privacy`, supports: ['email'], checkedAt: '2026-12-06' }],
+    verifiedAt: '2026-12-06',
+    verification: 'verified',
+    ...overrides,
+  };
+}
+
+const catalog = [
+  broker('alpha'),
+  broker('beta', { removal: { ...broker('beta').removal, emailLanguages: ['en'] } }),
+  broker('gamma', {
+    automation: 'assisted',
+    removal: { ...broker('gamma').removal, email: null, formUrl: 'https://gamma.example/form' },
+  }),
+  broker('uk-only', { jurisdictions: ['GB'] }),
+];
+
+let t: Awaited<ReturnType<typeof createTestPlatform>>;
+let engine: EngineContext;
+let dispatcher: DispatcherContext;
+let inbound: InboundContext;
+const transport = memoryTransport();
+let clock = new Date('2026-12-06T09:00:00Z');
+
+async function drain(rounds = 20) {
+  const handlers = engineHandlers(engine);
+  for (let i = 0; i < rounds; i++) {
+    const batch = await claim(t.db, [...Object.keys(handlers), QUEUES.sendMessage], 'test', { limit: 50 });
+    if (!batch.length) return;
+    for (const job of batch) {
+      if (job.queue === QUEUES.sendMessage) await sendMessage(dispatcher, job.payload.messageId as string, job);
+      else await handlers[job.queue]!(job);
+      await complete(t.db, job);
+    }
+  }
+  throw new Error('queue did not drain');
+}
+
+async function brokerReply(index: number, body: string, extra: string[] = []) {
+  const original = transport.sent[index]!;
+  const headers = [
+    `From: Datenschutz <${original.to[0]}>`,
+    `To: ${original.replyTo}`,
+    `Subject: Re: ${original.subject}`,
+    `Message-ID: <reply-${index}-${transport.sent.length}@broker.example>`,
+    `In-Reply-To: ${original.messageId}`,
+    ...extra,
+    'Content-Type: text/plain; charset=utf-8',
+  ];
+  return ingestMail(inbound, await parseRawMail([...headers, '', body].join('\r\n')));
+}
+
+let userId: string;
+
+beforeAll(async () => {
+  t = await createTestPlatform();
+  const logger = memoryLogger();
+  engine = {
+    db: t.db,
+    vault: t.vault,
+    config: t.config,
+    logger,
+    catalog,
+    brokerById: new Map(catalog.map((b) => [b.id, b])),
+    now: () => clock,
+  };
+  dispatcher = {
+    db: t.db,
+    vault: t.vault,
+    transport,
+    config: t.config,
+    logger,
+    perDomainHourly: 100,
+    now: () => clock,
+  };
+  inbound = { db: t.db, vault: t.vault, logger, inboundDomain: t.config.FM_INBOUND_DOMAIN, now: () => clock };
+
+  const user = await createUser(t.db, t.vault, {
+    email: 'mika@example.org',
+    password: 'lange sichere passphrase',
+    locale: 'de',
+  });
+  userId = user.id;
+  await saveProfile(t.db, t.vault, userId, {
+    country: 'DE',
+    california: false,
+    name: { given: 'Mika', family: 'Muster', alternates: [] },
+    birthDate: null,
+    intervalMonths: 3,
+    includeNewBrokers: true,
+  });
+  await addIdentifier(t.db, t.vault, userId, 'DE', { kind: 'email', value: 'mika@example.org' }, true);
+  await addIdentifier(t.db, t.vault, userId, 'DE', {
+    kind: 'address',
+    value: { street: 'Musterweg 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' },
+  });
+  await signAuthorization(t.db, t.vault, t.config, userId, { signedName: 'Mika Muster', locale: 'de' });
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+describe('automatic removal flow', () => {
+  it('plans cases and sends one letter per automated broker without any user action', async () => {
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
+    await drain();
+
+    const rows = await t.db.select().from(cases).where(eq(cases.userId, userId));
+    expect(Object.fromEntries(rows.map((r) => [r.brokerId, r.status]))).toEqual({
+      alpha: 'awaiting-reply',
+      beta: 'awaiting-reply',
+      gamma: 'action-needed',
+    });
+    expect(transport.sent).toHaveLength(2);
+    const [alpha, beta] = [...transport.sent].sort((a, b) => a.to[0]!.localeCompare(b.to[0]!));
+    expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · FM-/);
+    expect(beta!.subject).toMatch(/^Erasure request under Article 17 GDPR/);
+    expect(alpha!.text).toContain('Musterweg 1, 72762 Reutlingen');
+    expect(alpha!.text).toContain('mika@example.org');
+    expect(alpha!.attachments?.[0]?.content.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(alpha!.replyTo).toMatch(new RegExp(`^r-[a-z2-7]{20}@${t.config.FM_INBOUND_DOMAIN}$`));
+    const [request] = await t.db
+      .select()
+      .from(requests)
+      .where(eq(requests.caseId, rows.find((r) => r.brokerId === 'alpha')!.id));
+    expect(request!.dueAt!.toISOString()).toBe('2027-01-06T09:00:00.000Z');
+  });
+
+  it('closes a case when the broker confirms the deletion', async () => {
+    const index = transport.sent.findIndex((m) => m.to[0] === 'privacy@alpha.example');
+    const result = await brokerReply(
+      index,
+      'Guten Tag,\n\nIhre Daten wurden vollständig gelöscht.\n\nMit freundlichen Grüßen',
+    );
+    expect(result.status).toBe('matched');
+    await drain();
+    const [row] = await t.db.select().from(cases).where(eq(cases.brokerId, 'alpha'));
+    expect(row).toMatchObject({ status: 'completed', outcome: 'deleted' });
+    expect(row!.nextActionAt?.toISOString()).toBe('2027-03-06T09:00:00.000Z');
+    const queued = await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.caseRound));
+    expect(queued).toHaveLength(1);
+    const stored = await t.db.select().from(messages).where(eq(messages.direction, 'inbound'));
+    expect(stored[0]!.contentEnc!.toString('utf8')).not.toContain('gelöscht');
+  });
+
+  it('answers an identity request automatically, then reminds and gives up on silence', async () => {
+    const index = transport.sent.findIndex((m) => m.to[0] === 'privacy@beta.example');
+    await brokerReply(
+      index,
+      'Hello, before we can proceed we need to verify your identity. Please send a copy of your ID.',
+    );
+    await drain();
+    expect(transport.sent).toHaveLength(3);
+    const identity = transport.sent[2]!;
+    expect(identity.subject).toMatch(/^Re: Erasure request · FM-/);
+    expect(identity.text).toContain('Article 12(6) GDPR');
+    expect(identity.inReplyTo).toMatch(/^<reply-/);
+    expect(identity.attachments?.[0]?.filename).toBe('authorisation.pdf');
+
+    const [betaCase] = await t.db.select().from(cases).where(eq(cases.brokerId, 'beta'));
+    const [betaRequest] = await t.db.select().from(requests).where(eq(requests.caseId, betaCase!.id));
+    clock = new Date('2027-01-07T09:00:00Z');
+    expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);
+    await drain();
+    expect(transport.sent).toHaveLength(4);
+    expect(transport.sent[3]!.subject).toMatch(/^Reminder: erasure request of/);
+    expect(transport.sent[3]!.text).toContain('Erasure request under Article 17 GDPR');
+
+    clock = new Date('2027-01-22T09:00:00Z');
+    expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);
+    const [after] = await t.db.select().from(cases).where(eq(cases.id, betaCase!.id));
+    expect(after).toMatchObject({ status: 'completed', outcome: 'unresponsive' });
+    const timeline = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, betaCase!.id));
+    expect(timeline.map((e) => e.type)).toEqual(
+      expect.arrayContaining([
+        'case.created',
+        'request.sent',
+        'reply.identity-requested',
+        'request.overdue',
+        'case.unresponsive',
+      ]),
+    );
+  });
+
+  it('keeps unknown replies and mail without a reference for operator review', async () => {
+    const result = await ingestMail(inbound, {
+      messageId: '<spam@else.example>',
+      inReplyTo: null,
+      references: [],
+      from: 'someone@else.example',
+      to: [`random@${t.config.FM_INBOUND_DOMAIN}`],
+      cc: [],
+      subject: 'Hello',
+      text: 'Unrelated',
+      headers: {},
+      attachments: [],
+      authentication: { dkim: null, dmarc: null, spf: null },
+    });
+    expect(result.status).toBe('unmatched');
+    const [row] = await t.db.select().from(messages).where(eq(messages.id, result.messageId!));
+    expect(row).toMatchObject({ status: 'review', userId: null, kind: 'unmatched' });
+  });
+
+  it('stops sending after the authorisation is revoked', async () => {
+    clock = new Date('2027-03-07T09:00:00Z');
+    await engineHandlers(engine)[QUEUES.caseRound]!({
+      payload: { caseId: (await t.db.select().from(cases).where(eq(cases.brokerId, 'alpha')))[0]!.id },
+    } as never);
+    const before = transport.sent.length;
+    await revokeAuthorization(t.db, userId);
+    await drain();
+    expect(transport.sent.length).toBe(before);
+  });
+});

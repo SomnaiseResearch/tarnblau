@@ -1,0 +1,176 @@
+import {
+  type CaseSnapshot,
+  type Classification,
+  classifyReply,
+  onDeadline,
+  onReply,
+  type RequestSnapshot,
+  responseDeadline,
+} from '@forget-me/core';
+import { cases, type Db, enqueue, messages, profiles, requests } from '@forget-me/db';
+import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@forget-me/platform';
+import { and, asc, eq } from 'drizzle-orm';
+import type { EngineContext } from './context.ts';
+import { applyTransition, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
+
+function snapshot(row: { case: CaseRow; request: RequestRow }): { case: CaseSnapshot; request: RequestSnapshot } {
+  return {
+    case: { status: row.case.status, outcome: row.case.outcome, round: row.case.round },
+    request: {
+      status: row.request.status,
+      jurisdiction: row.request.jurisdiction,
+      sentAt: row.request.sentAt,
+      dueAt: row.request.dueAt,
+      followupsSent: row.request.followupsSent,
+      identityRepliesSent: row.request.identityRepliesSent,
+    },
+  };
+}
+
+async function intervalOf(db: Db, userId: string): Promise<number> {
+  const [profile] = await db
+    .select({ intervalMonths: profiles.intervalMonths })
+    .from(profiles)
+    .where(eq(profiles.userId, userId));
+  return profile?.intervalMonths ?? 3;
+}
+
+/**
+ * Delivery outcome of an outbound message. "sent" starts the statutory deadline of an initial request, failures
+ * send the case to operator review.
+ */
+export async function onMessageEvent(
+  ctx: EngineContext,
+  messageId: string,
+  event: 'sent' | 'delivered' | 'failed' | 'bounced',
+): Promise<void> {
+  const { db } = ctx;
+  const now = ctx.now();
+  const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
+  if (!message?.requestId || message.kind === 'notification') return;
+  const loaded = await loadRequest(db, message.requestId);
+  if (!loaded) return;
+  const { request, case: row } = loaded;
+
+  if (event === 'sent' && message.kind === 'request') {
+    const sentAt = message.sentAt ?? now;
+    const dueAt = responseDeadline(sentAt, request.jurisdiction);
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      await t.update(requests).set({ status: 'sent', sentAt, dueAt }).where(eq(requests.id, request.id));
+      await t
+        .update(cases)
+        .set({ status: 'awaiting-reply', nextActionAt: dueAt, lastEventAt: now, updatedAt: now })
+        .where(eq(cases.id, row.id));
+      await recordEvent(t, row, 'request.sent', { round: request.round }, now);
+      await enqueue(
+        t,
+        QUEUES.requestDeadline,
+        { requestId: request.id },
+        { runAt: dueAt, uniqueKey: `deadline:${request.id}:${dueAt.getTime()}` },
+      );
+    });
+    return;
+  }
+  if (event === 'delivered') {
+    if (message.kind === 'request' && request.status === 'sent') {
+      await db.update(requests).set({ status: 'delivered', deliveredAt: now }).where(eq(requests.id, request.id));
+    }
+    await recordEvent(db, row, 'message.delivered', { kind: message.kind }, now);
+    return;
+  }
+  if (event === 'failed' || event === 'bounced') {
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      await t.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
+      await t
+        .update(cases)
+        .set({ status: 'action-needed', lastEventAt: now, updatedAt: now })
+        .where(eq(cases.id, row.id));
+      await recordEvent(t, row, event === 'bounced' ? 'request.bounced' : 'request.failed', {}, now);
+    });
+  }
+}
+
+/** Minimum DMARC result for acting on a reply automatically; replies that fail it go to review. */
+function authenticationProblem(message: typeof messages.$inferSelect, content: InboundContent): boolean {
+  const results = (content.headers['authentication-results'] ?? '').toLowerCase();
+  return /dmarc=fail/.test(results) || message.status === 'review';
+}
+
+/**
+ * Classifies a broker reply that the inbound service matched to a request, stores the result and applies the
+ * case transition. Replies that cannot be matched or classified with confidence wait for an operator.
+ */
+export async function classifyInbound(ctx: EngineContext, messageId: string): Promise<Classification | null> {
+  const { db, vault } = ctx;
+  const now = ctx.now();
+  const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
+  if (!message || message.direction !== 'inbound' || message.classification) return null;
+  if (!message.requestId || !message.userId) {
+    await db.update(messages).set({ status: 'review' }).where(eq(messages.id, messageId));
+    return null;
+  }
+  const loaded = await loadRequest(db, message.requestId);
+  const content = await messageContent<InboundContent>(vault, message);
+  if (!loaded || !content) return null;
+  const sent = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.requestId, message.requestId), eq(messages.direction, 'outbound')))
+    .orderBy(asc(messages.createdAt));
+  const sentTexts = await Promise.all(sent.map((row) => messageContent<OutboundContent>(vault, row)));
+  const sentText = sentTexts
+    .filter((c): c is OutboundContent => !!c)
+    .map((c) => c.text)
+    .join('\n');
+  let classification = classifyReply(
+    { from: content.from, subject: content.subject, text: content.text, headers: content.headers },
+    sentText,
+  );
+  if (authenticationProblem(message, content) && classification.label !== 'auto-reply') {
+    classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
+  }
+  if (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') {
+    await db
+      .update(messages)
+      .set({ status: 'classified', classification: { ...classification, method: 'rules' } })
+      .where(eq(messages.id, messageId));
+    await recordEvent(db, loaded.case, 'reply.late', { label: classification.label }, now);
+    return classification;
+  }
+  const transition = onReply(snapshot(loaded), classification, now, {
+    intervalMonths: await intervalOf(db, loaded.case.userId),
+  });
+  await db.transaction(async (tx) => {
+    const t = tx as unknown as Db;
+    await t
+      .update(messages)
+      .set({
+        status: transition.actions.some((a) => a.type === 'review') ? 'review' : 'classified',
+        classification: { ...classification, method: 'rules' },
+      })
+      .where(eq(messages.id, messageId));
+    await applyTransition(t, loaded, transition, now, { inReplyTo: message.messageIdHeader });
+  });
+  ctx.logger.info('reply classified', {
+    message: messageId,
+    label: classification.label,
+    confidence: classification.confidence,
+  });
+  return classification;
+}
+
+/** Checks a request at its deadline. */
+export async function checkDeadline(ctx: EngineContext, requestId: string): Promise<boolean> {
+  const { db } = ctx;
+  const now = ctx.now();
+  const loaded = await loadRequest(db, requestId);
+  if (!loaded || loaded.case.status === 'cancelled') return false;
+  const transition = onDeadline(snapshot(loaded), now, { intervalMonths: await intervalOf(db, loaded.case.userId) });
+  if (!transition) return false;
+  await db.transaction(async (tx) => {
+    await applyTransition(tx as unknown as Db, loaded, transition, now);
+  });
+  return true;
+}

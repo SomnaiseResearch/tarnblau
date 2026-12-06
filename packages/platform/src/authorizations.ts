@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Country } from '@forget-me/catalog';
+import { brokersFor, type Country } from '@forget-me/catalog';
 import { uuidv7 } from '@forget-me/core';
 import { authorizations, type Db, profiles } from '@forget-me/db';
 import { AUTHORIZATION_VERSION, renderAuthorizationPdf } from '@forget-me/documents';
@@ -59,7 +59,13 @@ export async function signAuthorization(
         signedNameEnc: encryptField(key, `authorizations.name:${id}`, expected),
         documentEnc: encryptField(key, `authorizations.document:${id}`, pdf),
         documentSha256: createHash('sha256').update(pdf).digest('hex'),
-        scope: { countries: [profile.country], includeNewBrokers: profile.includeNewBrokers },
+        scope: {
+          countries: [profile.country],
+          includeNewBrokers: profile.includeNewBrokers,
+          brokerIds: brokersFor(profile.country as Country, { california: profile.california }).map(
+            (broker) => broker.id,
+          ),
+        },
         signedAt: now,
       })
       .returning();

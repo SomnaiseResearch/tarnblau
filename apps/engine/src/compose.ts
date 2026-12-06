@@ -1,0 +1,185 @@
+import type { IdentifierKind } from '@forget-me/catalog';
+import {
+  composeLetter,
+  formatAddress,
+  type LetterContext,
+  type LetterKind,
+  type LetterLanguage,
+  requestReference,
+  type SubjectIdentifier,
+} from '@forget-me/core';
+import { cases, type Db, messages, profiles, requests } from '@forget-me/db';
+import { replyAddress } from '@forget-me/mail';
+import {
+  agentFrom,
+  currentAuthorization,
+  fullName,
+  loadSubject,
+  messageContent,
+  type OutboundContent,
+  queueOutbound,
+} from '@forget-me/platform';
+import { randomMailToken } from '@forget-me/security';
+import { and, asc, eq } from 'drizzle-orm';
+import { type EngineContext, messageIdDomain } from './context.ts';
+import { loadRequest, recordEvent } from './state.ts';
+
+function display(identifier: SubjectIdentifier): { kind: IdentifierKind; value: string } {
+  switch (identifier.kind) {
+    case 'address':
+      return { kind: 'address', value: formatAddress(identifier.value) };
+    case 'advertisingId':
+      return {
+        kind: 'advertisingId',
+        value: `${identifier.value.id} (${identifier.value.platform === 'ios' ? 'iOS' : 'Android'})`,
+      };
+    default:
+      return { kind: identifier.kind, value: identifier.value };
+  }
+}
+
+/** Marks a request that can no longer be sent and moves the case to operator review. */
+async function hold(db: Db, request: { id: string; caseId: string }, userId: string, reason: string, now: Date) {
+  await db.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
+  await db
+    .update(cases)
+    .set({ status: 'action-needed', updatedAt: now, lastEventAt: now })
+    .where(eq(cases.id, request.caseId));
+  await recordEvent(db, { id: request.caseId, userId }, 'request.held', { reason }, now);
+}
+
+/**
+ * Writes the letter for a request and hands it to the dispatcher. Everything is re-checked first: the profile
+ * must still be active, the authorisation valid and the broker still automated, because time passes between
+ * planning and composing.
+ */
+export async function composeRequest(ctx: EngineContext, requestId: string): Promise<'queued' | 'skipped' | 'held'> {
+  const { db, vault, config } = ctx;
+  const now = ctx.now();
+  const loaded = await loadRequest(db, requestId);
+  if (!loaded || loaded.request.status !== 'queued' || loaded.case.status === 'cancelled') return 'skipped';
+  const { request, case: row } = loaded;
+  const existing = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.requestId, requestId), eq(messages.kind, 'request')));
+  if (existing.length) return 'skipped';
+
+  const [profile] = await db.select().from(profiles).where(eq(profiles.userId, row.userId));
+  const authorization = await currentAuthorization(db, row.userId);
+  const broker = ctx.brokerById.get(row.brokerId);
+  if (!profile || profile.status !== 'active' || !authorization) {
+    await db.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, requestId));
+    await db.update(cases).set({ status: 'cancelled', updatedAt: now }).where(eq(cases.id, row.id));
+    return 'skipped';
+  }
+  if (!broker?.removal.email || broker.automation !== 'email' || broker.status !== 'active') {
+    await hold(db, request, row.userId, 'broker-changed', now);
+    return 'held';
+  }
+  const subject = await loadSubject(db, vault, row.userId);
+  if (!subject) return 'skipped';
+  const included = subject.identifiers.filter((identifier) => request.identifierIds.includes(identifier.id));
+  const required = broker.removal.identifiers.filter((kind) => kind !== 'name' && kind !== 'birthDate');
+  if (!required.every((kind) => included.some((identifier) => identifier.kind === kind))) {
+    await hold(db, request, row.userId, 'identifiers-removed', now);
+    return 'held';
+  }
+  const identifiers: LetterContext['identifiers'] = included.map(display);
+  if (
+    subject.birthDate &&
+    broker.removal.identifiers.concat(broker.removal.optionalIdentifiers).includes('birthDate')
+  ) {
+    identifiers.push({ kind: 'birthDate', value: subject.birthDate });
+  }
+  const letter = composeLetter('request', request.jurisdiction, request.language as LetterLanguage, {
+    reference: requestReference(request.id),
+    brokerName: broker.name,
+    subjectName: fullName(subject),
+    identifiers,
+    agent: agentFrom(config),
+  });
+  const token = randomMailToken();
+  await db.transaction(async (tx) => {
+    const t = tx as unknown as Db;
+    await queueOutbound(t, vault, {
+      userId: row.userId,
+      caseId: row.id,
+      requestId: request.id,
+      kind: 'request',
+      replyToken: token,
+      messageIdDomain: messageIdDomain(config),
+      content: {
+        from: { name: config.FM_BRAND_NAME, address: config.FM_REQUESTS_FROM },
+        to: [broker.removal.email!],
+        replyTo: replyAddress(token, config.FM_INBOUND_DOMAIN),
+        subject: letter.subject,
+        text: letter.text,
+        inReplyTo: null,
+        references: [],
+        attachAuthorization: authorization.id,
+      },
+    });
+    await recordEvent(t, row, 'request.composed', { round: request.round, language: request.language }, now);
+  });
+  return 'queued';
+}
+
+/** Sends a reminder after the deadline or the automatic answer to an identity request, in the original thread. */
+export async function composeFollowup(
+  ctx: EngineContext,
+  requestId: string,
+  kind: Exclude<LetterKind, 'request'>,
+  inReplyTo: string | null,
+): Promise<'queued' | 'skipped'> {
+  const { db, vault, config } = ctx;
+  const loaded = await loadRequest(db, requestId);
+  if (!loaded || loaded.case.status === 'cancelled' || loaded.request.status === 'closed') return 'skipped';
+  const { request, case: row } = loaded;
+  const authorization = await currentAuthorization(db, row.userId);
+  const broker = ctx.brokerById.get(row.brokerId);
+  const subject = await loadSubject(db, vault, row.userId);
+  if (!authorization || !broker?.removal.email || !subject) return 'skipped';
+  const thread = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.requestId, requestId), eq(messages.direction, 'outbound')))
+    .orderBy(asc(messages.createdAt));
+  const original = thread.find((message) => message.kind === 'request');
+  if (!original?.messageIdHeader) return 'skipped';
+  const originalContent = await messageContent<OutboundContent>(vault, original);
+  const references = [
+    original.messageIdHeader,
+    ...(inReplyTo && inReplyTo !== original.messageIdHeader ? [inReplyTo] : []),
+  ];
+  const letter = composeLetter(kind, request.jurisdiction, request.language as LetterLanguage, {
+    reference: requestReference(request.id),
+    brokerName: broker.name,
+    subjectName: fullName(subject),
+    identifiers: [],
+    agent: agentFrom(config),
+    requestDate: request.sentAt ?? original.createdAt,
+  });
+  const quoted = originalContent ? `\n\n---\n${originalContent.subject}\n\n${originalContent.text}` : '';
+  const token = randomMailToken();
+  await queueOutbound(db, vault, {
+    userId: row.userId,
+    caseId: row.id,
+    requestId: request.id,
+    kind: kind === 'followup' ? 'followup' : 'identity-reply',
+    replyToken: token,
+    messageIdDomain: messageIdDomain(config),
+    content: {
+      from: { name: config.FM_BRAND_NAME, address: config.FM_REQUESTS_FROM },
+      to: [broker.removal.email],
+      replyTo: replyAddress(token, config.FM_INBOUND_DOMAIN),
+      subject: letter.subject,
+      text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
+      inReplyTo: inReplyTo ?? original.messageIdHeader,
+      references,
+      attachAuthorization: authorization.id,
+    },
+  });
+  await recordEvent(db, row, kind === 'followup' ? 'request.reminder' : 'request.identity-reply', {}, ctx.now());
+  return 'queued';
+}

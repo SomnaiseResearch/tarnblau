@@ -6,6 +6,8 @@ export const QUEUES = {
   composeRequest: 'request.compose',
   /** { messageId } Deliver an outbound message. Handled by the dispatcher. */
   sendMessage: 'message.send',
+  /** { messageId, event } Delivery outcome reported by the dispatcher or a provider webhook. */
+  messageEvent: 'message.event',
   /** { messageId } Classify a broker reply and apply the case transition. */
   classifyReply: 'reply.classify',
   /** { requestId } Check a request at its deadline (reminder or unresponsive). */

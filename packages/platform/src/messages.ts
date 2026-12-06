@@ -31,7 +31,15 @@ export interface InboundContent {
   attachments: Array<{ filename: string | null; contentType: string; size: number }>;
 }
 
-const KEEP_HEADERS = ['auto-submitted', 'precedence', 'x-autoreply', 'x-autorespond', 'content-type', 'list-id'];
+const KEEP_HEADERS = [
+  'auto-submitted',
+  'precedence',
+  'x-autoreply',
+  'x-autorespond',
+  'content-type',
+  'list-id',
+  'authentication-results',
+];
 
 export function inboundHeaders(headers: Record<string, string>): Record<string, string> {
   return Object.fromEntries(KEEP_HEADERS.filter((name) => headers[name]).map((name) => [name, headers[name]!]));

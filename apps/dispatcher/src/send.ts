@@ -1,0 +1,122 @@
+import { authorizations, type Db, enqueue, type Job, messages, PostponeJob, profiles } from '@forget-me/db';
+import { type MailTransport, type OutboundMessage, PermanentMailError, RateLimitedError } from '@forget-me/mail';
+import {
+  authorizationDocument,
+  type Config,
+  type Logger,
+  messageContent,
+  type OutboundContent,
+  QUEUES,
+  rateLimit,
+  type Vault,
+} from '@forget-me/platform';
+import { and, eq, inArray } from 'drizzle-orm';
+
+export interface DispatcherContext {
+  db: Db;
+  vault: Vault;
+  transport: MailTransport;
+  config: Config;
+  logger: Logger;
+  /** Maximum messages per recipient domain and hour, so a broker's mail system is not flooded. */
+  perDomainHourly: number;
+  now: () => Date;
+}
+
+/**
+ * Delivers one stored message. Before sending, it re-checks that the person's authorisation is still valid,
+ * because a revocation between composing and sending must stop the letter.
+ */
+export async function sendMessage(
+  ctx: DispatcherContext,
+  messageId: string,
+  job?: Pick<Job, 'attempts' | 'maxAttempts'>,
+) {
+  const { db, vault, transport } = ctx;
+  const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
+  if (!message || message.direction !== 'outbound' || !['queued', 'sending'].includes(message.status)) return 'skipped';
+  if (!message.userId || !message.messageIdHeader) throw new Error('message lacks owner or Message-ID');
+  const content = await messageContent<OutboundContent>(vault, message);
+  if (!content) return 'skipped';
+
+  let attachment: OutboundMessage['attachments'];
+  if (message.kind !== 'notification') {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.userId, message.userId));
+    const [authorization] = content.attachAuthorization
+      ? await db.select().from(authorizations).where(eq(authorizations.id, content.attachAuthorization))
+      : [];
+    if (profile?.status !== 'active' || !authorization || authorization.revokedAt) {
+      await db
+        .update(messages)
+        .set({ status: 'failed', lastError: 'authorisation no longer valid' })
+        .where(eq(messages.id, messageId));
+      return 'cancelled';
+    }
+    attachment = [
+      {
+        filename: 'authorisation.pdf',
+        content: await authorizationDocument(vault, authorization),
+        contentType: 'application/pdf',
+      },
+    ];
+    const domain = message.recipientDomain ?? 'unknown';
+    const now = ctx.now();
+    if (!(await rateLimit(db, `send:${domain}`, ctx.perDomainHourly, 3600, now))) {
+      const nextHour = new Date(Math.ceil(now.getTime() / 3600_000) * 3600_000 + Math.floor(Math.random() * 300_000));
+      throw new PostponeJob(nextHour, `pacing ${domain}`);
+    }
+  }
+
+  await db
+    .update(messages)
+    .set({ status: 'sending', attempts: message.attempts + 1 })
+    .where(and(eq(messages.id, messageId), inArray(messages.status, ['queued', 'sending'])));
+  try {
+    const result = await transport.send({
+      from: content.from,
+      to: content.to,
+      replyTo: content.replyTo ?? undefined,
+      subject: content.subject,
+      text: content.text,
+      messageId: message.messageIdHeader,
+      inReplyTo: content.inReplyTo ?? undefined,
+      references: content.references.length ? content.references : undefined,
+      headers: message.kind === 'notification' ? { 'Auto-Submitted': 'auto-generated' } : undefined,
+      attachments: attachment,
+      idempotencyKey: message.id,
+    });
+    const sentAt = ctx.now();
+    await db.transaction(async (tx) => {
+      await tx
+        .update(messages)
+        .set({ status: 'sent', sentAt, provider: result.provider, providerId: result.providerId, lastError: null })
+        .where(eq(messages.id, messageId));
+      await enqueue(tx as unknown as Db, QUEUES.messageEvent, { messageId, event: 'sent' });
+    });
+    ctx.logger.info('message sent', { message: messageId, kind: message.kind, provider: result.provider });
+    return 'sent';
+  } catch (error) {
+    if (error instanceof RateLimitedError) {
+      await db.update(messages).set({ status: 'queued' }).where(eq(messages.id, messageId));
+      throw new PostponeJob(error.until, 'provider rate limit');
+    }
+    const permanent = error instanceof PermanentMailError;
+    const lastAttempt = job ? job.attempts >= job.maxAttempts : false;
+    if (permanent || lastAttempt) {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(messages)
+          .set({ status: 'failed', lastError: (error as Error).message.slice(0, 500) })
+          .where(eq(messages.id, messageId));
+        await enqueue(tx as unknown as Db, QUEUES.messageEvent, { messageId, event: 'failed' });
+      });
+      ctx.logger.error('message failed', { message: messageId, error });
+      return 'failed';
+    }
+    await db
+      .update(messages)
+      .set({ status: 'queued', lastError: (error as Error).message.slice(0, 500) })
+      .where(eq(messages.id, messageId));
+    throw error;
+  }
+}
