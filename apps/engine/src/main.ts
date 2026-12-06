@@ -13,7 +13,7 @@ import { engineHandlers } from './handlers.ts';
 const config = loadConfig();
 const logger = createLogger('engine');
 const database = connect(config.DATABASE_URL, { application: 'forget-me-engine' });
-if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(database);
+if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const vault = new Vault(database.db, keyRingFromEnv());
 const ctx: EngineContext = {
   db: database.db,

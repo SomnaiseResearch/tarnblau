@@ -61,7 +61,18 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
   try {
     while (!signal.aborted) {
       const free = concurrency - inFlight.size;
-      const claimed = free > 0 ? await claim(db, queues, id, { limit: free, leaseSeconds: options.leaseSeconds }) : [];
+      let claimed: Job[] = [];
+      try {
+        claimed = free > 0 ? await claim(db, queues, id, { limit: free, leaseSeconds: options.leaseSeconds }) : [];
+      } catch (error) {
+        // Database not reachable or not migrated yet: wait and try again instead of crashing the service.
+        logger.error('claim failed, retrying', {
+          worker: id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        await sleep(pollMs * 5, undefined, { signal }).catch(() => undefined);
+        continue;
+      }
       for (const job of claimed) {
         const run = execute(db, job, handlers[job.queue]!, logger).finally(() => inFlight.delete(run));
         inFlight.add(run);

@@ -8,7 +8,7 @@ import { createApp } from './app.ts';
 const config = loadConfig();
 const logger = createLogger('api');
 const database = connect(config.DATABASE_URL, { application: 'forget-me-api' });
-if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(database);
+if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const app = createApp({
   db: database.db,
   vault: new Vault(database.db, keyRingFromEnv()),
