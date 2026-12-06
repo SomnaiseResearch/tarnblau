@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addressKey,
+  normalizeAdvertisingId,
+  normalizeEmail,
+  normalizePhone,
+  normalizeProfileUrl,
+  uuidv7,
+} from '../src/index.ts';
+
+describe('normalization', () => {
+  it('normalizes e-mail addresses', () => {
+    expect(normalizeEmail('  Mika.Muster@Example.ORG ')).toBe('mika.muster@example.org');
+    expect(normalizeEmail('no-at-sign')).toBeNull();
+    expect(normalizeEmail('a..b@example.org')).toBeNull();
+  });
+
+  it('normalizes phone numbers to E.164', () => {
+    expect(normalizePhone('0151 12345678', 'DE')).toBe('+4915112345678');
+    expect(normalizePhone('+44 20 7946 0958', 'DE')).toBe('+442079460958');
+    expect(normalizePhone('123', 'DE')).toBeNull();
+  });
+
+  it('builds address keys and validates URLs and ad IDs', () => {
+    expect(addressKey({ street: ' Musterweg  1', postalCode: '72762', city: 'Reutlingen', country: 'DE' })).toBe(
+      'musterweg 1|72762|reutlingen|de',
+    );
+    expect(normalizeProfileUrl('https://user:pw@example.org/x')).toBeNull();
+    expect(normalizeProfileUrl('https://people.example/p/123#top')).toBe('https://people.example/p/123');
+    expect(normalizeAdvertisingId('00000000-0000-0000-0000-000000000000')).toBeNull();
+    expect(normalizeAdvertisingId('6D92078A-8246-4BA4-AE5B-76104861E7DC')).toBe('6d92078a-8246-4ba4-ae5b-76104861e7dc');
+  });
+
+  it('creates time-ordered UUIDv7 values', () => {
+    const a = uuidv7(1_700_000_000_000);
+    const b = uuidv7(1_700_000_000_001);
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(a < b).toBe(true);
+  });
+});

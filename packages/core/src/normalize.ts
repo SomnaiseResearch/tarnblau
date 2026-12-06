@@ -1,0 +1,70 @@
+import type { Country } from '@forget-me/catalog';
+import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js';
+
+/** Canonical forms used for blind indexes and duplicate detection. */
+
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,63}$/;
+
+/** Lower-cases and trims an e-mail address; returns null when it is not plausible. */
+export function normalizeEmail(input: string): string | null {
+  const value = input.normalize('NFKC').trim().toLowerCase();
+  if (value.length > 254 || !EMAIL.test(value) || value.includes('..')) return null;
+  return value;
+}
+
+/** The domain part of an e-mail address. */
+export function emailDomain(email: string): string {
+  return email.slice(email.lastIndexOf('@') + 1).toLowerCase();
+}
+
+/** Parses a phone number into E.164 using the residence country as default region. */
+export function normalizePhone(input: string, country: Country): string | null {
+  const region = country.length === 2 ? (country as CountryCode) : undefined;
+  const phone = parsePhoneNumberFromString(input.trim(), region);
+  return phone?.isValid() ? phone.number : null;
+}
+
+export interface PostalAddress {
+  street: string;
+  postalCode: string;
+  city: string;
+  country: Country;
+}
+
+/** One-line canonical form of an address for indexing (not for display). */
+export function addressKey(address: PostalAddress): string {
+  const clean = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  return [address.street, address.postalCode, address.city, address.country].map(clean).join('|');
+}
+
+/** Display form of an address for letters. */
+export function formatAddress(address: PostalAddress): string {
+  return `${address.street.trim()}, ${address.postalCode.trim()} ${address.city.trim()}, ${address.country}`;
+}
+
+/** Accepts only http(s) URLs without credentials. */
+export function normalizeProfileUrl(input: string): string | null {
+  try {
+    const url = new URL(input.trim());
+    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) return null;
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+const AD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Mobile advertising IDs (IDFA, GAID) are UUIDs; the all-zero ID means tracking is disabled. */
+export function normalizeAdvertisingId(input: string): string | null {
+  const value = input.trim().toLowerCase();
+  if (!AD_ID.test(value) || /^[0-]+$/.test(value)) return null;
+  return value;
+}
+
+/** Collapses whitespace in a person's name and limits its length. */
+export function normalizeName(input: string): string | null {
+  const value = input.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  return value.length >= 1 && value.length <= 120 ? value : null;
+}
