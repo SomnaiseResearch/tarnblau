@@ -1,7 +1,7 @@
 {
   "meta": {
     "homeTitle": "{brand}: remove your personal data from data brokers automatically",
-    "homeDescription": "Enter your details once and sign one authorisation. {brand} sends GDPR erasure requests to {count} data brokers, follows up and repeats them. Open source and made in the EU."
+    "homeDescription": "Enter your details once and sign one authorisation. {brand} knows {count} data brokers, sends a GDPR erasure request to each one that concerns you, follows up and repeats it. Open source and made in the EU."
   },
   "nav": {
     "howItWorks": "How it works",
@@ -35,7 +35,7 @@
     "eyebrow": "Open source · Made in the EU",
     "title": "Get your data deleted from data brokers.",
     "highlight": "Automatically.",
-    "lead": "Enter your details once and sign one authorisation. {brand} sends GDPR erasure requests to {count} data brokers, answers their questions, follows up and repeats every few months. You just watch the progress.",
+    "lead": "Enter your details once and sign one authorisation. {brand} knows {count} data brokers, sends a GDPR erasure request to each one that concerns you, answers their questions, follows up and repeats every few months. You just watch the progress.",
     "cta": "Get started",
     "secondary": "See how it works",
     "trust1": "A separate encryption key for every person",

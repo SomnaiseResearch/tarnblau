@@ -1,7 +1,7 @@
 {
   "meta": {
     "homeTitle": "{brand}: Persönliche Daten bei Datenbrokern automatisch löschen lassen",
-    "homeDescription": "Angaben einmal eintragen, eine Vollmacht unterschreiben. {brand} schickt Löschanträge nach DSGVO an {count} Datenbroker, hakt nach und wiederholt sie. Open Source und aus der EU."
+    "homeDescription": "Angaben einmal eintragen, eine Vollmacht unterschreiben. {brand} kennt {count} Datenbroker, schickt jedem, der dich betrifft, einen Löschantrag nach DSGVO, hakt nach und wiederholt ihn. Open Source und aus der EU."
   },
   "nav": {
     "howItWorks": "So funktioniert's",
@@ -35,7 +35,7 @@
     "eyebrow": "Open Source · Made in the EU",
     "title": "Lass deine Daten bei Datenbrokern löschen.",
     "highlight": "Automatisch.",
-    "lead": "Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. {brand} schickt Löschanträge nach DSGVO an {count} Datenbroker, beantwortet Rückfragen, hakt nach und wiederholt alles alle paar Monate. Du verfolgst nur noch den Fortschritt.",
+    "lead": "Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. {brand} kennt {count} Datenbroker, schickt jedem, der dich betrifft, einen Löschantrag nach DSGVO, beantwortet Rückfragen, hakt nach und wiederholt alles alle paar Monate. Du verfolgst nur noch den Fortschritt.",
     "cta": "Jetzt starten",
     "secondary": "So funktioniert's",
     "trust1": "Ein eigener Schlüssel für jede Person",
