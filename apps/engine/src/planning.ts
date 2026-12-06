@@ -126,6 +126,14 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
         cancelled++;
       }
     }
+    // Requests left waiting while the profile was paused get their letter now.
+    const waiting = await t
+      .select({ id: requests.id })
+      .from(requests)
+      .innerJoin(cases, eq(cases.id, requests.caseId))
+      .where(and(eq(cases.userId, userId), eq(requests.status, 'queued'), eq(requests.channel, 'email')));
+    for (const { id } of waiting)
+      await enqueue(t, QUEUES.composeRequest, { requestId: id }, { uniqueKey: `compose:${id}` });
     await t
       .update(profiles)
       .set({ nextCycleAt: addMonths(now, profile.intervalMonths), updatedAt: now })

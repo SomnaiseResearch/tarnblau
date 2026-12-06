@@ -102,11 +102,15 @@ function authenticationProblem(message: typeof messages.$inferSelect, content: I
  * Classifies a broker reply that the inbound service matched to a request, stores the result and applies the
  * case transition. Replies that cannot be matched or classified with confidence wait for an operator.
  */
-export async function classifyInbound(ctx: EngineContext, messageId: string): Promise<Classification | null> {
+export async function classifyInbound(
+  ctx: EngineContext,
+  messageId: string,
+  override: { label: Classification['label']; operatorId: string } | null = null,
+): Promise<Classification | null> {
   const { db, vault } = ctx;
   const now = ctx.now();
   const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
-  if (message?.direction !== 'inbound' || message.classification) return null;
+  if (message?.direction !== 'inbound' || (message.classification && !override)) return null;
   if (!message.requestId || !message.userId) {
     await db.update(messages).set({ status: 'review' }).where(eq(messages.id, messageId));
     return null;
@@ -124,17 +128,19 @@ export async function classifyInbound(ctx: EngineContext, messageId: string): Pr
     .filter((c): c is OutboundContent => !!c)
     .map((c) => c.text)
     .join('\n');
-  let classification = classifyReply(
-    { from: content.from, subject: content.subject, text: content.text, headers: content.headers },
-    sentText,
-  );
-  if (authenticationProblem(message, content) && classification.label !== 'auto-reply') {
+  let classification: Classification = override
+    ? { label: override.label, confidence: 1, rule: 'operator' }
+    : classifyReply(
+        { from: content.from, subject: content.subject, text: content.text, headers: content.headers },
+        sentText,
+      );
+  if (!override && authenticationProblem(message, content) && classification.label !== 'auto-reply') {
     classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
   }
   if (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') {
     await db
       .update(messages)
-      .set({ status: 'classified', classification: { ...classification, method: 'rules' } })
+      .set({ status: 'classified', classification: { ...classification, method: override ? 'operator' : 'rules' } })
       .where(eq(messages.id, messageId));
     await recordEvent(db, loaded.case, 'reply.late', { label: classification.label }, now);
     return classification;
@@ -148,7 +154,7 @@ export async function classifyInbound(ctx: EngineContext, messageId: string): Pr
       .update(messages)
       .set({
         status: transition.actions.some((a) => a.type === 'review') ? 'review' : 'classified',
-        classification: { ...classification, method: 'rules' },
+        classification: { ...classification, method: override ? 'operator' : 'rules' },
       })
       .where(eq(messages.id, messageId));
     await applyTransition(t, loaded, transition, now, { inReplyTo: message.messageIdHeader });

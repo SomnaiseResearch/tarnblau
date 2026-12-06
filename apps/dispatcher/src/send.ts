@@ -35,16 +35,20 @@ export async function sendMessage(
   const { db, vault, transport } = ctx;
   const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
   if (message?.direction !== 'outbound' || !['queued', 'sending'].includes(message.status)) return 'skipped';
-  if (!message.userId || !message.messageIdHeader) throw new Error('message lacks owner or Message-ID');
+  if (!message.messageIdHeader) throw new Error('message lacks a Message-ID');
+  if (!message.userId && message.kind !== 'notification') throw new Error('request message lacks an owner');
   const content = await messageContent<OutboundContent>(vault, message);
   if (!content) return 'skipped';
 
   let attachment: OutboundMessage['attachments'];
   if (message.kind !== 'notification') {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.userId, message.userId));
+    const [profile] = await db.select().from(profiles).where(eq(profiles.userId, message.userId!));
     const [authorization] = content.attachAuthorization
       ? await db.select().from(authorizations).where(eq(authorizations.id, content.attachAuthorization))
       : [];
+    if (profile?.status === 'paused') {
+      throw new PostponeJob(new Date(ctx.now().getTime() + 6 * 3600_000), 'profile paused');
+    }
     if (profile?.status !== 'active' || !authorization || authorization.revokedAt) {
       await db
         .update(messages)
@@ -87,9 +91,18 @@ export async function sendMessage(
     });
     const sentAt = ctx.now();
     await db.transaction(async (tx) => {
+      // Account mail (codes, notices) is not needed after delivery: drop its content right away.
+      const purge = message.kind === 'notification' ? { contentEnc: null, contentPurgedAt: sentAt } : {};
       await tx
         .update(messages)
-        .set({ status: 'sent', sentAt, provider: result.provider, providerId: result.providerId, lastError: null })
+        .set({
+          status: 'sent',
+          sentAt,
+          provider: result.provider,
+          providerId: result.providerId,
+          lastError: null,
+          ...purge,
+        })
         .where(eq(messages.id, messageId));
       await enqueue(tx as unknown as Db, QUEUES.messageEvent, { messageId, event: 'sent' });
     });

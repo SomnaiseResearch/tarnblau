@@ -1,0 +1,247 @@
+import { users } from '@forget-me/db';
+import {
+  AccountError,
+  addIdentifier,
+  audit,
+  consumeCode,
+  createSession,
+  createUser,
+  deleteOtherSessions,
+  deleteSession,
+  findUserByEmail,
+  issueCode,
+  loadProfile,
+  MFA_STAGE_MS,
+  SESSION_IDLE_MS,
+  useRecoveryCode,
+  userEmail,
+} from '@forget-me/platform';
+import {
+  decoyPasswordHash,
+  decryptField,
+  hashPassword,
+  needsRehash,
+  PASSWORD_MAX_LENGTH,
+  passwordProblem,
+  verifyPassword,
+  verifyTotp,
+} from '@forget-me/security';
+import { eq } from 'drizzle-orm';
+import { type Context, Hono } from 'hono';
+import { z } from 'zod';
+import { type ApiEnv, ApiError } from '../context.ts';
+import { sendAccountMail } from '../mails.ts';
+import { body, clearSessionCookie, emailKey, limit, requireSession, setSessionCookie } from '../security.ts';
+
+const email = z.string().trim().min(3).max(254);
+const password = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+const code = z.string().trim().min(4).max(20);
+const locale = z.enum(['de', 'en']).default('en');
+
+async function startSession(c: Context<ApiEnv>, user: typeof users.$inferSelect) {
+  const { db, now } = c.get('deps');
+  const stage = user.totpEnabledAt ? 'mfa' : 'full';
+  const { token } = await createSession(db, user.id, stage, c.req.header('user-agent') ?? null, now());
+  setSessionCookie(c, token, Math.floor((stage === 'mfa' ? MFA_STAGE_MS : SESSION_IDLE_MS) / 1000));
+  if (stage === 'full') await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.login' });
+  return stage;
+}
+
+/** Sign-up, verification, sign-in with optional TOTP, password reset. Responses never reveal whether an account exists. */
+export const authRoutes = new Hono<ApiEnv>()
+  .post('/signup', async (c) => {
+    const input = await body(c, z.object({ email, password, locale }));
+    await limit(c, 'signup-ip', c.get('clientKey'), 10, 3600);
+    await limit(c, 'signup-email', emailKey(c, input.email), 3, 3600);
+    const problem = passwordProblem(input.password, [input.email.split('@')[0] ?? '']);
+    if (problem) throw new ApiError(422, `password-${problem}`);
+    const { db, vault, config } = c.get('deps');
+    try {
+      const user = await createUser(db, vault, input);
+      const codeValue = await issueCode(db, user.id, 'verify-email');
+      await sendAccountMail(db, vault, config, {
+        userId: user.id,
+        to: await userEmail(vault, user),
+        locale: input.locale,
+        kind: 'verify',
+        code: codeValue,
+      });
+      await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.created' });
+    } catch (error) {
+      if (!(error instanceof AccountError)) throw error;
+      if (error.code === 'invalid-email') throw new ApiError(422, 'invalid-email');
+      const existing = await findUserByEmail(db, vault, input.email);
+      if (existing) {
+        const to = await userEmail(vault, existing);
+        await sendAccountMail(db, vault, config, {
+          userId: existing.id,
+          to,
+          locale: existing.locale,
+          kind: 'account-exists',
+        });
+      }
+    }
+    return c.json({ status: 'verification-sent' }, 202);
+  })
+  .post('/verify', async (c) => {
+    const input = await body(c, z.object({ email, code }));
+    await limit(c, 'verify-ip', c.get('clientKey'), 30, 3600);
+    await limit(c, 'verify-email', emailKey(c, input.email), 10, 3600);
+    const { db, vault, now } = c.get('deps');
+    const user = await findUserByEmail(db, vault, input.email);
+    if (!user) throw new ApiError(400, 'invalid-code');
+    const result = await consumeCode(db, user.id, 'verify-email', input.code, now());
+    if (!result.ok) throw new ApiError(400, 'invalid-code');
+    if (!user.emailVerifiedAt) {
+      await db.update(users).set({ emailVerifiedAt: now(), updatedAt: now() }).where(eq(users.id, user.id));
+      await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.verified' });
+    }
+    const stage = await startSession(c, { ...user, emailVerifiedAt: now() });
+    return c.json({ status: stage === 'mfa' ? 'mfa-required' : 'signed-in' });
+  })
+  .post('/resend', async (c) => {
+    const input = await body(c, z.object({ email }));
+    await limit(c, 'resend-email', emailKey(c, input.email), 3, 3600);
+    const { db, vault, config } = c.get('deps');
+    const user = await findUserByEmail(db, vault, input.email);
+    if (user && !user.emailVerifiedAt) {
+      const codeValue = await issueCode(db, user.id, 'verify-email');
+      await sendAccountMail(db, vault, config, {
+        userId: user.id,
+        to: await userEmail(vault, user),
+        locale: user.locale,
+        kind: 'verify',
+        code: codeValue,
+      });
+    }
+    return c.json({ status: 'verification-sent' }, 202);
+  })
+  .post('/login', async (c) => {
+    const input = await body(c, z.object({ email, password }));
+    await limit(c, 'login-ip', c.get('clientKey'), 30, 900);
+    await limit(c, 'login-email', emailKey(c, input.email), 10, 900);
+    const { db, vault, config } = c.get('deps');
+    const user = await findUserByEmail(db, vault, input.email);
+    const valid = await verifyPassword(input.password, user?.passwordHash ?? (await decoyPasswordHash()));
+    if (!user || !valid) {
+      if (user) await audit(db, { userId: user.id, actor: 'user', action: 'account.login-failed' });
+      throw new ApiError(401, 'invalid-credentials');
+    }
+    if (needsRehash(user.passwordHash)) {
+      await db
+        .update(users)
+        .set({ passwordHash: await hashPassword(input.password) })
+        .where(eq(users.id, user.id));
+    }
+    if (!user.emailVerifiedAt) {
+      const codeValue = await issueCode(db, user.id, 'verify-email');
+      await sendAccountMail(db, vault, config, {
+        userId: user.id,
+        to: await userEmail(vault, user),
+        locale: user.locale,
+        kind: 'verify',
+        code: codeValue,
+      });
+      return c.json({ status: 'verification-required' });
+    }
+    const stage = await startSession(c, user);
+    return c.json({ status: stage === 'mfa' ? 'mfa-required' : 'signed-in' });
+  })
+  .post('/mfa', requireSession({ stage: 'mfa' }), async (c) => {
+    const input = await body(c, z.object({ code }));
+    const user = c.get('user');
+    await limit(c, 'mfa-user', user.id, 10, 900);
+    const { db, vault, now } = c.get('deps');
+    let ok = false;
+    if (/^\d{6}$/.test(input.code.replace(/\s/g, '')) && user.totpSecretEnc) {
+      const secret = decryptField(await vault.get(user.id), `users.totp:${user.id}`, user.totpSecretEnc);
+      const result = verifyTotp(secret, input.code, { now: now().getTime(), lastCounter: user.totpLastCounter });
+      if (result.ok) {
+        ok = true;
+        await db.update(users).set({ totpLastCounter: result.counter }).where(eq(users.id, user.id));
+      }
+    } else {
+      ok = await useRecoveryCode(db, user.id, input.code, now());
+    }
+    if (!ok) throw new ApiError(400, 'invalid-code');
+    await deleteSession(db, c.get('token'));
+    const { token } = await createSession(db, user.id, 'full', c.req.header('user-agent') ?? null, now());
+    setSessionCookie(c, token, Math.floor(SESSION_IDLE_MS / 1000));
+    await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.login' });
+    return c.json({ status: 'signed-in' });
+  })
+  .post('/logout', requireSession({ verified: false }), async (c) => {
+    await deleteSession(c.get('deps').db, c.get('token'));
+    clearSessionCookie(c);
+    return c.json({ status: 'signed-out' });
+  })
+  .post('/reset/request', async (c) => {
+    const input = await body(c, z.object({ email }));
+    await limit(c, 'reset-ip', c.get('clientKey'), 10, 3600);
+    await limit(c, 'reset-email', emailKey(c, input.email), 3, 3600);
+    const { db, vault, config } = c.get('deps');
+    const user = await findUserByEmail(db, vault, input.email);
+    if (user) {
+      const codeValue = await issueCode(db, user.id, 'reset-password');
+      await sendAccountMail(db, vault, config, {
+        userId: user.id,
+        to: await userEmail(vault, user),
+        locale: user.locale,
+        kind: 'reset',
+        code: codeValue,
+      });
+    }
+    return c.json({ status: 'reset-sent' }, 202);
+  })
+  .post('/reset/confirm', async (c) => {
+    const input = await body(c, z.object({ email, code, password }));
+    await limit(c, 'reset-confirm', emailKey(c, input.email), 10, 3600);
+    const { db, vault, config, now } = c.get('deps');
+    const user = await findUserByEmail(db, vault, input.email);
+    if (!user) throw new ApiError(400, 'invalid-code');
+    const problem = passwordProblem(input.password, [input.email.split('@')[0] ?? '']);
+    if (problem) throw new ApiError(422, `password-${problem}`);
+    const result = await consumeCode(db, user.id, 'reset-password', input.code, now());
+    if (!result.ok) throw new ApiError(400, 'invalid-code');
+    await db
+      .update(users)
+      .set({
+        passwordHash: await hashPassword(input.password),
+        emailVerifiedAt: user.emailVerifiedAt ?? now(),
+        updatedAt: now(),
+      })
+      .where(eq(users.id, user.id));
+    await deleteOtherSessions(db, user.id, null);
+    await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.password-reset' });
+    await sendAccountMail(db, vault, config, {
+      userId: user.id,
+      to: await userEmail(vault, user),
+      locale: user.locale,
+      kind: 'password-changed',
+    });
+    const stage = await startSession(c, user);
+    return c.json({ status: stage === 'mfa' ? 'mfa-required' : 'signed-in' });
+  })
+  .get('/session', requireSession({ verified: false }), async (c) => {
+    const user = c.get('user');
+    const { db, vault } = c.get('deps');
+    const profile = await loadProfile(db, vault, user.id);
+    return c.json({
+      user: {
+        id: user.id,
+        email: await userEmail(vault, user),
+        locale: user.locale,
+        role: user.role,
+        verified: !!user.emailVerifiedAt,
+        mfa: !!user.totpEnabledAt,
+      },
+      profile: profile ? { status: profile.status, country: profile.country } : null,
+    });
+  });
+
+/** Adds the login address as the first verified identifier when the profile is created. */
+export async function seedLoginIdentifier(c: Context<ApiEnv>, country: Parameters<typeof addIdentifier>[3]) {
+  const { db, vault } = c.get('deps');
+  const user = c.get('user');
+  await addIdentifier(db, vault, user.id, country, { kind: 'email', value: await userEmail(vault, user) }, true);
+}

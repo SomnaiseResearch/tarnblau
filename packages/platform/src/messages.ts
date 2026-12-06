@@ -54,7 +54,8 @@ export async function queueOutbound(
   db: Db,
   vault: Vault,
   input: {
-    userId: string;
+    /** Owner of the message, or null for system mail (for example the confirmation after an account deletion). */
+    userId: string | null;
     caseId?: string | null;
     requestId?: string | null;
     kind: 'request' | 'followup' | 'identity-reply' | 'notification';
@@ -65,7 +66,7 @@ export async function queueOutbound(
   },
 ): Promise<MessageRow> {
   const id = uuidv7();
-  const key = await vault.get(input.userId);
+  const key = input.userId ? await vault.get(input.userId) : await vault.ensure('system');
   const serialized = JSON.stringify(input.content);
   const [row] = await db
     .insert(messages)

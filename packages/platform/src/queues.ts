@@ -16,6 +16,8 @@ export const QUEUES = {
   caseRound: 'case.round',
   /** { requestId, kind } Send an automatic follow-up or identity reply. */
   composeFollowup: 'request.followup',
+  /** { caseId, action, outcome?, operatorId } A decision taken by an operator in the review console. */
+  operatorAction: 'operator.action',
   /** {} Periodic scheduler tick (cycles, retention). */
   tick: 'engine.tick',
 } as const;

@@ -1,0 +1,292 @@
+import type { Broker } from '@forget-me/catalog';
+import { dataKeys, jobs, messages, users } from '@forget-me/db';
+import { memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
+import { createTestPlatform } from '@forget-me/platform/testing';
+import { base32Decode, hotp } from '@forget-me/security';
+import { desc, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.ts';
+
+const origin = 'http://localhost:3000';
+let t: Awaited<ReturnType<typeof createTestPlatform>>;
+let app: ReturnType<typeof createApp>;
+let clock = new Date('2026-12-06T10:00:00Z');
+let ip = 1;
+
+const catalog: Broker[] = [];
+
+beforeAll(async () => {
+  t = await createTestPlatform();
+  app = createApp({
+    db: t.db,
+    vault: t.vault,
+    config: t.config,
+    logger: memoryLogger(),
+    catalog,
+    brokerById: new Map(),
+    now: () => clock,
+    trustProxy: true,
+  });
+});
+afterAll(async () => {
+  await t.close();
+});
+
+// biome-ignore lint/suspicious/noExplicitAny: JSON responses are asserted field by field in the tests.
+type Json = any;
+
+class Client {
+  cookie = '';
+  readonly forwarded = `203.0.113.${ip++}`;
+  async call(
+    method: string,
+    path: string,
+    json?: unknown,
+    headers: Record<string, string> = {},
+  ): Promise<{ status: number; body: Json; headers: Headers }> {
+    const response = await app.request(path, {
+      method,
+      headers: {
+        origin,
+        'x-forwarded-for': this.forwarded,
+        ...(json !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(this.cookie ? { cookie: this.cookie } : {}),
+        ...headers,
+      },
+      body: json !== undefined ? JSON.stringify(json) : undefined,
+    });
+    const set = response.headers.get('set-cookie');
+    if (set) {
+      const value = set.split(';')[0]!;
+      this.cookie = value.endsWith('=') ? '' : value;
+    }
+    const type = response.headers.get('content-type') ?? '';
+    return {
+      status: response.status,
+      body: type.includes('json') ? await response.json() : await response.arrayBuffer(),
+      headers: response.headers,
+    };
+  }
+}
+
+async function lastMail(): Promise<OutboundContent> {
+  const [row] = await t.db
+    .select()
+    .from(messages)
+    .where(eq(messages.kind, 'notification'))
+    .orderBy(desc(messages.createdAt))
+    .limit(1);
+  return (await messageContent<OutboundContent>(t.vault, row!))!;
+}
+
+async function lastCode(): Promise<string> {
+  return (await lastMail()).text.match(/\b(\d{8})\b/)![1]!;
+}
+
+async function signedIn(email: string) {
+  const client = new Client();
+  await client.call('POST', '/api/auth/signup', { email, password: 'lange sichere passphrase', locale: 'de' });
+  const result = await client.call('POST', '/api/auth/verify', { email, code: await lastCode() });
+  expect(result.body).toEqual({ status: 'signed-in' });
+  return client;
+}
+
+describe('sign-up and sign-in', () => {
+  it('verifies the address with a code and starts a session', async () => {
+    const client = new Client();
+    const signup = await client.call('POST', '/api/auth/signup', {
+      email: 'Mika@Example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    expect(signup.status).toBe(202);
+    expect(client.cookie).toBe('');
+    const mail = await lastMail();
+    expect(mail.to).toEqual(['mika@example.org']);
+    expect(mail.subject).toBe('Bestätige deine E-Mail-Adresse');
+    expect(
+      (await client.call('POST', '/api/auth/verify', { email: 'mika@example.org', code: '00000000' })).status,
+    ).toBe(400);
+    const verified = await client.call('POST', '/api/auth/verify', {
+      email: 'mika@example.org',
+      code: await lastCode(),
+    });
+    expect(verified.body).toEqual({ status: 'signed-in' });
+    expect(client.cookie).toMatch(/^fm_session=/);
+    const session = await client.call('GET', '/api/auth/session');
+    expect(session.body.user).toMatchObject({ email: 'mika@example.org', verified: true, mfa: false, locale: 'de' });
+  });
+
+  it('answers a duplicate sign-up like a new one and mails the owner instead', async () => {
+    const client = new Client();
+    const result = await client.call('POST', '/api/auth/signup', {
+      email: 'mika@example.org',
+      password: 'andere sichere passphrase',
+      locale: 'en',
+    });
+    expect(result).toMatchObject({ status: 202, body: { status: 'verification-sent' } });
+    expect((await lastMail()).subject).toBe('Anmeldeversuch bei Forget Me');
+  });
+
+  it('rejects weak passwords, cross-origin writes and wrong credentials', async () => {
+    const client = new Client();
+    expect(
+      (await client.call('POST', '/api/auth/signup', { email: 'weak@example.org', password: 'short', locale: 'en' }))
+        .body,
+    ).toEqual({
+      error: 'password-too-short',
+    });
+    expect(
+      (
+        await client.call(
+          'POST',
+          '/api/auth/login',
+          { email: 'x@example.org', password: 'y' },
+          { origin: 'https://evil.example' },
+        )
+      ).status,
+    ).toBe(403);
+    const wrong = await client.call('POST', '/api/auth/login', {
+      email: 'mika@example.org',
+      password: 'falsches passwort!',
+    });
+    expect(wrong).toMatchObject({ status: 401, body: { error: 'invalid-credentials' } });
+    const unknown = await client.call('POST', '/api/auth/login', {
+      email: 'nobody@example.org',
+      password: 'falsches passwort!',
+    });
+    expect(unknown).toMatchObject({ status: 401, body: { error: 'invalid-credentials' } });
+  });
+
+  it('limits sign-up attempts per client', async () => {
+    const client = new Client();
+    let last = 0;
+    for (let i = 0; i < 11; i++) {
+      last = (
+        await client.call('POST', '/api/auth/signup', {
+          email: `burst${i}@example.org`,
+          password: 'lange sichere passphrase',
+          locale: 'en',
+        })
+      ).status;
+    }
+    expect(last).toBe(429);
+  });
+
+  it('requires the second factor once TOTP is enabled', async () => {
+    const client = await signedIn('mfa@example.org');
+    const setup = await client.call('POST', '/api/account/mfa/setup', {});
+    const secret = base32Decode(setup.body.secret);
+    const counter = Math.floor(clock.getTime() / 30_000);
+    const confirm = await client.call('POST', '/api/account/mfa/confirm', { code: hotp(secret, counter) });
+    expect(confirm.body.recoveryCodes).toHaveLength(10);
+    await client.call('POST', '/api/auth/logout', {});
+    const login = await client.call('POST', '/api/auth/login', {
+      email: 'mfa@example.org',
+      password: 'lange sichere passphrase',
+    });
+    expect(login.body).toEqual({ status: 'mfa-required' });
+    expect((await client.call('GET', '/api/profile')).status).toBe(401);
+    expect((await client.call('POST', '/api/auth/mfa', { code: hotp(secret, counter) })).status).toBe(400);
+    clock = new Date(clock.getTime() + 30_000);
+    const second = await client.call('POST', '/api/auth/mfa', { code: hotp(secret, counter + 1) });
+    expect(second.body).toEqual({ status: 'signed-in' });
+    expect((await client.call('GET', '/api/profile')).status).toBe(200);
+  });
+
+  it('resets a forgotten password with a mailed code and signs out other devices', async () => {
+    const first = await signedIn('reset@example.org');
+    const other = new Client();
+    await other.call('POST', '/api/auth/reset/request', { email: 'reset@example.org' });
+    const reset = await other.call('POST', '/api/auth/reset/confirm', {
+      email: 'reset@example.org',
+      code: await lastCode(),
+      password: 'neue sichere passphrase',
+    });
+    expect(reset.body).toEqual({ status: 'signed-in' });
+    expect((await first.call('GET', '/api/profile')).status).toBe(401);
+    expect((await lastMail()).subject).toBe('Dein Passwort wurde geändert');
+  });
+});
+
+describe('onboarding', () => {
+  it('collects the data once, verifies extra addresses and activates with the signed authorisation', async () => {
+    const client = await signedIn('owner@example.org');
+    expect((await client.call('GET', '/api/profile')).body.profile).toBeNull();
+    const saved = await client.call('PUT', '/api/profile', {
+      country: 'DE',
+      name: { given: 'Mika', family: 'Muster' },
+      intervalMonths: 3,
+    });
+    expect(saved.status).toBe(200);
+    const address = await client.call('POST', '/api/profile/identifiers', {
+      kind: 'address',
+      value: { street: 'Musterweg 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' },
+    });
+    expect(address.status).toBe(201);
+    const extra = await client.call('POST', '/api/profile/identifiers', { kind: 'email', value: 'old@example.org' });
+    expect((await lastMail()).to).toEqual(['old@example.org']);
+    expect(
+      (await client.call('POST', `/api/profile/identifiers/${extra.body.id}/verify`, { code: '12345678' })).status,
+    ).toBe(400);
+    expect(
+      (await client.call('POST', `/api/profile/identifiers/${extra.body.id}/verify`, { code: await lastCode() }))
+        .status,
+    ).toBe(200);
+    const profile = await client.call('GET', '/api/profile');
+    expect(profile.body.identifiers.map((i: { kind: string; verified: boolean }) => [i.kind, i.verified])).toEqual([
+      ['email', true],
+      ['address', true],
+      ['email', true],
+    ]);
+
+    expect(
+      (await client.call('POST', '/api/profile/authorization', { signedName: 'Someone', locale: 'de', accept: true }))
+        .body,
+    ).toEqual({
+      error: 'signature-mismatch',
+    });
+    const signed = await client.call('POST', '/api/profile/authorization', {
+      signedName: 'Mika Muster',
+      locale: 'de',
+      accept: true,
+    });
+    expect(signed).toMatchObject({ status: 201, body: { status: 'active' } });
+    const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'plan.user'));
+    expect(queued.length).toBeGreaterThan(0);
+    const pdf = await client.call('GET', '/api/profile/authorization/pdf');
+    expect(pdf.headers.get('content-type')).toBe('application/pdf');
+    expect(
+      Buffer.from(pdf.body as ArrayBuffer)
+        .subarray(0, 5)
+        .toString(),
+    ).toBe('%PDF-');
+    const summary = await client.call('GET', '/api/dashboard/summary');
+    expect(summary.body.profile.status).toBe('active');
+    expect((await client.call('GET', '/api/admin/review')).status).toBe(403);
+  });
+});
+
+describe('export and deletion', () => {
+  it('exports everything after a password confirmation and shreds the key on deletion', async () => {
+    const client = await signedIn('leaving@example.org');
+    await client.call('PUT', '/api/profile', { country: 'AT', name: { given: 'Lea', family: 'Ving' } });
+    // Signing in counts as a fresh confirmation for ten minutes.
+    clock = new Date(clock.getTime() + 11 * 60_000);
+    expect((await client.call('GET', '/api/account/export')).status).toBe(403);
+    expect((await client.call('POST', '/api/account/reauth', { password: 'falsch falsch falsch' })).status).toBe(401);
+    await client.call('POST', '/api/account/reauth', { password: 'lange sichere passphrase' });
+    const exported = await client.call('GET', '/api/account/export');
+    expect(exported.body.account.email).toBe('leaving@example.org');
+    expect(exported.body.profile.name).toEqual({ given: 'Lea', family: 'Ving', alternates: [] });
+    expect(exported.body.identifiers[0].value).toBe('leaving@example.org');
+
+    const userId = exported.body.cases.length === 0 ? (await client.call('GET', '/api/auth/session')).body.user.id : '';
+    const deleted = await client.call('DELETE', '/api/account');
+    expect(deleted.body).toEqual({ status: 'deleted' });
+    expect(await t.db.select().from(users).where(eq(users.id, userId))).toEqual([]);
+    expect(await t.db.select().from(dataKeys).where(eq(dataKeys.subject, userId))).toEqual([]);
+    expect((await lastMail()).subject).toBe('Dein Konto wurde gelöscht');
+    expect((await client.call('GET', '/api/auth/session')).status).toBe(401);
+  });
+});

@@ -1,8 +1,10 @@
+import { type CaseOutcome, type ReplyLabel, replyLabels } from '@forget-me/core';
 import type { Job, JobHandler } from '@forget-me/db';
 import { QUEUES } from '@forget-me/platform';
 import { composeFollowup, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { rotateKeys, scheduleCycles, sweepRetention } from './maintenance.ts';
+import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
 
@@ -35,7 +37,18 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       await onMessageEvent(ctx, field(job, 'messageId'), event as 'sent' | 'delivered' | 'failed' | 'bounced');
     },
     [QUEUES.classifyReply]: async (job) => {
-      await classifyInbound(ctx, field(job, 'messageId'));
+      const label = job.payload.label;
+      const override =
+        typeof label === 'string' && (replyLabels as readonly string[]).includes(label)
+          ? { label: label as ReplyLabel, operatorId: field(job, 'operatorId') }
+          : null;
+      await classifyInbound(ctx, field(job, 'messageId'), override);
+    },
+    [QUEUES.operatorAction]: async (job) => {
+      const action = field(job, 'action');
+      if (!['submitted', 'resolve', 'cancel', 'retry'].includes(action)) throw new Error(`unknown action ${action}`);
+      const outcome = typeof job.payload.outcome === 'string' ? (job.payload.outcome as CaseOutcome) : null;
+      await applyOperatorAction(ctx, field(job, 'caseId'), action as OperatorAction, outcome);
     },
     [QUEUES.requestDeadline]: async (job) => {
       await checkDeadline(ctx, field(job, 'requestId'));

@@ -68,6 +68,7 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, row.userId));
   const authorization = await currentAuthorization(db, row.userId);
   const broker = ctx.brokerById.get(row.brokerId);
+  if (profile?.status === 'paused') return 'skipped';
   if (profile?.status !== 'active' || !authorization) {
     await db.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, requestId));
     await db.update(cases).set({ status: 'cancelled', updatedAt: now }).where(eq(cases.id, row.id));
