@@ -1,0 +1,384 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  bigserial,
+  boolean,
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/**
+ * Database schema. Personal data is stored only as ciphertext (`*_enc`, see packages/security) or as keyed blind
+ * indexes (`*_index`). Plain columns hold identifiers, states and timestamps that the services need for scheduling.
+ * Migrations in ../migrations are plain SQL so that services in other languages can share the schema.
+ */
+
+const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
+  dataType() {
+    return 'bytea';
+  },
+  fromDriver(value) {
+    return Buffer.from(value);
+  },
+});
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+/**
+ * Wrapped data encryption keys live in their own schema. Back it up separately and with a short retention: once a
+ * key is deleted here, the subject's ciphertext in every data backup is unreadable.
+ */
+export const keystore = pgSchema('keystore');
+
+export const dataKeys = keystore.table('data_keys', {
+  subject: text('subject').primaryKey(),
+  wrapped: bytea('wrapped').notNull(),
+  keyId: text('key_id').notNull(),
+  createdAt: createdAt(),
+  rotatedAt: at('rotated_at'),
+});
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey(),
+  emailIndex: bytea('email_index').notNull().unique(),
+  emailEnc: bytea('email_enc').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  emailVerifiedAt: at('email_verified_at'),
+  locale: text('locale').notNull().default('en'),
+  role: text('role', { enum: ['user', 'operator', 'admin'] })
+    .notNull()
+    .default('user'),
+  totpSecretEnc: bytea('totp_secret_enc'),
+  totpEnabledAt: at('totp_enabled_at'),
+  totpLastCounter: bigint('totp_last_counter', { mode: 'number' }),
+  notifyDigest: boolean('notify_digest').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    stage: text('stage', { enum: ['mfa', 'full'] }).notNull(),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+    lastSeenAt: at('last_seen_at').notNull().defaultNow(),
+    expiresAt: at('expires_at').notNull(),
+    reauthenticatedAt: at('reauthenticated_at'),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId), index('sessions_expiry_idx').on(t.expiresAt)],
+);
+
+export const oneTimeCodes = pgTable(
+  'one_time_codes',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: ['verify-email', 'reset-password', 'verify-identifier'] }).notNull(),
+    targetId: uuid('target_id'),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: at('expires_at').notNull(),
+    consumedAt: at('consumed_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('one_time_codes_user_idx').on(t.userId, t.purpose)],
+);
+
+export const recoveryCodes = pgTable(
+  'recovery_codes',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: at('used_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('recovery_codes_user_idx').on(t.userId)],
+);
+
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: at('window_start').notNull(),
+  count: integer('count').notNull(),
+});
+
+export const auditEvents = pgTable(
+  'audit_events',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    actor: text('actor', { enum: ['user', 'operator', 'system'] }).notNull(),
+    actorId: uuid('actor_id'),
+    action: text('action').notNull(),
+    targetType: text('target_type'),
+    targetId: text('target_id'),
+    meta: jsonb('meta').$type<Record<string, string | number | boolean | null>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('audit_events_user_idx').on(t.userId, t.createdAt), index('audit_events_created_idx').on(t.createdAt)],
+);
+
+export const profiles = pgTable(
+  'profiles',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    country: text('country').notNull(),
+    status: text('status', { enum: ['draft', 'active', 'paused', 'revoked'] })
+      .notNull()
+      .default('draft'),
+    namesEnc: bytea('names_enc').notNull(),
+    birthDateEnc: bytea('birth_date_enc'),
+    intervalMonths: integer('interval_months').notNull().default(3),
+    includeNewBrokers: boolean('include_new_brokers').notNull().default(true),
+    activatedAt: at('activated_at'),
+    nextCycleAt: at('next_cycle_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('profiles_cycle_idx').on(t.status, t.nextCycleAt)],
+);
+
+export const identifierKinds = ['email', 'workEmail', 'phone', 'address', 'profileUrl', 'advertisingId'] as const;
+export type IdentifierKind = (typeof identifierKinds)[number];
+
+export const identifiers = pgTable(
+  'identifiers',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: identifierKinds }).notNull(),
+    valueEnc: bytea('value_enc').notNull(),
+    valueIndex: bytea('value_index').notNull(),
+    verifiedAt: at('verified_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('identifiers_unique_value').on(t.userId, t.kind, t.valueIndex),
+    index('identifiers_value_idx').on(t.valueIndex),
+  ],
+);
+
+export const authorizations = pgTable(
+  'authorizations',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    version: text('version').notNull(),
+    locale: text('locale').notNull(),
+    signedNameEnc: bytea('signed_name_enc').notNull(),
+    documentEnc: bytea('document_enc').notNull(),
+    documentSha256: text('document_sha256').notNull(),
+    scope: jsonb('scope').$type<{ countries: string[]; includeNewBrokers: boolean }>().notNull(),
+    signedAt: at('signed_at').notNull(),
+    revokedAt: at('revoked_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('authorizations_user_idx').on(t.userId)],
+);
+
+export const brokerExclusions = pgTable(
+  'broker_exclusions',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    brokerId: text('broker_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.brokerId] })],
+);
+
+/** Operational switch to pause a broker (wrong address, complaints) without a catalog release. */
+export const brokerOverrides = pgTable('broker_overrides', {
+  brokerId: text('broker_id').primaryKey(),
+  paused: boolean('paused').notNull().default(false),
+  reason: text('reason'),
+  updatedBy: uuid('updated_by'),
+  updatedAt: updatedAt(),
+});
+
+export const caseStatuses = [
+  'queued',
+  'sent',
+  'awaiting-reply',
+  'action-needed',
+  'completed',
+  'failed',
+  'cancelled',
+] as const;
+export const caseOutcomes = ['deleted', 'no-data', 'suppressed', 'rejected', 'unresponsive', 'unsupported'] as const;
+export type CaseStatus = (typeof caseStatuses)[number];
+export type CaseOutcome = (typeof caseOutcomes)[number];
+
+export const cases = pgTable(
+  'cases',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    brokerId: text('broker_id').notNull(),
+    status: text('status', { enum: caseStatuses }).notNull().default('queued'),
+    outcome: text('outcome', { enum: caseOutcomes }),
+    round: integer('round').notNull().default(1),
+    nextActionAt: at('next_action_at'),
+    lastEventAt: at('last_event_at').notNull().defaultNow(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('cases_user_broker').on(t.userId, t.brokerId),
+    index('cases_status_idx').on(t.status, t.nextActionAt),
+    index('cases_user_idx').on(t.userId, t.lastEventAt),
+  ],
+);
+
+export const requestStatuses = [
+  'draft',
+  'queued',
+  'sent',
+  'delivered',
+  'replied',
+  'overdue',
+  'closed',
+  'failed',
+] as const;
+export type RequestStatus = (typeof requestStatuses)[number];
+
+export const requests = pgTable(
+  'requests',
+  {
+    id: uuid('id').primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    round: integer('round').notNull(),
+    channel: text('channel', { enum: ['email', 'assisted'] }).notNull(),
+    status: text('status', { enum: requestStatuses }).notNull().default('draft'),
+    language: text('language').notNull(),
+    jurisdiction: text('jurisdiction', { enum: ['gdpr', 'uk-gdpr', 'ch-fadp', 'ccpa'] }).notNull(),
+    identifierIds: jsonb('identifier_ids').$type<string[]>().notNull(),
+    followupsSent: integer('followups_sent').notNull().default(0),
+    identityRepliesSent: integer('identity_replies_sent').notNull().default(0),
+    sentAt: at('sent_at'),
+    deliveredAt: at('delivered_at'),
+    dueAt: at('due_at'),
+    closedAt: at('closed_at'),
+    outcome: text('outcome', { enum: caseOutcomes }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('requests_case_round').on(t.caseId, t.round), index('requests_due_idx').on(t.status, t.dueAt)],
+);
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    caseId: uuid('case_id').references(() => cases.id, { onDelete: 'cascade' }),
+    requestId: uuid('request_id').references(() => requests.id, { onDelete: 'cascade' }),
+    direction: text('direction', { enum: ['outbound', 'inbound'] }).notNull(),
+    kind: text('kind', {
+      enum: ['request', 'followup', 'identity-reply', 'broker-reply', 'notification', 'unmatched'],
+    }).notNull(),
+    status: text('status', {
+      enum: ['queued', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'received', 'classified', 'review'],
+    }).notNull(),
+    replyToken: text('reply_token').unique(),
+    messageIdHeader: text('message_id_header'),
+    inReplyTo: text('in_reply_to'),
+    provider: text('provider'),
+    providerId: text('provider_id'),
+    recipientDomain: text('recipient_domain'),
+    senderDomain: text('sender_domain'),
+    contentEnc: bytea('content_enc'),
+    contentSha256: text('content_sha256'),
+    classification: jsonb('classification').$type<{
+      label: string;
+      confidence: number;
+      rule: string | null;
+      method: 'rules' | 'model' | 'operator';
+    }>(),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    createdAt: createdAt(),
+    sentAt: at('sent_at'),
+    receivedAt: at('received_at'),
+    contentPurgedAt: at('content_purged_at'),
+  },
+  (t) => [
+    index('messages_case_idx').on(t.caseId, t.createdAt),
+    index('messages_status_idx').on(t.direction, t.status),
+    index('messages_message_id_idx').on(t.messageIdHeader),
+    index('messages_provider_idx').on(t.provider, t.providerId),
+  ],
+);
+
+export const caseEvents = pgTable(
+  'case_events',
+  {
+    id: uuid('id').primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    data: jsonb('data').$type<Record<string, string | number | boolean | null>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('case_events_case_idx').on(t.caseId, t.createdAt),
+    index('case_events_user_idx').on(t.userId, t.createdAt),
+  ],
+);
+
+/**
+ * Work queue shared by all services, whatever language they are written in. Workers claim due rows with
+ * `FOR UPDATE SKIP LOCKED`, so any number of replicas can run. Payloads carry ids only, never personal data.
+ */
+export const jobs = pgTable(
+  'jobs',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    queue: text('queue').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    uniqueKey: text('unique_key').unique(),
+    runAt: at('run_at').notNull().defaultNow(),
+    attempts: integer('attempts').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(8),
+    lockedBy: text('locked_by'),
+    lockedUntil: at('locked_until'),
+    lastError: text('last_error'),
+    deadAt: at('dead_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('jobs_due_idx').on(t.queue, t.runAt).where(sql`dead_at IS NULL`)],
+);

@@ -15,7 +15,9 @@
       "!**/migrations/meta",
       "!data",
       "!packages/catalog/brokers",
-      "!**/public/assets"
+      "!**/public/assets",
+      "!packages/catalog/generated",
+      "!packages/catalog/schema"
     ]
   },
   "formatter": {
