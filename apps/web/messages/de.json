@@ -236,5 +236,173 @@
     "categoryMetaTitle": "{category}: Datenbroker und wie du deine Daten löschen lässt",
     "categoryTitle": "{category}",
     "none": "Noch keine Broker in dieser Liste."
+  },
+  "howItWorks": {
+    "metaTitle": "So funktioniert {brand}: automatische Löschung bei Datenbrokern Schritt für Schritt",
+    "metaDescription": "Was nach der Anmeldung passiert: eine Vollmacht, Anträge in der Sprache des Brokers, automatisch eingeordnete Antworten, Erinnerungen und Folgerunden.",
+    "eyebrow": "So funktioniert's",
+    "title": "So funktioniert {brand}",
+    "lead": "Von der Anmeldung bis zu den ersten Bestätigungen: was passiert, welche Regeln gelten und was du nie selbst tun musst.",
+    "sections": [
+      {
+        "title": "Du legst ein Konto an",
+        "body": [
+          "Du meldest dich mit E-Mail-Adresse und Passwort an und bestätigst den Code, den wir dir schicken. Eine Zwei-Faktor-Anmeldung mit einer Authenticator-App kannst du jederzeit ergänzen."
+        ]
+      },
+      {
+        "title": "Du trägst deine Angaben einmal ein",
+        "body": [
+          "Wir fragen nach deinem vollständigen Namen, früheren Namen, deinem Wohnsitzland sowie den E-Mail-Adressen, Anschriften und Telefonnummern, die verschwinden sollen. Jede E-Mail-Adresse bestätigst du per Code, bevor wir sie verwenden. So kann niemand Anträge zu einer fremden Adresse stellen.",
+          "Manche Broker brauchen mehr, um dich zu finden, etwa ein Geburtsdatum oder einen Link zu deinem Eintrag. Diese Angaben sind freiwillig und gehen nur an die Broker, die sie brauchen.",
+          "Wir fragen nie nach Ausweisdokumenten, Bankdaten oder Sozialversicherungsnummern."
+        ]
+      },
+      {
+        "title": "Du unterschreibst eine Vollmacht",
+        "body": [
+          "Du unterschreibst, indem du deinen Namen eintippst. Mit der Vollmacht machen wir deine Rechte gegenüber Datenbrokern in deinem Namen geltend: Löschung, Widerspruch gegen Direktwerbung und Auskunft über Empfänger. Sie liegt als PDF in deinem Konto, und du kannst sie jederzeit widerrufen."
+        ]
+      },
+      {
+        "title": "Die Anträge gehen raus",
+        "body": [
+          "Für jeden Broker, der für dein Land relevant ist, schreiben wir einen Löschantrag und einen Widerspruch gegen Direktwerbung in der Sprache des Brokers. Jeder Antrag enthält nur die Angaben, die dieser Broker zur Zuordnung braucht, und die unterschriebene Vollmacht. Jedes Schreiben bekommt eine eigene Antwortadresse, damit Antworten im richtigen Fall landen."
+        ]
+      },
+      {
+        "title": "Antworten erledigen wir für dich",
+        "body": [
+          "Antworten werden automatisch gelesen und eingeordnet: Löschung bestätigt, keine Daten gespeichert, gesperrt, Identitätsprüfung verlangt, Formular verlangt oder abgelehnt. Verlangt ein Broker eine Ausweiskopie, antworten wir mit deiner Vollmacht und der Regel, die solche Nachweise begrenzt (Art. 12 Abs. 6 DSGVO). Unklares landet bei unserem Team, nicht bei dir.",
+          "Schweigt ein Broker über die Monatsfrist hinaus, bekommt er eine Erinnerung. Bleibt es still, halten wir das fest. So hast du die Belege für eine Beschwerde bei der Datenschutzaufsicht."
+        ]
+      },
+      {
+        "title": "Alles wiederholt sich",
+        "body": [
+          "Broker kaufen und sammeln Daten immer wieder. Alle zwei, drei oder sechs Monate, wie du es wählst, startet für jeden Broker eine neue Runde. Neue Broker im Katalog kommen automatisch dazu, wenn du das nicht abschaltest."
+        ]
+      },
+      {
+        "title": "Die rechtliche Grundlage",
+        "body": [
+          "In der EU und im EWR hast du ein Recht auf Löschung (Art. 17 DSGVO) und kannst der Direktwerbung widersprechen (Art. 21). Verantwortliche müssen innerhalb eines Monats antworten (Art. 12 Abs. 3) und Empfänger über die Löschung informieren (Art. 19). Du darfst dich vertreten lassen, und zusätzliche Informationen darf ein Verantwortlicher nur bei begründeten Zweifeln an deiner Identität verlangen (Art. 12 Abs. 6).",
+          "Im Vereinigten Königreich gelten dieselben Rechte nach der UK GDPR, in der Schweiz nach dem Datenschutzgesetz und in Kalifornien nach dem CCPA, der Bevollmächtigte ausdrücklich vorsieht."
+        ]
+      },
+      {
+        "title": "Was kein Dienst kann",
+        "body": [
+          "Ein Broker mit Rechtsgrundlage, etwa eine Auskunftei, darf die Löschung ablehnen. Amtliche Register, Gerichtsakten und Presseartikel folgen eigenen Regeln. Und ein Broker kann deine Daten später erneut sammeln. Deshalb wiederholen sich die Anträge. Wir zeigen dir jede Antwort so, wie sie ist, auch Ablehnungen."
+        ]
+      }
+    ],
+    "cta": "Jetzt starten"
+  },
+  "security": {
+    "metaTitle": "Sicherheit und Datenschutz bei {brand}",
+    "metaDescription": "Eigene Schlüssel pro Person, minimale Daten, kein Tracking, sichere Anmeldung und offener Code. So schützt {brand} die Daten, die du anvertraust.",
+    "eyebrow": "Sicherheit",
+    "title": "So schützen wir deine Daten",
+    "lead": "Wir verwahren sensible Daten, damit andere ihre löschen. So schützen wir sie, und das tun wir bewusst nicht.",
+    "sections": [
+      {
+        "title": "Ein Schlüssel pro Person",
+        "body": [
+          "Dein Profil, deine Angaben, deine Vollmacht und alle Schreiben und Antworten sind mit einem Datenschlüssel verschlüsselt, der nur dir gehört (AES-256-GCM). Dieser Schlüssel ist selbst mit einem Hauptschlüssel verschlüsselt, der nie in der Datenbank liegt. Eine Kopie der Datenbank allein ist damit wertlos.",
+          "Jeder Wert ist an seinen Platz in der Datenbank gebunden, verschlüsselte Daten lassen sich also nicht in ein anderes Konto verschieben. Hauptschlüssel können im laufenden Betrieb gewechselt werden."
+        ]
+      },
+      {
+        "title": "Löschen heißt löschen",
+        "body": [
+          "Löschst du dein Konto, löschen wir deine Daten und vernichten sofort deinen Datenschlüssel. Verbleibende verschlüsselte Kopien sind dann nicht mehr lesbar. Bereits versandte Anträge bleiben bei den Empfängern, die sie nach dem Gesetz bearbeiten müssen."
+        ]
+      },
+      {
+        "title": "Nur, was nötig ist",
+        "body": [
+          "Jeder Broker erhält nur die Angaben, die er zur Zuordnung braucht. Die Vollmacht, die jedem Antrag beiliegt, enthält deinen Namen, dein Land und den Zeitpunkt der Unterschrift, aber keine Kontaktdaten. Ausweisdokumente verlangen wir nie."
+        ]
+      },
+      {
+        "title": "Sichere Anmeldung",
+        "body": [
+          "Passwörter speichern wir als scrypt-Hash. Sitzungen nutzen Zufallstoken, von denen wir nur einen Prüfwert behalten. Sie laufen nach zwei Wochen ohne Nutzung ab, spätestens nach 30 Tagen. Zwei-Faktor-Anmeldung mit Authenticator-App und Einmal-Wiederherstellungscodes ist verfügbar. Anmeldung und Registrierung verraten nicht, ob eine Adresse registriert ist, und wiederholte Versuche werden begrenzt."
+        ]
+      },
+      {
+        "title": "Kein Tracking",
+        "body": [
+          "Keine Analyse, keine Werbepixel, keine Skripte oder Schriften von Dritten, weder auf dieser Seite noch in der App. Das einzige Cookie ist das Sitzungscookie nach der Anmeldung. IP-Adressen speichern wir in der Anwendung nicht. Für Ratenbegrenzungen nutzen wir kurzlebige Prüfwerte, die mit einem geheimen Schlüssel gebildet werden."
+        ]
+      },
+      {
+        "title": "Begrenzter, protokollierter Zugriff",
+        "body": [
+          "Die meisten Antworten werden automatisch eingeordnet. Ist eine Antwort unklar, entscheidet jemand aus unserem Team über den nächsten Schritt. Jeder solche Zugriff wird im Audit-Log festgehalten, und die Ereignisse deines Kontos siehst du in deinem Datenexport."
+        ]
+      },
+      {
+        "title": "Aufbewahrung",
+        "body": [
+          "Die Texte von Anschreiben löschen wir 400 Tage nach dem Versand, die von Antworten 180 Tage nach Eingang. Daten, Status und Prüfsummen bleiben für deinen Verlauf erhalten. Konto-E-Mails mit Codes löschen wir direkt nach der Zustellung. Du kannst jederzeit alles exportieren."
+        ]
+      },
+      {
+        "title": "Offener Code, verantwortungsvolle Meldung",
+        "body": [
+          "Code, Anschreiben und Broker-Katalog sind öffentlich, alle können prüfen, was wir tun. Wenn du eine Sicherheitslücke findest, melde sie bitte vertraulich wie in unserer Sicherheitsrichtlinie auf GitHub beschrieben, statt ein öffentliches Issue zu eröffnen."
+        ]
+      }
+    ],
+    "neverTitle": "Was wir nie tun",
+    "never": [
+      "Deine Daten verkaufen oder an andere weitergeben als an die Broker, bei denen du gelöscht werden willst",
+      "Werbung zeigen oder deine Daten für Marketing nutzen",
+      "Deine Daten zum Training von KI-Modellen verwenden",
+      "Ausweisdokumente oder Bankdaten verlangen"
+    ]
+  },
+  "openSource": {
+    "metaTitle": "{brand} ist Open Source",
+    "metaDescription": "Der komplette Dienst {brand} ist freie Software unter der Apache License 2.0: Code prüfen, mit Docker selbst betreiben oder den Broker-Katalog verbessern.",
+    "eyebrow": "Open Source",
+    "title": "Open Source, von den Anschreiben bis zum Katalog",
+    "lead": "{brand} ist freie Software unter der Apache License 2.0. Du kannst jede Zeile lesen, eine eigene Instanz betreiben und uns helfen, mehr Datenbroker abzudecken.",
+    "sections": [
+      {
+        "title": "Warum Open Source",
+        "body": [
+          "Ein Dienst, der mit deinen sensibelsten Daten arbeitet, sollte überprüfbar sein. Offener Code zeigt allen, wie wir verschlüsseln, was wir an Broker schicken und was wir speichern. Und die Arbeit verschwindet nicht, wenn eine Firma verschwindet."
+        ]
+      },
+      {
+        "title": "Was im Repository steckt",
+        "body": [
+          "Die Web-App und diese Website, die API, die Engine, die Anträge plant und verfolgt, der Dispatcher, der sie verschickt, der Inbound-Dienst, der Antworten liest, die Anschreiben in sieben Sprachen und der Broker-Katalog mit Quellen. Ein Docker-Compose-Setup startet alles zusammen."
+        ]
+      },
+      {
+        "title": "Selbst betreiben",
+        "body": [
+          "Du kannst {brand} mit Docker für dich, deine Familie oder deine Organisation betreiben. Du brauchst einen Server, eine Domain, einen Mail-Anbieter zum Senden und Empfangen und etwa fünfzehn Minuten. Als Betreiber bist du Verantwortlicher für die verarbeiteten Daten und musst die Rechtstexte anpassen."
+        ]
+      },
+      {
+        "title": "Der Broker-Katalog",
+        "body": [
+          "Jeder Datenbroker ist eine kleine JSON-Datei mit Datenschutzkontakt, den benötigten Angaben und Quellen mit kurzen Zitaten. Neue Broker und Korrekturen kann jede Person per Pull Request vorschlagen. Automatische Prüfungen validieren jeden Eintrag."
+        ]
+      },
+      {
+        "title": "Mitmachen",
+        "body": [
+          "Melde fehlende oder veraltete Broker, übersetze die Oberfläche, verbessere die Anschreiben oder die Antworterkennung, oder nimm dir ein Issue mit dem Label good first issue. Beiträge werden nach dem Developer Certificate of Origin abgezeichnet."
+        ]
+      }
+    ],
+    "github": "Repository ansehen",
+    "contribute": "Leitfaden für Beiträge"
   }
 }

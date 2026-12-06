@@ -236,5 +236,173 @@
     "categoryMetaTitle": "{category}: data brokers and how to remove your data",
     "categoryTitle": "{category}",
     "none": "No brokers in this list yet."
+  },
+  "howItWorks": {
+    "metaTitle": "How {brand} works: automatic data broker removal step by step",
+    "metaDescription": "What happens after you sign up: one authorisation, requests in the broker's language, replies sorted automatically, reminders and repeat rounds.",
+    "eyebrow": "How it works",
+    "title": "How {brand} works",
+    "lead": "From sign-up to the first confirmations: what happens, which rules apply and what you never have to do yourself.",
+    "sections": [
+      {
+        "title": "You create an account",
+        "body": [
+          "Sign up with your e-mail address and a password, then confirm the code we send you. You can add two-factor authentication with an authenticator app at any time."
+        ]
+      },
+      {
+        "title": "You enter your details once",
+        "body": [
+          "We ask for your full name, any former names, your country of residence and the e-mail addresses, postal addresses and phone numbers you want removed. Every e-mail address is confirmed with a code before we use it, so nobody can file requests about an address they do not own.",
+          "Some brokers need more to find you, for example a date of birth or a link to your listing. These details are optional and only go to the brokers that need them.",
+          "We never ask for identity documents, bank details or social security numbers."
+        ]
+      },
+      {
+        "title": "You sign one authorisation",
+        "body": [
+          "You sign by typing your name. The authorisation lets us exercise your rights towards data brokers in your name: erasure, objection to direct marketing and information about recipients. It is stored as a PDF in your account, and you can revoke it at any time."
+        ]
+      },
+      {
+        "title": "Requests go out",
+        "body": [
+          "For every broker that concerns your country, we write an erasure request and an objection to direct marketing in the broker's language. Each request contains only the details that broker needs to find you, plus the signed authorisation. Every letter gets its own reply address, so answers end up in the right case."
+        ]
+      },
+      {
+        "title": "Replies are handled for you",
+        "body": [
+          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. If a broker asks for an ID copy, we answer with your authorisation and the rule that limits such requests (Article 12(6) GDPR). Anything unclear goes to our team, not to you.",
+          "If a broker stays silent past the one month deadline, it receives a reminder. Continued silence is recorded, so you have the evidence for a complaint to the data protection authority."
+        ]
+      },
+      {
+        "title": "Everything repeats",
+        "body": [
+          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker. New brokers added to the catalog are included automatically unless you turn that off."
+        ]
+      },
+      {
+        "title": "The legal basis",
+        "body": [
+          "In the EU and the EEA you have the right to erasure (Article 17 GDPR) and to object to direct marketing (Article 21). Controllers must respond within one month (Article 12(3)) and must tell recipients about the erasure (Article 19). You may use a representative, and a controller may ask for more information only if it has reasonable doubts about your identity (Article 12(6)).",
+          "The United Kingdom has the same rights under the UK GDPR, Switzerland under the Federal Act on Data Protection, and California under the CCPA, which explicitly provides for authorised agents."
+        ]
+      },
+      {
+        "title": "What no service can do",
+        "body": [
+          "A broker that has a legal ground to keep data, for example a credit bureau, may refuse to delete it. Official registers, court records and press articles follow their own rules. And a broker may collect your data again later, which is why requests repeat. We show you every answer as it is, including refusals."
+        ]
+      }
+    ],
+    "cta": "Get started"
+  },
+  "security": {
+    "metaTitle": "Security and privacy at {brand}",
+    "metaDescription": "Per-person encryption keys, minimal data, no tracking, strict sign-in security and an open code base. How {brand} protects the data you entrust to it.",
+    "eyebrow": "Security",
+    "title": "How we protect your data",
+    "lead": "We hold sensitive data so that others delete theirs. Here is how we protect it, and what we deliberately do not do.",
+    "sections": [
+      {
+        "title": "A key for every person",
+        "body": [
+          "Your profile, your identifiers, your authorisation and every letter and reply are encrypted with a data key that belongs to you alone (AES-256-GCM). That key is itself encrypted with a master key that is never stored in the database, so a copy of the database is useless on its own.",
+          "Each value is bound to its place in the database, so encrypted data cannot be moved to another account. Master keys can be rotated without downtime."
+        ]
+      },
+      {
+        "title": "Deleting means deleting",
+        "body": [
+          "When you delete your account, we delete your data and destroy your data key at once. Remaining encrypted copies can no longer be read. Requests that were already sent stay with the recipients, who must handle them under the law."
+        ]
+      },
+      {
+        "title": "Only what is needed",
+        "body": [
+          "Each broker receives only the details it needs to find you. The authorisation PDF that goes with every request contains your name, your country and the signing time, but no contact details. We never ask for identity documents."
+        ]
+      },
+      {
+        "title": "Sign-in security",
+        "body": [
+          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest, expire after two weeks without use and after 30 days at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
+        ]
+      },
+      {
+        "title": "No tracking",
+        "body": [
+          "There are no analytics, no advertising pixels and no third-party scripts or fonts on this site and in the app. The only cookie is the session cookie after you sign in. We do not store IP addresses in the application; rate limits use short-lived keyed hashes."
+        ]
+      },
+      {
+        "title": "Limited, logged access",
+        "body": [
+          "Most replies are sorted automatically. When a reply is unclear, a member of our team looks at it to decide the next step. Every such access is written to an audit log, and you see the events of your account in your data export."
+        ]
+      },
+      {
+        "title": "Retention",
+        "body": [
+          "Letter texts are removed 400 days after sending and reply texts 180 days after receipt, while dates, states and checksums remain for your history. Account e-mails with codes are deleted right after delivery. You can export everything at any time."
+        ]
+      },
+      {
+        "title": "Open code, responsible disclosure",
+        "body": [
+          "The code, the letters and the broker catalog are public, so anyone can check what we do. If you find a vulnerability, please report it privately as described in our security policy on GitHub instead of opening a public issue."
+        ]
+      }
+    ],
+    "neverTitle": "What we never do",
+    "never": [
+      "Sell or share your data with anyone except the brokers you want removed",
+      "Show ads or use your data for marketing",
+      "Use your data to train AI models",
+      "Ask for identity documents or bank details"
+    ]
+  },
+  "openSource": {
+    "metaTitle": "{brand} is open source",
+    "metaDescription": "The complete {brand} service is free software under the Apache License 2.0: audit the code, self-host it with Docker or help improve the data broker catalog.",
+    "eyebrow": "Open source",
+    "title": "Open source, from the letters to the catalog",
+    "lead": "{brand} is free software under the Apache License 2.0. You can read every line, run your own instance and help us cover more data brokers.",
+    "sections": [
+      {
+        "title": "Why open source",
+        "body": [
+          "A service that handles your most sensitive data should be checkable. Open code lets anyone verify how we encrypt, what we send to brokers and what we keep. It also means the work does not disappear if a company does."
+        ]
+      },
+      {
+        "title": "What is in the repository",
+        "body": [
+          "The web app and this website, the API, the engine that plans and follows up requests, the dispatcher that sends them, the inbound service that reads replies, the letters in seven languages and the broker catalog with sources. A Docker Compose setup runs the whole stack."
+        ]
+      },
+      {
+        "title": "Self-hosting",
+        "body": [
+          "You can run {brand} for yourself, your family or your organisation with Docker. You need a server, a domain, a mail provider for sending and receiving and about fifteen minutes. As an operator you become the controller for the data you process and must adapt the legal texts."
+        ]
+      },
+      {
+        "title": "The broker catalog",
+        "body": [
+          "Every data broker is one small JSON file with its privacy contact, the details it needs, and sources with short quotes. Anyone can propose a new broker or a correction through a pull request; automated checks validate every entry."
+        ]
+      },
+      {
+        "title": "How to contribute",
+        "body": [
+          "Report a broker that is missing or out of date, translate the interface, improve the letters or the reply classifier, or pick an issue labelled good first issue. Contributions are signed off under the Developer Certificate of Origin."
+        ]
+      }
+    ],
+    "github": "View the repository",
+    "contribute": "Contribution guide"
   }
 }
