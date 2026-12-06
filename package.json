@@ -22,7 +22,9 @@
     "test:watch": "vitest",
     "catalog:check": "npm run check --workspace @forget-me/catalog",
     "db:generate": "npm run generate --workspace @forget-me/db",
-    "db:migrate": "npm run migrate --workspace @forget-me/db"
+    "db:migrate": "npm run migrate --workspace @forget-me/db",
+    "keys": "node --no-warnings packages/security/src/cli/generate-keys.ts",
+    "dev:infra": "docker compose -f compose.dev.yaml up -d"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

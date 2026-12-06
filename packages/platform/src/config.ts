@@ -7,7 +7,7 @@ import { z } from 'zod';
 const schema = z
   .object({
     FM_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    DATABASE_URL: z.string().min(1).default('postgres://forgetme:forgetme@localhost:5432/forgetme'),
+    DATABASE_URL: z.string().min(1).default('postgres://forgetme:forgetme@localhost:55432/forgetme'),
     FM_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
     FM_BRAND_NAME: z.string().min(1).max(60).default('Forget Me'),
     FM_OPERATOR_NAME: z.string().min(1).max(160).default('Forget Me (local development)'),

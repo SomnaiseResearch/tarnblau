@@ -1,0 +1,28 @@
+# Infrastructure for local development: Postgres and Mailpit (catches every e-mail, web UI on :8025).
+# Start with `docker compose -f compose.dev.yaml up -d`, then `npm run dev`.
+name: forget-me-dev
+
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: forgetme
+      POSTGRES_PASSWORD: forgetme
+      POSTGRES_DB: forgetme
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forgetme -d forgetme"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+
+volumes:
+  postgres: {}
