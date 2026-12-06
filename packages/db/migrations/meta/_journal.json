@@ -15,6 +15,13 @@
       "when": 1796586456194,
       "tag": "0001_digest",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796589965397,
+      "tag": "0002_catalog_checks",
+      "breakpoints": true
     }
   ]
 }

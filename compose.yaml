@@ -135,6 +135,23 @@ services:
     deploy:
       replicas: 2
 
+  catalog-monitor:
+    <<: *hardening
+    image: ${FM_MONITOR_IMAGE:-forget-me/catalog-monitor:local}
+    build: { context: ., dockerfile: services/catalog-monitor/Dockerfile }
+    # Checks mail domains and broker pages once a day and pauses automated brokers without a mail server.
+    # It gets the database and the internet, but no keys and no env file.
+    environment:
+      DATABASE_URL: postgres://forgetme:${POSTGRES_PASSWORD:-forgetme}@postgres:5432/forgetme
+      FM_PUBLIC_ORIGIN: ${FM_PUBLIC_ORIGIN:-http://localhost}
+      FM_MONITOR_INTERVAL_HOURS: ${FM_MONITOR_INTERVAL_HOURS:-24}
+      FM_MONITOR_PAUSE_AFTER: ${FM_MONITOR_PAUSE_AFTER:-2}
+      FM_MONITOR_HTTP: ${FM_MONITOR_HTTP:-1}
+    networks: [internal, egress]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   web:
     <<: *hardening
     image: ${FM_WEB_IMAGE:-forget-me/web:local}

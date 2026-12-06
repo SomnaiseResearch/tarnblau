@@ -87,6 +87,14 @@ jobs:
         run: docker build --target web --tag forget-me/web:ci .
       - name: Build the vault image (runs the Rust tests)
         run: docker build --tag forget-me/vault:ci services/vault
+      - name: Build the catalog monitor image (runs go vet and the Go tests)
+        run: docker build --file services/catalog-monitor/Dockerfile --tag forget-me/catalog-monitor:ci .
+      - name: Check Go formatting
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/^ARG GO_IMAGE=//p' services/catalog-monitor/Dockerfile)
+          unformatted=$(docker run --rm -v "$PWD/services/catalog-monitor:/src" -w /src "$image" gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "gofmt would change: $unformatted" >&2; exit 1; fi
       - name: Check Rust formatting and lints
         run: |
           set -euo pipefail
@@ -97,6 +105,16 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: forget-me/server:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          hide-progress: true
+          version: v0.69.3
+      - name: Scan the catalog monitor image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: forget-me/catalog-monitor:ci
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true

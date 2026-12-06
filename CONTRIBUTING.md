@@ -72,6 +72,7 @@ npm run build --workspace @forget-me/web
 | `packages/platform` | Configuration, logging, key vault and encrypted repositories |
 | `packages/mail`, `packages/documents` | Mail transports and parsing; the authorisation PDF |
 | `services/vault` | Rust key custody service (`cargo test` there; Docker builds run the tests too) |
+| `services/catalog-monitor` | Go catalog monitor (`go test ./...` there) |
 
 Services talk only through Postgres: domain tables plus a `jobs` table claimed with `FOR UPDATE SKIP LOCKED`. Job
 payloads carry ids, never personal data. That keeps services replaceable, including by implementations in other

@@ -101,6 +101,7 @@ For a production deployment see [docs/self-hosting.md](docs/self-hosting.md).
 | [`apps/dispatcher`](apps/dispatcher) | Delivery through SMTP or Resend with idempotency and pacing |
 | [`apps/inbound`](apps/inbound) | Broker replies through signed webhooks or IMAP |
 | [`services/vault`](services/vault) | Rust key custody service: the only holder of the master keys in production |
+| [`services/catalog-monitor`](services/catalog-monitor) | Go service that checks broker mail domains and pages daily and pauses dead routes |
 | [`packages/catalog`](packages/catalog) | The broker catalog and its schema |
 | [`packages/core`](packages/core) | Domain logic: planning, letters, classifier, case transitions |
 | [`packages/security`](packages/security) | Envelope encryption, blind indexes, passwords, TOTP |

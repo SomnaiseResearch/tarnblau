@@ -44,6 +44,29 @@ updates:
       timezone: Europe/Berlin
     commit-message:
       prefix: "chore(deps)"
+  - package-ecosystem: gomod
+    directory: /services/catalog-monitor
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:35"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      catalog-monitor:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /services/catalog-monitor
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:42"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: "chore(deps)"
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -225,6 +225,27 @@ export const brokerOverrides = pgTable('broker_overrides', {
   updatedAt: updatedAt(),
 });
 
+export const catalogCheckKinds = ['mx', 'http'] as const;
+export const catalogCheckStatuses = ['ok', 'failed', 'unknown', 'skipped'] as const;
+
+/**
+ * Results of the catalog monitor (services/catalog-monitor, Go): whether a broker's privacy mail domain receives mail
+ * and whether its pages answer. One row per broker and target; consecutive failures drive automatic pauses.
+ */
+export const catalogChecks = pgTable(
+  'catalog_checks',
+  {
+    brokerId: text('broker_id').notNull(),
+    kind: text('kind', { enum: catalogCheckKinds }).notNull(),
+    target: text('target').notNull(),
+    status: text('status', { enum: catalogCheckStatuses }).notNull(),
+    detail: text('detail'),
+    consecutiveFailures: integer('consecutive_failures').notNull().default(0),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.brokerId, t.kind, t.target] }), index('catalog_checks_status_idx').on(t.status)],
+);
+
 export const caseStatuses = [
   'queued',
   'sent',

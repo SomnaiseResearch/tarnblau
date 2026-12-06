@@ -1,7 +1,8 @@
 # Architecture
 
 Forget Me is a set of small services around one Postgres database. The web app and the API serve people; the engine,
-the dispatcher and the inbound service do the work in the background; the vault holds the master keys.
+the dispatcher and the inbound service do the work in the background; the vault holds the master keys; the catalog
+monitor keeps an eye on the brokers.
 
 ```mermaid
 flowchart TB
@@ -17,6 +18,7 @@ flowchart TB
   end
   pg[(Postgres: public schema + keystore schema)]
   vault[vault: Rust, key encryption keys]
+  monitor[catalog-monitor: Go, DNS and page checks]
   mail[(Mail provider)]
   caddy --> web
   caddy -->|/api| api
@@ -28,6 +30,7 @@ flowchart TB
   dispatcher --> mail
   mail --> inbound
   api & engine & dispatcher & inbound -.->|wrap, unwrap| vault
+  monitor --> pg
 ```
 
 ## Services
@@ -39,6 +42,7 @@ flowchart TB
 | `engine` | `plan.user`, `request.compose`, `request.followup`, `message.event`, `reply.classify`, `request.deadline`, `case.round`, `operator.action`, `engine.tick` | replicas |
 | `dispatcher` | `message.send`: decrypts a stored message, attaches the authorisation PDF and hands it to the transport | replicas |
 | `inbound` | Signed relay and Resend webhooks, optional IMAP polling; matches replies to requests and queues `reply.classify` | replicas behind Caddy |
+| `catalog-monitor` (Go) | Once a day: checks that every privacy mail domain still has a mail server and that websites, opt-out forms and sources answer (robots.txt first). Pauses automated brokers whose mail domain is gone after repeated failures and lifts its own pauses when mail works again; results appear in the operator console. | one instance; replicas skip a run another one holds |
 | `vault` (Rust) | Holds the key encryption keys; creates, unwraps and re-wraps data keys for the other services. No database access. See [encryption](security/encryption.md#the-vault-service). | replicas, as it keeps no state (the unwrap cap counts per replica) |
 
 ## The job queue

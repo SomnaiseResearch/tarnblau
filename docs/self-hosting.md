@@ -77,6 +77,23 @@ and can be scaled the same way; its unwrap cap then counts per replica. Each rep
 `inbound` replicas the same way; Caddy balances across them. The dispatcher paces mail per recipient domain
 (`FM_SEND_PER_DOMAIN_HOURLY`, default 60) and backs off when the provider rate-limits.
 
+## Catalog monitor
+
+The `catalog-monitor` service checks the broker catalog once a day: whether each privacy mail domain still has a mail
+server (MX, or an address record), and whether websites, opt-out forms and sources still answer. It reads
+`robots.txt` first, sends one request at a time per host with a pause in between and identifies itself as
+`ForgetMeCatalogMonitor/0.1 (+FM_PUBLIC_ORIGIN)`. An automated broker whose mail domain fails twice in a row is paused
+(`FM_MONITOR_PAUSE_AFTER`, 0 disables pausing) and resumed once mail works again. Pauses set by operators are never
+touched, and a broker an operator resumes stays resumed. Results are listed under "Catalog health" in the operator
+console.
+
+| Variable | Default | |
+| --- | --- | --- |
+| `FM_MONITOR_INTERVAL_HOURS` | `24` | Hours between runs |
+| `FM_MONITOR_PAUSE_AFTER` | `2` | Failed mail checks in a row before an automated broker is paused |
+| `FM_MONITOR_HTTP` | `1` | `0` limits the monitor to DNS checks |
+| `FM_MONITOR_BROKERS` | | Comma-separated broker ids to check only those, for example after a correction |
+
 ## Receiving replies
 
 - **Resend:** create a webhook to `https://forgetme.example/inbound/resend` for `email.received`, `email.delivered`,
