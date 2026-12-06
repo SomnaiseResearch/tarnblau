@@ -106,7 +106,7 @@ export async function classifyInbound(ctx: EngineContext, messageId: string): Pr
   const { db, vault } = ctx;
   const now = ctx.now();
   const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
-  if (!message || message.direction !== 'inbound' || message.classification) return null;
+  if (message?.direction !== 'inbound' || message.classification) return null;
   if (!message.requestId || !message.userId) {
     await db.update(messages).set({ status: 'review' }).where(eq(messages.id, messageId));
     return null;

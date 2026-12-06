@@ -57,7 +57,7 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
   const { db, vault, config } = ctx;
   const now = ctx.now();
   const loaded = await loadRequest(db, requestId);
-  if (!loaded || loaded.request.status !== 'queued' || loaded.case.status === 'cancelled') return 'skipped';
+  if (loaded?.request.status !== 'queued' || loaded.case.status === 'cancelled') return 'skipped';
   const { request, case: row } = loaded;
   const existing = await db
     .select({ id: messages.id })
@@ -68,7 +68,7 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, row.userId));
   const authorization = await currentAuthorization(db, row.userId);
   const broker = ctx.brokerById.get(row.brokerId);
-  if (!profile || profile.status !== 'active' || !authorization) {
+  if (profile?.status !== 'active' || !authorization) {
     await db.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, requestId));
     await db.update(cases).set({ status: 'cancelled', updatedAt: now }).where(eq(cases.id, row.id));
     return 'skipped';

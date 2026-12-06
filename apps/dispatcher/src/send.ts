@@ -34,7 +34,7 @@ export async function sendMessage(
 ) {
   const { db, vault, transport } = ctx;
   const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
-  if (!message || message.direction !== 'outbound' || !['queued', 'sending'].includes(message.status)) return 'skipped';
+  if (message?.direction !== 'outbound' || !['queued', 'sending'].includes(message.status)) return 'skipped';
   if (!message.userId || !message.messageIdHeader) throw new Error('message lacks owner or Message-ID');
   const content = await messageContent<OutboundContent>(vault, message);
   if (!content) return 'skipped';

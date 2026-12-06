@@ -57,7 +57,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const { db, vault, config } = ctx;
   const now = ctx.now();
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
-  if (!profile || profile.status !== 'active') return { opened: 0, cancelled: 0 };
+  if (profile?.status !== 'active') return { opened: 0, cancelled: 0 };
   const authorization = await currentAuthorization(db, userId);
   if (!authorization) return { opened: 0, cancelled: 0 };
   const subject = await loadSubject(db, vault, userId);
@@ -143,9 +143,9 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
   const { db, vault, config } = ctx;
   const now = ctx.now();
   const [row] = await db.select().from(cases).where(eq(cases.id, caseId));
-  if (!row || row.status !== 'completed') return false;
+  if (row?.status !== 'completed') return false;
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, row.userId));
-  if (!profile || profile.status !== 'active' || !(await currentAuthorization(db, row.userId))) return false;
+  if (profile?.status !== 'active' || !(await currentAuthorization(db, row.userId))) return false;
   const broker = ctx.brokerById.get(row.brokerId);
   const subject = await loadSubject(db, vault, row.userId);
   if (!broker || !subject) return false;
