@@ -40,7 +40,9 @@ export async function LegalPage({ locale, name }: { locale: Locale; name: 'impri
   const prepare = (body: string) =>
     body
       // Optional sections disappear when the operator has not set the value.
-      .replace(/<!-- if ([\w.]+) -->\n?([\s\S]*?)<!-- endif -->\n?/g, (_, key: string, inner: string) => (optional[key] ? inner : ''))
+      .replace(/<!-- if ([\w.]+) -->\n?([\s\S]*?)<!-- endif -->\n?/g, (_, key: string, inner: string) =>
+        optional[key] ? inner : '',
+      )
       // Notes for the operator: hidden in production, highlighted elsewhere so they get addressed.
       .replace(/^\[Operator: ([^\]]*)\]$/gm, (_, note: string) => (production ? '' : `> **Operator:** ${note}`))
       .replace(/ ?\[Operator: ([^\]]*)\]/g, (_, note: string) => (production ? '' : ` **[Operator: ${note}]**`));
