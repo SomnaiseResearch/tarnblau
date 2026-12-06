@@ -1,9 +1,11 @@
 import { brokersFor, type Country, residenceCountries } from '@forget-me/catalog';
 import { planRequests } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@forget-me/db';
+import { authorizationText } from '@forget-me/documents';
 import {
   AccountError,
   addIdentifier,
+  agentFrom,
   audit,
   authorizationDocument,
   consumeCode,
@@ -219,6 +221,27 @@ export const profileRoutes = new Hono<ApiEnv>()
     });
     await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
     return c.json({ status: 'saved', excluded: ids.length });
+  })
+  .get('/authorization/preview', async (c) => {
+    const profile = await requireProfile(c);
+    const { config, now } = c.get('deps');
+    const locale = c.req.query('locale') === 'de' ? 'de' : 'en';
+    const text = authorizationText(locale, {
+      id: '(reference after signing)',
+      signedName: `${profile.name.given} ${profile.name.family}`,
+      signedAt: now(),
+      country: profile.country as Country,
+      california: profile.california,
+      includeNewBrokers: profile.includeNewBrokers,
+      agent: agentFrom(config),
+      locale,
+    });
+    return c.json({
+      title: text.title,
+      subtitle: text.subtitle,
+      paragraphs: text.paragraphs,
+      expectedName: `${profile.name.given} ${profile.name.family}`,
+    });
   })
   .post('/authorization', async (c) => {
     const input = await body(c, z.object({ signedName: name, locale: z.enum(['de', 'en']), accept: z.literal(true) }));

@@ -11,6 +11,7 @@
     "@forget-me/catalog": "0.1.0",
     "@forget-me/core": "0.1.0",
     "@forget-me/db": "0.1.0",
+    "@forget-me/documents": "0.1.0",
     "@forget-me/platform": "0.1.0",
     "@forget-me/security": "0.1.0",
     "@hono/node-server": "2.1.11",
