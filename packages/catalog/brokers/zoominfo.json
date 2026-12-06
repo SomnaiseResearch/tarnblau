@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "zoominfo",
+  "name": "ZoomInfo",
+  "legalName": null,
+  "website": "https://www.zoominfo.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "CH",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "ZoomInfo appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "ZoomInfo stellt berufliche Personenprofile bereit. Im Trust Center kann die Entfernung des eigenen beruflichen Profils beantragt werden. Für Unternehmensprofile gelten eigene Verfahren."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.zoominfo.com/trust-center/your-privacy/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.zoominfo.com/trust-center/your-privacy/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.zoominfo.com/legal/privacy-policy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "findbytown-eu",
+  "name": "YOOBOOST SAS · findbytown",
+  "legalName": null,
+  "website": "https://findbytown.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "YOOBOOST SAS · findbytown appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Der französische Anbieter verkauft Zugang zu Firmenprofilen und zu veröffentlichten beruflichen Kontakten wie Name, Funktion, geschäftlicher E-Mail-Adresse und Telefonnummer. Er führt Daten aus allen EU-Mitgliedstaaten, darunter Portugal und Malta. Laut Datenschutzrichtlinie verhindert seine Sperrliste, dass widersprechende Personen oder Unternehmen bei einem späteren Import erneut aufgenommen werden."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "contact@findbytown.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://findbytown.com/en/legal/privacy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://findbytown.com/en/help/remove-my-business",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://findbytown.com/en/remove-my-business",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://findbytown.com/pt/our-data",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

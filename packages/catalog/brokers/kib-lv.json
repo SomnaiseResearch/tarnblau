@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "kib-lv",
+  "name": "AS Kredītinformācijas birojs · KIB",
+  "legalName": null,
+  "website": "https://www.kib.lv",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "LV"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "AS Kredītinformācijas birojs · KIB appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "KIB sammelt Angaben zum Zahlungsverhalten aus Banken, Unternehmen und Registern. Die Richtlinie beschreibt Löschung bei Vorliegen der gesetzlichen Voraussetzungen und Widerspruch gegen Verarbeitung für Marketing oder auf Grundlage berechtigter Interessen. Über den Antrag entscheidet KIB anhand des konkreten Datenbestands."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@kib.lv",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.kib.lv/wp-content/uploads/Personas_datu_apstrades_pazinojums.pdf#page=5",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.kib.lv/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

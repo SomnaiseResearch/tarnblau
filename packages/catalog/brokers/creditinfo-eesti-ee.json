@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "creditinfo-eesti-ee",
+  "name": "AS Creditinfo Eesti · Maksehäireregister",
+  "legalName": null,
+  "website": "https://creditinfo.ee",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "EE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "AS Creditinfo Eesti · Maksehäireregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Creditinfo Eesti betreibt das estnische Register über Zahlungsstörungen privater und geschäftlicher Schuldner. Die Daten stammen aus Meldungen von Gläubigern. Creditinfo leitet Einwände zur Prüfung an den jeweiligen Melder weiter und kann den Eintrag unter den Bedingungen des Beschwerdeverfahrens selbst entfernen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "tugi@creditinfo.ee",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://creditinfo.ee/en/avoid-debts/payment-default-register/complaints-resolving-regarding-debts/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://creditinfo.ee/volgade-ennetamine/maksehaireregister/v-lgnevustega-seotud-kaebuste-lahendamine/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://web.creditinfo.ee/doc/personal_data_processing_principles_220926.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "infoempresa-es",
+  "name": "INFOEMPRESA EUROPA S.L. · Infoempresa",
+  "legalName": null,
+  "website": "https://www.infoempresa.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "INFOEMPRESA EUROPA S.L. · Infoempresa appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Infoempresa verarbeitet Namen, berufliche Adressen und Telefonnummern von Personen mit Unternehmensbezug und Führungskräften aus öffentlich zugänglichen Quellen. Für die Löschung per E-Mail nennt die Richtlinie den Betreff „Protección de Datos“. In der Übersicht ist auch der Widerspruch aufgeführt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@infoempresa.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.infoempresa.com/es-es/es/privacidad",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "vatengi",
+  "name": "Vatengi",
+  "legalName": null,
+  "website": "https://vatengi.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "CH"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Vatengi appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Die geschäftliche E-Mail-Adresse dient zur Zuordnung im Kontaktverzeichnis. Im Antrag vollständige Löschung oder die gewünschte Sperre ausdrücklich benennen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@vatengi.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "accepted",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://vatengi.com/privacy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://vatengi.com/privacy/request",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "entity-ee",
+  "name": "Confia OÜ · Entity.ee",
+  "legalName": null,
+  "website": "https://entity.ee",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "EE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Confia OÜ · Entity.ee appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Entity.ee veröffentlicht Informationen aus dem estnischen Unternehmensregister zu Personen mit Unternehmensbezug. Die Richtlinie beschreibt Widerspruch, Einschränkung und Löschung. Eine Entfernung betrifft die Anzeige bei Entity.ee. Änderungen im amtlichen Register laufen über den Registerführer."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@entity.ee",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://entity.ee/andmete-eemaldamine",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://entity.ee/andmekaitsetingimused",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://entity.ee/kasutustingimused",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "erif-big-pl",
+  "name": "ERIF BIG S.A. · Schuldnerregister",
+  "legalName": null,
+  "website": "https://erif.pl",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "ERIF BIG S.A. · Schuldnerregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "ERIF stellt Bonitätsinformationen über Forderungsmeldungen auch zu Privatpersonen bereit. Das Formular betrifft eine konkrete Meldung, beispielsweise eine unrichtige oder überholte Forderung. Eine vorübergehende Einschränkung der Weitergabe während der Prüfung ist möglich."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://erif.pl/wp-content/uploads/formularz-wniesienia-sprzeciwu.pdf",
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://erif.pl/wp-content/uploads/formularz-wniesienia-sprzeciwu.pdf",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://erif.pl/wp-content/uploads/ERIF_Regulamin_Zarzadzania_Danymi.pdf#page=18",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://erif.pl/dokumenty-linia/konsumenci/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

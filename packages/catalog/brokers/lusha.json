@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "lusha",
+  "name": "Lusha",
+  "legalName": null,
+  "website": "https://www.lusha.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Lusha appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Ein Opt-out kann einen dauerhaften Eintrag in der Sperrliste hinterlassen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@lusha.com",
+    "emailLanguages": [],
+    "formUrl": "https://www.lusha.com/privacy-center/request-removal/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.lusha.com/legal/privacy-notice/",
+      "supports": [
+        "exists",
+        "email",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.lusha.com/privacy-center/request-removal/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

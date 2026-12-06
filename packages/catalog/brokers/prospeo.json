@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "prospeo",
+  "name": "Prospeo",
+  "legalName": null,
+  "website": "https://prospeo.io",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Prospeo appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Prospeo entfernt das bestätigte Profil aus der aktiven Datenbank. Dauerhaft gespeicherte Hashwerte der erforderlichen Kennungen sollen eine spätere Wiederaufnahme verhindern."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://prospeo.io/optout",
+    "postal": null,
+    "identifiers": [
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://prospeo.io/optout",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://help.prospeo.io/en/article/how-do-i-opt-out-my-data-from-prospeo-nmxb4f/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://prospeo.io/privacy-policy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

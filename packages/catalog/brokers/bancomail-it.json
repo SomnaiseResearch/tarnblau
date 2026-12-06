@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bancomail-it",
+  "name": "Bancomail S.p.A.",
+  "legalName": null,
+  "website": "https://www.bancomail.it",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "IT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Bancomail S.p.A. appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Bancomail führt berufliche Kontaktlisten, auch für Freiberufler und Einzelunternehmen. Für Löschung oder Widerspruch verlangt die Richtlinie die betroffene beruflich genutzte E-Mail-Adresse und die Benennung des Rechts. Laut FAQ entfernt Bancomail den Kontakt aus der Datenbank und führt einen dauerhaften Sperreintrag gegen erneute Aufnahme."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@bancomail.it",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.bancomail.it/about/database-policy/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.bancomail.it/database/faq/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.bancomail.com/docu/bancomail_en_supply_agreement.pdf#page=6",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

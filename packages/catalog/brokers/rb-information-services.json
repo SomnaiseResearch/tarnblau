@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "rb-information-services",
+  "name": "RB Information Services",
+  "legalName": null,
+  "website": "https://rbinformationservices.de",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "RB Information Services appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Das Angebot umfasst Miet- und Kaufadressen für B2B-Direktwerbung. Für Löschung oder Widerspruch ist der Datenschutzkontakt von RB zuständig."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "contact@rbinformationservices.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://rbinformationservices.de/Das-Unternehmen/Datenschutz",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://rbinformationservices.de/Das-Unternehmen/Mietadressen",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

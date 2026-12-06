@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "north-data-de",
+  "name": "North Data GmbH",
+  "legalName": null,
+  "website": "https://help.northdata.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "North Data GmbH appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "North Data bereitet Registerinformationen mit Personenbezug auf, etwa frühere und aktuelle Vertretungsfunktionen. Der Anbieter beschreibt Sperrungen auf Antrag bei veralteten Einträgen oder besonderer Schutzbedürftigkeit. Als Beispiele nennt er für frühere Geschäftsführungen fünf Jahre und für frühere Prokuren ein Jahr nach Ausscheiden. Die Sperrung betrifft die Anzeige bei North Data."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@northdata.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://help.northdata.com/de/center/wann-k%C3%B6nnen-daten-gesperrt-werden-",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://help.northdata.com/de/center/warum-sind-registerdaten-%C3%B6ffentlich-und-wie-wirkt-der-datenschutz",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.northdata.de/_data",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

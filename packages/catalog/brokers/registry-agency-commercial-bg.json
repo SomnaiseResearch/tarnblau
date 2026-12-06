@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "registry-agency-commercial-bg",
+  "name": "Bulgarian Registry Agency · Handelsregister und Vereinsregister",
+  "legalName": null,
+  "website": "https://portal.registryagency.bg",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "BG"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Bulgarian Registry Agency · Handelsregister und Vereinsregister appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Die bulgarische Registerbehörde veröffentlicht unter anderem Satzungen, Gesellschaftsverträge und Einladungen an Gläubiger. Natürliche Personen können die Entfernung personenbezogener Angaben aus veröffentlichten Dokumenten beantragen, soweit deren Veröffentlichung über die gesetzliche Pflicht hinausgeht. Die von der Behörde ausdrücklich als gesetzlich zu veröffentlichend bezeichneten Namen sind von diesem Weg ausgenommen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "gdpr@registryagency.bg",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://portal.registryagency.bg/page/115",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "windaten",
+  "name": "WINDATEN",
+  "legalName": null,
+  "website": "https://win-daten.de",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "WINDATEN appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "WINDATEN liefert recherchierte Firmeninformationen einschließlich Kontaktdaten und Managementmerkmalen aus eigenen Beständen. Betroffene können sich direkt an den veröffentlichten Datenschutzkontakt wenden."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@win-daten.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://win-daten.de/datenschutz",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://win-daten.de/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

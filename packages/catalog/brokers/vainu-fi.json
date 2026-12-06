@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "vainu-fi",
+  "name": "Vainu",
+  "legalName": null,
+  "website": "https://help.vainu.app",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FI",
+    "SE",
+    "DK",
+    "NO"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Vainu appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Vainu verarbeitet öffentlich verfügbare Angaben zur beruflichen Rolle und ergänzt seine Unternehmensdatenbank daraus. Eine Löschung hängt unter anderem von der Rechtsgrundlage und öffentlichen Ausgangsquelle ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@vainu.io",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://help.vainu.app/en/articles/155444-contact-data",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.vainu.com/our-data/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.vainu.com/legal-stuff/database-privacy-statement/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

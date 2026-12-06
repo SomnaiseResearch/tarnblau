@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "infocredit-cy",
+  "name": "Infocredit Group",
+  "legalName": null,
+  "website": "https://infocreditgroup.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "CY"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Infocredit Group appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Der Hinweis erfasst unter anderem Unternehmensorgane, wirtschaftlich Berechtigte und Personen aus öffentlichen Registern. Das Ergebnis hängt von Art und Zweck des konkreten Eintrags ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@infocreditgroup.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://infocreditgroup.com/company/privacy-policy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://infocreditgroup.com/company/access-your-data",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

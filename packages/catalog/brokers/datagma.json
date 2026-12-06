@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "datagma",
+  "name": "Datagma",
+  "legalName": null,
+  "website": "https://help.datagma.com",
+  "categories": [
+    "data-enrichment"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Datagma appears in our catalog in this category: Services that add contact details and attributes to existing customer records.",
+    "de": "Datagma bezieht berufliche Kontaktdaten auf Abruf von Partnern. Der veröffentlichte Weg betrifft künftige Suchen über Datagma."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://help.datagma.com/en/articles/14734735-exercer-vos-droits",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://help.datagma.com/en/articles/14734735-exercer-vos-droits",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://help.datagma.com/en/articles/6661408-exercise-your-data-rights",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

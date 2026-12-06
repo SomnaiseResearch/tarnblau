@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "id5-eu",
+  "name": "ID5 Technology Limited · ID5-Plattform",
+  "legalName": null,
+  "website": "https://id5.io",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "ID5 Technology Limited · ID5-Plattform appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "ID5 führt pseudonyme Kennungen zur Wiedererkennung von Online-Nutzern und Geräten in der Werbebranche zusammen. Für europäische Betroffene dokumentiert ID5 bedingte Löschung und Widerspruch. Das zusätzlich beschriebene E-Mail-Opt-out bildet aus der eingegebenen Adresse einen Hash und nimmt diesen in die Sperrliste auf."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@id5.io",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://id5.io/legal/agreements/v4.4%20ID5%20Platform%20Privacy%20Policy%2020261019.pdf",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

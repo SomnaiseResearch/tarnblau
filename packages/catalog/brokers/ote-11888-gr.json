@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "ote-11888-gr",
+  "name": "OTE S.A. · 11888",
+  "legalName": null,
+  "website": "https://www.11888.gr",
+  "categories": [
+    "phone-directory"
+  ],
+  "jurisdictions": [
+    "GR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "OTE S.A. · 11888 appears in our catalog in this category: Telephone directories and reverse lookup services for private numbers.",
+    "de": "OTE betreibt das griechische Telefonverzeichnis 11888. Zu veröffentlichten Anschlüssen lassen sich Name, Telefonnummer und Anschrift finden. Ziffer 20.10 der gesonderten Festnetzbedingungen beschreibt die Berichtigung oder Löschung im einheitlichen Verzeichnis auf Antrag der Person, die den Anschluss nutzt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "customerprivacy@telekom.gr",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "phone"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.11888.gr/terms_of_use/privacy/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.11888.gr/white-pages/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.telekom.gr/pdf/TermsConditions/simvasi_tilefonikis_grammis.pdf#page=14",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

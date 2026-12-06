@@ -1,0 +1,48 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "geno-media-circle",
+  "name": "Geno Media Circle",
+  "legalName": null,
+  "website": "https://www.geno-media-circle.de",
+  "categories": [
+    "marketing-lists"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Geno Media Circle appears in our catalog in this category: Lists of consumers collected through contests, newsletters and partner offers and rented out for advertising.",
+    "de": "Kontaktdaten von Teilnehmern an Gewinnspielen und Umfragen können an Werbekunden, Marketingunternehmen und Callcenter weitergegeben werden. Der Anbieter verlangt Datum, Namen, Anliegen und Postanschrift. Als Betreff ist „AUSÜBUNG DER RECHTE“ angegeben."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@geno-media-circle.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.geno-media-circle.de/datenschutz.php",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "rejestr-io-pl",
+  "name": "Fundacja Moje Państwo · Rejestr.io",
+  "legalName": null,
+  "website": "https://rejestr.io",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Fundacja Moje Państwo · Rejestr.io appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Rejestr.io bereitet Daten zu Personen und Unternehmensverbindungen aus polnischen öffentlichen Registern auf, auch zu Personen ohne Nutzerkonto. Die Richtlinie nennt Löschung und Widerspruch. Eine Entfernung im Portal betrifft dessen eigenen Datenbestand."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "portal@rejestr.io",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://rejestr.io/regulamin/polityka-prywatnosci",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://rejestr.io/dokumenty/versions/40/pdf#page=9",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

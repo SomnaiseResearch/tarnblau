@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "implisense-de",
+  "name": "Implisense GmbH",
+  "legalName": null,
+  "website": "https://app.implisense.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Implisense GmbH appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Implisense verarbeitet im deutschen Datenbestand unter anderem öffentlich zugängliche Angaben zu Organmitgliedern und Gesellschaftern. Für dokumentierte Funktionen wie die Suche nach Verbindungen über Leitungspersonen beschreibt der Anbieter nach Widerspruch eine Ausgabesperre, für die er eine minimale Kennung speichert. Welche Bereitstellungen betroffen sind, hängt vom konkreten Datenbestand ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://app.implisense.com/de/datenschutz",
+    "postal": null,
+    "identifiers": [
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://app.implisense.com/de/datenschutz",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://implisense.com/de/faq",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

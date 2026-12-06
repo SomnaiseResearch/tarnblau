@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bde-cirbe-es",
+  "name": "Banco de España · CIRBE-Kreditregister",
+  "legalName": null,
+  "website": "https://sedeelectronica.bde.es",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Banco de España · CIRBE-Kreditregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "CIRBE ist das spanische Kreditrisikoregister und erfasst auch Kredite von Privatpersonen. Beanstandet werden unrichtige oder unvollständige Angaben. Banco de España leitet die Beschwerde an das meldende Institut weiter. Dieses prüft, berichtigt oder löscht die Meldung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://sedeelectronica.bde.es/sede/es/tramites/reclamacion-entidad-disconformidad-cirbe-p60.html",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://sedeelectronica.bde.es/sede/es/tramites/reclamacion-entidad-disconformidad-cirbe-p60.html",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://clientebancario.bde.es/pcb/es/menu-horizontal/podemosayudarte/cirbe/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

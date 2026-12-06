@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "crefo-birojs-lv",
+  "name": "AS CREFO Birojs",
+  "legalName": null,
+  "website": "https://crefobirojs.lv",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "LV"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "AS CREFO Birojs appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "CREFO betreibt ein eigenes lizenziertes lettisches Kreditinformationsregister. Es verarbeitet Meldungen von Dienstleistern zu Zahlungsverpflichtungen sowie Daten aus gesetzlich benannten Quellen. Betroffene können die Löschung fehlerhafter oder unrechtmäßig aufgenommener Angaben und die Einschränkung der Verarbeitung beantragen. Für die Richtigkeit der übermittelten Daten ist der jeweilige Melder verantwortlich."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datuaizsardziba@crefobirojs.lv",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://crefobirojs.lv/data-protection/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "vrisko-gr",
+  "name": "Newsphone Hellas S.A. · Vrisko.gr",
+  "legalName": null,
+  "website": "https://www.vrisko.gr",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "GR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Newsphone Hellas S.A. · Vrisko.gr appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "Vrisko veröffentlicht berufliche Kontaktdaten von Selbstständigen und Unternehmen. Für kostenlose Einträge beschreiben die Bedingungen die Löschung über eine unterschriebene Erklärung per E-Mail oder Fax."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@vrisko.gr",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.vrisko.gr/TermsAndConditions/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.vrisko.gr/TermsAndConditions/PrivacyPolicy/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://newsphone.gr/en/service-details/vrisko-gr/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

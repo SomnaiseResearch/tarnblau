@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "az-direct-at",
+  "name": "AZ Direct Österreich",
+  "legalName": null,
+  "website": "https://at.az-direct.com",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "AT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "AZ Direct Österreich appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Die Betroffenenrechte beziehen sich auf die österreichische Gesellschaft, einschließlich ihres Adressverlags. Der Anbieter beschreibt die Identitätsprüfung bei der Bearbeitung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@bertelsmann.at",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://at.az-direct.com/links/betroffenenrechte",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://at.az-direct.com/links/datenschutz-adressverlag",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

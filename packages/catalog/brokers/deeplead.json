@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "deeplead",
+  "name": "Deeplead",
+  "legalName": null,
+  "website": "https://www.deeplead.io",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Deeplead appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Für das Opt-out reichen E-Mail-Adresse oder LinkedIn-Profiladresse. Die vollständige Löschung kann per E-Mail beantragt werden."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@deeplead.io",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.deeplead.io/info/privacy-policy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.deeplead.io/opt-out",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

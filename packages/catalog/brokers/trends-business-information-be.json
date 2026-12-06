@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "trends-business-information-be",
+  "name": "Roularta Media Group · Trends Business Information",
+  "legalName": null,
+  "website": "https://trends-business-information.be",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "BE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Roularta Media Group · Trends Business Information appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Trends Top und Trends Pro verarbeiten Daten über Selbstständige, Geschäftsleitungen und berufliche Ansprechpartner. Der Anbieter nennt Widerspruch und Löschung als mögliche Betroffenenrechte. Für eine Berichtigung empfiehlt er Angaben zum Unternehmen, zum betroffenen Eintrag und zur gewünschten Änderung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@roularta.be",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://trends-business-information.be/faq-knowledge-base",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.roularta.com/privacybeleid/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://trendstop.knack.be/nl/algemene-voorwaarden-copyright-1052-6.aspx",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

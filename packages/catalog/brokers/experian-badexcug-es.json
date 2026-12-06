@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "experian-badexcug-es",
+  "name": "Experian · BADEXCUG",
+  "legalName": null,
+  "website": "https://www.experian.es",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Experian · BADEXCUG appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "BADEXCUG speichert Angaben über Zahlungsrückstände. Eine Löschung hängt von den Umständen der konkreten Forderung ab. Der Anbieter nennt als Alternative zur digitalen Strecke den Postweg."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://portaldelconsumidor.experian.es/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.experian.es/legal/salir-fichero",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.experian.es/legal/salir-fichero/tratamiento-datos",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://portaldelconsumidor.experian.es/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

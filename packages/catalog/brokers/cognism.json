@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "cognism",
+  "name": "Cognism",
+  "legalName": null,
+  "website": "https://help.cognism.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Cognism appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Die Bearbeitung im Portal beginnt nach Bestätigung der E-Mail. Die Datenschutzerklärung nennt ergänzend das Privacy-Team als Kontakt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@cognism.com",
+    "emailLanguages": [],
+    "formUrl": "https://cognism.privacy.saymine.io/cognism",
+    "postal": null,
+    "identifiers": [
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://help.cognism.com/hc/en-gb/articles/34012058297746-How-Are-Data-Subjects-Opt-Out-Requests-Actioned",
+      "supports": [
+        "exists",
+        "email",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.cognism.com/en/privacy-policy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

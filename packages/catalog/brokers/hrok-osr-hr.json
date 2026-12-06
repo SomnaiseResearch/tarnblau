@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "hrok-osr-hr",
+  "name": "Hrok d.o.o. · OSR-Kreditregister",
+  "legalName": null,
+  "website": "https://www.hrok.hr",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "HR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Hrok d.o.o. · OSR-Kreditregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Hrok betreibt den Austausch kroatischer Kredit- und Zahlungsverpflichtungsdaten zwischen teilnehmenden Finanzinstituten. Hrok nimmt Beschwerden über fehlerhafte oder veraltete Registerdaten entgegen. Das meldende Institut prüft die beanstandeten Angaben und berichtigt sie bei Bedarf im OSR. Für Verarbeitungen in eigener Verantwortung nennt Hrok einen gesonderten Datenschutzkontakt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.hrok.hr/osr-korisnici/prituzbe",
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.hrok.hr/osr-korisnici/prituzbe",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.hrok.hr/osr-korisnici",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.hrok.hr/politika-privatnosti",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "mediaposte-fr",
+  "name": "MEDIAPOSTE",
+  "legalName": null,
+  "website": "https://www.mediaposte.fr",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "MEDIAPOSTE appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "MEDIAPOSTE verarbeitet für Werbekampagnen Namen, Postanschriften, E-Mails und Telefonnummern aus Partnerquellen. Für den langfristigen Ausschluss von weiterer Werbung nach Widerspruch führt MEDIAPOSTE als Verantwortlicher eine Sperrliste. Die erforderlichen Abgleichdaten werden laut Charta mindestens drei Jahre gespeichert."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "exercicedesdroits@mediaposte.fr",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.mediaposte.fr/charte-dinformation/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.mediaposte.fr/donnees-personnelles/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

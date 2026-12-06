@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "loudingads-es",
+  "name": "LoudingAds S.L. · Werbe- und Verbraucherlisten",
+  "legalName": null,
+  "website": "https://loudingads.com",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "LoudingAds S.L. · Werbe- und Verbraucherlisten appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "LoudingAds verwaltet Werbelisten. Dieses Verfahren betrifft Verbraucherdaten, für die die spanische LoudingAds S.L. verantwortlich ist. Werbeabmeldung per E-Mail-Link, Widerspruch gegen Direktwerbung und Löschung des Bestands sind unterschiedliche Vorgänge. Für fremdverwaltete Listen entscheidet der jeweilige Verantwortliche."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@loudingads.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://loudingads.com/pp.html",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://loudingads.com/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

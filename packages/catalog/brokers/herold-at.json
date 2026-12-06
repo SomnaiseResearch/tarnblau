@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "herold-at",
+  "name": "HEROLD Business Data",
+  "legalName": null,
+  "website": "https://datasolutions.herold.at",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "AT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "HEROLD Business Data appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Der Adressverlag verarbeitet Daten aus öffentlichen Quellen, Befragungen und anderen Marketingdateien. Ein Sperrvermerk für Direktmarketing und eine vollständige Löschung haben unterschiedliche Wirkungen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@herold.at",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://datasolutions.herold.at/kontaktformular/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.herold.at/datenschutzerklaerung/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

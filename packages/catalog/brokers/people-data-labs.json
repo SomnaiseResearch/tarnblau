@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "people-data-labs",
+  "name": "People Data Labs",
+  "legalName": null,
+  "website": "https://privacy.peopledatalabs.com",
+  "categories": [
+    "data-enrichment"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "People Data Labs appears in our catalog in this category: Services that add contact details and attributes to existing customer records.",
+    "de": "Das Privacy Center nimmt Anfragen zum eigenen Datensatz entgegen. Die Datenschutzerklärung nennt zusätzliche Kontakte für den EWR und das Vereinigte Königreich."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://privacy.peopledatalabs.com/?modal=select-subject",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://privacy.peopledatalabs.com/policies?name=privacy-policy",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://privacy.peopledatalabs.com/?modal=select-subject",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

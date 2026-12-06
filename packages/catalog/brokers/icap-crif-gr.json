@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "icap-crif-gr",
+  "name": "ICAP CRIF Griechenland",
+  "legalName": null,
+  "website": "https://icapcrif.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "GR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "ICAP CRIF Griechenland appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Die Datenschutzerklärung erfasst Unternehmensinformationen und berufliche Kontaktdaten. Auch eine Datenbank mit Pressekontakten wird ausdrücklich genannt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@icapcrif.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://icapcrif.com/en/privacy-policy/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://icapcrif.com/privacy-policy/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "pharow-fr",
+  "name": "Pharow",
+  "legalName": null,
+  "website": "https://www.pharow.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Pharow appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Pharow führt französische Unternehmens- und Entscheiderdaten zusammen. Mit der Sperre wird die Person für alle Pharow-Kunden in der Suche unsichtbar. Bereits exportierte Daten werden vom jeweiligen Kunden bearbeitet."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@pharow.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.pharow.com/rgpd",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.pharow.com/politique-de-confidentialite",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.pharow.com/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

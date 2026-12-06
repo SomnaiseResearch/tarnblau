@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "apis-europe-bg",
+  "name": "APIS Europe",
+  "legalName": null,
+  "website": "https://apis.bg",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "BG"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "APIS Europe appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Das Registerprodukt bietet Angaben zu Geschäftsführern und anderen Vertretungsberechtigten. Änderungen an gesetzlich veröffentlichten Quellbeständen folgen eigenen Verfahren."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@apis.bg",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://apis.bg/assets/files/Privacy_Policy-PP.pdf#page=4",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.apis.bg/en/product/register-api-en",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

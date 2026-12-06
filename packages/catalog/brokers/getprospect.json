@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "getprospect",
+  "name": "GetProspect",
+  "legalName": null,
+  "website": "https://getprospect.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "GetProspect appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Die vorsorgliche Sperre gilt für GetProspects eigenen Datenbestand und ist auch ohne vorhandenes Profil möglich. Bereits von Dritten exportierte Kopien liegen außerhalb dieses Verfahrens."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "personal-data@getprospect.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "accepted-with-signed-mandate",
+    "identityCheck": "unknown",
+    "suppressionList": true,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://getprospect.com/help-center/data-and-privacy/remove-your-data",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://getprospect.com/help-center/data-and-privacy/is-it-legal",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://getprospect.com/trust",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

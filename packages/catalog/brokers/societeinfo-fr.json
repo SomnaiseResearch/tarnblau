@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "societeinfo-fr",
+  "name": "SocieteInfo",
+  "legalName": null,
+  "website": "https://societeinfo.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "SocieteInfo appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Betroffen sind Selbstständige und berufliche Ansprechpartner in Frankreich. Der Anbieter schreibt für die Entfernung ausdrücklich das verlinkte Löschformular vor."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://share.hsforms.com/14hYSqekRQqe-1i2O8ghf6Abmpir",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://societeinfo.com/privacy",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://share.hsforms.com/14hYSqekRQqe-1i2O8ghf6Abmpir",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

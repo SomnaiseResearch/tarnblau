@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "acxiom-de",
+  "name": "Acxiom Deutschland",
+  "legalName": null,
+  "website": "https://www.acxiom.de",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Acxiom Deutschland appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Die deutsche Verbraucher- und Firmendatenbank verarbeitet Adressdaten für Werbung und Adressabgleiche. Die Formularseite bietet auch einen E-Mail-Kontakt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.acxiom.de/datenschutzanfragen/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.acxiom.de/datenschutzanfragen/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.acxiom.de/datenschutz/datenschutzinformationen-fuer-verbraucher-und-firmendatenbank/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "uplead",
+  "name": "UpLead",
+  "legalName": null,
+  "website": "https://www.uplead.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "UpLead appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Das Opt-out betrifft die künftige Weitergabe oder den Verkauf der geschäftlichen Profildaten. Über dasselbe Formular lässt sich eine Auskunft anfordern."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.uplead.com/opt-out/",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.uplead.com/opt-out/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.uplead.com/privacy/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

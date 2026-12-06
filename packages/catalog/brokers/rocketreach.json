@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "rocketreach",
+  "name": "RocketReach",
+  "legalName": null,
+  "website": "https://rocketreach.co",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "RocketReach appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "RocketReach sammelt berufliche Profile aus öffentlichen Quellen und ermöglicht die Entfernung über sein Profilformular. Der Anbieter kann eine Identitätsprüfung verlangen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://rocketreach.co/remove-profile",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://rocketreach.co/remove-profile",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://rocketreach.co/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "rekvizitai-lt",
+  "name": "UAB Verslo žinios · Rekvizitai.lt",
+  "legalName": null,
+  "website": "https://rekvizitai.vz.lt",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "LT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "UAB Verslo žinios · Rekvizitai.lt appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "Rekvizitai veröffentlicht Namen, berufliche Kontaktdaten und Funktionen von Personen mit Unternehmensbezug. Die Richtlinie beschreibt Löschung und Widerspruch. Der Dienst prüft den benötigten Vertretungsnachweis und den passenden Einreichungsweg für den konkreten Fall."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://rekvizitai.vz.lt/kontaktai/",
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://rekvizitai.vz.lt/privatumo-politika/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://rekvizitai.vz.lt/kontaktai/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "merinfo-se",
+  "name": "Merinfo Sverige AB · Merinfo.se",
+  "legalName": null,
+  "website": "https://www.merinfo.se",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "SE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Merinfo Sverige AB · Merinfo.se appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "Die schwedische Suche zeigt Personen, Adressen und Telefonnummern. Merinfo nimmt Firmenangaben von seinem Entfernungsangebot aus und verweist zur Berichtigung öffentlicher Ausgangsdaten auf die jeweilige Quelle."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@merinfo.se",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.merinfo.se/om",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.merinfo.se/integritetspolicy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

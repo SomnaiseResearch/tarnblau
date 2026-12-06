@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "regis24",
+  "name": "Regis24",
+  "legalName": null,
+  "website": "https://www.regis24.de",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Regis24 appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Regis24 ermittelt Anschriften für berechtigte Vertragspartner. Bei einer Selbstauskunft prüft der Anbieter die Identität. Für einzelne Daten gelten Aufbewahrungs- und Prüffristen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutzbeauftragter@regis24.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.regis24.de/verbraucher-service/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://be.m.mail.regis24.de/asset/32%3Ainformationen-nach-art-14-dsgvo",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

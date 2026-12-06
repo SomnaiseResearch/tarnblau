@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "kaspr-fr",
+  "name": "Kaspr",
+  "legalName": null,
+  "website": "https://help.kaspr.io",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Kaspr appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Im Portal lässt sich die Entfernung einer einzelnen E-Mail-Adresse oder aller eigenen Kontaktdaten auswählen. Bei einem vollständigen Opt-out bittet Kaspr seine Kunden auch um die Entfernung gespeicherter Kontaktdaten."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://kaspr.privacy.saymine.io/kaspr",
+    "postal": null,
+    "identifiers": [
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://help.kaspr.io/fr/articles/8813768-comment-supprimer-vos-donnees-de-la-base-de-donnees-kaspr",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.kaspr.io/fr/politique-de-confidentialite",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://kaspr.privacy.saymine.io/kaspr",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

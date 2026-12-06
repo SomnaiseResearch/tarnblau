@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "ividence-newsli-fr",
+  "name": "Ividence SASU · Newsli-Media-Newsletter",
+  "legalName": null,
+  "website": "https://newsli-media.fr",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Ividence SASU · Newsli-Media-Newsletter appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "Die Zuordnung betrifft die von Ividence herausgegebenen Newsli-Media-Newsletter mit Werbung. Ividence erhält dafür private Kontaktdaten von Partnern, beispielsweise aus Gewinnspielen, und ist für den Versand gemeinsam mit ihnen verantwortlich. Die Abmeldung aus diesem Newsletterbestand ist ein anderer Vorgang als Löschung oder Werbewiderspruch. Für Verlagsnewsletter und die separate Anzeigenplattform gelten andere Verfahren und Zuständigkeiten."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@ividence.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://newsli-media.fr/home/politique-de-confidentialite/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://newsli-media.fr/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://newsli-media.fr/home/mentions-legales/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

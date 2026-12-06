@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "europro",
+  "name": "EURO-PRO",
+  "legalName": null,
+  "website": "https://www.europro.de",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "EURO-PRO appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "EURO-PRO übermittelt Adress- und Bonitätsinformationen an berechtigte Empfänger. Ein Widerspruch kann eine Darlegung der persönlichen Situation erfordern. Laufende Forderungen beeinflussen die Löschprüfung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@europro.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.europro.de/wp-content/uploads/2024/08/Information-nach-Art.-14-EU-DSGVO.pdf",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.europro.de/faq-zum-informationsschreiben-nach-artikel-14-dsgvo/index.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

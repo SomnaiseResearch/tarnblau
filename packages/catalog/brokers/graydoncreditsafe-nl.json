@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "graydoncreditsafe-nl",
+  "name": "Creditsafe Nederland B.V. · GraydonCreditsafe",
+  "legalName": null,
+  "website": "https://www.creditsafe.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "NL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Creditsafe Nederland B.V. · GraydonCreditsafe appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "GraydonCreditsafe verarbeitet auch personenbezogene Geschäftsdaten von Inhabern und Geschäftsleitungen. Ein Marketingwiderspruch beendet die Verwendung für Direktmarketing einschließlich Prospects. Der Anbieter prüft Löschanträge für andere Zwecke gesondert."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "avg@graydoncreditsafe.nl",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.creditsafe.com/nl/nl/meer/support/uw-onderneming-uw-privacy.html",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.creditsafe.com/content/dam/nl/legal/creditsafe-notificatiebrief-nl.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

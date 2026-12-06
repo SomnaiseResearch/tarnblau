@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "tagadamedia-fr",
+  "name": "Tagadamedia · Gewinnspiel-Werbedaten",
+  "legalName": null,
+  "website": "https://contest-fr.tagadamedia.com",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Tagadamedia · Gewinnspiel-Werbedaten appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Tagadamedia erhebt private Kontaktdaten bei Gewinnspielen und gibt sie nach Einwilligung an benannte Werbepartner weiter. Das Abmeldezentrum ordnet Werbeeinwilligungen über die bei der Teilnahme verwendete E-Mail-Adresse zu. Dortiges Abmelden und eine Löschung beim Anbieter sind getrennte Verfahren. Empfänger können für ihre eigenen Bestände selbst verantwortlich sein."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@tagadamedia.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://contest-fr.tagadamedia.com/about/rgpd",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://subscription-fr.tagadamedia.com/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://contest-fr.tagadamedia.com/partners",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

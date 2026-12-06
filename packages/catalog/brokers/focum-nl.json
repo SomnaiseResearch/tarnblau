@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "focum-nl",
+  "name": "Focum Groep B.V.",
+  "legalName": null,
+  "website": "https://www.focum.nl",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "NL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Focum Groep B.V. appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Focum sammelt in den Niederlanden Identitäts- und Kontaktdaten sowie Angaben zu Zahlungen und Verbindlichkeiten. Auftraggeber erhalten unter anderem angereicherte Kontaktdaten und Bonitätsprüfungen. Löschung ist nach den Voraussetzungen des konkreten Falls möglich."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.focum.nl/consumenten/inzageverzoeken/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.focum.nl/consumenten/inzageverzoeken/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.focum.nl/over-ons/privacy-statement-focum/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.focum.nl/privacyverklaring-focum-uitgebreid/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.focum.nl/consumenten/wat-doet-focum-/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

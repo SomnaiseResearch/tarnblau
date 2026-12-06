@@ -1,0 +1,48 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "panadress",
+  "name": "panadress marketing intelligence",
+  "legalName": null,
+  "website": "https://www.panadress.de",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "panadress marketing intelligence appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Für Werbewidersprüche speichert panadress Name und Anschrift in der eigenen Sperrdatei. Je nach Werbekanal kann auch die E-Mail-Adresse dazugehören."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@panadress.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.panadress.de/datenschutz/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

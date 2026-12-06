@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bik-pl",
+  "name": "Biuro Informacji Kredytowej · BIK",
+  "legalName": null,
+  "website": "https://www.bik.pl",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Biuro Informacji Kredytowej · BIK appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Bei Daten aus einem Kreditvertrag muss das meldende Finanzinstitut Berichtigung oder Löschung veranlassen. Eigene Kunden- und Portaldaten bearbeitet BIK direkt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.bik.pl/rodo",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.bik.pl/rodo",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.bik.pl/pomoc",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

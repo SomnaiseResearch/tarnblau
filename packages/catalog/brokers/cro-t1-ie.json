@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "cro-t1-ie",
+  "name": "Companies Registration Office · Irisches Unternehmensregister",
+  "legalName": null,
+  "website": "https://cro.ie",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "IE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Companies Registration Office · Irisches Unternehmensregister appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "CRO führt das irische Unternehmensregister. Im Ausnahmeverfahren T1 kann bei einer neuen Meldung die Geschäftsanschrift anstelle der privaten Wohnanschrift eines Company Officers verwendet werden. Bereits registrierte Dokumente bleiben von T1 unberührt. Die genehmigte Ausnahme setzt voraus, dass die Wohnanschrift in späteren Meldungen weiterhin nicht angegeben wird."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://cro.ie/post-registration/company-post/officer-address-disclosure/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://cro.ie/post-registration/company-post/officer-address-disclosure/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.cro.ie/wp-content/uploads/2024/04/T1-v1.2-fillable.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

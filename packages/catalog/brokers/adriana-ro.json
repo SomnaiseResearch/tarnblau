@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "adriana-ro",
+  "name": "Infoshare Consulting S.R.L. · Adriana.ro",
+  "legalName": null,
+  "website": "https://www.adriana.ro",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "RO"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Infoshare Consulting S.R.L. · Adriana.ro appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Adriana bezieht Daten von Gesellschaftern und Geschäftsführern aus öffentlichen Registern. Nach begründeter Löschung oder anerkanntem Widerspruch setzt Adriana eine Sperre für den Namen bei jeder betroffenen CUI. Sie verhindert die Anzeige auch nach einem erneuten Import. Auf Anfrage kann Adriana weitere betroffene Firmen ermitteln."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "hello@infoshare.ro",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.adriana.ro/stergere-date",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.adriana.ro/confidentialitate",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

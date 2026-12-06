@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "artemis-credit-bureau-cy",
+  "name": "Artemis Credit Bureau",
+  "legalName": null,
+  "website": "https://www.artemis.com.cy",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "CY"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Artemis Credit Bureau appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Der zyprische Datenaustausch führt Identitätsdaten, Kreditverträge, Bonitätswerte und bestimmte Angaben zu Gerichtsverfahren, Schecks und Insolvenzen. Die Richtlinie beschreibt die auf einer gesetzlichen Verpflichtung beruhende Verarbeitung und den dafür geltenden Berichtigungsweg."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://artemis.com.cy/en/products/credit-report/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.artemis.com.cy/en/artemis-bureau-privacy-notice/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://artemis.com.cy/en/products/credit-report/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.artemis.com.cy/en/individuals-businesses/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

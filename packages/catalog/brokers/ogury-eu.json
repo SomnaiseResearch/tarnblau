@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "ogury-eu",
+  "name": "Ogury Limited · Werbeplattform",
+  "legalName": null,
+  "website": "https://www.ogury.com",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Ogury Limited · Werbeplattform appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "Ogury ordnet Werbedaten pseudonymen Browser- und Gerätekennungen zu. Für Betroffene im EWR beschreibt die Werberichtlinie die Löschung und den Widerruf der Einwilligung. Das Portal nennt daneben den Widerspruch gegen Verkauf und Weitergabe als eigene Auswahl. Die Richtlinie beschreibt diesen Opt-out als US-Recht und dokumentiert keine dauerhafte Sperre einer Mobil-Werbe-ID nach EU-Löschung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@ogury.co",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "advertisingId"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.ogury.com/user-choice-portal/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://privacy.ogury.com/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

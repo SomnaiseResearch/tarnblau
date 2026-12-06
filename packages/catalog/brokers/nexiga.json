@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "nexiga",
+  "name": "Nexiga · B2B-Firmendaten",
+  "legalName": null,
+  "website": "https://nexiga.com",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Nexiga · B2B-Firmendaten appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "Nexiga bietet zu Firmenadressen auf Anfrage Ansprechpartner, E-Mail und Telefon an. Ein personenbezogener Antrag bezieht sich auf diesen B2B-Bestand. Andere Produkte beschreiben anonymisierte Gebäudedaten."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutzbeauftragter@nexiga.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://nexiga.com/datensuche/spezialdaten-firmen/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://nexiga.com/daten/firmenadressen/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://nexiga.com/datenschutz/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

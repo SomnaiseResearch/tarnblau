@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "e2ma-de",
+  "name": "E2Ma",
+  "legalName": null,
+  "website": "https://e2ma.de",
+  "categories": [
+    "marketing-lists"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "E2Ma appears in our catalog in this category: Lists of consumers collected through contests, newsletters and partner offers and rented out for advertising.",
+    "de": "E2Ma gibt bestätigte Kontaktadressen mit Werbeeinwilligung an Partner und Sponsoren. Für Anfragen den konkreten Teilnahmevorgang oder die betreffende Adresse bezeichnen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@oliro.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://e2ma.de/home/datenschutz/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://e2ma.de/datenschutz-2/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

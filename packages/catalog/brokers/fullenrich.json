@@ -1,0 +1,53 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "fullenrich",
+  "name": "FullEnrich",
+  "legalName": null,
+  "website": "https://fullenrich.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "FullEnrich appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "FullEnrich ist für die eigene Suchdatenbank und die Rückwärtssuche nach E-Mail-Adressen Verantwortlicher. Datenanreicherung im Kundenauftrag hat einen eigenen Verantwortlichen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "support@fullenrich.com",
+    "emailLanguages": [],
+    "formUrl": "https://dsar.fullenrich.com/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://fullenrich.com/privacy-policy",
+      "supports": [
+        "exists",
+        "email",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://dsar.fullenrich.com/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

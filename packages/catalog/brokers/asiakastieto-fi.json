@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "asiakastieto-fi",
+  "name": "Suomen Asiakastieto · Entscheiderdaten",
+  "legalName": null,
+  "website": "https://www.asiakastieto.fi",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Suomen Asiakastieto · Entscheiderdaten appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Der Kontaktweg betrifft die Weitergabe von Entscheiderdaten an Marketingkunden. Nach einer Offenlegung sind die Empfänger für ihren eigenen Bestand verantwortlich. Eine Werbesperre ist gesondert zu dokumentieren."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "asiakaspalvelu@asiakastieto.fi",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.asiakastieto.fi/web/en/about-us/data-protection/maintenance-and-use-of-company-and-decision-maker-data-for-marketing-purposes.html",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

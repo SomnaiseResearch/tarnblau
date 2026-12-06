@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "krd-big-pl",
+  "name": "Krajowy Rejestr Długów BIG S.A.",
+  "legalName": null,
+  "website": "https://konsument.krd.pl",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Krajowy Rejestr Długów BIG S.A. appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Das polnische Schuldnerregister führt Forderungsdaten von meldenden Gläubigern über Verbraucher und Unternehmen. Ist ein Eintrag überholt oder unrichtig, beschreibt KRD die Aktualisierung oder Löschung über den Gläubiger und einen belegten Widerspruch an KRD. Der Weg bezieht sich auf den konkreten Eintrag."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "sprzeciwy@krd.pl",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://konsument.krd.pl/dokumenty/wniosek-o-usuniecie-lub-aktualizacje-informacji-gospodarczej-26-05-2020v2#page=1",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://krd.pl/blog/wykreslenie-i-usuniecie-z-rejestru-krd-po-splacie",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://krd.pl/blog/krd-i-konsekwencje-wpisu-dla-dluznika",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

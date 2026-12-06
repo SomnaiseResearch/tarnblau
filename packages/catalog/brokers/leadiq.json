@@ -1,0 +1,60 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "leadiq",
+  "name": "LeadIQ",
+  "legalName": null,
+  "website": "https://leadiq.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "US"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "LeadIQ appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "LeadIQ stellt berufliche Kontaktdaten für Vertrieb und Personalgewinnung bereit. Für entfernte Profile sagt der Anbieter die Aufnahme in seine Sperrliste zu."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@leadiq.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://leadiq.com/legal/privacy-policy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://leadiq.com/request-removal",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://leadiq.com/privacy-resource/gdpr-faq",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "companywall-hr",
+  "name": "CompanyWall Kroatien",
+  "legalName": null,
+  "website": "https://www.companywall.hr",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "HR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "CompanyWall Kroatien appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "CompanyWall in Zagreb veröffentlicht Wirtschaftsinformationen, auch über natürliche Personen mit selbstständiger Tätigkeit. Die Anbietererklärung beschreibt das Löschrecht und Aufbewahrungsausnahmen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "gdpr@companywall.hr",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.companywall.hr/privatnost",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.companywall.hr/Home/PersonalData",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

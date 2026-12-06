@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "golden-guide-xo-gr",
+  "name": "Golden Guide · Χρυσός Οδηγός · xo.gr",
+  "legalName": null,
+  "website": "https://www.xo.gr",
+  "categories": [
+    "professional-directory"
+  ],
+  "jurisdictions": [
+    "GR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Golden Guide · Χρυσός Οδηγός · xo.gr appears in our catalog in this category: Directories of professionals such as doctors, lawyers or tradespeople.",
+    "de": "Golden Guide veröffentlicht griechische Berufs- und Unternehmenseinträge mit Namen und Kontaktdaten. Die in den Bedingungen separat beschriebene Löschung eines xo.gr-Nutzerkontos betrifft das Konto und seine Bewertungen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.xo.gr/oroi-chrisis-kai-politiki-prostasias-dedomenon/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.xo.gr/oroi-chrisis-kai-politiki-prostasias-dedomenon/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.xo.gr/help-faq/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://corporate.xo.gr/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

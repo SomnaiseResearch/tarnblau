@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "brekiadata-es",
+  "name": "BREKIADATA S.L.",
+  "legalName": null,
+  "website": "https://www.brekiadata.com",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "BREKIADATA S.L. appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "BrekiaData verkauft in Spanien Listen mit öffentlich verfügbaren Geschäfts- und Kontaktdaten von Unternehmen und Selbstständigen. Es nimmt Löschung und Widerspruch per E-Mail entgegen. Bei den laut Anbieter halbjährlichen Aktualisierungen aus öffentlichen Quellen können ausgeschlossene Daten erneut erscheinen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@brekiadata.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.brekiadata.com/privacidad/empresas-y-profesionales/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.brekiadata.com/faq/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "compass-at",
+  "name": "Compass-Verlag GmbH",
+  "legalName": null,
+  "website": "https://compass.at",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "AT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Compass-Verlag GmbH appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Compass bietet Daten aus österreichischen Firmen- und Berufsregistern entgeltlich an und führt ein historisches Archiv. Die Prüfung eines personenbezogenen Eintrags hängt auch von seiner Quelle und dem Archivzweck ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@compass.at",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://compass.at/de/datenschutzerklaerung",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://compass.at/de/impressum-agb",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

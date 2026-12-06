@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "entyrix-eu",
+  "name": "Inger s.r.o. · Entyrix",
+  "legalName": null,
+  "website": "https://entyrix.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "AT",
+    "CZ",
+    "DE",
+    "EE",
+    "FI",
+    "FR",
+    "HR",
+    "IE",
+    "LT",
+    "LV",
+    "SI",
+    "SK"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Inger s.r.o. · Entyrix appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Der slowakische Anbieter führt Daten aus europäischen Registern zusammen, darunter Angaben zu Organmitgliedern, wirtschaftlich Berechtigten und Einzelunternehmen. Entyrix bietet Widerspruch und Einschränkung während der Prüfung an. Eine Löschung kommt bei Entfernung in der Quelle, Wegfall der Rechtsgrundlage oder einem überwiegenden Widerspruch in Betracht. Die Länder sind in der Richtlinie für öffentliche Register ausdrücklich aufgeführt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://entyrix.com/privacy-request",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://entyrix.com/privacy-request",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://entyrix.com/api/v1/public/public-records-privacy-policy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

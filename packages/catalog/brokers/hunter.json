@@ -1,0 +1,64 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "hunter",
+  "name": "Hunter",
+  "legalName": null,
+  "website": "https://hunter.io",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Hunter appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Hunter entfernt Daten zu einer geschäftlichen E-Mail-Adresse aus seinen Produkten. Bereits exportierte Kundenkopien können fortbestehen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@hunter.io",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "accepted-with-signed-mandate",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://hunter.io/transparency/content-policy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://help.hunter.io/en/articles/2020343-remove-your-data-from-hunter",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://hunter.io/claim",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

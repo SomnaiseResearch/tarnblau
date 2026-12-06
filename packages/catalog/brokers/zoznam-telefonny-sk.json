@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "zoznam-telefonny-sk",
+  "name": "Zoznam, s.r.o. · Telefónny zoznam",
+  "legalName": null,
+  "website": "https://telefonny.zoznam.sk",
+  "categories": [
+    "phone-directory"
+  ],
+  "jurisdictions": [
+    "SK"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Zoznam, s.r.o. · Telefónny zoznam appears in our catalog in this category: Telephone directories and reverse lookup services for private numbers.",
+    "de": "Zoznam veröffentlicht in der Slowakei von Telekommunikationsanbietern bezogene Telefonnummern, Namen und Adressen. Auf Löschantrag entfernt der Anbieter den Eintrag aus seinem Online-Verzeichnis und informiert den liefernden Netzbetreiber. Bei unrichtigen Quelldaten verweist er an den jeweiligen Anbieter."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "telefonny.zoznam@zoznam.sk",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://telefonny.zoznam.sk/pravne-informacie",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

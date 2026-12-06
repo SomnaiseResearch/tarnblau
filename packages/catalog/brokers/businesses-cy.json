@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "businesses-cy",
+  "name": "Businesses Cyprus · Businesses.cy",
+  "legalName": null,
+  "website": "https://businesses.cy",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "CY"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Businesses Cyprus · Businesses.cy appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "Businesses Cyprus veröffentlicht Kontaktdaten gewerblicher Betriebe im Gebiet unter Kontrolle der Republik Zypern, darunter Angaben, die bei Einzelunternehmen einer Person zugeordnet sein können. Bei bestätigter Entfernung setzt das Verzeichnis eine interne Sperrmarkierung, die laut Anbieter auch bei späteren Datenimporten eine erneute Aufnahme verhindert."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://businesses.cy/remove-listing",
+    "postal": null,
+    "identifiers": [
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://businesses.cy/remove-listing",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://businesses.cy/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://businesses.cy/bot",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

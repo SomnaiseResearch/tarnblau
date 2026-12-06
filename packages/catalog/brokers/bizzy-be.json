@@ -1,0 +1,53 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bizzy-be",
+  "name": "Bizzy",
+  "legalName": null,
+  "website": "https://bizzy.ai",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "BE",
+    "NL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Bizzy appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Bizzy kombiniert Unternehmensregister, amtliche Veröffentlichungen und professionelle Quellen. Gelistete Personen können eine Löschung verlangen und der Nutzung für Direktmarketing widersprechen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@bizzy.ai",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://bizzy.ai/legal/privacy-statement",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://bizzy.ai/gdpr",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

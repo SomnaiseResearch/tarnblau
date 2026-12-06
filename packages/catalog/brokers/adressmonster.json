@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "adressmonster",
+  "name": "AdressMonster",
+  "legalName": null,
+  "website": "https://adressmonster.de",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "DE",
+    "AT",
+    "CH"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "AdressMonster appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "AdressMonster vertreibt Firmenadressen. Für das Formular sind Name, Postleitzahl, Ort und E-Mail vorgesehen. Nach der Bestätigung über den E-Mail-Link erhält der Anbieter die Anfrage."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://adressmonster.de/dsgvo",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://adressmonster.de/dsgvo",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://adressmonster.de/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

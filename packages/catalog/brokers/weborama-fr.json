@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "weborama-fr",
+  "name": "Weborama SAS",
+  "legalName": null,
+  "website": "https://www.weborama.com",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Weborama SAS appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "Weborama erstellt pseudonyme Interessenprofile aus dem Nutzungsverhalten auf Websites und bietet Lösch- und Widerspruchsanfragen an. Der gesonderte Cookie-Widerspruch entfernt die Werbekennung im jeweils verwendeten Browser und stoppt die weitere Profilbildung dort. Weborama gibt für das Opt-out-Cookie eine Lebensdauer von fünf Jahren an."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@weborama.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.weborama.com/privacy-fr",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.weborama.com/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "nomination-fr",
+  "name": "Nomination",
+  "legalName": null,
+  "website": "https://www.nomination.fr",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Nomination appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Die Datenbank enthält Profile beruflicher Entscheidungsträger. Die persönliche Benachrichtigung enthält einen Link zur Bearbeitung bzw. Entfernung des eigenen Profils."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@nomination.fr",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.nomination.fr/wp-content/uploads/2026/10/Politique-de-confidentialite-et-protection-des-donnees-a-caractere-personnel-2026.pdf",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.nomination.fr/protection-des-donnees-personnelles/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

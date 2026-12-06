@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "editus-lu",
+  "name": "Editus Luxembourg S.A. · D’Telefonsbuch",
+  "legalName": null,
+  "website": "https://www.editus.lu",
+  "categories": [
+    "phone-directory"
+  ],
+  "jurisdictions": [
+    "LU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Editus Luxembourg S.A. · D’Telefonsbuch appears in our catalog in this category: Telephone directories and reverse lookup services for private numbers.",
+    "de": "Der Antrag betrifft die Editus-Suchmaschine und das luxemburgische Telefonbuch D’Telefonsbuch. Für einen Widerspruch, der alle luxemburgischen Telefonauskünfte erreicht, verweist Editus auf den jeweiligen Telefonanbieter."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.editus.lu/de/rechte-an-personenbezogenen-daten",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address",
+      "phone",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.editus.lu/de/rechte-an-personenbezogenen-daten",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://webfiles.luxweb.com/files/gdpr/politique-vie-privee.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

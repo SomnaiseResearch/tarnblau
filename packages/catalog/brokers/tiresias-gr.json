@@ -1,0 +1,63 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "tiresias-gr",
+  "name": "TIRESIAS S.A. · Banking Information Systems",
+  "legalName": null,
+  "website": "https://www.tiresias.gr",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "GR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "TIRESIAS S.A. · Banking Information Systems appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Die griechische Auskunftei führt u. a. Daten zu Zahlungsausfällen, Krediten, Insolvenzen und Hypotheken. Löschmöglichkeiten und Aufbewahrung hängen vom jeweiligen Datenbestand ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "customerservice@tiresias.gr",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address",
+      "phone"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.tiresias.gr/el/idiotes/exypiretisi-koinou/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.tiresias.gr/media/w1elhsh5/e-ek-02-1-aitisi-fysikou-prosopou-15.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.tiresias.gr/media/kljhbcbb/2024-10-geniki-politiki-epexergasias-prosopikon-dedomenon_en-final.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

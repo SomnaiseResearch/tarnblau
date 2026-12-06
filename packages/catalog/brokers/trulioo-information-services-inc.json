@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "trulioo-information-services-inc",
+  "name": "Trulioo · Unternehmensprüfung",
+  "legalName": null,
+  "website": "https://www.trulioo.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Trulioo · Unternehmensprüfung appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Für Unternehmensprüfungen führt Trulioo unter anderem Angaben zu Geschäftsführern und wirtschaftlich Berechtigten zusammen. Anfragen an Trulioo betreffen Daten, für die das Unternehmen selbst verantwortlich ist. Bei einer Identitätsprüfung im Auftrag ist der jeweilige Kunde zuständig."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@trulioo.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.trulioo.com/services-privacy-policy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://developer.trulioo.com/reference/guide-business-verification",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.datarequests.org/company/trulioo-information-services-inc/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

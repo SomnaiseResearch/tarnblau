@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "termene-ro",
+  "name": "Termene Just",
+  "legalName": null,
+  "website": "https://suport.termene.ro",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "RO"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Termene Just appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Zum recherchierbaren Bestand gehören vertretungsberechtigte Personen, Gesellschafter und Aktionäre. Die Erklärung berücksichtigt Löschanträge in begründeten Fällen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dataprotection@termene.ro",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://suport.termene.ro/ro/knowledge/politica-de-confidentialitate",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://suport.termene.ro/ro/knowledge/asociati-si-administratori",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

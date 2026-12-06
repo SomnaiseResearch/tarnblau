@@ -1,0 +1,70 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "jaarrekening-be",
+  "name": "Velosofy BV · Jaarrekening.be",
+  "legalName": null,
+  "website": "https://jaarrekening.be",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "BE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Velosofy BV · Jaarrekening.be appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Jaarrekening.be führt belgische Unternehmensinformationen aus öffentlichen Quellen zusammen. Die Oberfläche zeigt unter anderem Personenprofile, Leitungsmandate, Beteiligungen und Adressen. Der Löschantrag betrifft die Veröffentlichung bei Jaarrekening.be."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://jaarrekening.be/nl/data-removal",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email",
+      "profileUrl"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://jaarrekening.be/nl/data-removal",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://jaarrekening.be/nl/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://jaarrekening.be/nl/terms",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://jaarrekening.be/nl/contact",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

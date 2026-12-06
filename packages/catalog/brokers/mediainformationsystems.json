@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "mediainformationsystems",
+  "name": "Media Information Systems Deutschland",
+  "legalName": null,
+  "website": "https://www.mediainformationsystems.de",
+  "categories": [
+    "marketing-lists"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Media Information Systems Deutschland appears in our catalog in this category: Lists of consumers collected through contests, newsletters and partner offers and rented out for advertising.",
+    "de": "Die postalischen Adressen stehen Werbekunden über Partner zur Verfügung. Beim Werbewiderspruch wird eine Sperre gespeichert. Für eine vollständige Löschung muss diese ausdrücklich verlangt werden."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.mediainformationsystems.de/#kontakt",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.mediainformationsystems.de/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.mediainformationsystems.de/#kontakt",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

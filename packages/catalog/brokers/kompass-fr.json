@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "kompass-fr",
+  "name": "Kompass SA",
+  "legalName": null,
+  "website": "https://fr.solutions.kompass.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Kompass SA appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Die französische Erklärung erfasst Personen in der B2B-Datenbank. Sie beschreibt Widerspruch und Löschung. Die notwendigen Angaben sind vom Datenbestand und Verfahren abhängig."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@kompass.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email",
+      "address",
+      "phone"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://fr.solutions.kompass.com/politique-generale-confidentialite-donnees/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://fr.solutions.kompass.com/wp-content/uploads/politique-generale-confidentialite-kompass-sa.pdf#page=6",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

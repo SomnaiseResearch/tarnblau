@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "altares-fr",
+  "name": "Altares D&B · Manageo",
+  "legalName": null,
+  "website": "https://www.manageo.fr",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Altares D&B · Manageo appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Altares verwaltet und vertreibt für Manageo eine französische B2B-Datenbank, auch mit personenbezogenen Angaben zu Organmitgliedern und beruflichen Kontakten."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "data-gouvernance@altares.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.manageo.fr/infos/politique-gestion-donnees.html",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.manageo.fr/infos/mentions-legales.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

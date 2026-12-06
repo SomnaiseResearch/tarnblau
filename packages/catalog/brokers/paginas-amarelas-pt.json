@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "paginas-amarelas-pt",
+  "name": "Páginas Amarelas S.A. · pai.pt",
+  "legalName": null,
+  "website": "https://www.pai.pt",
+  "categories": [
+    "professional-directory"
+  ],
+  "jurisdictions": [
+    "PT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Páginas Amarelas S.A. · pai.pt appears in our catalog in this category: Directories of professionals such as doctors, lawyers or tradespeople.",
+    "de": "Das portugiesische Berufs- und Branchenverzeichnis zeigt auch namentliche Einträge von Berufstätigen. Der Betreiber verarbeitet u. a. Namen, Anschriften, Telefonnummern und E-Mail-Adressen. Die Richtlinie beschreibt Ausnahmen bei Vertrags- und gesetzlichen Pflichten."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@paginasamarelas.pt",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.pai.pt/info/privacy-policy",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.pai.pt/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

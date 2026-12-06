@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "yellow-pages-malta",
+  "name": "Yellow Pages (Malta) Ltd · Yellow",
+  "legalName": null,
+  "website": "https://www.yellow.com.mt",
+  "categories": [
+    "professional-directory"
+  ],
+  "jurisdictions": [
+    "MT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Yellow Pages (Malta) Ltd · Yellow appears in our catalog in this category: Directories of professionals such as doctors, lawyers or tradespeople.",
+    "de": "Yellow verarbeitet auf Malta und Gozo Namen, berufliche Angaben, Anschriften, E-Mail-Adressen und Telefonnummern. Es bezieht berufliche Daten auch aus öffentlichen Quellen und kann Identität, Anschrift und Kontaktdaten aus Verzeichniseinträgen an Suchdienste und weitere Websites übermitteln."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@yellow.com.mt",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.yellow.com.mt/corporate/legal/privacy-policy/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://careers.yellow.com.mt/privacy-policy-recruitment",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

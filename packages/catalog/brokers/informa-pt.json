@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "informa-pt",
+  "name": "Informa D&B Portugal",
+  "legalName": null,
+  "website": "https://www.informadb.pt",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "PT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Informa D&B Portugal appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Die portugiesische Datenbank enthält auch Angaben zu Einzelunternehmern und Personen mit Unternehmensbezug. Für Einzelunternehmer gilt ein eigener Datenschutzhinweis mit demselben Kontakt."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "protecaodedados@informadb.pt",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.informadb.pt/pt/quem-somos/governance/privacidade/informacao-aos-titulares-de-dados-pessoais-que-constam-na-base-de-dados-informa-db/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.informadb.pt/pt/quem-somos/governance/privacidade/informacao-aos-empresarios-em-nome-individual/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

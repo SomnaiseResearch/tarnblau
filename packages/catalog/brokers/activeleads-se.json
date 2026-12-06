@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "activeleads-se",
+  "name": "Active Leads AB",
+  "legalName": null,
+  "website": "https://www.activeleads.se",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "SE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Active Leads AB appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "Der schwedische Anbieter verkauft Telefonlisten und vermittelt qualifizierte Kontakte. Das Formular fragt auch nach der Telefonnummer. Active Leads erläutert, dass eine Aufnahme in die Sperrliste erneute Kontaktvermittlung verhindern kann."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.activeleads.se/copy-of-om-oss?lang=en",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.activeleads.se/copy-of-om-oss?lang=en",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.activeleads.se/?lang=en",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

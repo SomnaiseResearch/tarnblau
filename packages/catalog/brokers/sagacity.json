@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "sagacity",
+  "name": "Sagacity · My Data Choices",
+  "legalName": null,
+  "website": "https://www.mydatachoices.co.uk",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "GB"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Sagacity · My Data Choices appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Sagacity verwendet einen minimalen Sperrdatensatz, um spätere passende Datenlieferungen in seinen Marketingbeständen zu verwerfen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.mydatachoices.co.uk/Suppress",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.mydatachoices.co.uk/Suppress",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.mydatachoices.co.uk/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

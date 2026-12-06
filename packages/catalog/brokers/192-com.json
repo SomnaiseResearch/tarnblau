@@ -1,0 +1,49 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "192-com",
+  "name": "192.com",
+  "legalName": null,
+  "website": "https://www.192.com",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "GB"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "192.com appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "192.com gleicht nach einer Entfernung künftige Datenlieferungen mit Namen und Postleitzahl ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.192.com/c01/new-request/",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.192.com/c01/new-request/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

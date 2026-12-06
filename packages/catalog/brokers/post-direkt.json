@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "post-direkt",
+  "name": "Deutsche Post Direkt",
+  "legalName": null,
+  "website": "https://service.postdirekt.de",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Deutsche Post Direkt appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Bei vollständiger Löschung entfällt auch der Eintrag in der Werbesperrliste. Bereits für den Versand vorbereitete Briefe können weiterhin eintreffen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@postdirekt.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://service.postdirekt.de/portal/download/dp-direkt-informationen-zur-dv-fuer-av-und-adressabgleich.pdf",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.deutschepost.de/de/d/deutsche-post-direkt/deutsche-post-direkt-datenschutz.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

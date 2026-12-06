@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "schober",
+  "name": "Capaneo (vormals Schober)",
+  "legalName": null,
+  "website": "https://capaneo.de",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Capaneo (vormals Schober) appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Capaneo verarbeitet unter anderem Kontakt- und Zielgruppendaten für Direktmarketing. Betroffene können der Werbung widersprechen oder die Löschung der zu ihrer Person verarbeiteten Daten verlangen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@capaneo.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://capaneo.de/datenschutz/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "eniro-se",
+  "name": "Eniro",
+  "legalName": null,
+  "website": "https://uppdatera.eniro.se",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "SE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Eniro appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "Die Selbstbedienung betrifft die Sichtbarkeit in der Personensuche. Die gesonderte Löschanfrage betrifft Eniros Datenbestände. Angaben früherer oder bestehender Kundinnen und Kunden können aufgrund anderer Vorschriften gespeichert bleiben."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://uppdatera.eniro.se/person",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://uppdatera.eniro.se/person",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.eniro.se/kontakt",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.eniro.se/hjalp/villkor/lankpolicy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.eniro.se/hjalp/villkor/integritetspolicy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://static5.eniro.com/rfi/RTBF_SE.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

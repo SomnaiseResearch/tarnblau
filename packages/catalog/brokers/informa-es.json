@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "informa-es",
+  "name": "INFORMA D&B",
+  "legalName": null,
+  "website": "https://www.informa.es",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "INFORMA D&B appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Der Betreff lautet „Protección de Datos“. Im Antrag die zugehörige Firma benennen, soweit bekannt. Der Anbieter prüft Löschung und Widerspruch auch für die Weitergabe von Kontaktdaten an Dritte für Direktmarketing."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "clientes@informa.es",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.informa.es/textos-legales",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

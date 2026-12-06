@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "inforegister-ee",
+  "name": "Register OÜ · Inforegister",
+  "legalName": null,
+  "website": "https://www.inforegister.ee",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "EE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Register OÜ · Inforegister appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Inforegister führt estnische Unternehmens- und Personenprofile mit beruflichen Rollen, wirtschaftlich Berechtigten und Geschäftskontakten. Der Formularweg dient der Einschränkung der öffentlichen Sichtbarkeit des eigenständigen Personenprofils. Angaben zu beruflichen Funktionen können in Unternehmensprofilen weiter angezeigt werden, wenn dafür eine Rechtsgrundlage besteht."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.inforegister.ee/profiili_piiramine/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.inforegister.ee/profiili_piiramine/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://group.kreedix.ee/isikuprofiili-nahtavuse-piiramise-kord/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://group.kreedix.ee/privaatsuspoliitika/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.inforegister.ee/en/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

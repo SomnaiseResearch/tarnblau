@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "abis",
+  "name": "ABIS GmbH",
+  "legalName": null,
+  "website": "https://www.abis-online.de",
+  "categories": [
+    "data-enrichment"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "ABIS GmbH appears in our catalog in this category: Services that add contact details and attributes to existing customer records.",
+    "de": "ABIS gibt die neue Anschrift an Kunden heraus, die die alte Anschrift kennen. Für die Selbstauskunft verlangt ABIS Vor- und Nachnamen, gegebenenfalls Geburtsnamen und aktuelle Postanschrift. Frühere Adressen sind freiwillig. Die Antwort kommt grundsätzlich per Post."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@abis-online.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.abis-online.de/betroffenenanfrage/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.abis-online.de/ueber-uns/datenschutz/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "wiza",
+  "name": "Wiza",
+  "legalName": null,
+  "website": "https://wiza.co",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB",
+    "CH",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Wiza appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Wiza veröffentlicht ein separates Formular für berufliche Kontaktdaten. Im Antrag den Kontaktdatensatz und das gewünschte Ergebnis nennen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "optout@wiza.com",
+    "emailLanguages": [],
+    "formUrl": "https://wiza.co/optout-contact-info",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://wiza.co/privacy",
+      "supports": [
+        "exists",
+        "email",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://wiza.co/optout-contact-info",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

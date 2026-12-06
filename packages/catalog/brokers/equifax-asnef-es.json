@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "equifax-asnef-es",
+  "name": "ASNEF-Equifax",
+  "legalName": null,
+  "website": "https://www.asnef.com",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "ES"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "ASNEF-Equifax appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Zur Ausübung der Rechte nennt ASNEF unter anderem Identifikationsnummer, betroffenen Eintrag, Kontaktanschrift oder E-Mail, Datum, Unterschrift sowie Unterlagen zum Sachverhalt. Sensible Nachweise direkt beim Anbieter einreichen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www2.equifax.es/consumidores",
+    "postal": null,
+    "identifiers": [
+      "name"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.asnef.com/fichero-asnef/preguntas-frecuentes/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www2.equifax.es/consumidores/support",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www2.equifax.es/consumidores",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

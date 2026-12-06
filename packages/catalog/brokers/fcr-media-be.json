@@ -1,0 +1,64 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "fcr-media-be",
+  "name": "FCR Media Belgium · Pages d’Or und Pages Blanches",
+  "legalName": null,
+  "website": "https://fcrmedia.be",
+  "categories": [
+    "phone-directory"
+  ],
+  "jurisdictions": [
+    "BE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "FCR Media Belgium · Pages d’Or und Pages Blanches appears in our catalog in this category: Telephone directories and reverse lookup services for private numbers.",
+    "de": "FCR veröffentlicht in Belgien private und berufliche Kontaktdaten in getrennten Verzeichnissen. Die Richtlinie sieht vor, private Verzeichniseinträge und kostenlose Brancheneinträge auf Wunsch aus der Veröffentlichung zu nehmen. Für die Berichtigung von privaten Telefonanschlussdaten kann zusätzlich der ursprüngliche Telefonanbieter zuständig sein."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://fcrmedia.be/fr/aide-et-contact/",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address",
+      "phone",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://fcrmedia.be/fr/aide-et-contact/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://fcrmedia.be/fr/politique-de-confidentialite-fcr-media/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://fcrmedia.be/fr/faq/modifier-vos-coordonnees-en-tant-que-particulier-sur-pagesblanches-be/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

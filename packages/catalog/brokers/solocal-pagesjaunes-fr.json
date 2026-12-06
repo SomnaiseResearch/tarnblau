@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "solocal-pagesjaunes-fr",
+  "name": "Solocal SA · PagesJaunes und PagesBlanches",
+  "legalName": null,
+  "website": "https://www.pagesjaunes.fr",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "FR"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Solocal SA · PagesJaunes und PagesBlanches appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "Solocal veröffentlicht private und berufliche Kontaktdaten in seinen Verzeichnissen und nennt einen E-Mail-Kanal für Löschung und Widerspruch. Bei privaten Festnetzdaten verhindert die Sperrliste des Telefonanbieters eine erneute Übermittlung für Verzeichnisse."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@solocal.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.pagesjaunes.fr/infoslegales/vieprivee-protection/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.solocal.com/sites/default/storage/files/2025-05/Solocal_URD_2024_FR_def.pdf#page=99",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.cnil.fr/fr/plainte/telephonie/supprimer-vos-coordonnees-des-annuaires-telephoniques-118712-pagesblanche",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://help-bridge.solocal.com/hc/en-us/articles/11272376912924-Respect-of-private-life",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

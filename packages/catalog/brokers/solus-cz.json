@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "solus-cz",
+  "name": "SOLUS · Positivregister",
+  "legalName": null,
+  "website": "https://www.solus.cz",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "CZ"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "SOLUS · Positivregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Das tschechische Positivregister verarbeitet Identitätsangaben, Vertragsverhandlungen, finanzielle Verpflichtungen und Bonitätsinformationen von Mitgliedsunternehmen. Nach ausdrücklichem schriftlichem Widerspruch entfernt SOLUS die personenbezogenen Einträge des Positivregisters und verhindert weitere Einträge zu der Person. Das Verfahren betrifft ausschließlich das Positivregister."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "poverenec@solus.cz",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.solus.cz/wp-content/uploads/2016/12/Instruction-on-SOLUS-registers-for-www-SOLUS_ENG_19032026.pdf#page=7",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.solus.cz/rady/odvolani-souhlasu-s-evidenci-v-registru/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.solus.cz/en/contact/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "macm-mt",
+  "name": "Malta Association of Credit Management",
+  "legalName": null,
+  "website": "https://www.macm.org.mt",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "MT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Malta Association of Credit Management appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "MACM führt ein maltesisches Auskunftssystem für Zahlungsausfälle natürlicher Personen, das angeschlossenen Kreditgebern zur Verfügung steht."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@macm.org.mt",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.macm.org.mt/dataprotection",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.macm.org.mt/ourservices",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

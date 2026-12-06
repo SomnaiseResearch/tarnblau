@@ -1,0 +1,63 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "assilea-bdcr-it",
+  "name": "Assilea · Banca Dati Centrale Rischi (BDCR)",
+  "legalName": null,
+  "website": "https://www.assilea.it",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "IT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Assilea · Banca Dati Centrale Rischi (BDCR) appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Die italienische Leasing-Auskunftei verarbeitet positive und negative Angaben zu Finanzierung, Zahlungsverhalten sowie Zahlungsausfällen. Löschung kommt nach den in der Datenschutzinformation beschriebenen Voraussetzungen in Betracht."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.assilea.it/richiestaWebBDCR.do",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.assilea.it/jsp/servizi/BDCR/privacy/informativa.do",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.assilea.it/richiestaWebBDCR.do",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.assilea.it/jsp/servizi/BDCR/struttura/che_cos_e.do",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

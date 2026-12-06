@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "cribis-it",
+  "name": "CRIBIS S.r.l. · iCRIBIS",
+  "legalName": null,
+  "website": "https://www.cribis.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "IT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "CRIBIS S.r.l. · iCRIBIS appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "CRIBIS verarbeitet personenbezogene Daten in Wirtschaftsauskünften, unter anderem zu Personen mit relevanter Unternehmensfunktion. Die Richtlinie beschreibt die Löschung bei Vorliegen der Voraussetzungen und den Widerspruch mit einer Interessenabwägung. Für eine erste Abfrage zur Existenz eines Eintrags steht auch das ANCIC-Portal bereit."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "direzionegenerale@cribis.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.cribis.com/it/informativa-privacy/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.icribis.com/it/legal/informativa",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

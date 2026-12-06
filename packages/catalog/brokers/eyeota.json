@@ -1,0 +1,53 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "eyeota",
+  "name": "Eyeota",
+  "legalName": null,
+  "website": "https://www.eyeota.com",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "EU",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Eyeota appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "Das Formular bietet Löschung und einen gesonderten Widerspruch gegen die Verwendung gehashter E-Mail-Adressen bei der Werbeprofilbildung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.eyeota.com/data-subject-request",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.eyeota.com/data-subject-request",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.eyeota.com/how-to-opt-out",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

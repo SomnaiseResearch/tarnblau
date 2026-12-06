@@ -1,0 +1,54 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "adsquare-eu",
+  "name": "Adsquare GmbH",
+  "legalName": null,
+  "website": "https://adsquare.com",
+  "categories": [
+    "ad-tech"
+  ],
+  "jurisdictions": [
+    "EU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Adsquare GmbH appears in our catalog in this category: Advertising technology and data marketplaces that build profiles from device identifiers and online behaviour.",
+    "de": "Adsquare verarbeitet pseudonyme Gerätekennungen und unter anderem Standortdaten für Werbezielgruppen und Analysen. Löschung und Widerspruch sind getrennte Auswahlmöglichkeiten im Formular. Der gezielte Widerspruch betrifft Adsquares Plattform und die eingereichte Kennung. Welche Sperrinformationen nach Löschung oder Widerspruch erhalten bleiben, ist dort nicht beschrieben."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://adsquare.com/privacy",
+    "postal": null,
+    "identifiers": [
+      "advertisingId"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://adsquare.com/privacy/platform-privacy-policy",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://adsquare.com/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bedirect",
+  "name": "beDirect GmbH & Co. KG",
+  "legalName": null,
+  "website": "https://www.bedirect-online.de",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "DE",
+    "AT",
+    "CH"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "beDirect GmbH & Co. KG appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "beDirect vertreibt B2B-Adressbestände und gleicht Kundendaten in Deutschland, Österreich und der Schweiz ab. Personenbezogene Geschäftskontaktdaten lassen sich beim Datenschutzkontakt ansprechen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@bedirect.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.bedirect-online.de/datenschutz/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.bedirect-online.de/firmenadressen/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.bedirect-online.de/datenpflege/datenmanagement/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

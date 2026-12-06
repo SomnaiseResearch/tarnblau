@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bisz-khr-hu",
+  "name": "BISZ Zrt. · KHR-Kreditregister",
+  "legalName": null,
+  "website": "https://bisz.hu",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "HU"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "BISZ Zrt. · KHR-Kreditregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "BISZ führt das ungarische KHR mit Angaben zu Kreditverträgen und Zahlungsstörungen. Der Rechteweg gilt für unrechtmäßig gespeicherte oder übernommene, ungenaue oder falsche Daten. Bei einem über BISZ eingereichten Einwand prüft das meldende Finanzinstitut den Eintrag."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://bisz.hu/kifogas-benyujtasa/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://bisz.hu/kifogas-benyujtasa/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://bisz.hu/irjon-nekunk/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://bisz.hu/wp-content/uploads/2026/01/Panaszkezelesi_szabalyzat_v16.pdf#page=5",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://bisz.hu/khr/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

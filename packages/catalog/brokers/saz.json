@@ -1,0 +1,57 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "saz",
+  "name": "SAZ Services AG",
+  "legalName": null,
+  "website": "https://www.saz.com",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "DE",
+    "AT",
+    "CH"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "SAZ Services AG appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Das Formular der Schweizer AG sperrt vermittelte Adressen für die Weitergabe an Dritte. Es führt Deutschland, Österreich und die Schweiz und enthält eine Bildabfrage."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.saz.com/de/datenschutz",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.saz.com/de/datenschutz",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.saz.com/de",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "experian-rki-dk",
+  "name": "Experian A/S · RKI und KOB",
+  "legalName": null,
+  "website": "https://www.experian.dk",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "DK"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Experian A/S · RKI und KOB appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Experian A/S betreibt in Dänemark das Register für Zahlungsstörungen RKI sowie die Datenbank KOB für Unternehmensinformationen. Die örtliche Richtlinie beschreibt Rechte auf Löschung, Einschränkung und Widerspruch. Ob und wann eine Löschung erfolgt, hängt unter anderem von der Datenart und dem Stand der Forderung ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpodenmark@experian.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.experian.dk/gyldige/forretningsvilkaar/brug-af-personlige-oplysninger",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.experian.dk/erhverv/forbrugerinformation/kreditvurdering/registreret-i-rki",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

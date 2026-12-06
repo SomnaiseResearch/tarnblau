@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "infirmy-cz",
+  "name": "Primecore s.r.o. · InFirmy.cz",
+  "legalName": null,
+  "website": "https://infirmy.cz",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "CZ"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Primecore s.r.o. · InFirmy.cz appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "Einträge im tschechischen Firmenverzeichnis können Daten zu Selbstständigen oder anderen natürlichen Personen enthalten. Betroffene können ihre Veröffentlichung entfernen lassen. Die Bedingungen beschreiben die vollständige Entfernung aus der öffentlichen Datenbank und gesetzliche Speicherpflichten für interne Bestände."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@infirmy.cz",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://infirmy.cz/obchodni-podminky",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://infirmy.cz/kontakt",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

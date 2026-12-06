@@ -1,0 +1,48 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "transunion-uk-marketing",
+  "name": "TransUnion UK · Marketingdaten",
+  "legalName": null,
+  "website": "https://www.transunion.co.uk",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "GB"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "TransUnion UK · Marketingdaten appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Der Marketingausschluss wirkt auf spätere Aktualisierungen der genannten Marketingprodukte. Die Kreditauskunft und das Ursprungsregister sind eigene Bestände."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "ukconsumer@transunion.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.transunion.co.uk/legal/privacy-centre/marketing-services-information",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

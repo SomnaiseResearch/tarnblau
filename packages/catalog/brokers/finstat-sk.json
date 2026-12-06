@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "finstat-sk",
+  "name": "FinStat",
+  "legalName": null,
+  "website": "https://finstat.sk",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "SK"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "FinStat appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "FinStat führt unter anderem Informationen zu Einzelunternehmern und Personen mit Firmenrollen. Aufbewahrung und Löschgründe hängen vom jeweiligen Datenbestand ab."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "dpo@finstat.sk",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://finstat.sk/ochrana-osobnych-udajov/zodpovedna-osoba",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.finstat.sk/ochrana-osobnych-udajov/oznamenie-o-ochrane-osobnych-udajov",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://finstat.sk/ochrana-osobnych-udajov",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

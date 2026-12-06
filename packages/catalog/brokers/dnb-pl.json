@@ -1,0 +1,66 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "dnb-pl",
+  "name": "Dun & Bradstreet Poland",
+  "legalName": null,
+  "website": "https://www.dnb.com",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Dun & Bradstreet Poland appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Dun & Bradstreet Poland veröffentlicht einen eigenen Hinweis zu den Daten von Unternehmern und landwirtschaftlichen Betrieben."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.dnb.com/pl-pl/kontakt-i-pomoc.html?q=formularz-i-dane-firmy.html",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.dnb.com/pl-pl/kontakt-i-pomoc.html?q=formularz-i-dane-firmy.html",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.dnb.com/pl-pl/dane-osobowe-przedsiebiorcy-gospodarstwa-rolne.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://submit-irm.trustarc.eu/services/validation/0d399396-0414-4ab6-b0d0-389393d0b7ff",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://submit-irm.trustarc.eu/services/validation/6e825d60-813f-4538-93e8-0629d1fc7f52",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

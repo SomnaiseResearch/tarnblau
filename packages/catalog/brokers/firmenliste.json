@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "firmenliste",
+  "name": "Adresskontor · Firmenliste.net",
+  "legalName": null,
+  "website": "https://www.firmenliste.net",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Adresskontor · Firmenliste.net appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "Adresskontor bündelt öffentlich zugängliche Firmenangaben einschließlich Namen und Funktion gesetzlicher Vertreter und stellt sie Geschäftskunden bereit. Firmenliste.net und Branchen-Adressen sind Marken desselben Unternehmens."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "office@branchen-adressen.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.firmenliste.net/datenschutz.php",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.branchen-adressen.com/datenschutz/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

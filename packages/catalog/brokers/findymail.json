@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "findymail",
+  "name": "Peanuts SaaS Studio · Findymail",
+  "legalName": null,
+  "website": "https://www.findymail.com",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "US-CA"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Peanuts SaaS Studio · Findymail appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Findymail beschreibt für Kalifornien die Entfernung aus seinem Suchindex und einen Sperreintrag. Für die eigene E-Mail bietet es auch ein separates Bestätigungsverfahren an."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@findymail.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "workEmail"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.findymail.com/ccpa/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.findymail.com/privacy-policy/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.findymail.com/gdpr/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

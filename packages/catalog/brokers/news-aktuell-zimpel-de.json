@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "news-aktuell-zimpel-de",
+  "name": "news aktuell GmbH · zimpel",
+  "legalName": null,
+  "website": "https://www.newsaktuell.de",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "news aktuell GmbH · zimpel appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "zimpel bündelt freigegebene Kontaktdaten und Themen von Medienschaffenden und Influencern. news aktuell bietet die Entfernung einzelner Kontaktangaben oder des gesamten Datensatzes mit schriftlicher Bestätigung an."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@newsaktuell.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.newsaktuell.de/datenschutz/akkreditierung/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.newsaktuell.de/datenschutz/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

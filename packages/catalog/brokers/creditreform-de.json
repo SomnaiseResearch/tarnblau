@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "creditreform-de",
+  "name": "Creditreform Deutschland · Verband der Vereine Creditreform",
+  "legalName": null,
+  "website": "https://www.creditreform.de",
+  "categories": [
+    "business-information"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Creditreform Deutschland · Verband der Vereine Creditreform appears in our catalog in this category: Providers of company profiles that often include the names and roles of directors, owners and staff.",
+    "de": "Die Wirtschaftsdatenbank beliefert Auskunfts- und Adressmarketingdienste. Bei Bonitätsinformationen prüft Creditreform die Voraussetzungen für eine Löschung gesondert."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "Datenschutz@verband.creditreform.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.creditreform.de/datenschutz",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "creditinfo-lt",
+  "name": "Creditinfo Lietuva",
+  "legalName": null,
+  "website": "https://www.manocreditinfo.lt",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "LT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Creditinfo Lietuva appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Das litauische Kreditbüro verarbeitet Informationen zur Kreditwürdigkeit und Zahlungshistorie. Bei unrichtigen Einträgen können Betroffene den konkreten Datensatz benennen. Creditinfo beschreibt die Rücksprache mit dem meldenden Gläubiger."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.manocreditinfo.lt/privatumas",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.manocreditinfo.lt/privatumas",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.manocreditinfo.lt/klausimai",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.manocreditinfo.lt/mano",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

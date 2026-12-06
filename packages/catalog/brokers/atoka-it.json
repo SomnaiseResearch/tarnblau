@@ -1,0 +1,48 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "atoka-it",
+  "name": "SpazioDati S.r.l. · Atoka",
+  "legalName": null,
+  "website": "https://atoka.io",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "IT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "SpazioDati S.r.l. · Atoka appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Atoka stellt berufliche Kontaktdaten und Unternehmensinformationen aus öffentlichen Quellen bereit. Für den Antrag auf Löschung oder Widerspruch verlangt Atoka Datum, Vor- und Nachnamen, die Benachrichtigungsanschrift sowie die Beschreibung des Anliegens und des ausgeübten Rechts."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@atoka.io",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://atoka.io/pages/it/data-privacy/",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

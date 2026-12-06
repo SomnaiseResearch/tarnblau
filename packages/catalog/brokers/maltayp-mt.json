@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "maltayp-mt",
+  "name": "Global Business Directory LLC · MaltaYP",
+  "legalName": null,
+  "website": "https://www.maltayp.com",
+  "categories": [
+    "company-directory"
+  ],
+  "jurisdictions": [
+    "MT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Global Business Directory LLC · MaltaYP appears in our catalog in this category: Business directories that list companies together with contact persons.",
+    "de": "MaltaYP veröffentlicht und vermarktet maltesische Branchen- und Geschäftskontakte. Der Betreiber Global Business Directory LLC sitzt in den USA. MaltaYP beschreibt die Entfernung einzelner veröffentlichter persönlicher Kontaktdaten oder des gesamten Eintrags über sein Kontaktformular."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.maltayp.com/contact-us",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "email",
+      "profileUrl"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.maltayp.com/contact-us",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.maltayp.com/terms-of-use",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

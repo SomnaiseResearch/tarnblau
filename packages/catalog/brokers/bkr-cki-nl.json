@@ -1,0 +1,65 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "bkr-cki-nl",
+  "name": "Stichting BKR · Centraal Krediet Informatiesysteem",
+  "legalName": null,
+  "website": "https://www.mijnkredietregistratie.nl",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "NL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Stichting BKR · Centraal Krediet Informatiesysteem appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Stichting BKR betreibt das niederländische Kreditregister CKI. Betroffene können die Löschung einer konkreten Meldung, beispielsweise eines unrichtigen Eintrags, beantragen. BKR zieht zur Prüfung den meldenden Kreditgeber hinzu und entscheidet über den einzelnen Antrag."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.mijnkredietregistratie.nl/nl/verzoek-tot-verwijdering-van-registratie",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "birthDate",
+      "address",
+      "email",
+      "phone"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.mijnkredietregistratie.nl/nl/verzoek-tot-verwijdering-van-registratie",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://communicatie.bkr.nl/nl/privacy",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://communicatie.bkr.nl/nl/voor-wie/kredietaanbieders",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

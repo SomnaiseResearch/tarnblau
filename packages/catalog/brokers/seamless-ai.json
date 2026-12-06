@@ -1,0 +1,46 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "seamless-ai",
+  "name": "Seamless.AI",
+  "legalName": null,
+  "website": "https://seamless.ai",
+  "categories": [
+    "b2b-contacts"
+  ],
+  "jurisdictions": [
+    "EU",
+    "GB"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Seamless.AI appears in our catalog in this category: Sales databases with names, job titles, work e-mail addresses and phone numbers of employees.",
+    "de": "Seamless liefert Geschäftskontakte an Kunden in Vertrieb, Marketing und Personalgewinnung. Nach Widerspruch oder Löschung kann ein beschränkter Sperrvermerk verbleiben, damit Daten nicht erneut in den Bestand gelangen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "privacy@seamlessleads.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://seamless.ai/policies/gdpr-article-14-notice",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

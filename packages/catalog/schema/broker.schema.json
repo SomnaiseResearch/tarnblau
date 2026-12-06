@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "legalName": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "website": {
+      "type": "string",
+      "format": "uri"
+    },
+    "categories": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "people-search",
+          "b2b-contacts",
+          "address-trading",
+          "marketing-lists",
+          "credit-bureau",
+          "business-information",
+          "company-directory",
+          "phone-directory",
+          "professional-directory",
+          "data-enrichment",
+          "ad-tech",
+          "background-check"
+        ]
+      }
+    },
+    "jurisdictions": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "EU",
+          "AT",
+          "BE",
+          "BG",
+          "HR",
+          "CY",
+          "CZ",
+          "DK",
+          "EE",
+          "FI",
+          "FR",
+          "DE",
+          "GR",
+          "HU",
+          "IE",
+          "IT",
+          "LV",
+          "LT",
+          "LU",
+          "MT",
+          "NL",
+          "PL",
+          "PT",
+          "RO",
+          "SK",
+          "SI",
+          "ES",
+          "SE",
+          "IS",
+          "LI",
+          "NO",
+          "GB",
+          "CH",
+          "US",
+          "CA",
+          "US-CA"
+        ]
+      }
+    },
+    "headquarters": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "AT",
+            "BE",
+            "BG",
+            "HR",
+            "CY",
+            "CZ",
+            "DK",
+            "EE",
+            "FI",
+            "FR",
+            "DE",
+            "GR",
+            "HU",
+            "IE",
+            "IT",
+            "LV",
+            "LT",
+            "LU",
+            "MT",
+            "NL",
+            "PL",
+            "PT",
+            "RO",
+            "SK",
+            "SI",
+            "ES",
+            "SE",
+            "IS",
+            "LI",
+            "NO",
+            "GB",
+            "CH",
+            "US",
+            "CA",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "en",
+        "de"
+      ],
+      "additionalProperties": false
+    },
+    "dataCategories": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "name",
+          "email",
+          "workEmail",
+          "phone",
+          "address",
+          "birthDate",
+          "jobTitle",
+          "employer",
+          "socialProfiles",
+          "photos",
+          "relatives",
+          "creditData",
+          "purchaseData",
+          "interests",
+          "deviceIds",
+          "location",
+          "companyRoles"
+        ]
+      }
+    },
+    "removal": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "emailLanguages": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          }
+        },
+        "formUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "postal": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "name",
+              "email",
+              "workEmail",
+              "phone",
+              "address",
+              "birthDate",
+              "profileUrl",
+              "advertisingId"
+            ]
+          }
+        },
+        "optionalIdentifiers": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "name",
+              "email",
+              "workEmail",
+              "phone",
+              "address",
+              "birthDate",
+              "profileUrl",
+              "advertisingId"
+            ]
+          }
+        },
+        "agents": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "accepted-with-signed-mandate",
+            "not-accepted",
+            "unclear"
+          ]
+        },
+        "identityCheck": {
+          "type": "string",
+          "enum": [
+            "none",
+            "email-confirmation",
+            "may-request-id",
+            "id-required",
+            "unknown"
+          ]
+        },
+        "suppressionList": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "notes": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "de": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "en",
+                "de"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "email",
+        "formUrl",
+        "postal",
+        "identifiers",
+        "agents",
+        "identityCheck",
+        "suppressionList"
+      ],
+      "additionalProperties": false
+    },
+    "automation": {
+      "type": "string",
+      "enum": [
+        "email",
+        "assisted",
+        "unsupported"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "defunct"
+      ]
+    },
+    "sources": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "supports": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "exists",
+                "email",
+                "formUrl",
+                "postal",
+                "identifiers",
+                "agents",
+                "identityCheck",
+                "suppressionList",
+                "jurisdictions",
+                "dataCategories",
+                "summary",
+                "defunct"
+              ]
+            }
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "robots": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "disallowed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "supports",
+          "checkedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "verifiedAt": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "verification": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "partial",
+        "unverified"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "website",
+    "categories",
+    "jurisdictions",
+    "summary",
+    "removal",
+    "automation",
+    "status",
+    "sources",
+    "verifiedAt",
+    "verification"
+  ],
+  "additionalProperties": false
+}

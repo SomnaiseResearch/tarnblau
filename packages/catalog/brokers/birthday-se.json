@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "birthday-se",
+  "name": "Birthday AB · Birthday.se",
+  "legalName": null,
+  "website": "https://www.birthday.se",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "SE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Birthday AB · Birthday.se appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "Die schwedische Personensuche nutzt öffentlich zugängliche Angaben, vor allem aus der Bevölkerungsregistrierung. Birthday beschreibt die Entfernung aus der öffentlichen Suche und aus internen Systemen auf Antrag. Der Anbieter verweist für den publizistischen Teil auf seine schwedische Veröffentlichungsgenehmigung."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "info@birthday.se",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.birthday.se/personuppgifter",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.birthday.se/integritet",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.polisforbundet.se/arbetsmiljo-rattshjalp/hot-och-vald-mot-poliser/minska-din-synlighet-pa-internet",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

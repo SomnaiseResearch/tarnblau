@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "big-infomonitor-pl",
+  "name": "BIG InfoMonitor S.A. · Schuldnerregister",
+  "legalName": null,
+  "website": "https://www.big.pl",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "PL"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "BIG InfoMonitor S.A. · Schuldnerregister appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "BIG InfoMonitor führt auch Forderungsmeldungen zu Privatpersonen. Der Widerspruch betrifft einen konkreten Registereintrag. Liegen die Voraussetzungen vor, kann die Auskunft über den beanstandeten Eintrag während der Prüfung vorübergehend ausgesetzt werden."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.big.pl/download/regulaminy-i-dokumenty/regulaminy/regulamin_zarzadzania_danymi_big_infomonitor.pdf#page=15",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.big.pl/reklamacja",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

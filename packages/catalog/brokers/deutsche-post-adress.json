@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "deutsche-post-adress",
+  "name": "Deutsche Post Adress",
+  "legalName": null,
+  "website": "https://service.postdirekt.de",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "DE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Deutsche Post Adress appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Das Unternehmen gleicht vorhandene Kundenanschriften mit Umzugsdaten ab. Im Antrag angeben, welche Anschrift oder Umzugsmitteilung betroffen ist. Deutsche Post Direkt ist ein eigener Anbieter."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "datenschutz@postadress.de",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://service.postdirekt.de/portal/download/AGB_Deutsche_Post_Adress.pdf",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.deutschepost.de/de/f/footer/datenschutz.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://postadress.de/site/datenschutz.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

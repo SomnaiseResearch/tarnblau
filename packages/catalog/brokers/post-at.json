@@ -1,0 +1,56 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "post-at",
+  "name": "Österreichische Post · Adressverlag",
+  "legalName": null,
+  "website": "https://www.post.at",
+  "categories": [
+    "address-trading"
+  ],
+  "jurisdictions": [
+    "AT"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Österreichische Post · Adressverlag appears in our catalog in this category: Companies that rent or sell postal addresses of consumers for advertising mail and address updates.",
+    "de": "Name, Geburtsdatum, Anschrift und Anliegen angeben. Bereits für den Kontakt genutzte E-Mail und gegebenenfalls YELLLOW-Kundentelefonnummer kommen hinzu. Den Antrag auf die Verwendung für Drittwerbung beziehen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "team-datenschutz@post.at",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+      "name",
+      "address",
+      "birthDate"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.post.at/i/c/datenschutz-marketing",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.post.at/i/c/datenschutz",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "dnb-fi-kontaktregister",
+  "name": "Dun & Bradstreet Finland Oy · Kontaktregister",
+  "legalName": null,
+  "website": "https://www.dnb.com",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "FI"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Dun & Bradstreet Finland Oy · Kontaktregister appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "D&B Finland verarbeitet Namen, Anschriften und Rufnummern aus der finnischen Teilnehmerdatenbank. Die Richtlinie beschreibt Löschung und Widerspruch gegen Telefonmarketing. Für Löschung und Berichtigung des Telefonbucheintrags empfiehlt D&B die Anfrage beim eigenen Telekommunikationsanbieter, damit die Änderungen auch andere Auskunftsdienste erreichen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": "asiakaspalvelu@dnb.com",
+    "emailLanguages": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "email",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.dnb.com/fi-fi/miksi-dnb/tietojen-lapinakyvyys/henkilotiedot/yhteystietopalvelun-tietosuojaseloste.html",
+      "supports": [
+        "exists",
+        "email"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.dnb.com/fi-fi/miksi-dnb/tietojen-lapinakyvyys/nain-voit-kayttaa-oikeuksiasi.html",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

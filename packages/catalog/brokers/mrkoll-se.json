@@ -1,0 +1,59 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "mrkoll-se",
+  "name": "Nusvar AB · MrKoll",
+  "legalName": null,
+  "website": "https://nusvar.se",
+  "categories": [
+    "people-search"
+  ],
+  "jurisdictions": [
+    "SE"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Nusvar AB · MrKoll appears in our catalog in this category: Sites that compile profiles of private individuals from public and commercial sources and let anyone look them up.",
+    "de": "Das schwedische Personenverzeichnis veröffentlicht unter anderem Namen, Meldeadressen und verfügbare Telefonnummern. Ein Bescheid der schwedischen Datenschutzaufsicht dokumentiert die Löschwege und beanstandet die frühere Bearbeitung von Löschanträgen."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://mrkoll.se/om/kundservice/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://nusvar.se/kontakta-oss/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.imy.se/globalassets/dokument/beslut/2026/beslut-om-tillsyn-enligt-dataskyddsforordningen--nusvar-ab.pdf",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.imy.se/nyheter/soktjanster-behandlar-personuppgifter-pa-otillatet-satt",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

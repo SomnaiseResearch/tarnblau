@@ -1,0 +1,47 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "localsearch-ch",
+  "name": "localsearch",
+  "legalName": null,
+  "website": "https://www.localsearch.ch",
+  "categories": [
+    "phone-directory"
+  ],
+  "jurisdictions": [
+    "CH"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "localsearch appears in our catalog in this category: Telephone directories and reverse lookup services for private numbers.",
+    "de": "Das Verfahren betrifft private Einträge auf local.ch, search.ch und localcities.ch. Laut Anbieter wird auch der Datenlieferant informiert."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.localsearch.ch/en/delete-private-listing/",
+    "postal": null,
+    "identifiers": [
+      "phone"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.localsearch.ch/en/delete-private-listing/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/broker.schema.json",
+  "id": "biroul-de-credit-ro",
+  "name": "Biroul de Credit S.A.",
+  "legalName": null,
+  "website": "https://www.birouldecredit.ro",
+  "categories": [
+    "credit-bureau"
+  ],
+  "jurisdictions": [
+    "RO"
+  ],
+  "headquarters": null,
+  "summary": {
+    "en": "Biroul de Credit S.A. appears in our catalog in this category: Credit reference agencies that score the creditworthiness of people and companies.",
+    "de": "Die rumänische Auskunftei führt Angaben über Kreditanträge und laufende oder frühere Kreditbeziehungen mit teilnehmenden Instituten zusammen. Über eine Löschung oder einen Widerspruch gegen konkrete Daten entscheidet das Institut, das die beanstandeten Angaben eingetragen hat."
+  },
+  "dataCategories": [],
+  "removal": {
+    "email": null,
+    "emailLanguages": [],
+    "formUrl": "https://www.birouldecredit.ro/",
+    "postal": null,
+    "identifiers": [],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": null
+  },
+  "automation": "assisted",
+  "status": "active",
+  "sources": [
+    {
+      "url": "https://www.birouldecredit.ro/",
+      "supports": [
+        "exists",
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "url": "https://www.birouldecredit.ro/wps/portal/landing/bdc_termeni_si_conditii/%21ut/p/z0/04_Sj9CPykssy0xPLMnMz0vMAfIjo8zijQ0tDAwMgw1MPUyMXQzM3AyMzAKNXIzdDQz1C7IdFQGpk38M/",
+      "supports": [
+        "exists"
+      ],
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "verifiedAt": "2026-12-05",
+  "verification": "unverified"
+}
