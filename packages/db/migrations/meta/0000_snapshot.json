@@ -1,5 +1,5 @@
 {
-  "id": "287219fd-d767-40a8-823b-0cafad9d401b",
+  "id": "c2797b4d-f679-4dec-8fad-4dd3b4afbeed",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1285,6 +1285,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "california": {
+          "name": "california",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "status": {
           "name": "status",

@@ -145,6 +145,7 @@ export const profiles = pgTable(
       .primaryKey()
       .references(() => users.id, { onDelete: 'cascade' }),
     country: text('country').notNull(),
+    california: boolean('california').notNull().default(false),
     status: text('status', { enum: ['draft', 'active', 'paused', 'revoked'] })
       .notNull()
       .default('draft'),

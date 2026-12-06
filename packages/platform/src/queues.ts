@@ -1,0 +1,19 @@
+/** Queue names shared by all services. Payloads carry ids only. */
+export const QUEUES = {
+  /** { userId } Plan cases for a person (after onboarding, profile changes, new catalog entries, each cycle). */
+  planUser: 'plan.user',
+  /** { requestId } Write the letter for a request and queue it. */
+  composeRequest: 'request.compose',
+  /** { messageId } Deliver an outbound message. Handled by the dispatcher. */
+  sendMessage: 'message.send',
+  /** { messageId } Classify a broker reply and apply the case transition. */
+  classifyReply: 'reply.classify',
+  /** { requestId } Check a request at its deadline (reminder or unresponsive). */
+  requestDeadline: 'request.deadline',
+  /** { caseId } Start the next round of a completed case. */
+  caseRound: 'case.round',
+  /** { requestId, kind } Send an automatic follow-up or identity reply. */
+  composeFollowup: 'request.followup',
+  /** {} Periodic scheduler tick (cycles, retention). */
+  tick: 'engine.tick',
+} as const;

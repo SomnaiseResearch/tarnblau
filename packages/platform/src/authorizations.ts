@@ -1,0 +1,102 @@
+import { createHash } from 'node:crypto';
+import type { Country } from '@forget-me/catalog';
+import { uuidv7 } from '@forget-me/core';
+import { authorizations, type Db, profiles } from '@forget-me/db';
+import { AUTHORIZATION_VERSION, renderAuthorizationPdf } from '@forget-me/documents';
+import { decryptField, decryptFieldBytes, encryptField } from '@forget-me/security';
+import { and, desc, eq, isNull } from 'drizzle-orm';
+import { AccountError } from './accounts.ts';
+import { agentFrom, type Config } from './config.ts';
+import { loadProfile } from './subjects.ts';
+import type { Vault } from './vault.ts';
+
+export type AuthorizationRow = typeof authorizations.$inferSelect;
+
+const sameName = (a: string, b: string) =>
+  a.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase() ===
+  b.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+
+/**
+ * Signs the letter of authorisation: the person types their full name, which must match the profile. The PDF is
+ * stored encrypted and its SHA-256 recorded, then the profile becomes active.
+ */
+export async function signAuthorization(
+  db: Db,
+  vault: Vault,
+  config: Config,
+  userId: string,
+  input: { signedName: string; locale: 'de' | 'en' },
+  now = new Date(),
+): Promise<AuthorizationRow> {
+  const profile = await loadProfile(db, vault, userId);
+  if (!profile) throw new AccountError('profile-missing');
+  const expected = `${profile.name.given} ${profile.name.family}`;
+  if (!sameName(input.signedName, expected)) throw new AccountError('signature-mismatch');
+  const id = uuidv7();
+  const pdf = await renderAuthorizationPdf({
+    id,
+    signedName: expected,
+    signedAt: now,
+    country: profile.country as Country,
+    california: profile.california,
+    includeNewBrokers: profile.includeNewBrokers,
+    agent: agentFrom(config),
+    locale: input.locale,
+  });
+  const key = await vault.get(userId);
+  return db.transaction(async (tx) => {
+    await tx
+      .update(authorizations)
+      .set({ revokedAt: now })
+      .where(and(eq(authorizations.userId, userId), isNull(authorizations.revokedAt)));
+    const [row] = await tx
+      .insert(authorizations)
+      .values({
+        id,
+        userId,
+        version: AUTHORIZATION_VERSION,
+        locale: input.locale,
+        signedNameEnc: encryptField(key, `authorizations.name:${id}`, expected),
+        documentEnc: encryptField(key, `authorizations.document:${id}`, pdf),
+        documentSha256: createHash('sha256').update(pdf).digest('hex'),
+        scope: { countries: [profile.country], includeNewBrokers: profile.includeNewBrokers },
+        signedAt: now,
+      })
+      .returning();
+    await tx
+      .update(profiles)
+      .set({ status: 'active', activatedAt: now, nextCycleAt: now, updatedAt: now })
+      .where(eq(profiles.userId, userId));
+    return row!;
+  });
+}
+
+export async function currentAuthorization(db: Db, userId: string): Promise<AuthorizationRow | null> {
+  const [row] = await db
+    .select()
+    .from(authorizations)
+    .where(and(eq(authorizations.userId, userId), isNull(authorizations.revokedAt)))
+    .orderBy(desc(authorizations.signedAt))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function authorizationDocument(vault: Vault, row: AuthorizationRow): Promise<Buffer> {
+  return decryptFieldBytes(await vault.get(row.userId), `authorizations.document:${row.id}`, row.documentEnc);
+}
+
+export async function authorizationSignedName(vault: Vault, row: AuthorizationRow): Promise<string> {
+  return decryptField(await vault.get(row.userId), `authorizations.name:${row.id}`, row.signedNameEnc);
+}
+
+/** Revokes the authorisation and stops the profile. Requests already sent cannot be recalled. */
+export async function revokeAuthorization(db: Db, userId: string, now = new Date()): Promise<void> {
+  await db
+    .update(authorizations)
+    .set({ revokedAt: now })
+    .where(and(eq(authorizations.userId, userId), isNull(authorizations.revokedAt)));
+  await db
+    .update(profiles)
+    .set({ status: 'revoked', nextCycleAt: null, updatedAt: now })
+    .where(eq(profiles.userId, userId));
+}

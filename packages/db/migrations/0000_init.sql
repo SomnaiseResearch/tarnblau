@@ -139,6 +139,7 @@ CREATE TABLE "one_time_codes" (
 CREATE TABLE "profiles" (
 	"user_id" uuid PRIMARY KEY NOT NULL,
 	"country" text NOT NULL,
+	"california" boolean DEFAULT false NOT NULL,
 	"status" text DEFAULT 'draft' NOT NULL,
 	"names_enc" "bytea" NOT NULL,
 	"birth_date_enc" "bytea",

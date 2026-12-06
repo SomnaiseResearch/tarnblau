@@ -1,0 +1,23 @@
+{
+  "name": "@forget-me/platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@forget-me/catalog": "0.1.0",
+    "@forget-me/core": "0.1.0",
+    "@forget-me/db": "0.1.0",
+    "@forget-me/documents": "0.1.0",
+    "@forget-me/mail": "0.1.0",
+    "@forget-me/security": "0.1.0",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  }
+}
