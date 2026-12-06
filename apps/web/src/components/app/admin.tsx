@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import useSWR from 'swr';
@@ -184,6 +184,88 @@ export function Admin() {
           </ul>
         </section>
       ) : null}
+      <CatalogHealth />
     </div>
+  );
+}
+
+interface CatalogHealthData {
+  lastCheckedAt: string | null;
+  failing: {
+    brokerId: string;
+    brokerName: string;
+    kind: 'mx' | 'http';
+    target: string;
+    detail: string | null;
+    consecutiveFailures: number;
+  }[];
+  paused: { brokerId: string; brokerName: string; reason: string | null; automatic: boolean }[];
+}
+
+/** Findings of the catalog monitor: paused brokers and checks that keep failing. */
+function CatalogHealth() {
+  const t = useTranslations('admin');
+  const format = useFormatter();
+  const { data, mutate } = useSWR<CatalogHealthData>('/api/admin/catalog-health', fetcher);
+  if (!data) return null;
+  async function resume(brokerId: string) {
+    await api(`/api/admin/brokers/${brokerId}`, { method: 'PUT', body: { paused: false } });
+    toast(t('resumed'));
+    void mutate();
+  }
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-5">
+      <div>
+        <h2 className="font-semibold">{t('catalogHealth')}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t('catalogHealthLead')}{' '}
+          {data.lastCheckedAt
+            ? t('lastRun', {
+                date: format.dateTime(new Date(data.lastCheckedAt), { dateStyle: 'medium', timeStyle: 'short' }),
+              })
+            : t('neverRun')}
+        </p>
+      </div>
+      {data.paused.length ? (
+        <div>
+          <h3 className="mb-2 text-sm font-medium">{t('pausedBrokers')}</h3>
+          <ul className="divide-y rounded-lg border">
+            {data.paused.map((item) => (
+              <li key={item.brokerId} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                <span>
+                  <span className="block font-medium">{item.brokerName}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {item.automatic ? t('pausedAutomatically') : item.reason}
+                  </span>
+                </span>
+                <Button size="sm" variant="outline" onClick={() => void resume(item.brokerId)}>
+                  {t('resume')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div>
+        <h3 className="mb-2 text-sm font-medium">{t('failingChecks')}</h3>
+        {data.failing.length ? (
+          <ul className="divide-y rounded-lg border text-sm">
+            {data.failing.map((item) => (
+              <li key={`${item.brokerId}-${item.kind}-${item.target}`} className="px-4 py-3">
+                <span className="font-medium">{item.brokerName}</span>{' '}
+                <span className="text-muted-foreground">
+                  · {item.kind === 'mx' ? t('checkMx') : t('checkHttp')} · {item.target}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {item.detail} · {t('failures', { count: item.consecutiveFailures })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('noFailures')}</p>
+        )}
+      </div>
+    </section>
   );
 }

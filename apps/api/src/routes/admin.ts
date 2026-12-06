@@ -1,7 +1,7 @@
 import { replyLabels } from '@forget-me/core';
-import { brokerOverrides, cases, enqueue, jobs, messages } from '@forget-me/db';
+import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages } from '@forget-me/db';
 import { audit, type InboundContent, messageContent, QUEUES } from '@forget-me/platform';
-import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
@@ -156,6 +156,29 @@ export const adminRoutes = new Hono<ApiEnv>()
       meta: { paused: input.paused },
     });
     return c.json({ status: 'saved' });
+  })
+  .get('/catalog-health', async (c) => {
+    const { db, brokerById } = c.get('deps');
+    const name = (id: string) => brokerById.get(id)?.name ?? id;
+    const failing = await db
+      .select()
+      .from(catalogChecks)
+      .where(eq(catalogChecks.status, 'failed'))
+      .orderBy(desc(catalogChecks.consecutiveFailures), asc(catalogChecks.brokerId))
+      .limit(200);
+    const paused = await db.select().from(brokerOverrides).where(eq(brokerOverrides.paused, true));
+    const [last] = await db.select({ at: max(catalogChecks.checkedAt) }).from(catalogChecks);
+    return c.json({
+      lastCheckedAt: last?.at ?? null,
+      failing: failing.map((row) => ({ ...row, brokerName: name(row.brokerId) })),
+      paused: paused.map((row) => ({
+        brokerId: row.brokerId,
+        brokerName: name(row.brokerId),
+        reason: row.reason,
+        automatic: row.updatedBy === null && (row.reason ?? '').startsWith('catalog-monitor: '),
+        updatedAt: row.updatedAt,
+      })),
+    });
   })
   .get('/stats', async (c) => {
     const { db } = c.get('deps');

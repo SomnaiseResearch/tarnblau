@@ -664,6 +664,19 @@
     "resolve": "Abschließen als",
     "cancel": "Fall abbrechen",
     "retry": "Erneut senden",
-    "pauseBroker": "Broker pausieren"
+    "pauseBroker": "Broker pausieren",
+    "catalogHealth": "Zustand des Katalogs",
+    "catalogHealthLead": "Der Katalog-Monitor prüft jede Datenschutz-Maildomain und jede Broker-Seite. Automatische Broker, deren Maildomain keinen Mailserver hat, werden nach wiederholten Fehlschlägen pausiert; nicht erreichbare Seiten brauchen eine Korrektur im Katalog.",
+    "lastRun": "Letzte Prüfung: {date}.",
+    "neverRun": "Noch keine Prüfung gelaufen.",
+    "pausedBrokers": "Pausierte Broker",
+    "pausedAutomatically": "Vom Katalog-Monitor pausiert: kein Mailserver",
+    "resume": "Fortsetzen",
+    "resumed": "Broker fortgesetzt",
+    "failingChecks": "Fehlschlagende Prüfungen",
+    "noFailures": "Keine fehlschlagenden Prüfungen.",
+    "checkMx": "Maildomain",
+    "checkHttp": "Seite",
+    "failures": "{count, plural, one {einmal fehlgeschlagen} other {# Mal in Folge fehlgeschlagen}}"
   }
 }

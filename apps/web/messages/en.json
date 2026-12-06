@@ -664,6 +664,19 @@
     "resolve": "Resolve as",
     "cancel": "Cancel case",
     "retry": "Send again",
-    "pauseBroker": "Pause broker"
+    "pauseBroker": "Pause broker",
+    "catalogHealth": "Catalog health",
+    "catalogHealthLead": "The catalog monitor checks every privacy mail domain and broker page. Automated brokers whose mail domain has no mail server are paused after repeated failures; unreachable pages need a catalog correction.",
+    "lastRun": "Last check: {date}.",
+    "neverRun": "No check has run yet.",
+    "pausedBrokers": "Paused brokers",
+    "pausedAutomatically": "Paused by the catalog monitor: no mail server",
+    "resume": "Resume",
+    "resumed": "Broker resumed",
+    "failingChecks": "Failing checks",
+    "noFailures": "No failing checks.",
+    "checkMx": "mail domain",
+    "checkHttp": "page",
+    "failures": "{count, plural, one {failed once} other {failed # times in a row}}"
   }
 }
