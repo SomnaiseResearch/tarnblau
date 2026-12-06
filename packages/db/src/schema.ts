@@ -282,7 +282,7 @@ export const requests = pgTable(
     channel: text('channel', { enum: ['email', 'assisted'] }).notNull(),
     status: text('status', { enum: requestStatuses }).notNull().default('draft'),
     language: text('language').notNull(),
-    jurisdiction: text('jurisdiction', { enum: ['gdpr', 'uk-gdpr', 'ch-fadp', 'ccpa'] }).notNull(),
+    jurisdiction: text('jurisdiction', { enum: ['gdpr', 'uk-gdpr', 'ch-fadp', 'ccpa', 'generic'] }).notNull(),
     identifierIds: jsonb('identifier_ids').$type<string[]>().notNull(),
     followupsSent: integer('followups_sent').notNull().default(0),
     identityRepliesSent: integer('identity_replies_sent').notNull().default(0),
