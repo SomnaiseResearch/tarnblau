@@ -12,7 +12,8 @@ updates:
       prefix: "chore(deps)"
     groups:
       web:
-        patterns: ["next", "react", "react-dom", "next-intl", "@tailwindcss/*", "tailwindcss", "radix-ui", "lucide-react"]
+        patterns:
+          ["next", "react", "react-dom", "next-intl", "@tailwindcss/*", "tailwindcss", "radix-ui", "lucide-react"]
         update-types: [minor, patch]
       server:
         patterns: ["hono", "@hono/*", "drizzle-orm", "pg", "zod", "nodemailer", "mailparser", "imapflow", "pdfkit"]

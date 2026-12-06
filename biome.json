@@ -55,15 +55,8 @@
         "noLabelWithoutControl": {
           "level": "error",
           "options": {
-            "inputComponents": [
-              "Checkbox",
-              "Switch",
-              "Input",
-              "RadioGroupItem"
-            ],
-            "labelComponents": [
-              "Label"
-            ]
+            "inputComponents": ["Checkbox", "Switch", "Input", "RadioGroupItem"],
+            "labelComponents": ["Label"]
           }
         }
       }
@@ -79,9 +72,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "apps/web/src/components/ui/**"
-      ],
+      "includes": ["apps/web/src/components/ui/**"],
       "linter": {
         "rules": {
           "a11y": {
