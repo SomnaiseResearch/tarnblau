@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -31,6 +32,8 @@ const securityHeaders = [
 
 const config: NextConfig = {
   output: 'standalone',
+  // Trace from the monorepo root so the standalone server includes the workspace packages.
+  outputFileTracingRoot: path.join(import.meta.dirname, '../../'),
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@forget-me/catalog'],

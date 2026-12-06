@@ -1,0 +1,25 @@
+# Edge proxy. Set FM_SITE_ADDRESS to your domain for automatic HTTPS (for example forgetme.example);
+# the default serves plain HTTP on port 80 for local tests. No access log is written by default.
+{$FM_SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+	}
+
+	handle /api/* {
+		reverse_proxy api:4001 {
+			lb_policy round_robin
+			health_uri /healthz
+		}
+	}
+
+	handle /inbound/* {
+		reverse_proxy inbound:4002
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/coverage
+**/*.tsbuildinfo
+.git
+.work
+.env
+.env.*
+!.env.example
+secrets
+docs/assets
