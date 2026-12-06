@@ -73,8 +73,13 @@ describe('onDeadline', () => {
       },
       now,
       { intervalMonths: 3 },
-    );
-    expect(later).toBeNull();
+    )!;
+    expect(later.case).toMatchObject({ status: 'completed', outcome: 'unresponsive' });
+    expect(
+      onDeadline({ ...base, request: { ...base.request, status: 'closed' as const, followupsSent: 1 } }, now, {
+        intervalMonths: 3,
+      }),
+    ).toBeNull();
     const replied = onDeadline(
       {
         ...base,

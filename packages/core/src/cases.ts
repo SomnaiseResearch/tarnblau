@@ -182,8 +182,7 @@ export function onDeadline(
   now: Date,
   options: { intervalMonths: number },
 ): Transition | null {
-  const open =
-    current.request.status === 'sent' || current.request.status === 'delivered' || current.request.status === 'replied';
+  const open = ['sent', 'delivered', 'replied', 'overdue'].includes(current.request.status);
   if (!open || !current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
   if (current.request.followupsSent === 0) {
     const grace = addDays(now, REMINDER_GRACE_DAYS);
