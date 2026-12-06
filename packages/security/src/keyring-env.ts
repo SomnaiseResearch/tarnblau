@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { CryptoError, KEY_BYTES, KeyRing } from './envelope.ts';
+import { type KeyCustodian, LocalCustodian, RemoteCustodian } from './custodian.ts';
+import { BlindIndex, CryptoError, KEY_BYTES, KeyRing } from './envelope.ts';
 
 /**
  * Loads the deployment key ring from the environment.
@@ -35,6 +36,36 @@ export function keyRingFromEnv(env: NodeJS.ProcessEnv = process.env): KeyRing {
     keys[id] = decodeKey(`FM_MASTER_KEYS.${id}`, value);
   }
   return new KeyRing({ keys, activeKeyId, indexKey: decodeKey('FM_INDEX_KEY', indexKey) });
+}
+
+/** What a service needs for its vault: a custodian for data keys and the blind index secret. */
+export interface ServiceKeys {
+  custodian: KeyCustodian;
+  index: BlindIndex;
+}
+
+/**
+ * Keys of a service. With `FM_VAULT_URL` (and `FM_VAULT_TOKEN` or `FM_VAULT_TOKEN_FILE`) the vault service holds
+ * the key encryption keys and this process must not have them; otherwise the KEKs are loaded locally from
+ * `FM_MASTER_KEYS`. The blind index secret `FM_INDEX_KEY` is always local.
+ */
+export function serviceKeysFromEnv(env: NodeJS.ProcessEnv = process.env): ServiceKeys {
+  const url = env.FM_VAULT_URL?.trim();
+  if (!url) {
+    const ring = keyRingFromEnv(env);
+    return { custodian: new LocalCustodian(ring), index: ring.index };
+  }
+  if (readSecret(env, 'FM_MASTER_KEYS')) {
+    throw new CryptoError('FM_MASTER_KEYS must not be set when FM_VAULT_URL is used: only the vault holds them');
+  }
+  const token = readSecret(env, 'FM_VAULT_TOKEN');
+  if (!token || token.length < 32) throw new CryptoError('FM_VAULT_TOKEN must be set to at least 32 characters');
+  const indexKey = readSecret(env, 'FM_INDEX_KEY');
+  if (!indexKey) throw new CryptoError('FM_INDEX_KEY must be set');
+  return {
+    custodian: new RemoteCustodian({ url, token }),
+    index: new BlindIndex(decodeKey('FM_INDEX_KEY', indexKey)),
+  };
 }
 
 function readSecret(env: NodeJS.ProcessEnv, name: string): string | undefined {

@@ -2,7 +2,7 @@ import { hostname } from 'node:os';
 import { connect, runWorker } from '@forget-me/db';
 import { transportFromEnv } from '@forget-me/mail';
 import { createLogger, loadConfig, QUEUES, Vault } from '@forget-me/platform';
-import { keyRingFromEnv } from '@forget-me/security';
+import { serviceKeysFromEnv } from '@forget-me/security';
 import { type DispatcherContext, sendMessage } from './send.ts';
 
 /** Dispatcher service: delivers queued messages through the configured mail transport. Scale it horizontally. */
@@ -11,7 +11,7 @@ const logger = createLogger('dispatcher');
 const database = connect(config.DATABASE_URL, { application: 'forget-me-dispatcher' });
 const ctx: DispatcherContext = {
   db: database.db,
-  vault: new Vault(database.db, keyRingFromEnv()),
+  vault: new Vault(database.db, serviceKeysFromEnv()),
   transport: transportFromEnv(),
   config,
   logger,

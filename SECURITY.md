@@ -36,9 +36,11 @@ the operator's explicit prior authorisation. Never send test requests to real da
 **Personal data at rest.** Profiles, identifiers, the signed authorisation, letters and replies are encrypted with a
 per-person data key (AES-256-GCM). Each ciphertext is bound to its subject and its storage location through associated
 data, so it cannot be moved to another row or account. Data keys are stored only in wrapped form, encrypted with a key
-encryption key that is supplied through the environment or a secret file and never stored in the database. Several key
-encryption keys can be configured at once, which allows rotation; a background job re-wraps data keys with the active
-key. Deleting an account deletes its wrapped data key, which makes remaining ciphertext of that person unreadable.
+encryption key that is never stored in the database. In the container deployment only the vault service
+(`services/vault`, Rust) holds the key encryption keys: it has no database access, wipes keys from memory after use,
+caps unwraps per minute and logs only counts. The other services receive the data keys they need and cannot take the
+master keys with them. Several key encryption keys can be configured at once, which allows rotation; a background job
+re-wraps data keys with the active key. Deleting an account deletes its wrapped data key, which makes remaining ciphertext of that person unreadable.
 Wrapped keys live in their own `keystore` schema so that they can be backed up separately and with a shorter retention.
 The byte formats are documented in [docs/security/encryption.md](docs/security/encryption.md).
 

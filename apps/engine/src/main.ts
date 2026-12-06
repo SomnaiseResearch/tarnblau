@@ -2,7 +2,7 @@ import { hostname } from 'node:os';
 import { brokerById, brokers } from '@forget-me/catalog';
 import { connect, enqueue, runMigrations, runWorker } from '@forget-me/db';
 import { createLogger, loadConfig, QUEUES, Vault } from '@forget-me/platform';
-import { keyRingFromEnv } from '@forget-me/security';
+import { serviceKeysFromEnv } from '@forget-me/security';
 import type { EngineContext } from './context.ts';
 import { engineHandlers } from './handlers.ts';
 
@@ -14,7 +14,7 @@ const config = loadConfig();
 const logger = createLogger('engine');
 const database = connect(config.DATABASE_URL, { application: 'forget-me-engine' });
 if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
-const vault = new Vault(database.db, keyRingFromEnv());
+const vault = new Vault(database.db, serviceKeysFromEnv());
 const ctx: EngineContext = {
   db: database.db,
   vault,

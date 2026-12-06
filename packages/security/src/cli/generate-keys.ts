@@ -11,3 +11,5 @@ process.stderr.write('Keep these values secret. Back up FM_MASTER_KEYS separatel
 process.stdout.write(`FM_MASTER_KEYS='${masterKeys}'\n`);
 process.stdout.write(`FM_MASTER_KEY_ID=${keyId}\n`);
 process.stdout.write(`FM_INDEX_KEY=${randomBytes(32).toString('base64url')}\n`);
+// Shared secret of the services that may call the vault (services/vault); unused without FM_VAULT_URL.
+process.stdout.write(`FM_VAULT_TOKEN=${randomBytes(32).toString('base64url')}\n`);

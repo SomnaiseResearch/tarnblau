@@ -9,7 +9,7 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } f
  * including copies in database backups, unreadable ("crypto-shredding").
  *
  * The byte formats are documented in docs/security/encryption.md and deliberately simple so that services written
- * in other languages (the planned Rust vault) can read and write them.
+ * in other languages (the Rust vault in services/vault) can read and write them.
  */
 
 const FORMAT_VERSION = 1;
@@ -64,12 +64,36 @@ function open(key: Uint8Array, nonce: Uint8Array, ciphertext: Uint8Array, tag: U
   }
 }
 
+/**
+ * Deterministic keyed hashes for equality lookups on encrypted values (login e-mail, rate limits, duplicate
+ * detection). Each purpose gets its own key derived by HKDF, so indexes of different purposes cannot be joined. The
+ * index secret does not rotate with the key encryption keys and stays with the services when a vault holds the KEKs.
+ */
+export class BlindIndex {
+  readonly #root: Uint8Array;
+  readonly #keys = new Map<string, Buffer>();
+
+  constructor(indexKey: Uint8Array) {
+    assertKey('index key', indexKey);
+    this.#root = Uint8Array.from(indexKey);
+  }
+
+  compute(purpose: string, normalizedValue: string): Buffer {
+    let key = this.#keys.get(purpose);
+    if (!key) {
+      key = Buffer.from(hkdfSync('sha256', this.#root, Buffer.alloc(0), INDEX_CONTEXT + purpose, KEY_BYTES));
+      this.#keys.set(purpose, key);
+    }
+    return createHmac('sha256', key).update(normalizedValue, 'utf8').digest();
+  }
+}
+
 /** Holds the key encryption keys and the blind index secret of one deployment. */
 export class KeyRing {
   readonly activeKeyId: string;
+  /** Blind indexes computed with this deployment's index secret. */
+  readonly index: BlindIndex;
   readonly #keys: ReadonlyMap<string, Uint8Array>;
-  readonly #indexKey: Uint8Array;
-  readonly #indexKeys = new Map<string, Buffer>();
 
   constructor(options: KeyRingOptions) {
     const keys = new Map<string, Uint8Array>();
@@ -79,10 +103,9 @@ export class KeyRing {
       keys.set(id, Uint8Array.from(key));
     }
     if (!keys.has(options.activeKeyId)) throw new CryptoError(`active key "${options.activeKeyId}" is not configured`);
-    assertKey('index key', options.indexKey);
     this.activeKeyId = options.activeKeyId;
+    this.index = new BlindIndex(options.indexKey);
     this.#keys = keys;
-    this.#indexKey = Uint8Array.from(options.indexKey);
   }
 
   /** Key ids that can unwrap DEKs, the active one included. */
@@ -135,17 +158,9 @@ export class KeyRing {
     return this.wrap(this.unwrap(subject, wrapped));
   }
 
-  /**
-   * Deterministic keyed hash for equality lookups on encrypted values (login e-mail, reply matching, duplicate
-   * detection). Each purpose gets its own derived key, so indexes of different purposes cannot be joined.
-   */
+  /** Blind index with this deployment's index secret, see {@link BlindIndex}. */
   blindIndex(purpose: string, normalizedValue: string): Buffer {
-    let key = this.#indexKeys.get(purpose);
-    if (!key) {
-      key = Buffer.from(hkdfSync('sha256', this.#indexKey, Buffer.alloc(0), INDEX_CONTEXT + purpose, KEY_BYTES));
-      this.#indexKeys.set(purpose, key);
-    }
-    return createHmac('sha256', key).update(normalizedValue, 'utf8').digest();
+    return this.index.compute(purpose, normalizedValue);
   }
 }
 

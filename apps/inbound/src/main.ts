@@ -1,6 +1,6 @@
 import { connect } from '@forget-me/db';
 import { createLogger, loadConfig, Vault } from '@forget-me/platform';
-import { keyRingFromEnv } from '@forget-me/security';
+import { serviceKeysFromEnv } from '@forget-me/security';
 import { serve } from '@hono/node-server';
 import { inboundApp } from './http.ts';
 import { pollImap } from './imap.ts';
@@ -12,7 +12,7 @@ const logger = createLogger('inbound');
 const database = connect(config.DATABASE_URL, { application: 'forget-me-inbound' });
 const ctx: InboundContext = {
   db: database.db,
-  vault: new Vault(database.db, keyRingFromEnv()),
+  vault: new Vault(database.db, serviceKeysFromEnv()),
   logger,
   inboundDomain: config.FM_INBOUND_DOMAIN,
   now: () => new Date(),

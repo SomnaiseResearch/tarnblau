@@ -1,4 +1,11 @@
 export {
+  type KeyCustodian,
+  LocalCustodian,
+  RemoteCustodian,
+  type RemoteCustodianOptions,
+} from './custodian.ts';
+export {
+  BlindIndex,
   CryptoError,
   type DataKey,
   decryptField,
@@ -10,7 +17,7 @@ export {
   KeyRing,
   type KeyRingOptions,
 } from './envelope.ts';
-export { keyRingFromEnv } from './keyring-env.ts';
+export { keyRingFromEnv, type ServiceKeys, serviceKeysFromEnv } from './keyring-env.ts';
 export {
   decoyPasswordHash,
   hashPassword,

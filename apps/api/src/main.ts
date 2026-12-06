@@ -1,7 +1,7 @@
 import { brokerById, brokers } from '@forget-me/catalog';
 import { connect, runMigrations } from '@forget-me/db';
 import { createLogger, loadConfig, Vault } from '@forget-me/platform';
-import { keyRingFromEnv } from '@forget-me/security';
+import { serviceKeysFromEnv } from '@forget-me/security';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 
@@ -11,7 +11,7 @@ const database = connect(config.DATABASE_URL, { application: 'forget-me-api' });
 if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const app = createApp({
   db: database.db,
-  vault: new Vault(database.db, keyRingFromEnv()),
+  vault: new Vault(database.db, serviceKeysFromEnv()),
   config,
   logger,
   catalog: brokers,

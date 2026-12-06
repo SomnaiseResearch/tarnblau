@@ -49,7 +49,7 @@
 | **Automatic requests** | An erasure request (Art. 17 GDPR) and an objection to direct marketing (Art. 21) for every broker that concerns your country, in the broker's language, with only the details that broker needs. |
 | **Replies handled** | Replies are matched through per-letter reply addresses and sorted: deleted, no data, blocked, identity check, form required, refused. Identity requests get an automatic answer based on Art. 12(6) GDPR; anything unclear goes to an operator, not to you. |
 | **Deadlines and repeats** | A reminder after the one-month deadline, a record when brokers stay silent, and a new round every 2, 3 or 6 months, including brokers added to the catalog later. |
-| **Your data protected** | A data key per person, wrapped by rotating master keys outside the database; deleting the account shreds the key. Blind indexes, scrypt, TOTP, rate limits, an audit log, no tracking. |
+| **Your data protected** | A data key per person, wrapped by rotating master keys that only a separate Rust vault holds; deleting the account shreds the key. Blind indexes, scrypt, TOTP, rate limits, an audit log, no tracking. |
 | **Open catalog** | One JSON file per broker with the privacy contact, the details it needs and sources with quotes, validated in CI. |
 | **Two languages** | Website, app and e-mails in English and German; letters in English, German, French, Spanish, Italian, Dutch and Polish, plus UK GDPR, Swiss FADP and CCPA variants. |
 
@@ -100,6 +100,7 @@ For a production deployment see [docs/self-hosting.md](docs/self-hosting.md).
 | [`apps/engine`](apps/engine) | Planning, letters, reply classification, deadlines, repeat rounds, retention |
 | [`apps/dispatcher`](apps/dispatcher) | Delivery through SMTP or Resend with idempotency and pacing |
 | [`apps/inbound`](apps/inbound) | Broker replies through signed webhooks or IMAP |
+| [`services/vault`](services/vault) | Rust key custody service: the only holder of the master keys in production |
 | [`packages/catalog`](packages/catalog) | The broker catalog and its schema |
 | [`packages/core`](packages/core) | Domain logic: planning, letters, classifier, case transitions |
 | [`packages/security`](packages/security) | Envelope encryption, blind indexes, passwords, TOTP |

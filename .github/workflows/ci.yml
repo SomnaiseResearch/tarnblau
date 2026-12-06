@@ -85,10 +85,28 @@ jobs:
         run: docker build --target server --tag forget-me/server:ci .
       - name: Build the web image
         run: docker build --target web --tag forget-me/web:ci .
+      - name: Build the vault image (runs the Rust tests)
+        run: docker build --tag forget-me/vault:ci services/vault
+      - name: Check Rust formatting and lints
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/^ARG RUST_IMAGE=//p' services/vault/Dockerfile)
+          docker run --rm -v "$PWD/services/vault:/src" -w /src -e CARGO_TARGET_DIR=/tmp/target "$image" \
+            sh -c 'rustup component add rustfmt clippy >/dev/null && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings'
       - name: Scan the server image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: forget-me/server:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          hide-progress: true
+          version: v0.69.3
+      - name: Scan the vault image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: forget-me/vault:ci
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true

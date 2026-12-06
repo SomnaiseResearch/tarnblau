@@ -4,12 +4,41 @@
 
 | Key | Where it lives | Purpose |
 | --- | --- | --- |
-| Key encryption keys (KEK), 32 bytes each, with ids | `FM_MASTER_KEYS` (JSON, or `FM_MASTER_KEYS_FILE`), active id in `FM_MASTER_KEY_ID` | Wrap data keys |
-| Index key, 32 bytes | `FM_INDEX_KEY` (or `FM_INDEX_KEY_FILE`) | Derive blind-index keys |
+| Key encryption keys (KEK), 32 bytes each, with ids | `FM_MASTER_KEYS` (JSON, or `FM_MASTER_KEYS_FILE`), active id in `FM_MASTER_KEY_ID`; only in the vault service when one is used | Wrap data keys |
+| Index key, 32 bytes | `FM_INDEX_KEY` (or `FM_INDEX_KEY_FILE`), in the services | Derive blind-index keys |
 | Data key (DEK), 32 bytes, one per person plus one `system` key | `keystore.data_keys`, wrapped | Encrypt that person's fields |
+| Vault token | `FM_VAULT_TOKEN` (or `FM_VAULT_TOKEN_FILE`), in the vault and the services | Authenticate the services at the vault |
 
 Generate a set with `npm run keys`. Keep the output in a secret manager or in Docker secrets, and back it up apart from
 database backups. Losing every KEK makes all stored personal data unreadable.
+
+## The vault service
+
+[`services/vault`](../../services/vault) is a small Rust service and, in the Compose stack, the only process that
+holds the KEKs. The API, engine, dispatcher and inbound service ask it to create, unwrap and re-wrap data keys over
+HTTP on an internal network (`FM_VAULT_URL`, bearer token `FM_VAULT_TOKEN`). They refuse to start when they are given
+both a vault URL and `FM_MASTER_KEYS`, and Compose blanks the master keys in their containers.
+
+- The vault has no database access and never sees personal data, only data keys and their wrapped form.
+- A compromised service can ask for data keys while it runs, but it cannot take the master keys with it: once it is
+  removed, old database backups stay protected.
+- Unwraps are capped per minute (`FM_VAULT_UNWRAPS_PER_MINUTE`, default 6000, 0 disables the cap), which slows down
+  bulk extraction. Once a minute the vault logs counts of created, unwrapped, re-wrapped, failed, unauthorised and
+  rate-limited requests; it never logs subjects or key material.
+- Keys are wiped from the vault's memory after use. The service runs as a non-root user in a distroless image with a
+  read-only file system.
+
+| Method and path | Body | Answer |
+| --- | --- | --- |
+| `GET /healthz` | | `204`, no token needed |
+| `GET /v1/status` | | `{"activeKeyId", "keyIds"}` |
+| `POST /v1/data-keys` | `{"subject"}` | `{"key", "wrapped", "keyId"}` |
+| `POST /v1/data-keys/unwrap` | `{"subject", "wrapped"}` | `{"key"}`, or `422` when the subject or key does not match |
+| `POST /v1/data-keys/rewrap` | `{"subject", "wrapped"}` | `{"wrapped": null or bytes, "keyId"}` |
+
+Binary values are unpadded base64url. Without `FM_VAULT_URL` the services keep the KEKs in their own process, which is
+how `npm run dev` and the tests work. Both implementations share the byte format below and test it against each other
+with committed vectors (`services/vault/testdata`).
 
 ## Formats
 
@@ -45,7 +74,8 @@ joined.
 ## Rotation
 
 1. Add a new key to `FM_MASTER_KEYS` and point `FM_MASTER_KEY_ID` at it. Keep the old keys.
-2. Restart the services. New data keys are wrapped with the new key; old ones stay readable.
+2. Restart the vault (or, without a vault, the services). New data keys are wrapped with the new key; old ones stay
+   readable.
 3. The engine re-wraps old data keys in batches every six hours (`Vault.rotate`).
 4. When `select key_id, count(*) from keystore.data_keys group by 1` shows only the new id, remove the old key.
 
@@ -56,8 +86,3 @@ The index key does not rotate with the KEKs; changing it requires re-indexing.
 Deleting an account deletes the user row (cascading to all personal tables) and the wrapped data key. Copies of the
 person's ciphertext in database backups can no longer be decrypted once no backup of `keystore.data_keys` that still
 contains the key remains. Back up the `keystore` schema separately and keep that backup's retention short.
-
-## Planned: vault service
-
-A Rust service will hold the KEKs and perform wrapping, unwrapping and field encryption over a narrow internal API,
-so that no other service ever sees a KEK. The formats above are language-neutral for that reason.

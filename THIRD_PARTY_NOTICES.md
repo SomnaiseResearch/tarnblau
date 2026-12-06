@@ -1,6 +1,7 @@
 # Third-party notices
 
-Forget Me depends on open-source packages listed in `package-lock.json`, each under its own license. The following
+Forget Me depends on open-source packages listed in `package-lock.json` and `services/vault/Cargo.lock`, each under
+its own license. The following
 material is redistributed in this repository.
 
 ## shadcn/ui
@@ -32,7 +33,8 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 
 Broker entries cite the public pages they are based on. The prototype catalog used the
 [Datenanfragen.de company database](https://github.com/datenanfragen/data) (CC0-1.0) as one research source; every
-entry was checked against the company's own pages.
+entry was checked against the company's own pages. Some US entries also cite the data broker registry of the
+California Privacy Protection Agency.
 
 ## Pixel illustrations
 

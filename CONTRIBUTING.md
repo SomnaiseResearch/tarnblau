@@ -71,6 +71,7 @@ npm run build --workspace @forget-me/web
 | `packages/db` | Postgres schema, SQL migrations, the shared job queue |
 | `packages/platform` | Configuration, logging, key vault and encrypted repositories |
 | `packages/mail`, `packages/documents` | Mail transports and parsing; the authorisation PDF |
+| `services/vault` | Rust key custody service (`cargo test` there; Docker builds run the tests too) |
 
 Services talk only through Postgres: domain tables plus a `jobs` table claimed with `FOR UPDATE SKIP LOCKED`. Job
 payloads carry ids, never personal data. That keeps services replaceable, including by implementations in other

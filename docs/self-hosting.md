@@ -50,8 +50,11 @@ Edit `.env`:
 | `FM_MAIL_TRANSPORT` | `smtp` with `FM_SMTP_URL`, or `resend` with `FM_RESEND_API_KEY` |
 | Inbound | `FM_RESEND_WEBHOOK_SECRET` and `FM_RESEND_INBOUND_KEY` for Resend, `FM_INBOUND_RELAY_SECRET` for your own relay, or `FM_IMAP_URL` |
 
-Keep `FM_MASTER_KEYS`, `FM_MASTER_KEY_ID` and `FM_INDEX_KEY` in a password manager or secret store as well. Without
-them the stored personal data cannot be decrypted.
+Keep `FM_MASTER_KEYS`, `FM_MASTER_KEY_ID`, `FM_INDEX_KEY` and `FM_VAULT_TOKEN` in a password manager or secret store
+as well. Without the master keys the stored personal data cannot be decrypted. In the stack only the `vault` container
+receives `FM_MASTER_KEYS`; Compose blanks it for every other service, which ask the vault for data keys instead
+([how the vault works](security/encryption.md#the-vault-service)). `FM_VAULT_UNWRAPS_PER_MINUTE` (default 6000) caps
+how many data keys the vault hands out per minute; raise it only if the activity log shows rate-limited requests.
 
 Start:
 
@@ -68,7 +71,8 @@ The `migrate` service applies the database migrations once and exits; every othe
 docker compose up -d --scale engine=4 --scale dispatcher=3
 ```
 
-Workers coordinate through the Postgres job queue, so replicas never process the same job. Each replica works on
+Workers coordinate through the Postgres job queue, so replicas never process the same job. The vault keeps no state
+and can be scaled the same way; its unwrap cap then counts per replica. Each replica works on
 `FM_ENGINE_CONCURRENCY` (default 4) or `FM_DISPATCH_CONCURRENCY` (default 8) jobs at a time. Add `api`, `web` or
 `inbound` replicas the same way; Caddy balances across them. The dispatcher paces mail per recipient domain
 (`FM_SEND_PER_DOMAIN_HOURLY`, default 60) and backs off when the provider rate-limits.

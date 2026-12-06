@@ -1,5 +1,5 @@
 # Production-style stack: Caddy at the edge, the web app, the API, the inbound service, horizontally scaled engine and
-# dispatcher workers, and Postgres on an internal network.
+# dispatcher workers, Postgres, and the vault, the only container that holds the key encryption keys.
 #
 #   cp .env.example .env && npm run keys >> .env      # then edit operator, mail and domain settings
 #   docker compose up -d --build
@@ -29,9 +29,15 @@ x-server: &server
   environment: &server-env
     DATABASE_URL: postgres://forgetme:${POSTGRES_PASSWORD:-forgetme}@postgres:5432/forgetme
     FM_MIGRATE_ON_START: "0"
+    # Data keys are wrapped and unwrapped by the vault; the master keys from the env file are blanked here.
+    FM_VAULT_URL: http://vault:4010
+    FM_MASTER_KEYS: ""
+    FM_MASTER_KEYS_FILE: ""
   depends_on:
     migrate:
       condition: service_completed_successfully
+    vault:
+      condition: service_healthy
 
 services:
   postgres:
@@ -50,6 +56,22 @@ services:
       timeout: 3s
       retries: 20
 
+  vault:
+    <<: *hardening
+    image: ${FM_VAULT_IMAGE:-forget-me/vault:local}
+    build: { context: services/vault }
+    # The only container with the key encryption keys: no database, no internet, reachable only by the services.
+    environment:
+      FM_MASTER_KEYS: ${FM_MASTER_KEYS:?run npm run keys and add the output to the env file}
+      FM_MASTER_KEY_ID: ${FM_MASTER_KEY_ID:?run npm run keys and add the output to the env file}
+      FM_VAULT_TOKEN: ${FM_VAULT_TOKEN:?run npm run keys and add FM_VAULT_TOKEN to the env file}
+    networks: [vault]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/forget-me-vault", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
   migrate:
     <<: *server
     command: ["packages/db/src/cli/migrate.ts"]
@@ -66,7 +88,7 @@ services:
       <<: *server-env
       PORT: "4001"
       FM_TRUST_PROXY: "1"
-    networks: [internal, edge]
+    networks: [internal, vault, edge]
     healthcheck:
       test:
         [
@@ -86,7 +108,7 @@ services:
     environment:
       <<: *server-env
       PORT: "4002"
-    networks: [internal, edge, egress]
+    networks: [internal, vault, edge, egress]
     healthcheck:
       test:
         [
@@ -102,14 +124,14 @@ services:
   engine:
     <<: *server
     command: ["apps/engine/src/main.ts"]
-    networks: [internal]
+    networks: [internal, vault]
     deploy:
       replicas: 2
 
   dispatcher:
     <<: *server
     command: ["apps/dispatcher/src/main.ts"]
-    networks: [internal, egress]
+    networks: [internal, vault, egress]
     deploy:
       replicas: 2
 
@@ -185,6 +207,8 @@ services:
 # the internet. The database network and the network between Caddy and the app containers are internal.
 networks:
   internal:
+    internal: true
+  vault:
     internal: true
   edge:
     internal: true
