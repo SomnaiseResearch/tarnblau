@@ -1,13 +1,31 @@
-.DS_Store
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+target/
+
+# Local configuration and secrets
 .env
 .env.*
-.runtime/
-node_modules/
-/public/build/
-__pycache__/
-*.sqlite*
-*.db*
+!.env.example
+!**/.env.example
 *.key
 *.pem
 *.p12
-*.vmb
+secrets/
+
+# Runtime data
+.runtime/
+*.sqlite*
+*.db
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Private working notes
+.work/
