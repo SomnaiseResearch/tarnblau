@@ -48,6 +48,15 @@
       },
       "style": {
         "noNonNullAssertion": "off"
+      },
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": ["Checkbox", "Switch", "Input", "RadioGroupItem"],
+            "labelComponents": ["Label"]
+          }
+        }
       }
     }
   },
@@ -66,7 +75,8 @@
         "rules": {
           "a11y": {
             "useSemanticElements": "off",
-            "useFocusableInteractive": "off"
+            "useFocusableInteractive": "off",
+            "noLabelWithoutControl": "off"
           }
         }
       }

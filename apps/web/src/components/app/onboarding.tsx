@@ -1,0 +1,664 @@
+'use client';
+
+import { type Country, countryNames, residenceCountries } from '@forget-me/catalog';
+import { CheckIcon, Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react';
+import Image from 'next/image';
+import { useLocale, useTranslations } from 'next-intl';
+import { type ReactNode, useEffect, useState } from 'react';
+import useSWR from 'swr';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Link } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
+import { api, fetcher, useErrorMessage } from '@/lib/api';
+import { cn } from '@/lib/utils';
+import { type Identifier, identifierText, useProfile, useSession } from './hooks';
+
+type Step = 0 | 1 | 2 | 3 | 4;
+
+function Steps({ step }: { step: Step }) {
+  const t = useTranslations('onboarding');
+  const labels = [t('step1'), t('step2'), t('step3'), t('step4')];
+  return (
+    <ol className="mb-10 grid grid-cols-4 gap-2">
+      {labels.map((label, index) => (
+        <li key={label} className="space-y-2">
+          <span className={cn('block h-1.5', index <= step ? 'bg-primary' : 'bg-border')} />
+          <span className={cn('eyebrow block text-[10px]', index === step ? 'text-primary' : 'text-muted-foreground')}>
+            {String(index + 1).padStart(2, '0')} {label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Field({ label, hint, children, id }: { label: string; hint?: string; children: ReactNode; id: string }) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+function useAction() {
+  const message = useErrorMessage();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await task();
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, run, setError };
+}
+
+function ErrorLine({ error }: { error: string | null }) {
+  return error ? (
+    <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+      {error}
+    </p>
+  ) : null;
+}
+
+export interface AboutValues {
+  given: string;
+  family: string;
+  alternates: string;
+  country: Country | '';
+  california: boolean;
+  birthDate: string;
+  intervalMonths: 2 | 3 | 6;
+  includeNewBrokers: boolean;
+}
+
+export function profileBody(values: AboutValues) {
+  return {
+    country: values.country,
+    california: values.california,
+    name: {
+      given: values.given,
+      family: values.family,
+      alternates: values.alternates
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
+    },
+    birthDate: values.birthDate || null,
+    intervalMonths: values.intervalMonths,
+    includeNewBrokers: values.includeNewBrokers,
+  };
+}
+
+export function About({
+  values,
+  setValues,
+  onNext,
+  submitLabel,
+}: {
+  values: AboutValues;
+  setValues: (v: AboutValues) => void;
+  onNext: () => void;
+  submitLabel?: string;
+}) {
+  const t = useTranslations('onboarding');
+  const locale = useLocale() as Locale;
+  const { busy, error, run } = useAction();
+  const sorted = [...residenceCountries].sort((a, b) => countryNames[a][locale].localeCompare(countryNames[b][locale]));
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(async () => {
+          await api('/api/profile', { method: 'PUT', body: profileBody(values) });
+          onNext();
+        });
+      }}
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="given" label={t('givenName')}>
+          <Input
+            id="given"
+            required
+            autoComplete="given-name"
+            value={values.given}
+            onChange={(e) => setValues({ ...values, given: e.target.value })}
+          />
+        </Field>
+        <Field id="family" label={t('familyName')}>
+          <Input
+            id="family"
+            required
+            autoComplete="family-name"
+            value={values.family}
+            onChange={(e) => setValues({ ...values, family: e.target.value })}
+          />
+        </Field>
+      </div>
+      <Field id="alternates" label={t('alternates')} hint={t('alternatesHint')}>
+        <Input
+          id="alternates"
+          value={values.alternates}
+          onChange={(e) => setValues({ ...values, alternates: e.target.value })}
+        />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="country" label={t('country')}>
+          <Select
+            value={values.country}
+            onValueChange={(country) => setValues({ ...values, country: country as Country })}
+          >
+            <SelectTrigger id="country" className="w-full">
+              <SelectValue placeholder="..." />
+            </SelectTrigger>
+            <SelectContent>
+              {sorted.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {countryNames[code][locale]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field id="birth" label={t('birthDate')} hint={t('birthDateHint')}>
+          <Input
+            id="birth"
+            type="date"
+            value={values.birthDate}
+            onChange={(e) => setValues({ ...values, birthDate: e.target.value })}
+          />
+        </Field>
+      </div>
+      {values.country === 'US' ? (
+        <div className="flex items-center gap-3">
+          <Checkbox
+            id="ca"
+            checked={values.california}
+            onCheckedChange={(checked) => setValues({ ...values, california: checked === true })}
+          />
+          <Label htmlFor="ca">{t('california')}</Label>
+        </div>
+      ) : null}
+      <ErrorLine error={error} />
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={busy || !values.country}>
+          {busy ? <Loader2Icon className="animate-spin" /> : null}
+          {submitLabel ?? t('next')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function IdentifierRow({ identifier, onChange }: { identifier: Identifier; onChange: () => void }) {
+  const t = useTranslations('onboarding');
+  const [code, setCode] = useState('');
+  const { busy, error, run } = useAction();
+  const needsCode = (identifier.kind === 'email' || identifier.kind === 'workEmail') && !identifier.verified;
+  return (
+    <li className="rounded-lg border bg-card p-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0 truncate text-sm font-medium">{identifierText(identifier)}</span>
+        <div className="flex shrink-0 items-center gap-2">
+          {identifier.kind === 'email' || identifier.kind === 'workEmail' ? (
+            <span className={cn('text-xs', identifier.verified ? 'text-success' : 'text-warning')}>
+              {identifier.verified ? t('verified') : t('unverified')}
+            </span>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('remove')}
+            onClick={() =>
+              void run(async () => {
+                await api(`/api/profile/identifiers/${identifier.id}`, { method: 'DELETE' });
+                onChange();
+              })
+            }
+          >
+            <Trash2Icon />
+          </Button>
+        </div>
+      </div>
+      {needsCode ? (
+        <div className="mt-3 flex gap-2">
+          <Input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder={t('verifyCode')}
+            inputMode="numeric"
+            className="h-8"
+            aria-label={t('verifyCode')}
+          />
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || code.length < 8}
+            onClick={() =>
+              void run(async () => {
+                await api(`/api/profile/identifiers/${identifier.id}/verify`, { body: { code } });
+                onChange();
+              })
+            }
+          >
+            {t('verify')}
+          </Button>
+        </div>
+      ) : null}
+      <ErrorLine error={error} />
+    </li>
+  );
+}
+
+export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () => void }) {
+  const t = useTranslations('onboarding');
+  const { data, mutate } = useProfile();
+  const [email, setEmail] = useState('');
+  const [work, setWork] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState({ street: '', postalCode: '', city: '' });
+  const { busy, error, run } = useAction();
+  const country = data?.profile?.country ?? 'DE';
+  const list = data?.identifiers ?? [];
+  const add = (body: unknown, reset: () => void) =>
+    void run(async () => {
+      await api('/api/profile/identifiers', { body });
+      reset();
+      await mutate();
+    });
+  const group = (kinds: Identifier['kind'][]) => list.filter((item) => kinds.includes(item.kind));
+  return (
+    <div className="space-y-8">
+      <p className="text-muted-foreground">{t('detailsLead')}</p>
+      <section className="space-y-3">
+        <h2 className="font-semibold">{t('emails')}</h2>
+        <p className="text-xs text-muted-foreground">{t('emailsHint')}</p>
+        <ul className="space-y-2">
+          {group(['email', 'workEmail']).map((item) => (
+            <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
+          ))}
+        </ul>
+        <form
+          className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add({ kind: work ? 'workEmail' : 'email', value: email }, () => setEmail(''));
+          }}
+        >
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@example.org"
+            aria-label={t('addEmail')}
+          />
+          <label className="flex shrink-0 items-center gap-2 text-sm">
+            <Checkbox checked={work} onCheckedChange={(checked) => setWork(checked === true)} /> {t('workEmail')}
+          </label>
+          <Button type="submit" variant="outline" disabled={busy || !email}>
+            <PlusIcon /> {t('addEmail')}
+          </Button>
+        </form>
+      </section>
+      <section className="space-y-3">
+        <h2 className="font-semibold">{t('addresses')}</h2>
+        <p className="text-xs text-muted-foreground">{t('addressesHint')}</p>
+        <ul className="space-y-2">
+          {group(['address']).map((item) => (
+            <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
+          ))}
+        </ul>
+        <form
+          className="grid gap-2 sm:grid-cols-[2fr_1fr_1.4fr_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add({ kind: 'address', value: { ...address, country } }, () =>
+              setAddress({ street: '', postalCode: '', city: '' }),
+            );
+          }}
+        >
+          <Input
+            value={address.street}
+            onChange={(e) => setAddress({ ...address, street: e.target.value })}
+            placeholder={t('street')}
+            aria-label={t('street')}
+            autoComplete="street-address"
+          />
+          <Input
+            value={address.postalCode}
+            onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
+            placeholder={t('postalCode')}
+            aria-label={t('postalCode')}
+            autoComplete="postal-code"
+          />
+          <Input
+            value={address.city}
+            onChange={(e) => setAddress({ ...address, city: e.target.value })}
+            placeholder={t('city')}
+            aria-label={t('city')}
+            autoComplete="address-level2"
+          />
+          <Button type="submit" variant="outline" disabled={busy || !address.street || !address.city}>
+            <PlusIcon /> {t('addAddress')}
+          </Button>
+        </form>
+      </section>
+      <section className="space-y-3">
+        <h2 className="font-semibold">{t('phones')}</h2>
+        <ul className="space-y-2">
+          {group(['phone']).map((item) => (
+            <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
+          ))}
+        </ul>
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add({ kind: 'phone', value: phone }, () => setPhone(''));
+          }}
+        >
+          <Input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder={t('phonePlaceholder')}
+            aria-label={t('addPhone')}
+            autoComplete="tel"
+          />
+          <Button type="submit" variant="outline" disabled={busy || !phone}>
+            <PlusIcon /> {t('addPhone')}
+          </Button>
+        </form>
+      </section>
+      <ErrorLine error={error} />
+      {onBack && onNext ? (
+        <div className="flex justify-between">
+          <Button variant="ghost" onClick={onBack}>
+            {t('back')}
+          </Button>
+          <Button size="lg" onClick={onNext}>
+            {t('next')}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+interface CoverageBroker {
+  id: string;
+  name: string;
+  route: 'email' | 'assisted' | null;
+  skipped: string | null;
+}
+
+function Coverage({
+  values,
+  setValues,
+  onBack,
+  onNext,
+}: {
+  values: AboutValues;
+  setValues: (v: AboutValues) => void;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  const t = useTranslations('onboarding');
+  const locale = useLocale() as Locale;
+  const { data, mutate } = useSWR<{ brokers: CoverageBroker[] }>('/api/profile/coverage', fetcher);
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const { busy, error, run } = useAction();
+  useEffect(() => {
+    if (data) setExcluded(new Set(data.brokers.filter((b) => b.skipped === 'excluded').map((b) => b.id)));
+  }, [data]);
+  const brokers = data?.brokers ?? [];
+  const contactable = brokers.filter((b) => b.route || b.skipped === 'excluded');
+  const groups: Array<[string, CoverageBroker[]]> = [
+    [t('coverageAutomatic'), contactable.filter((b) => b.route === 'email' || (b.skipped === 'excluded' && !b.route))],
+    [t('coverageTeam'), contactable.filter((b) => b.route === 'assisted')],
+  ];
+  const missing = brokers.filter((b) => b.skipped === 'missing-identifiers');
+  const count = contactable.filter((b) => !excluded.has(b.id)).length;
+  return (
+    <div className="space-y-6">
+      <p className="text-muted-foreground">
+        {t('coverageLead', { country: values.country ? countryNames[values.country][locale] : '' })}
+      </p>
+      <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
+        <Field id="interval" label={t('interval')}>
+          <Select
+            value={String(values.intervalMonths)}
+            onValueChange={(value) => setValues({ ...values, intervalMonths: Number(value) as 2 | 3 | 6 })}
+          >
+            <SelectTrigger id="interval" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[2, 3, 6].map((months) => (
+                <SelectItem key={months} value={String(months)}>
+                  {t('months', { count: months })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <label className="flex items-center gap-3 self-end text-sm">
+          <Switch
+            checked={values.includeNewBrokers}
+            onCheckedChange={(checked) => setValues({ ...values, includeNewBrokers: checked })}
+          />
+          {t('includeNew')}
+        </label>
+      </div>
+      {groups.map(([title, list]) =>
+        list.length ? (
+          <section key={title}>
+            <h2 className="mb-3 font-semibold">
+              {title} <span className="text-muted-foreground">({list.length})</span>
+            </h2>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {list.map((broker) => (
+                <li key={broker.id}>
+                  <label className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-sm">
+                    <Checkbox
+                      checked={!excluded.has(broker.id)}
+                      onCheckedChange={(checked) => {
+                        const next = new Set(excluded);
+                        if (checked === true) next.delete(broker.id);
+                        else next.add(broker.id);
+                        setExcluded(next);
+                      }}
+                    />
+                    <span className="truncate">{broker.name}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null,
+      )}
+      {missing.length ? (
+        <details className="rounded-lg border bg-muted/40 p-4 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t('coverageMissing')} ({missing.length})
+          </summary>
+          <p className="mt-2 text-muted-foreground">{missing.map((b) => b.name).join(', ')}</p>
+        </details>
+      ) : null}
+      <p className="font-medium">{t('coverageSummary', { count })}</p>
+      <ErrorLine error={error} />
+      <div className="flex justify-between">
+        <Button variant="ghost" onClick={onBack}>
+          {t('back')}
+        </Button>
+        <Button
+          size="lg"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await api('/api/profile', { method: 'PUT', body: profileBody(values) });
+              await api('/api/profile/exclusions', { method: 'PUT', body: { brokerIds: [...excluded] } });
+              await mutate();
+              onNext();
+            })
+          }
+        >
+          {busy ? <Loader2Icon className="animate-spin" /> : null}
+          {t('next')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Authorize({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+  const t = useTranslations('onboarding');
+  const locale = useLocale();
+  const { data } = useSWR<{ title: string; subtitle: string; paragraphs: string[]; expectedName: string }>(
+    `/api/profile/authorization/preview?locale=${locale}`,
+    fetcher,
+  );
+  const [name, setName] = useState('');
+  const [accept, setAccept] = useState(false);
+  const { busy, error, run } = useAction();
+  const agent = data?.paragraphs[0]?.match(/(?:authorise|bevollmächtige) (.+?), /)?.[1] ?? '';
+  return (
+    <div className="space-y-6">
+      <p className="text-muted-foreground">{t('authLead')}</p>
+      <article className="max-h-96 overflow-y-auto rounded-xl border bg-card p-6 text-[15px] leading-relaxed">
+        {data ? (
+          <>
+            <h2 className="text-xl font-semibold">{data.title}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{data.subtitle}</p>
+            {data.paragraphs.map((paragraph) => (
+              <p key={paragraph.slice(0, 32)} className="mt-4">
+                {paragraph}
+              </p>
+            ))}
+          </>
+        ) : (
+          <Loader2Icon className="animate-spin" />
+        )}
+      </article>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void run(async () => {
+            await api('/api/profile/authorization', { body: { signedName: name, locale, accept: true } });
+            onDone();
+          });
+        }}
+      >
+        <Field id="signature" label={t('signName')}>
+          <Input
+            id="signature"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={data?.expectedName}
+            className="font-medium"
+            autoComplete="name"
+          />
+        </Field>
+        <label className="flex items-start gap-3 text-sm">
+          <Checkbox checked={accept} onCheckedChange={(checked) => setAccept(checked === true)} className="mt-0.5" />
+          {t('signAccept', { agent })}
+        </label>
+        <ErrorLine error={error} />
+        <div className="flex justify-between">
+          <Button type="button" variant="ghost" onClick={onBack}>
+            {t('back')}
+          </Button>
+          <Button type="submit" size="lg" disabled={busy || !accept || name.trim().length < 3}>
+            {busy ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
+            {t('signSubmit')}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Done() {
+  const t = useTranslations('onboarding');
+  return (
+    <div className="flex flex-col items-center py-10 text-center">
+      <Image src="/assets/pixel-kurier.svg" alt="" width={168} height={108} className="pixelated w-40 animate-float" />
+      <h2 className="mt-8 text-3xl font-semibold">{t('doneTitle')}</h2>
+      <p className="mt-3 max-w-md text-muted-foreground">{t('doneText')}</p>
+      <Button asChild size="lg" className="mt-8">
+        <Link href="/app">{t('doneCta')}</Link>
+      </Button>
+    </div>
+  );
+}
+
+/** The one-time setup: about you, your details, coverage, authorisation. */
+export function Onboarding() {
+  const t = useTranslations('onboarding');
+  const { data } = useProfile();
+  const { mutate: refreshSession } = useSession();
+  const [step, setStep] = useState<Step>(0);
+  const [values, setValues] = useState<AboutValues>({
+    given: '',
+    family: '',
+    alternates: '',
+    country: '',
+    california: false,
+    birthDate: '',
+    intervalMonths: 3,
+    includeNewBrokers: true,
+  });
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (loaded || !data) return;
+    setLoaded(true);
+    if (data.profile) {
+      setValues({
+        given: data.profile.name.given,
+        family: data.profile.name.family,
+        alternates: data.profile.name.alternates.join(', '),
+        country: data.profile.country as Country,
+        california: data.profile.california,
+        birthDate: data.profile.birthDate ?? '',
+        intervalMonths: data.profile.intervalMonths as 2 | 3 | 6,
+        includeNewBrokers: data.profile.includeNewBrokers,
+      });
+    }
+  }, [data, loaded]);
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="mb-8 text-3xl font-semibold">{t('title')}</h1>
+      {step < 4 ? <Steps step={step} /> : null}
+      {step === 0 ? <About values={values} setValues={setValues} onNext={() => setStep(1)} /> : null}
+      {step === 1 ? <Details onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
+      {step === 2 ? (
+        <Coverage values={values} setValues={setValues} onBack={() => setStep(1)} onNext={() => setStep(3)} />
+      ) : null}
+      {step === 3 ? (
+        <Authorize
+          onBack={() => setStep(2)}
+          onDone={() => {
+            void refreshSession();
+            setStep(4);
+          }}
+        />
+      ) : null}
+      {step === 4 ? <Done /> : null}
+    </div>
+  );
+}

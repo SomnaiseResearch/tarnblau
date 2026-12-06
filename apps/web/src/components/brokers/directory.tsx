@@ -106,9 +106,9 @@ export function BrokerDirectory({
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label>{t('filterCountry')}</Label>
+          <Label htmlFor="filter-country">{t('filterCountry')}</Label>
           <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="filter-country" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -122,9 +122,9 @@ export function BrokerDirectory({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>{t('filterCategory')}</Label>
+          <Label htmlFor="filter-category">{t('filterCategory')}</Label>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="filter-category" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
