@@ -23,23 +23,19 @@ _SYNTHETIC_PASSWORDS: Final = frozenset(
 )
 _RESERVED_HOSTS: Final = frozenset({"example.com", "example.net", "example.org"})
 _RESERVED_SUFFIXES: Final = (".example", ".invalid", ".localhost", ".test")
-# These two literals were introduced by this scanner's own synthetic unit tests
-# before the location-scoped baseline existed. They are reserved-domain examples,
-# not credentials. Keep exceptions bound to the immutable commit, path, and line.
+# Reviewed history fixtures, bound to the immutable commit, path and line. The test used a two-letter placeholder
+# password on a reserved domain before it was switched to an allowlisted one.
 _REVIEWED_HISTORY_FIXTURES: Final = frozenset(
     {
-        (
-            "1cdbf0f27c764379c81aeb7b3297f7bef9e7213d",
-            "tests/test_repository_automation.py",
-            304,
-        ),
-        (
-            "1cdbf0f27c764379c81aeb7b3297f7bef9e7213d",
-            "tests/test_repository_automation.py",
-            317,
-        ),
+        ("0d185fb9a3e1c0883ac843ffed68d89ee8dd23ec", "packages/core/test/normalize.test.ts", 28),
     }
 )
+# The documented local development database (compose.dev.yaml, .env.example, the config default): a throwaway account
+# "forgetme" with the same password on loopback or the Compose service name. Compose files may also interpolate the
+# password from the environment with that account's default.
+_DEV_DATABASE_ACCOUNTS: Final = frozenset({("forgetme", "forgetme")})
+_DEV_DATABASE_HOSTS: Final = frozenset({"localhost", "127.0.0.1", "postgres"})
+_INTERPOLATED_PASSWORD_RE: Final = re.compile(r"^\$\{[A-Z][A-Z0-9_]*(?::-forgetme)?\}$")
 
 
 @dataclass(frozen=True)
@@ -70,6 +66,16 @@ def _is_explicit_synthetic_fixture(username: str, password: str, host: str) -> b
         and username.casefold() in _SYNTHETIC_USERNAMES
         and password.casefold() in _SYNTHETIC_PASSWORDS
     )
+
+
+def _is_documented_dev_default(username: str, password: str, host: str) -> bool:
+    """Allow only the documented throwaway development database account."""
+
+    if host.casefold() not in _DEV_DATABASE_HOSTS:
+        return False
+    if (username, password) in _DEV_DATABASE_ACCOUNTS:
+        return True
+    return username == "forgetme" and _INTERPOLATED_PASSWORD_RE.match(password) is not None
 
 
 def find_violations(patch: str) -> list[Violation]:
@@ -103,9 +109,8 @@ def find_violations(patch: str) -> list[Violation]:
         content = raw_line[1:] if raw_line.startswith("+") else raw_line
         if raw_line.startswith("+") and not raw_line.startswith("+++"):
             for match in _CREDENTIAL_URI_RE.finditer(content):
-                if not _is_explicit_synthetic_fixture(
-                    match.group("username"), match.group("password"), match.group("host")
-                ):
+                parts = (match.group("username"), match.group("password"), match.group("host"))
+                if not (_is_explicit_synthetic_fixture(*parts) or _is_documented_dev_default(*parts)):
                     violations.append(Violation(commit=commit, path=path, line=new_line))
         new_line += 1
 

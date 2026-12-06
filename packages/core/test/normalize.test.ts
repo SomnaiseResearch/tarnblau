@@ -25,7 +25,7 @@ describe('normalization', () => {
     expect(addressKey({ street: ' Musterweg  1', postalCode: '72762', city: 'Reutlingen', country: 'DE' })).toBe(
       'musterweg 1|72762|reutlingen|de',
     );
-    expect(normalizeProfileUrl('https://user:pw@example.org/x')).toBeNull();
+    expect(normalizeProfileUrl('https://user:password@example.org/x')).toBeNull();
     expect(normalizeProfileUrl('https://people.example/p/123#top')).toBe('https://people.example/p/123');
     expect(normalizeAdvertisingId('00000000-0000-0000-0000-000000000000')).toBeNull();
     expect(normalizeAdvertisingId('6D92078A-8246-4BA4-AE5B-76104861E7DC')).toBe('6d92078a-8246-4ba4-ae5b-76104861e7dc');
