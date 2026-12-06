@@ -404,5 +404,20 @@
     ],
     "github": "View the repository",
     "contribute": "Contribution guide"
+  },
+  "guides": {
+    "title": "Guides",
+    "metaTitle": "Guides: data brokers, GDPR rights and how to get your data deleted",
+    "description": "Practical guides on data brokers, the right to erasure, objections to direct marketing and how to check what companies hold about you.",
+    "lead": "Practical, sourced guides on data brokers and your rights under the GDPR. Written for people, not lawyers.",
+    "updated": "Updated {date}",
+    "related": "Related guides",
+    "ctaTitle": "Let {brand} do this for you",
+    "ctaText": "Enter your details once. {brand} sends the requests, follows up and repeats them.",
+    "empty": "Guides are on their way."
+  },
+  "legal": {
+    "notConfigured": "not configured",
+    "draftNotice": "This instance has not configured its operator details yet."
   }
 }

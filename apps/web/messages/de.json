@@ -404,5 +404,20 @@
     ],
     "github": "Repository ansehen",
     "contribute": "Leitfaden für Beiträge"
+  },
+  "guides": {
+    "title": "Ratgeber",
+    "metaTitle": "Ratgeber: Datenbroker, DSGVO-Rechte und wie du deine Daten löschen lässt",
+    "description": "Praktische Ratgeber zu Datenbrokern, dem Recht auf Löschung, dem Widerspruch gegen Werbung und wie du prüfst, was Firmen über dich speichern.",
+    "lead": "Praktische Ratgeber mit Quellen zu Datenbrokern und deinen Rechten nach der DSGVO. Geschrieben für Menschen, nicht für Juristen.",
+    "updated": "Aktualisiert am {date}",
+    "related": "Verwandte Ratgeber",
+    "ctaTitle": "Lass {brand} das für dich erledigen",
+    "ctaText": "Trag deine Angaben einmal ein. {brand} schickt die Anträge, hakt nach und wiederholt sie.",
+    "empty": "Die Ratgeber sind unterwegs."
+  },
+  "legal": {
+    "notConfigured": "nicht eingerichtet",
+    "draftNotice": "Diese Instanz hat ihre Betreiberangaben noch nicht eingerichtet."
   }
 }
