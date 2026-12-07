@@ -26,6 +26,7 @@ export interface Summary {
     resolved: number;
     inProgress: number;
     handledByTeam: number;
+    selfService: number;
     deleted: number;
     noData: number;
     suppressed: number;
@@ -51,6 +52,8 @@ export interface CaseListItem {
   categories: string[];
   status: string;
   outcome: string | null;
+  /** Waiting for a form or a letter that the person has to send (no route by e-mail). */
+  selfService: boolean;
   round: number;
   nextActionAt: string | null;
   lastEventAt: string;

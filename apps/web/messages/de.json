@@ -529,7 +529,14 @@
     "showText": "Text anzeigen",
     "hideText": "Text ausblenden",
     "brokerPage": "Über diesen Broker",
-    "loading": "Wird geladen"
+    "loading": "Wird geladen",
+    "selfServiceTitle": "Dieser Broker nimmt nur ein Formular oder einen Brief an",
+    "selfServiceText": "Formulare und Briefe reichen wir noch nicht ein, und wir zählen diesen Broker nicht als angeschrieben. Du kannst den Antrag selbst stellen: über das Formular des Brokers oder per Brief an die Anschrift unten, mit deiner unterschriebenen Vollmacht.",
+    "selfServiceForm": "Formular des Brokers öffnen",
+    "selfServicePost": "Postanschrift",
+    "selfServiceAuthorization": "Vollmacht herunterladen",
+    "statSelfService": "Nur Formular oder Post",
+    "selfServiceCount": "{count, plural, one {# Broker nimmt} other {# Broker nehmen}} nur ein Formular oder einen Brief an, die du selbst schicken kannst."
   },
   "status": {
     "queued": "Wird vorbereitet",
@@ -538,7 +545,8 @@
     "action-needed": "Bei unserem Team",
     "completed": "Abgeschlossen",
     "failed": "Fehlgeschlagen",
-    "cancelled": "Ausgeschlossen"
+    "cancelled": "Ausgeschlossen",
+    "selfService": "Nur Formular oder Post"
   },
   "outcome": {
     "deleted": "Löschung bestätigt",

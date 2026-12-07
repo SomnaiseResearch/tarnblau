@@ -16,7 +16,14 @@ import { CaseBadge } from './status-badge';
 
 interface Detail {
   case: { id: string; status: string; outcome: string | null; round: number };
-  broker: { id: string; name: string; website: string; summary: Record<string, string> } | null;
+  broker: {
+    id: string;
+    name: string;
+    website: string;
+    summary: Record<string, string>;
+    automation: 'email' | 'assisted' | 'unsupported';
+    removal: { email: string | null; formUrl: string | null; postal: string | null };
+  } | null;
   events: Array<{ id: string; type: string; createdAt: string }>;
   messages: Array<{
     id: string;
@@ -53,13 +60,48 @@ function Message({ message }: { message: Detail['messages'][number] }) {
             {open ? t('hideText') : t('showText')}
           </Button>
           {open ? (
-            <pre className="mt-2 max-h-96 max-w-[80ch] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-4 font-sans text-sm leading-relaxed">
+            <pre className="mt-2 max-h-96 max-w-[80ch] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-4 font-sans text-sm leading-relaxed xl:max-h-[min(70dvh,48rem)]">
               {message.text}
             </pre>
           ) : null}
         </>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * Brokers that accept only a form or a letter: the service does not file those yet, so the person gets what they
+ * need to send the request themselves.
+ */
+function SelfService({ removal }: { removal: NonNullable<Detail['broker']>['removal'] }) {
+  const t = useTranslations('app');
+  return (
+    <section className="space-y-3 rounded-xl border border-warning/30 bg-warning-soft p-5 lg:col-span-2 3xl:col-span-3">
+      <h2 className="font-semibold">{t('selfServiceTitle')}</h2>
+      <p className="max-w-[70ch] text-sm leading-relaxed">{t('selfServiceText')}</p>
+      <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        {removal.formUrl ? (
+          <a
+            href={removal.formUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+          >
+            {t('selfServiceForm')} <ExternalLinkIcon className="size-3.5" />
+          </a>
+        ) : null}
+        {removal.postal ? (
+          <p>
+            <span className="block text-xs text-muted-foreground">{t('selfServicePost')}</span>
+            <span className="whitespace-pre-line">{removal.postal}</span>
+          </p>
+        ) : null}
+        <Link href="/app/settings" className="font-medium text-primary hover:underline">
+          {t('selfServiceAuthorization')}
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -73,6 +115,7 @@ export function RequestDetail({ id }: { id: string }) {
   const locale = useLocale() as Locale;
   const { data } = useSWR<Detail>(`/api/dashboard/cases/${id}`, fetcher, { refreshInterval: 30_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
+  const selfService = data.case.status === 'action-needed' && data.broker?.automation === 'assisted';
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-3">
@@ -82,17 +125,23 @@ export function RequestDetail({ id }: { id: string }) {
       </Button>
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold">{data.broker?.name ?? data.case.id}</h1>
-        <CaseBadge status={data.case.status} outcome={data.case.outcome} className="text-sm" />
+        <CaseBadge
+          status={data.case.status}
+          outcome={data.case.outcome}
+          selfService={selfService}
+          className="text-sm"
+        />
       </header>
       <div
         className={cn(
-          'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-8',
+          'grid items-start gap-6 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] xl:gap-8',
           data.broker && '3xl:grid-cols-[minmax(0,22rem)_minmax(0,1.6fr)_minmax(0,1fr)]',
         )}
       >
+        {selfService && data.broker ? <SelfService removal={data.broker.removal} /> : null}
         {data.broker ? (
           <div className="space-y-3 lg:col-span-2 3xl:row-start-1 3xl:mt-10 3xl:rounded-xl 3xl:border 3xl:bg-card 3xl:p-6 3xl:[grid-column:3]">
-            <p className="max-w-3xl text-muted-foreground 3xl:text-sm 3xl:leading-relaxed">
+            <p className="max-w-[70ch] text-muted-foreground 3xl:text-sm 3xl:leading-relaxed">
               {data.broker.summary[locale]}
             </p>
             <Link

@@ -31,7 +31,7 @@ function Stat({ label, value, icon, tone }: { label: string; value: number; icon
 const rows =
   'grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]';
 
-/** Bars for the last 30 days: requests sent and confirmations received. The chart grows with its card. */
+/** Bars for the last 30 days: requests sent and confirmations received, at a fixed height and a wide aspect. */
 function History({ history }: { history: Summary['history'] }) {
   const t = useTranslations('app');
   const format = useFormatter();
@@ -162,6 +162,14 @@ export function Overview() {
           <Stat label={t('statResolved')} value={totals.resolved} icon="shield" tone="bg-success-soft text-success" />
           <Stat label={t('statInProgress')} value={totals.inProgress} icon="clock" tone="bg-info-soft text-primary" />
           <Stat label={t('statTeam')} value={totals.handledByTeam} icon="user" tone="bg-warning-soft text-warning" />
+          {totals.selfService ? (
+            <p className="col-span-2 text-sm text-muted-foreground">
+              {t('selfServiceCount', { count: totals.selfService })}{' '}
+              <Link href="/app/requests" className="font-medium text-primary hover:underline">
+                {t('requests')}
+              </Link>
+            </p>
+          ) : null}
         </div>
       </div>
 

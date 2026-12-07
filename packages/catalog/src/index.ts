@@ -32,12 +32,15 @@ export function brokersFor(country: Country, options: { california?: boolean } =
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Counts for the website. */
+/**
+ * Counts for the website. "automated" counts only entries production really writes to: e-mail brokers whose
+ * entry is verified or partly verified (unverified ones are skipped outside development).
+ */
 export function catalogStats() {
   const active = brokers.filter((broker) => broker.status === 'active');
   return {
     total: active.length,
-    automated: active.filter((broker) => broker.automation === 'email').length,
+    automated: active.filter((broker) => broker.automation === 'email' && broker.verification !== 'unverified').length,
     countries: new Set(active.flatMap((broker) => broker.jurisdictions)).size,
   };
 }

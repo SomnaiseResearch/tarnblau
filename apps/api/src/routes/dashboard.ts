@@ -24,6 +24,15 @@ export const dashboardRoutes = new Hono<ApiEnv>()
     const resolved = by(
       (row) => row.status === 'completed' && ['deleted', 'no-data', 'suppressed'].includes(row.outcome ?? ''),
     );
+    // Brokers that accept only a form or a letter: nobody files those yet, so they count neither as contacted nor
+    // as "with our team" (the person can file them from the case page).
+    const waiting = await db
+      .select({ brokerId: cases.brokerId })
+      .from(cases)
+      .where(and(eq(cases.userId, user.id), eq(cases.status, 'action-needed')));
+    const selfService = waiting.filter(
+      (row) => c.get('deps').brokerById.get(row.brokerId)?.automation === 'assisted',
+    ).length;
     const [profile] = await db
       .select({
         status: profiles.status,
@@ -61,17 +70,18 @@ export const dashboardRoutes = new Hono<ApiEnv>()
     return c.json({
       profile: profile ?? null,
       totals: {
-        brokers: total,
+        brokers: total - selfService,
         resolved,
         inProgress: by((row) => ['queued', 'sent', 'awaiting-reply'].includes(row.status)),
-        handledByTeam: by((row) => row.status === 'action-needed'),
+        handledByTeam: by((row) => row.status === 'action-needed') - selfService,
+        selfService,
         deleted: by((row) => row.outcome === 'deleted'),
         noData: by((row) => row.outcome === 'no-data'),
         suppressed: by((row) => row.outcome === 'suppressed'),
         rejected: by((row) => row.outcome === 'rejected'),
         unresponsive: by((row) => row.outcome === 'unresponsive'),
       },
-      progress: total ? Math.round((resolved / total) * 100) : 0,
+      progress: total - selfService ? Math.round((resolved / (total - selfService)) * 100) : 0,
       recent: recent.map((event) => ({ ...event, brokerName: brokerById.get(event.brokerId)?.name ?? event.brokerId })),
       history,
     });
@@ -95,6 +105,7 @@ export const dashboardRoutes = new Hono<ApiEnv>()
           categories: broker?.categories ?? [],
           status: row.status,
           outcome: row.outcome,
+          selfService: row.status === 'action-needed' && broker?.automation === 'assisted',
           round: row.round,
           nextActionAt: row.nextActionAt,
           lastEventAt: row.lastEventAt,
@@ -126,7 +137,8 @@ export const dashboardRoutes = new Hono<ApiEnv>()
         website: broker.website,
         categories: broker.categories,
         summary: broker.summary,
-        removal: { email: broker.removal.email, formUrl: broker.removal.formUrl },
+        automation: broker.automation,
+        removal: { email: broker.removal.email, formUrl: broker.removal.formUrl, postal: broker.removal.postal },
       },
       rounds,
       events,

@@ -17,7 +17,7 @@ const filters: Record<string, (item: CaseListItem) => boolean> = {
   all: () => true,
   active: (item) => ['queued', 'sent', 'awaiting-reply'].includes(item.status),
   done: (item) => item.status === 'completed',
-  team: (item) => item.status === 'action-needed' || item.status === 'failed',
+  team: (item) => (item.status === 'action-needed' && !item.selfService) || item.status === 'failed',
 };
 
 /**
@@ -83,6 +83,7 @@ export function Requests() {
                     <CaseBadge
                       status={item.status}
                       outcome={item.outcome}
+                      selfService={item.selfService}
                       className="justify-self-end md:justify-self-start"
                     />
                     <span className="hidden text-sm text-muted-foreground md:block">

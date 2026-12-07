@@ -529,7 +529,14 @@
     "showText": "Show text",
     "hideText": "Hide text",
     "brokerPage": "About this broker",
-    "loading": "Loading"
+    "loading": "Loading",
+    "selfServiceTitle": "This broker only accepts a form or a letter",
+    "selfServiceText": "We do not file forms or letters yet, and we do not count this broker as contacted. You can send the request yourself: through the broker's form or by post to the address below, with your signed authorisation.",
+    "selfServiceForm": "Open the broker's form",
+    "selfServicePost": "Postal address",
+    "selfServiceAuthorization": "Download your authorisation",
+    "statSelfService": "Form or post only",
+    "selfServiceCount": "{count, plural, one {# broker accepts} other {# brokers accept}} only a form or a letter, which you can send yourself."
   },
   "status": {
     "queued": "Being prepared",
@@ -538,7 +545,8 @@
     "action-needed": "With our team",
     "completed": "Completed",
     "failed": "Failed",
-    "cancelled": "Excluded"
+    "cancelled": "Excluded",
+    "selfService": "Form or post only"
   },
   "outcome": {
     "deleted": "Deletion confirmed",
