@@ -1,10 +1,17 @@
 import { catalogStats } from '@tarnblau/catalog';
 import pkg from '../../package.json' with { type: 'json' };
 
-/** Site-wide settings. Brand and origin are fixed at build time; operator details are read at request time. */
+const origin = (process.env.TB_PUBLIC_ORIGIN || 'http://localhost:3000').replace(/\/$/, '');
+
+/**
+ * Site-wide settings. Brand and origins are fixed at build time (the image build passes them as build arguments);
+ * operator details are read at request time. Empty values count as unset.
+ */
 export const site = {
-  brand: process.env.TB_BRAND_NAME ?? 'Tarnblau',
-  origin: (process.env.TB_PUBLIC_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, ''),
+  brand: process.env.TB_BRAND_NAME || 'Tarnblau',
+  origin,
+  /** Origin of the app's own host (TB_APP_ORIGIN), or the website's origin when the app runs next to it. */
+  appOrigin: (process.env.TB_APP_ORIGIN || origin).replace(/\/$/, ''),
   github: 'https://github.com/SomnaiseResearch/tarnblau',
   organization: 'Somnaise Research',
   license: 'Apache-2.0',

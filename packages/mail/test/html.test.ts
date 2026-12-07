@@ -9,6 +9,7 @@ import {
   html,
   type MailSettings,
   type NoticeMail,
+  pageUrl,
   raw,
   renderLetter,
   renderNotice,
@@ -282,9 +283,16 @@ describe('site links', () => {
   it('match the translated paths of the website', () => {
     const routing = readFileSync(new URL('../../../apps/web/src/i18n/routing.ts', import.meta.url), 'utf8');
     for (const [page, paths] of Object.entries(sitePaths)) {
-      const route = page === 'app' ? "'/app': '/app'" : `en: '${paths.en}', de: '${paths.de}'`;
-      expect(routing, page).toContain(route);
+      expect(routing, page).toContain(`en: '${paths.en}', de: '${paths.de}'`);
     }
-    expect(siteUrl('https://x.example/', 'de', 'settings')).toBe('https://x.example/de/app/einstellungen');
+    expect(siteUrl('https://x.example/', 'de', 'settings')).toBe('https://x.example/de/einstellungen');
+  });
+
+  it('lead to the app on its own host and to the website for the legal pages', () => {
+    const split = { origin: 'https://x.example', appOrigin: 'https://app.x.example' };
+    expect(pageUrl(split, 'de', 'app')).toBe('https://app.x.example/de/uebersicht');
+    expect(pageUrl(split, 'en', 'login')).toBe('https://app.x.example/en/login');
+    expect(pageUrl(split, 'de', 'privacy')).toBe('https://x.example/de/datenschutz');
+    expect(pageUrl({ origin: 'https://x.example' }, 'de', 'settings')).toBe('https://x.example/de/einstellungen');
   });
 });

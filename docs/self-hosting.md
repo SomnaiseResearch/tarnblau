@@ -49,6 +49,7 @@ Edit `.env`:
 | `TB_ENV` | `production` (the services refuse to start with incomplete settings) |
 | `TB_SITE_ADDRESS` | your domain, for example `tarnblau.example`; Caddy obtains certificates automatically |
 | `TB_PUBLIC_ORIGIN` | `https://tarnblau.example` |
+| `TB_APP_ORIGIN` | optional: an own host for the app, for example `https://app.tarnblau.example` (see below) |
 | `POSTGRES_PASSWORD` | a long random password |
 | `TB_OPERATOR_*` | the legal entity that sends requests: name, postal address, privacy e-mail, phone and register details for the imprint; name, address, `TB_OPERATOR_REGISTER` and `TB_OPERATOR_REPRESENTATIVE` also appear in the footer of every e-mail |
 | `TB_REQUESTS_FROM`, `TB_ACCOUNT_FROM` | sender addresses on a domain with SPF, DKIM and DMARC set up at your provider |
@@ -71,6 +72,25 @@ docker compose ps
 
 The `migrate` service applies the database migrations once and exits; every other service waits for it.
 `TB_SOURCE_REVISION` is optional: the open source page then names and links the commit the instance runs.
+
+The website renders most pages when its image is built, so `--build` passes `TB_PUBLIC_ORIGIN`, `TB_APP_ORIGIN` and
+`TB_BRAND_NAME` into the build: canonical links, language alternates, the sitemap and the links into the app carry
+them. Rebuild the `web` image after changing one of them.
+
+### An own host for the app
+
+By default the account pages and sign-in run next to the website (`tarnblau.example/de/anfragen`). To give the app
+its own host, as in `app.tarnblau.example/de/anfragen`:
+
+1. Point the host at the server with an A record (and AAAA, if the server has IPv6).
+2. Add it to `TB_SITE_ADDRESS`, so Caddy serves it and obtains its certificate:
+   `TB_SITE_ADDRESS=tarnblau.example, app.tarnblau.example`.
+3. Set `TB_APP_ORIGIN=https://app.tarnblau.example` and rebuild and restart: `docker compose up -d --build`.
+
+The app's pages then answer only on the app host, and the website's only on the others; each redirects to the
+other. The session cookie is a `__Host-` cookie, so it stays on the app host. Mails link to the app on its host and
+to the legal pages on the website. The older addresses with an `/app` prefix (such as `/de/app/anfragen`) redirect
+to the new ones.
 
 ## Before you go live
 

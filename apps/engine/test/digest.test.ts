@@ -46,9 +46,10 @@ describe('weekly digest', () => {
         expect(mail.html.match(/<td class="tile /g)).toHaveLength(tiles);
         // An odd number of tiles ends with one tile across the row.
         expect(mail.html.match(/<td class="tile [^"]*" width="48%"/g)?.length ?? 0).toBe(tiles % 2 ? tiles - 1 : tiles);
-        const settingsPath = locale === 'de' ? '/de/app/einstellungen' : '/en/app/settings';
+        const settingsPath = locale === 'de' ? '/de/einstellungen' : '/en/settings';
+        const overviewPath = locale === 'de' ? '/de/uebersicht' : '/en/overview';
         expect(mail.html).toContain(`href="https://tarnblau.example${settingsPath}"`);
-        expect(mail.html).toContain(`href="https://tarnblau.example/${locale}/app"`);
+        expect(mail.html).toContain(`href="https://tarnblau.example${overviewPath}"`);
         expect(mail.text).toContain(`https://tarnblau.example${settingsPath}`);
         expect(`${mail.subject}${mail.text}`).not.toMatch(/[\u2013\u2014]/);
         const visible = flat(visibleText(mail.html));

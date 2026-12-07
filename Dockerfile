@@ -36,6 +36,12 @@ FROM build-deps AS web-build
 # The commit the image is built from, shown on the open source page (for example: git rev-parse HEAD).
 ARG TB_SOURCE_REVISION=
 ENV TB_SOURCE_REVISION=${TB_SOURCE_REVISION}
+# Pages Next renders at build time carry the website's origin (canonical links, hreflang, the sitemap), the app's
+# origin (links into the app) and the brand; pass the values the instance runs with. Empty means the defaults.
+ARG TB_PUBLIC_ORIGIN=
+ARG TB_APP_ORIGIN=
+ARG TB_BRAND_NAME=
+ENV TB_PUBLIC_ORIGIN=${TB_PUBLIC_ORIGIN} TB_APP_ORIGIN=${TB_APP_ORIGIN} TB_BRAND_NAME=${TB_BRAND_NAME}
 COPY . .
 RUN npm run build --workspace @tarnblau/web
 

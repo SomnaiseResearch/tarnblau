@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Link } from '@/i18n/navigation';
+import { site } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { AccountActions } from './account-actions';
 import { LanguageSwitch } from './language-switch';
@@ -20,6 +21,8 @@ const links = [
 export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   const t = await getTranslations('nav');
   const light = tone === 'light';
+  // With an own host for the app, sign-in and the account live there; the session cookie stays on that host.
+  const appHost = site.appOrigin !== site.origin ? site.appOrigin : undefined;
   return (
     <header
       className={cn(
@@ -53,7 +56,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
         </nav>
         <div className="ml-auto hidden items-center gap-3 lg:flex">
           <LanguageSwitch tone={tone} />
-          <AccountActions tone={tone} place="bar" />
+          <AccountActions tone={tone} place="bar" appOrigin={appHost} />
         </div>
         <Sheet>
           <SheetTrigger asChild>
@@ -87,7 +90,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
             </nav>
             <div className="mt-auto flex flex-col gap-3 p-4">
               <LanguageSwitch />
-              <AccountActions place="sheet" />
+              <AccountActions place="sheet" appOrigin={appHost} />
             </div>
           </SheetContent>
         </Sheet>

@@ -10,6 +10,9 @@ const schema = z
     TB_ENV: z.enum(['development', 'test', 'production']).default('development'),
     DATABASE_URL: z.string().min(1).default('postgres://tarnblau:tarnblau@localhost:55432/tarnblau'),
     TB_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
+    // Optional own host for the app (account pages and sign-in), for example https://app.example.org. Unset, the
+    // app runs under TB_PUBLIC_ORIGIN next to the website.
+    TB_APP_ORIGIN: z.url().optional(),
     TB_BRAND_NAME: z.string().min(1).max(60).default('Tarnblau'),
     TB_OPERATOR_NAME: z.string().min(1).max(160).default('Tarnblau (local development)'),
     TB_OPERATOR_ADDRESS: z.string().min(1).max(300).default('Address not configured'),
@@ -58,6 +61,8 @@ const schema = z
     require('TB_PUBLIC_ORIGIN', config.TB_PUBLIC_ORIGIN.startsWith(
       'https://',
     ), 'must be an https origin in production');
+    require('TB_APP_ORIGIN', !config.TB_APP_ORIGIN ||
+      config.TB_APP_ORIGIN.startsWith('https://'), 'must be an https origin in production');
     require('TB_OPERATOR_NAME', !config.TB_OPERATOR_NAME.includes(
       'local development',
     ), 'set the legal name of the operator');
@@ -104,6 +109,7 @@ export function mailSettings(config: Config): MailSettings {
   return {
     brand: config.TB_BRAND_NAME,
     origin: new URL(config.TB_PUBLIC_ORIGIN).origin,
+    appOrigin: new URL(config.TB_APP_ORIGIN ?? config.TB_PUBLIC_ORIGIN).origin,
     operator: {
       name: config.TB_OPERATOR_NAME,
       address: config.TB_OPERATOR_ADDRESS,

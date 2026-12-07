@@ -34,13 +34,15 @@ export const routing = defineRouting({
     '/login': { en: '/login', de: '/anmelden' },
     '/signup': { en: '/signup', de: '/registrieren' },
     '/reset-password': { en: '/reset-password', de: '/passwort-zuruecksetzen' },
-    '/app': '/app',
-    '/app/onboarding': { en: '/app/onboarding', de: '/app/einrichtung' },
-    '/app/requests': { en: '/app/requests', de: '/app/anfragen' },
-    '/app/requests/[id]': { en: '/app/requests/[id]', de: '/app/anfragen/[id]' },
-    '/app/data': { en: '/app/data', de: '/app/daten' },
-    '/app/settings': { en: '/app/settings', de: '/app/einstellungen' },
-    '/app/admin': '/app/admin',
+    // The app's pages carry no /app prefix in their addresses: with TB_APP_ORIGIN they live on the app's own host
+    // (app.example.org/de/anfragen), and without it next to the website. src/lib/hosts.ts redirects the old /app ones.
+    '/app': { en: '/overview', de: '/uebersicht' },
+    '/app/onboarding': { en: '/setup', de: '/einrichtung' },
+    '/app/requests': { en: '/requests', de: '/anfragen' },
+    '/app/requests/[id]': { en: '/requests/[id]', de: '/anfragen/[id]' },
+    '/app/data': { en: '/data', de: '/daten' },
+    '/app/settings': { en: '/settings', de: '/einstellungen' },
+    '/app/admin': '/admin',
   },
 });
 
