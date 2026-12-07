@@ -70,7 +70,7 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
       inReplyTo: mail.inReplyTo,
       senderDomain: mail.from ? emailDomain(mail.from) : null,
       receivedAt: ctx.now(),
-      ...encryptContent(key, id, content),
+      ...encryptContent(vault, key, id, content),
     });
     if (origin) await enqueue(t, QUEUES.classifyReply, { messageId: id }, { uniqueKey: `classify:${id}` });
   });

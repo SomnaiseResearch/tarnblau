@@ -1,5 +1,5 @@
 import type { Db } from '@forget-me/db';
-import { type Config, queueOutbound, type Vault } from '@forget-me/platform';
+import { type Config, queueNotification, type Vault } from '@forget-me/platform';
 
 /** Account e-mails in German and English. Plain text, no tracking, codes only in the body. */
 type Template = { subject: string; body: string };
@@ -72,9 +72,8 @@ export async function sendAccountMail(
       .replaceAll('{brand}', config.FM_BRAND_NAME)
       .replaceAll('{origin}', config.FM_PUBLIC_ORIGIN)
       .replaceAll('{code}', input.code ?? '');
-  await queueOutbound(db, vault, {
+  await queueNotification(db, vault, {
     userId: input.userId,
-    kind: 'notification',
     messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? 'localhost',
     content: {
       from: { name: config.FM_BRAND_NAME, address: config.FM_ACCOUNT_FROM },

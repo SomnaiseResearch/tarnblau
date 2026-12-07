@@ -1,5 +1,5 @@
 import { caseEvents, type Db, users } from '@forget-me/db';
-import { queueOutbound, userEmail } from '@forget-me/platform';
+import { queueNotification, userEmail } from '@forget-me/platform';
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
 
@@ -78,9 +78,8 @@ export async function sendDigests(ctx: EngineContext, limit = 200): Promise<numb
       .filter((key) => values[key] > 0)
       .map((key) => `  ${values[key]} ${t.lines[key]}`);
     const brand = config.FM_BRAND_NAME;
-    await queueOutbound(db, vault, {
+    await queueNotification(db, vault, {
       userId: user.id,
-      kind: 'notification',
       messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? messageIdDomain(config),
       content: {
         from: { name: brand, address: config.FM_ACCOUNT_FROM },

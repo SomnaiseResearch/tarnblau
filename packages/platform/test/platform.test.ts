@@ -1,4 +1,6 @@
-import { jobs, messages, users } from '@forget-me/db';
+import { createHash } from 'node:crypto';
+import { jobs, messages, oneTimeCodes, users } from '@forget-me/db';
+import { hashToken } from '@forget-me/security';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -13,6 +15,7 @@ import {
   listIdentifiers,
   loadSubject,
   messageContent,
+  queueNotification,
   queueOutbound,
   rateLimit,
   replaceRecoveryCodes,
@@ -67,13 +70,17 @@ describe('accounts', () => {
       password: 'lange sichere passphrase',
       locale: 'en',
     });
-    const code = await issueCode(t.db, user.id, 'verify-email');
-    expect(await consumeCode(t.db, user.id, 'verify-email', '00000000')).toEqual({ ok: false });
-    expect(await consumeCode(t.db, user.id, 'verify-email', code)).toEqual({ ok: true, targetId: null });
-    expect(await consumeCode(t.db, user.id, 'verify-email', code)).toEqual({ ok: false });
-    const burned = await issueCode(t.db, user.id, 'verify-email');
-    for (let i = 0; i < 5; i++) await consumeCode(t.db, user.id, 'verify-email', '11111111');
-    expect(await consumeCode(t.db, user.id, 'verify-email', burned)).toEqual({ ok: false });
+    const code = await issueCode(t.db, t.vault, user.id, 'verify-email');
+    expect(await consumeCode(t.db, t.vault, user.id, 'verify-email', '00000000')).toEqual({ ok: false });
+    expect(await consumeCode(t.db, t.vault, user.id, 'verify-email', code)).toEqual({ ok: true, targetId: null });
+    expect(await consumeCode(t.db, t.vault, user.id, 'verify-email', code)).toEqual({ ok: false });
+    // Only a keyed hash is stored: the 8 digits cannot be recovered from a copy of the database.
+    const [stored] = await t.db.select().from(oneTimeCodes).where(eq(oneTimeCodes.userId, user.id));
+    expect(stored!.codeHash).not.toBe(hashToken(`verify-email::${code}`));
+    expect(stored!.codeHash).toMatch(/^[0-9a-f]{64}$/);
+    const burned = await issueCode(t.db, t.vault, user.id, 'verify-email');
+    for (let i = 0; i < 5; i++) await consumeCode(t.db, t.vault, user.id, 'verify-email', '11111111');
+    expect(await consumeCode(t.db, t.vault, user.id, 'verify-email', burned)).toEqual({ ok: false });
   });
 
   it('uses recovery codes once and limits rates per window', async () => {
@@ -82,11 +89,11 @@ describe('accounts', () => {
       password: 'lange sichere passphrase',
       locale: 'en',
     });
-    const codes = await replaceRecoveryCodes(t.db, user.id);
+    const codes = await replaceRecoveryCodes(t.db, t.vault, user.id);
     expect(codes).toHaveLength(10);
     expect(codes[0]).toMatch(/^[a-z2-9]{5}-[a-z2-9]{5}$/);
-    expect(await useRecoveryCode(t.db, user.id, codes[0]!)).toBe(true);
-    expect(await useRecoveryCode(t.db, user.id, codes[0]!)).toBe(false);
+    expect(await useRecoveryCode(t.db, t.vault, user.id, codes[0]!)).toBe(true);
+    expect(await useRecoveryCode(t.db, t.vault, user.id, codes[0]!)).toBe(false);
     const now = new Date('2026-12-06T10:00:00Z');
     expect(await rateLimit(t.db, 'login:x', 2, 60, now)).toBe(true);
     expect(await rateLimit(t.db, 'login:x', 2, 60, now)).toBe(true);
@@ -147,9 +154,8 @@ describe('profiles, identifiers and the authorisation', () => {
       password: 'lange sichere passphrase',
       locale: 'en',
     });
-    const row = await queueOutbound(t.db, t.vault, {
+    const row = await queueNotification(t.db, t.vault, {
       userId: user.id,
-      kind: 'notification',
       content: {
         from: { name: 'Forget Me', address: 'hello@forget-me.example' },
         to: ['mail@example.org'],
@@ -166,7 +172,29 @@ describe('profiles, identifiers and the authorisation', () => {
     const [stored] = await t.db.select().from(messages).where(eq(messages.id, row.id));
     expect(stored!.contentEnc!.toString('utf8')).not.toContain('12345678');
     expect((await messageContent(t.vault, stored!))?.subject).toBe('Your code');
+    // Account mails can carry codes, so they keep no digest at all; letters keep a keyed one.
+    expect(stored!.contentSha256).toBeNull();
     const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'message.send'));
     expect(queued.some((job) => job.payload.messageId === row.id)).toBe(true);
+
+    const content = {
+      from: { name: 'Forget Me', address: 'requests@forget-me.example' },
+      to: ['privacy@broker.example'],
+      replyTo: 'r-abcdefghijklmnopqrst@in.forget-me.example',
+      subject: 'Erasure request',
+      text: 'Please erase the data of Erika Mustermann.',
+      inReplyTo: null,
+      references: [],
+      attachAuthorization: null,
+    };
+    const letter = await queueOutbound(t.db, t.vault, {
+      userId: user.id,
+      kind: 'request',
+      content,
+      messageIdDomain: 'forget-me.example',
+    });
+    const plain = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+    expect(letter.contentSha256).toBe(t.vault.index('messages.content', JSON.stringify(content)).toString('hex'));
+    expect(letter.contentSha256).not.toBe(plain);
   });
 });

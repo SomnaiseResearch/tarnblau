@@ -23,3 +23,11 @@ All notable changes to this project are documented here. The format follows
 - Website in English and German with a page per broker, country and category, guides, sitemap and structured data.
 - Dashboard: setup wizard, progress, case timelines with letters and replies, settings and an operator review console.
 - Open-source project setup: Apache-2.0, DCO and CLA checks, issue claims, CodeQL, dependency review and secret scans.
+
+### Security
+
+- One-time codes and two-factor recovery codes are stored as keyed hashes (blind-index key) instead of plain SHA-256,
+  so the short codes cannot be recovered from a copy of the database. Recovery codes created before this change no
+  longer work; create new ones in the settings.
+- Letters keep a keyed digest of their content instead of a plain SHA-256; account mails keep none.
+- The HTML-to-text conversion of incoming mail runs in linear time and decodes character references in one pass.
