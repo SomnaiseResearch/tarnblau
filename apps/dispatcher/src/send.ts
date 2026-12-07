@@ -82,6 +82,8 @@ export async function sendMessage(
       replyTo: content.replyTo ?? undefined,
       subject: content.subject,
       text: content.text,
+      // Messages stored before HTML mails carry text only and are sent as before.
+      html: content.html ?? undefined,
       messageId: message.messageIdHeader,
       inReplyTo: content.inReplyTo ?? undefined,
       references: content.references.length ? content.references : undefined,

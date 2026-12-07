@@ -11,8 +11,11 @@ import {
   findUserByEmail,
   issueCode,
   listIdentifiers,
+  loadConfig,
   loadSubject,
+  mailSettings,
   messageContent,
+  type OutboundContent,
   queueOutbound,
   rateLimit,
   replaceRecoveryCodes,
@@ -168,5 +171,58 @@ describe('profiles, identifiers and the authorisation', () => {
     expect((await messageContent(t.vault, stored!))?.subject).toBe('Your code');
     const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'message.send'));
     expect(queued.some((job) => job.payload.messageId === row.id)).toBe(true);
+    // Messages stored before HTML mails have no html field and still decrypt.
+    expect((await messageContent<OutboundContent>(t.vault, stored!))?.html).toBeUndefined();
+  });
+
+  it('stores the HTML part encrypted next to the text', async () => {
+    const user = await createUser(t.db, t.vault, {
+      email: 'html@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'en',
+    });
+    const html = '<!DOCTYPE html><html lang="en"><body><p>Code 87654321</p></body></html>';
+    const row = await queueOutbound(t.db, t.vault, {
+      userId: user.id,
+      kind: 'notification',
+      content: {
+        from: { name: 'Forget Me', address: 'hello@forget-me.example' },
+        to: ['html@example.org'],
+        replyTo: null,
+        subject: 'Your code',
+        text: 'Code 87654321',
+        html,
+        inReplyTo: null,
+        references: [],
+        attachAuthorization: null,
+      },
+      messageIdDomain: 'forget-me.example',
+    });
+    const [stored] = await t.db.select().from(messages).where(eq(messages.id, row.id));
+    expect(stored!.contentEnc!.toString('utf8')).not.toContain('<html');
+    expect((await messageContent<OutboundContent>(t.vault, stored!))?.html).toBe(html);
+  });
+});
+
+describe('mail settings', () => {
+  it('passes brand, origin and operator details to the HTML mails', () => {
+    const config = loadConfig({
+      FM_ENV: 'test',
+      FM_BRAND_NAME: 'Erase Me',
+      FM_PUBLIC_ORIGIN: 'https://erase.example/',
+      FM_OPERATOR_NAME: 'Example Operator GmbH',
+      FM_OPERATOR_ADDRESS: 'Example Street 1, 10115 Berlin',
+      FM_OPERATOR_REGISTER: 'Amtsgericht Berlin, HRB 1',
+      FM_OPERATOR_REPRESENTATIVE: ' ',
+    });
+    expect(mailSettings(config)).toEqual({
+      brand: 'Erase Me',
+      origin: 'https://erase.example',
+      operator: {
+        name: 'Example Operator GmbH',
+        address: 'Example Street 1, 10115 Berlin',
+        legal: ['Amtsgericht Berlin, HRB 1'],
+      },
+    });
   });
 });

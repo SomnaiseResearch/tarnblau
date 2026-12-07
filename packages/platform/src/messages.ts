@@ -15,6 +15,8 @@ export interface OutboundContent {
   replyTo: string | null;
   subject: string;
   text: string;
+  /** HTML alternative of `text`, encrypted with it. Messages stored before HTML mails have none. */
+  html?: string | null;
   inReplyTo: string | null;
   references: string[];
   attachAuthorization: string | null;
