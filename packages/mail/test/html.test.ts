@@ -106,7 +106,7 @@ describe('renderNotice', () => {
       'Example Operator GmbH · Example Street 1, 10115 Berlin',
       'HRB 1',
       'Privacy notice',
-      'Imprint',
+      'Legal notice',
       'No tracking pixels',
     ]) {
       expect(visible).toContain(part);
@@ -201,6 +201,26 @@ describe('renderLetter', () => {
       '<span style="white-space:nowrap">privacy</span>@<wbr><span style="white-space:nowrap">mail</span><wbr>.<span style="white-space:nowrap">a-very-long-company-name</span>.example.',
     );
     expect(typeset('E-Mail-Adresse').value).toBe('<span style="white-space:nowrap">E-Mail-Adresse</span>');
+    expect(typeset('(siehe https://example.org/a).').value).toBe('(siehe https://<wbr>example.org/<wbr>a).');
+    expect(typeset('Nous demandons : la suppression', { legal: true }).value).toBe(
+      'Nous <span style="white-space:nowrap">demandons :</span> la suppression',
+    );
+  });
+
+  it('typesets crafted text in linear time', () => {
+    for (const text of [
+      '@'.repeat(30_000),
+      `${'a@'.repeat(15_000)}.`,
+      `x@${'.'.repeat(30_000)}y`,
+      'a.'.repeat(20_000),
+      'a'.repeat(30_000),
+      '1'.repeat(30_000),
+      `${'x'.repeat(30_000)} :`,
+    ]) {
+      const started = performance.now();
+      typeset(text, { legal: true });
+      expect(performance.now() - started).toBeLessThan(500);
+    }
   });
 });
 

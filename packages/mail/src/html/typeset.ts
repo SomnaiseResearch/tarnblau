@@ -11,22 +11,58 @@ import { MONO } from './theme.ts';
 type Kind = 'keep' | 'address' | 'reference';
 type Range = { start: number; end: number; kind: Kind };
 
-const ADDRESS =
-  /(?:https?:\/\/|mailto:)[^\s<>"']*[^\s<>"'.,;:!?)]|[^\s<>"'(]+@[^\s<>"')]+\.[^\s<>"'),;]*[^\s<>"'),;.:]/g;
+/** Runs of characters that can belong to a link or an address; everything else separates them. */
+const TOKEN = /[^\s<>"']+/g;
+const LINK_START = /^(?:https?:\/\/|mailto:)/i;
+const LINK_TRAILING = '.,;:!?)';
+const ADDRESS_TRAILING = '),;.:!?';
+
+/**
+ * Finds links and e-mail addresses token by token, so the work stays linear whatever the text contains. (A single
+ * regular expression for both backtracked badly on input such as "@@@...".)
+ */
+function collectAddresses(text: string, into: Range[]) {
+  for (const match of text.matchAll(TOKEN)) {
+    let start = match.index;
+    let end = start + match[0].length;
+    while (start < end && text[start] === '(') start++;
+    const value = text.slice(start, end);
+    if (LINK_START.test(value)) {
+      while (end > start && LINK_TRAILING.includes(text[end - 1]!)) end--;
+      if (end > start) into.push({ start, end, kind: 'address' });
+      continue;
+    }
+    if (!value.includes('@')) continue;
+    while (end > start && ADDRESS_TRAILING.includes(text[end - 1]!)) end--;
+    const address = text.slice(start, end);
+    const at = address.indexOf('@');
+    if (at > 0 && at === address.lastIndexOf('@') && address.indexOf('.', at) > at + 1) {
+      into.push({ start, end, kind: 'address' });
+    }
+  }
+}
 const REFERENCE = /\bFM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/g;
-const HYPHENATED = /[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
+// Each pattern can only start at the beginning of its word or number, so no input makes it backtrack quadratically.
+const HYPHENATED = /(?<![\p{L}\p{N}])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
 const CITATIONS = [
   // Abbreviation or word plus number: Art. 17, Abs. 3, § 1798.105, Article 17, artículo 17, ust. 2, lid 3
   /(?:\b(?:Art|Artt|Abs|Bst|Buchst|lit|ust|art|al|let|lett|cpv|par|tit)\.|§|\b(?:Article|Articles|article|articles|artículo|artículos|articolo|articoli|artikel|artikelen|apartado|apartados|paragraphe|paragraphes|paragrafo|paragrafi|lid|leden|letra|lettera|point|punto))\s+(?:\d+(?:[.()]\d+)*(?:\([a-z0-9]+\))*|[a-z]\b)/gu,
   // Number plus law: 17 DSGVO, 12(3) GDPR, 17 UK GDPR, 32 DSG
-  /\d+(?:\(\d+\))*(?:\([a-z]\))?\s+(?:UK\s+)?(?:DSGVO|GDPR|RGPD|AVG|RODO|DSG|LPD|FADP)\b/gu,
+  /(?<!\d)\d+(?:\(\d+\))*(?:\([a-z]\))?\s+(?:UK\s+)?(?:DSGVO|GDPR|RGPD|AVG|RODO|DSG|LPD|FADP)\b/gu,
   /\bUK GDPR\b/gu,
-  // French spacing before high punctuation: the sign never starts a line ("demandons :")
-  /[^\s]+ [:;!?»](?=\s|$)/gu,
   /« [^\s]+/gu,
   // Numbers with their unit: 14 Tagen, 30 days, 14 jours
   /\b\d+\s+(?:Tagen|Tage|Monaten|days|business days|calendar days|jours|días|giorni|dagen|dni|Minuten|minutes)\b/gu,
 ];
+
+/** French spacing before high punctuation: the sign never starts a line ("demandons :"). */
+function collectFrenchPunctuation(text: string, into: Range[]) {
+  for (const match of text.matchAll(/ [:;!?»](?=\s|$)/g)) {
+    let start = match.index;
+    while (start > 0 && !/\s/.test(text[start - 1]!)) start--;
+    if (start < match.index) into.push({ start, end: match.index + 2, kind: 'keep' });
+  }
+}
 
 function collect(text: string, pattern: RegExp, kind: Kind, into: Range[]) {
   for (const match of text.matchAll(pattern)) {
@@ -63,11 +99,14 @@ export interface TypesetOptions {
 /** Escapes a text run and applies the presentation rules above. Line breaks become <br>. */
 export function typeset(text: string, options: TypesetOptions = {}): SafeHtml {
   const special: Range[] = [];
-  collect(text, ADDRESS, 'address', special);
+  collectAddresses(text, special);
   if (options.legal) collect(text, REFERENCE, 'reference', special);
   const keep: Range[] = [];
   collect(text, HYPHENATED, 'keep', keep);
-  if (options.legal) for (const pattern of CITATIONS) collect(text, pattern, 'keep', keep);
+  if (options.legal) {
+    for (const pattern of CITATIONS) collect(text, pattern, 'keep', keep);
+    collectFrenchPunctuation(text, keep);
+  }
   // Merge overlapping keep-together ranges ("Art. 17" and "17 DSGVO" become "Art. 17 DSGVO").
   keep.sort((a, b) => a.start - b.start);
   const merged: Range[] = [];
