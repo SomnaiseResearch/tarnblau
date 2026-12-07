@@ -506,6 +506,7 @@
     "filterDone": "Erledigt",
     "filterTeam": "Bei unserem Team",
     "colBroker": "Datenbroker",
+    "colCategories": "Kategorien",
     "colStatus": "Status",
     "colUpdated": "Aktualisiert",
     "round": "Runde {round}",

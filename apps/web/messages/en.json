@@ -506,6 +506,7 @@
     "filterDone": "Resolved",
     "filterTeam": "With our team",
     "colBroker": "Data broker",
+    "colCategories": "Categories",
     "colStatus": "Status",
     "colUpdated": "Updated",
     "round": "Round {round}",

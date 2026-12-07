@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { fetcher } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { eventKey, formatDateTime } from './hooks';
 import { CaseBadge } from './status-badge';
 
@@ -51,7 +52,7 @@ function Message({ message }: { message: Detail['messages'][number] }) {
             {open ? t('hideText') : t('showText')}
           </Button>
           {open ? (
-            <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-4 font-sans text-sm leading-relaxed">
+            <pre className="mt-2 max-h-96 max-w-[80ch] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-4 font-sans text-sm leading-relaxed">
               {message.text}
             </pre>
           ) : null}
@@ -61,7 +62,10 @@ function Message({ message }: { message: Detail['messages'][number] }) {
   );
 }
 
-/** One broker case: its status, the timeline and every letter and reply. */
+/**
+ * One broker case: its status, the timeline and every letter and reply. The broker description sits under the name;
+ * on very wide screens it moves into a third column, level with the timeline and letter cards.
+ */
 export function RequestDetail({ id }: { id: string }) {
   const t = useTranslations('app');
   const events = useTranslations('events');
@@ -75,23 +79,30 @@ export function RequestDetail({ id }: { id: string }) {
           <ArrowLeftIcon /> {t('requests')}
         </Link>
       </Button>
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-2xl font-semibold">{data.broker?.name ?? data.case.id}</h1>
-          <CaseBadge status={data.case.status} outcome={data.case.outcome} className="text-sm" />
-        </div>
-        {data.broker ? <p className="max-w-3xl text-muted-foreground">{data.broker.summary[locale]}</p> : null}
-        {data.broker ? (
-          <Link
-            href={{ pathname: '/data-brokers/[id]', params: { id: data.broker.id } }}
-            className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-          >
-            {t('brokerPage')} <ExternalLinkIcon className="size-3.5" />
-          </Link>
-        ) : null}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-2xl font-semibold">{data.broker?.name ?? data.case.id}</h1>
+        <CaseBadge status={data.case.status} outcome={data.case.outcome} className="text-sm" />
       </header>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <section>
+      <div
+        className={cn(
+          'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-8',
+          data.broker && '3xl:grid-cols-[minmax(0,22rem)_minmax(0,1.6fr)_minmax(0,1fr)]',
+        )}
+      >
+        {data.broker ? (
+          <div className="space-y-3 lg:col-span-2 3xl:row-start-1 3xl:mt-10 3xl:rounded-xl 3xl:border 3xl:bg-card 3xl:p-6 3xl:[grid-column:3]">
+            <p className="max-w-3xl text-muted-foreground 3xl:text-sm 3xl:leading-relaxed">
+              {data.broker.summary[locale]}
+            </p>
+            <Link
+              href={{ pathname: '/data-brokers/[id]', params: { id: data.broker.id } }}
+              className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            >
+              {t('brokerPage')} <ExternalLinkIcon className="size-3.5" />
+            </Link>
+          </div>
+        ) : null}
+        <section className="3xl:row-start-1">
           <h2 className="mb-4 font-semibold">{t('timeline')}</h2>
           <div className="rounded-xl border bg-card p-5 xl:p-6">
             <ol className="relative space-y-5 border-l pl-6">
@@ -109,7 +120,7 @@ export function RequestDetail({ id }: { id: string }) {
             </ol>
           </div>
         </section>
-        <section>
+        <section className="3xl:row-start-1">
           <h2 className="mb-4 font-semibold">{t('letters')}</h2>
           <ul className="space-y-4">
             {data.messages.map((message) => (
