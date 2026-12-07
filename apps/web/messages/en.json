@@ -648,7 +648,12 @@
       "profileUrl": "profile links",
       "advertisingId": "advertising IDs"
     },
-    "phonesHint": "With the country code, for example +49."
+    "phonesHint": "With the country code, for example +49.",
+    "countryUnknown": "country not recorded",
+    "thirdCountryTitle": "{count, plural, one {# broker outside the EU without adequate protection} other {# brokers outside the EU without adequate protection}}",
+    "thirdCountryRisk": "These brokers are based in {countries}. There is no adequacy decision for these countries and there are no appropriate safeguards. The law there may not give you rights comparable to the GDPR, there may be no independent data protection authority you can turn to, and public authorities there may be able to access the data. Without your consent we leave these brokers out.",
+    "thirdCountryConsent": "I explicitly agree that {brand} sends my requests and the authorisation to these {count} brokers. I can withdraw this consent at any time in my settings.",
+    "thirdCountryList": "Show these brokers and their countries"
   },
   "settings": {
     "account": "Account",

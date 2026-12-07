@@ -9,7 +9,7 @@ export function broker(overrides: Partial<Broker> & { id: string }): Broker {
     website: `https://${overrides.id}.example`,
     categories: ['people-search'],
     jurisdictions: ['EU'],
-    headquarters: null,
+    headquarters: 'DE',
     summary: { en: 'A test broker.', de: 'Ein Testanbieter.' },
     dataCategories: [],
     removal: {

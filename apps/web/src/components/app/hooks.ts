@@ -81,6 +81,7 @@ export interface ProfileResponse {
     intervalMonths: number;
     includeNewBrokers: boolean;
     optionalKinds: string[];
+    thirdCountryConsentAt: string | null;
     activatedAt: string | null;
     nextCycleAt: string | null;
   } | null;

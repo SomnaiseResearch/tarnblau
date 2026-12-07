@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { useRouter } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
 import { formatDateTime, useProfile, useSession } from './hooks';
+import { ThirdCountryConsent } from './onboarding';
 
 interface Account {
   email: string;
@@ -153,7 +154,7 @@ function MfaSetup({ onDone }: { onDone: () => void }) {
 }
 
 /** Account, security, authorisation and data settings. */
-export function Settings() {
+export function Settings({ brand }: { brand: string }) {
   const s = useTranslations('settings');
   const app = useTranslations('app');
   const locale = useLocale();
@@ -344,6 +345,9 @@ export function Settings() {
               </div>
             </Card>
           ) : null}
+
+          {/* Consent to requests to brokers outside the EEA without an adequacy decision: withdrawn here at any time. */}
+          {profile?.profile ? <ThirdCountryConsent brand={brand} /> : null}
 
           <Card title={s('privacy')}>
             <div>

@@ -46,6 +46,25 @@ describe('planRequests', () => {
     );
   });
 
+  it('leaves out brokers outside the EEA without adequate protection unless the person consented', () => {
+    const catalog = [
+      broker({ id: 'eu', headquarters: 'FR' }),
+      broker({ id: 'uk', headquarters: 'GB' }),
+      broker({ id: 'us', headquarters: 'US' }),
+      broker({ id: 'unknown', headquarters: null }),
+      broker({ id: 'elsewhere', headquarters: 'other' }),
+    ];
+    const without = planRequests(subject, catalog);
+    expect(without.planned.map((p) => p.broker.id)).toEqual(['eu', 'uk']);
+    expect(without.skipped).toEqual([
+      { brokerId: 'us', reason: 'third-country' },
+      { brokerId: 'unknown', reason: 'third-country' },
+      { brokerId: 'elsewhere', reason: 'third-country' },
+    ]);
+    const withConsent = planRequests(subject, catalog, { thirdCountryConsent: true });
+    expect(withConsent.planned.map((p) => p.broker.id)).toEqual(['eu', 'uk', 'us', 'unknown', 'elsewhere']);
+  });
+
   it('skips brokers it cannot or must not contact', () => {
     const catalog = [
       broker({ id: 'uk-only', jurisdictions: ['GB'] }),

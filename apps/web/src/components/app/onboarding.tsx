@@ -451,6 +451,71 @@ interface CoverageBroker {
   skipped: string | null;
   needs: string[];
   helps: string[];
+  /** ISO code of the broker's country, 'other' or null when not recorded. */
+  country: string | null;
+  transfer: 'eea' | 'adequacy' | 'consent';
+}
+
+function countryLabel(code: string | null, locale: string, unknown: string): string {
+  if (!code || code === 'other') return unknown;
+  return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
+}
+
+/**
+ * Brokers outside the EEA without an adequacy decision: requests go to them only with the person's explicit consent
+ * (Art. 49(1)(a) GDPR), given here after the countries and risks are named. The box starts unticked.
+ */
+export function ThirdCountryConsent({ brand }: { brand: string }) {
+  const t = useTranslations('onboarding');
+  const locale = useLocale();
+  const { data: profile, mutate } = useProfile();
+  const { data: coverage, mutate: refreshCoverage } = useSWR<{ brokers: CoverageBroker[] }>(
+    profile?.profile ? '/api/profile/coverage' : null,
+    fetcher,
+  );
+  const { busy, error, run } = useAction();
+  if (!profile?.profile || !coverage) return null;
+  const affected = coverage.brokers.filter(
+    (broker) => broker.transfer === 'consent' && (broker.skipped === 'third-country' || broker.route === 'email'),
+  );
+  if (!affected.length) return null;
+  const unknown = t('countryUnknown');
+  const countries = [...new Set(affected.map((broker) => countryLabel(broker.country, locale, unknown)))].sort();
+  const consent = !!profile.profile.thirdCountryConsentAt;
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
+      <h2 className="font-semibold">{t('thirdCountryTitle', { count: affected.length })}</h2>
+      <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">
+        {t('thirdCountryRisk', { countries: countries.join(', ') })}
+      </p>
+      <label className="flex max-w-[75ch] items-start gap-3 text-sm">
+        <Checkbox
+          className="mt-0.5"
+          checked={consent}
+          disabled={busy}
+          onCheckedChange={(checked) =>
+            void run(async () => {
+              await api('/api/profile/third-country-consent', { method: 'PUT', body: { consent: checked === true } });
+              await Promise.all([mutate(), refreshCoverage()]);
+            })
+          }
+        />
+        <span>{t('thirdCountryConsent', { brand, count: affected.length })}</span>
+      </label>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">{t('thirdCountryList')}</summary>
+        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+          {affected.map((broker) => (
+            <li key={broker.id} className="flex justify-between gap-3 border-b py-1">
+              <span className="truncate">{broker.name}</span>
+              <span className="shrink-0 text-muted-foreground">{countryLabel(broker.country, locale, unknown)}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <ErrorLine error={error} />
+    </section>
+  );
 }
 
 /** Details the person can enter, in the order the switches show them. The name is always in a request. */
@@ -599,6 +664,9 @@ function Coverage({
                       }}
                     />
                     <span className="truncate">{broker.name}</span>
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                      {countryLabel(broker.country, locale, t('countryUnknown'))}
+                    </span>
                   </label>
                 </li>
               ))}
@@ -606,6 +674,7 @@ function Coverage({
           </section>
         ) : null,
       )}
+      <ThirdCountryConsent brand={brand} />
       {missing.length ? (
         <details className="rounded-lg border bg-muted/40 p-4 text-sm">
           <summary className="cursor-pointer font-medium">

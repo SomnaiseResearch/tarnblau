@@ -5,6 +5,7 @@ import {
   eeaCountries,
   euCountries,
   type IdentifierKind,
+  transferBasis,
 } from '@forget-me/catalog';
 import { type LetterLanguage, letterLanguages } from './letters/types.ts';
 import type { PostalAddress } from './normalize.ts';
@@ -42,7 +43,14 @@ export interface PlannedRequest {
   includeBirthDate: boolean;
 }
 
-export type SkipReason = 'unsupported' | 'excluded' | 'paused' | 'missing-identifiers' | 'unverified' | 'not-covered';
+export type SkipReason =
+  | 'unsupported'
+  | 'excluded'
+  | 'paused'
+  | 'missing-identifiers'
+  | 'unverified'
+  | 'not-covered'
+  | 'third-country';
 
 export interface PlanOptions {
   /** Brokers the person deselected. */
@@ -51,6 +59,11 @@ export interface PlanOptions {
   paused?: ReadonlySet<string>;
   /** Send to catalog entries that are not verified yet (development and tests only). */
   allowUnverified?: boolean;
+  /**
+   * The person explicitly agreed to requests to brokers outside the EEA without an adequacy decision (Art. 49(1)(a)
+   * GDPR). Without it those brokers are left out of e-mail requests.
+   */
+  thirdCountryConsent?: boolean;
 }
 
 const gdprCountries = new Set<string>([...euCountries, ...eeaCountries]);
@@ -159,6 +172,10 @@ export function planRequests(
     }
     if (broker.automation === 'email' && broker.verification === 'unverified' && !options.allowUnverified) {
       skip('unverified');
+      continue;
+    }
+    if (broker.automation === 'email' && transferBasis(broker) === 'consent' && !options.thirdCountryConsent) {
+      skip('third-country');
       continue;
     }
     const { required, sent: wanted } = detailKindsFor(broker, subject.optionalKinds);

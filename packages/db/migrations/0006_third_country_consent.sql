@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "third_country_consent_at" timestamp with time zone;

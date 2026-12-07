@@ -1,5 +1,5 @@
 import type { Broker } from '@forget-me/catalog';
-import { caseEvents, cases, claim, complete, jobs, messages, requests } from '@forget-me/db';
+import { caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@forget-me/db';
 import { memoryTransport, parseRawMail } from '@forget-me/mail';
 import { mailProblems, visibleText } from '@forget-me/mail/testing';
 import {
@@ -30,7 +30,7 @@ function broker(id: string, overrides: Partial<Broker> = {}): Broker {
     website: `https://${id}.example`,
     categories: ['address-trading'],
     jurisdictions: ['EU'],
-    headquarters: null,
+    headquarters: 'DE',
     summary: { en: 'Test broker.', de: 'Testanbieter.' },
     dataCategories: [],
     removal: {
@@ -64,6 +64,7 @@ const catalog = [
   broker('uk-only', { jurisdictions: ['GB'] }),
   broker('delta'),
   broker('epsilon'),
+  broker('zeta', { headquarters: 'US' }),
 ];
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
@@ -362,6 +363,20 @@ describe('automatic removal flow', () => {
     await drain();
     const [after] = await t.db.select().from(cases).where(eq(cases.brokerId, 'alpha'));
     expect(after).toMatchObject({ status: before!.status, outcome: before!.outcome });
+  });
+
+  it('writes to a broker outside the EEA only with consent, and stops when it is withdrawn', async () => {
+    const zeta = async () => (await t.db.select().from(cases).where(eq(cases.brokerId, 'zeta')))[0];
+    expect(await zeta()).toBeUndefined();
+    await t.db.update(profiles).set({ thirdCountryConsentAt: clock }).where(eq(profiles.userId, userId));
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
+    await drain();
+    expect(await zeta()).toMatchObject({ status: 'awaiting-reply' });
+    expect(transport.sent.some((m) => m.to[0] === 'privacy@zeta.example')).toBe(true);
+    await t.db.update(profiles).set({ thirdCountryConsentAt: null }).where(eq(profiles.userId, userId));
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
+    await drain();
+    expect(await zeta()).toMatchObject({ status: 'cancelled' });
   });
 
   it('stops sending after the authorisation is revoked', async () => {

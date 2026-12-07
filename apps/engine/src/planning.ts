@@ -1,3 +1,4 @@
+import { transferBasis } from '@forget-me/catalog';
 import { addMonths, type PlannedRequest, planRequests, uuidv7 } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@forget-me/db';
 import { currentAuthorization, loadSubject, QUEUES } from '@forget-me/platform';
@@ -67,11 +68,21 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const paused = await pausedBrokers(db);
   const allowed = profile.includeNewBrokers ? null : new Set(authorization.scope.brokerIds);
   const catalog = allowed ? ctx.catalog.filter((broker) => allowed.has(broker.id)) : ctx.catalog;
+  const thirdCountryConsent = !!profile.thirdCountryConsentAt;
   const { planned } = planRequests(subject, catalog, {
     excluded,
     paused,
     allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
+    thirdCountryConsent,
   });
+  // Without consent (never given or withdrawn), no further letters go to brokers outside the EEA without an
+  // adequacy decision: their open cases end like excluded ones.
+  const stopped = new Set(excluded);
+  if (!thirdCountryConsent) {
+    for (const broker of ctx.catalog) {
+      if (broker.automation === 'email' && transferBasis(broker) === 'consent') stopped.add(broker.id);
+    }
+  }
 
   let opened = 0;
   let cancelled = 0;
@@ -106,14 +117,14 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
       }
     }
     const openStatuses = ['queued', 'sent', 'awaiting-reply', 'action-needed'] as const;
-    if (excluded.size) {
+    if (stopped.size) {
       const toCancel = await t
-        .select({ id: cases.id })
+        .select({ id: cases.id, brokerId: cases.brokerId })
         .from(cases)
         .where(
           and(
             eq(cases.userId, userId),
-            inArray(cases.brokerId, [...excluded]),
+            inArray(cases.brokerId, [...stopped]),
             inArray(cases.status, [...openStatuses]),
           ),
         );
@@ -122,7 +133,8 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           .update(cases)
           .set({ status: 'cancelled', nextActionAt: null, updatedAt: now })
           .where(eq(cases.id, row.id));
-        await recordEvent(t, { id: row.id, userId }, 'case.cancelled', { reason: 'excluded' }, now);
+        const reason = excluded.has(row.brokerId) ? 'excluded' : 'third-country';
+        await recordEvent(t, { id: row.id, userId }, 'case.cancelled', { reason }, now);
         cancelled++;
       }
     }

@@ -1,4 +1,10 @@
-import { brokersFor, type Country, identifierKinds as detailKinds, residenceCountries } from '@forget-me/catalog';
+import {
+  brokersFor,
+  type Country,
+  identifierKinds as detailKinds,
+  residenceCountries,
+  transferBasis,
+} from '@forget-me/catalog';
 import { planRequests } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@forget-me/db';
 import { authorizationText } from '@forget-me/documents';
@@ -95,6 +101,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         intervalMonths: profile.intervalMonths,
         includeNewBrokers: profile.includeNewBrokers,
         optionalKinds: profile.optionalKinds,
+        thirdCountryConsentAt: profile.thirdCountryConsentAt,
         activatedAt: profile.activatedAt,
         nextCycleAt: profile.nextCycleAt,
       },
@@ -118,6 +125,29 @@ export const profileRoutes = new Hono<ApiEnv>()
     }
     await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'profile.updated' });
     return c.json({ status: 'saved' });
+  })
+  // Explicit consent (Art. 49(1)(a) GDPR) to requests to brokers outside the EEA without an adequacy decision. Given
+  // and withdrawn at any time; without it those brokers get no further letters.
+  .put('/third-country-consent', async (c) => {
+    const input = await body(c, z.object({ consent: z.boolean() }));
+    const profile = await requireProfile(c);
+    const { db, now } = c.get('deps');
+    const user = c.get('user');
+    await db
+      .update(profiles)
+      .set({ thirdCountryConsentAt: input.consent ? now() : null, updatedAt: now() })
+      .where(eq(profiles.userId, user.id));
+    await audit(db, {
+      userId: user.id,
+      actor: 'user',
+      actorId: user.id,
+      action: 'profile.updated',
+      meta: { thirdCountryConsent: input.consent },
+    });
+    if (profile.status === 'active') {
+      await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
+    }
+    return c.json({ consent: input.consent });
   })
   // Details a broker only lists as helpful go to it only for the kinds the person switched on.
   .put('/optional-kinds', async (c) => {
@@ -222,10 +252,12 @@ export const profileRoutes = new Hono<ApiEnv>()
     const excludedRows = await db.select().from(brokerExclusions).where(eq(brokerExclusions.userId, user.id));
     const pausedRows = await db.select().from(brokerOverrides).where(eq(brokerOverrides.paused, true));
     const relevant = brokersFor(subject.country, { california: subject.california });
+    const profile = await requireProfile(c);
     const { planned, skipped } = planRequests(subject, relevant, {
       excluded: new Set(excludedRows.map((row) => row.brokerId)),
       paused: new Set(pausedRows.map((row) => row.brokerId)),
       allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
+      thirdCountryConsent: !!profile.thirdCountryConsentAt,
     });
     const plannedIds = new Map(planned.map((p) => [p.broker.id, p.channel]));
     const skippedIds = new Map(skipped.map((s) => [s.brokerId, s.reason]));
@@ -240,6 +272,8 @@ export const profileRoutes = new Hono<ApiEnv>()
         skipped: skippedIds.get(broker.id) ?? null,
         needs: broker.removal.identifiers,
         helps: broker.removal.identifiers.length ? broker.removal.optionalIdentifiers : ['email'],
+        country: broker.headquarters,
+        transfer: transferBasis(broker),
       })),
     });
   })

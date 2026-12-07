@@ -43,6 +43,13 @@
       "when": 1796645854793,
       "tag": "0005_terms_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796647474342,
+      "tag": "0006_third_country_consent",
+      "breakpoints": true
     }
   ]
 }

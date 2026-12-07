@@ -185,8 +185,8 @@ For providers outside the EU and the EEA, the transfer is based on {{providers.t
 - Switzerland: adequacy decision 2000/518/EC.
 - Canada: adequacy decision 2002/2/EC, for brokers subject to the Canadian Personal Information Protection and Electronic Documents Act.
 - Israel: adequacy decision 2011/61/EU.
-- United States: adequacy decision (EU) 2023/1795 (EU-US Data Privacy Framework), only for brokers on the Data Privacy Framework List, which we mark in the directory.
-- All other countries, and US brokers that are not on that list: there is no adequacy decision and there are no appropriate safeguards. We send requests to these brokers only if you explicitly agree during setup (Art. 49(1)(a) GDPR). The possible risks are: the law there may not give you rights comparable to the GDPR, there may be no independent data protection authority you can turn to, and public authorities there may be able to access the data. You can withdraw this consent at any time in your settings. From then on, we send no new requests to these brokers.
+- United States: adequacy decision (EU) 2023/1795 (EU-US Data Privacy Framework), only for brokers on the Data Privacy Framework List. Our catalog does not record yet which brokers are on that list, so we treat every US broker like the brokers in the next point.
+- All other countries, US brokers, and brokers whose country our catalog does not record: there is no adequacy decision and there are no appropriate safeguards. We send requests to these brokers only if you explicitly agree during setup (Art. 49(1)(a) GDPR). The possible risks are: the law there may not give you rights comparable to the GDPR, there may be no independent data protection authority you can turn to, and public authorities there may be able to access the data. You can withdraw this consent at any time in your settings. From then on, we send no new requests to these brokers.
 
 The Commission lists its adequacy decisions at https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en.
 

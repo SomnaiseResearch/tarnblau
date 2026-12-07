@@ -161,6 +161,8 @@ export const profiles = pgTable(
     includeNewBrokers: boolean('include_new_brokers').notNull().default(true),
     /** Identifier kinds the person allows us to send where a broker only lists them as helpful (opt-in). */
     optionalKinds: text('optional_kinds').array().notNull().default(sql`'{}'::text[]`),
+    /** When the person agreed to requests to brokers outside the EEA without an adequacy decision; null if not. */
+    thirdCountryConsentAt: at('third_country_consent_at'),
     activatedAt: at('activated_at'),
     nextCycleAt: at('next_cycle_at'),
     createdAt: createdAt(),
