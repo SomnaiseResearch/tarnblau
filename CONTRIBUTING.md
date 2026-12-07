@@ -44,7 +44,7 @@ npm run dev              # API :4001, inbound :4002, engine, dispatcher, web :30
 
 Open <http://localhost:3000>. Every e-mail, including the requests to brokers, lands in Mailpit at
 <http://localhost:8025>; nothing leaves your machine. The catalog is still being re-verified, so `.env.example` lets you
-set `FM_SEND_TO_UNVERIFIED_BROKERS=1` for local testing; production refuses it.
+set `TB_SEND_TO_UNVERIFIED_BROKERS=1` for local testing; production refuses it.
 
 ## Checks
 

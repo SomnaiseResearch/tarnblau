@@ -145,11 +145,11 @@ describe('IMAP polling', () => {
     expect(calls).toEqual({ deleted: [], moved: [], created: [] });
   });
 
-  it('reads FM_IMAP_AFTER_INGEST', () => {
+  it('reads TB_IMAP_AFTER_INGEST', () => {
     expect(afterIngestFrom(undefined)).toBe('delete');
     expect(afterIngestFrom('')).toBe('delete');
     expect(afterIngestFrom('delete')).toBe('delete');
     expect(afterIngestFrom('move')).toBe('move');
-    expect(() => afterIngestFrom('archive')).toThrow(/FM_IMAP_AFTER_INGEST/);
+    expect(() => afterIngestFrom('archive')).toThrow(/TB_IMAP_AFTER_INGEST/);
   });
 });

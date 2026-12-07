@@ -1,6 +1,6 @@
 # Record of processing activities (Article 30 GDPR), template
 
-Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAIL`, DPO `FM_OPERATOR_DPO` if appointed.
+Controller: `TB_OPERATOR_NAME`, `TB_OPERATOR_ADDRESS`, contact `TB_OPERATOR_EMAIL`, DPO `TB_OPERATOR_DPO` if appointed.
 
 ## 1. Website
 

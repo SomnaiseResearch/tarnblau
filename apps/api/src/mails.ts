@@ -334,9 +334,9 @@ export async function sendAccountMail(
   const mail = accountMail(input.kind, input.locale, mailSettings(config), input.code);
   await queueNotification(db, vault, {
     userId: input.userId,
-    messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? 'localhost',
+    messageIdDomain: config.TB_ACCOUNT_FROM.split('@')[1] ?? 'localhost',
     content: {
-      from: { name: config.FM_BRAND_NAME, address: config.FM_ACCOUNT_FROM },
+      from: { name: config.TB_BRAND_NAME, address: config.TB_ACCOUNT_FROM },
       to: [input.to],
       replyTo: null,
       subject: mail.subject,

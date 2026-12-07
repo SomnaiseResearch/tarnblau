@@ -5,7 +5,7 @@ import type { Locale } from '@/i18n/routing';
 import { pageMetadata } from '@/lib/seo';
 import { signupOpen, site } from '@/lib/site';
 
-// Whether sign-up is open is a runtime setting (FM_PUBLIC_SIGNUP), so the page renders per request.
+// Whether sign-up is open is a runtime setting (TB_PUBLIC_SIGNUP), so the page renders per request.
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {

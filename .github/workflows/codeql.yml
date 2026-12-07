@@ -21,7 +21,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze ${{ matrix.language }}
-    if: vars.FM_SKIP_COMMUNITY_WORKFLOWS != 'true'
+    if: vars.TB_SKIP_COMMUNITY_WORKFLOWS != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:

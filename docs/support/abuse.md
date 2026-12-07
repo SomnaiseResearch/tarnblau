@@ -4,7 +4,7 @@ The service confirms every e-mail address by code, but it cannot check names, po
 Someone could therefore file requests with details of another person. The terms forbid it (section 4) and allow the
 operator to end the contract for it (section 8). This is how to handle a report.
 
-1. **Receive.** Reports arrive at `FM_OPERATOR_EMAIL` (the imprint describes how, Art. 16 DSA). Confirm receipt
+1. **Receive.** Reports arrive at `TB_OPERATOR_EMAIL` (the imprint describes how, Art. 16 DSA). Confirm receipt
    without delay (Art. 16(4) DSA). Ask only for what you need to find the detail: the kind (address, phone number or
    e-mail address), the value and the country. Do not ask for identity documents.
 2. **Check plausibility.** The reporter should be able to show that the detail is theirs, for example by writing from
@@ -25,7 +25,7 @@ operator to end the contract for it (section 8). This is how to handle a report.
    brokers, and that they can ask those brokers directly to delete the data. No further letter carries the detail.
    The answer is also the notice of the decision under Art. 16(5) DSA, so name the ways to challenge it.
 7. **Document** the report, the checks, the steps and the answers, and keep the record for
-   `FM_RETENTION_SUPPORT_MONTHS` months after the matter is closed.
+   `TB_RETENTION_SUPPORT_MONTHS` months after the matter is closed.
 
 A report about a whole account (for example "someone uses my name") follows the same steps with the e-mail address
 of the account or a broker letter as the starting point.

@@ -5,7 +5,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 /** The API runs as its own service; in development Next.js forwards /api to it. In production Caddy does. */
-const apiOrigin = process.env.FM_API_ORIGIN ?? 'http://127.0.0.1:4001';
+const apiOrigin = process.env.TB_API_ORIGIN ?? 'http://127.0.0.1:4001';
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

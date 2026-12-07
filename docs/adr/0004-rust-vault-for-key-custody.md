@@ -16,7 +16,7 @@ personal data. The services keep the blind index secret and encrypt fields thems
 receive, so the hot path stays local and the byte formats from ADR 3 stay unchanged.
 
 The vault is written in Rust: a small, memory-safe binary with audited RustCrypto primitives (AES-256-GCM), key
-material that is wiped after use and a distroless runtime image. Without `FM_VAULT_URL` the services fall back to
+material that is wiped after use and a distroless runtime image. Without `TB_VAULT_URL` the services fall back to
 in-process keys, which keeps development and tests simple.
 
 ## Consequences

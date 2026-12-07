@@ -15,7 +15,7 @@ const ctx: DispatcherContext = {
   transport: transportFromEnv(),
   config,
   logger,
-  perDomainHourly: Number(process.env.FM_SEND_PER_DOMAIN_HOURLY ?? 60),
+  perDomainHourly: Number(process.env.TB_SEND_PER_DOMAIN_HOURLY ?? 60),
   now: () => new Date(),
 };
 const controller = new AbortController();
@@ -32,7 +32,7 @@ await runWorker({
       await sendMessage(ctx, messageId, job);
     },
   },
-  concurrency: Number(process.env.FM_DISPATCH_CONCURRENCY ?? 8),
+  concurrency: Number(process.env.TB_DISPATCH_CONCURRENCY ?? 8),
   signal: controller.signal,
   logger,
 });

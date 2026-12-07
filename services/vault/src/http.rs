@@ -1,4 +1,4 @@
-//! HTTP interface. Every route except `/healthz` requires `Authorization: Bearer <FM_VAULT_TOKEN>`. Binary values
+//! HTTP interface. Every route except `/healthz` requires `Authorization: Bearer <TB_VAULT_TOKEN>`. Binary values
 //! travel as unpadded base64url, like everywhere else in Tarnblau.
 
 use std::sync::atomic::{AtomicU64, Ordering};

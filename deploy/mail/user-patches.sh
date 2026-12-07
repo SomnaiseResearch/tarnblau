@@ -13,9 +13,9 @@ postconf -M# submission/inet 2>/dev/null || true
 postconf -M# submissions/inet 2>/dev/null || true
 
 # The replies mailbox is emptied by the inbound service after every poll. Reports (DMARC, TLS-RPT, postmaster and
-# abuse mail) are deleted after FM_REPORTS_KEEP_DAYS days, every night.
-if [[ -n ${FM_REPORTS_ACCOUNT:-} ]]; then
+# abuse mail) are deleted after TB_REPORTS_KEEP_DAYS days, every night.
+if [[ -n ${TB_REPORTS_ACCOUNT:-} ]]; then
   printf '17 3 * * * root /usr/bin/doveadm expunge -u %s mailbox "*" savedbefore %sd\n' \
-    "${FM_REPORTS_ACCOUNT}" "${FM_REPORTS_KEEP_DAYS:-90}" >/etc/cron.d/tarnblau-reports
+    "${TB_REPORTS_ACCOUNT}" "${TB_REPORTS_KEEP_DAYS:-90}" >/etc/cron.d/tarnblau-reports
   chmod 644 /etc/cron.d/tarnblau-reports
 fi

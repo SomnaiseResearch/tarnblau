@@ -2,20 +2,20 @@
 #
 #   docker compose -f compose.yaml -f compose.mail-test.yaml --profile mail --profile local-mail up -d --build
 #
-# Letters and account mails go to Mailpit (FM_SMTP_URL=smtp://mailpit:1025, web UI on 127.0.0.1:FM_MAILPIT_PORT) as
+# Letters and account mails go to Mailpit (TB_SMTP_URL=smtp://mailpit:1025, web UI on 127.0.0.1:TB_MAILPIT_PORT) as
 # in the normal local test. The mail server presents a certificate from a throwaway local CA instead of the one Caddy
 # obtains, and the inbound service trusts that CA, so IMAP keeps verifying TLS. Publish port 25 on loopback only
-# (FM_MAIL_SMTP_ADDRESS=127.0.0.1) to send test replies, and never use this file in production.
+# (TB_MAIL_SMTP_ADDRESS=127.0.0.1) to send test replies, and never use this file in production.
 services:
   mail:
     environment:
-      FM_MAIL_TLS: self-signed
+      TB_MAIL_TLS: self-signed
     volumes:
       - mail_ca:/run/tarnblau/mail-ca
 
   mail-certs:
     environment:
-      FM_MAIL_TLS: self-signed
+      TB_MAIL_TLS: self-signed
 
   inbound:
     environment:

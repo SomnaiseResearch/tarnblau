@@ -98,7 +98,7 @@ export async function sweepRetention(ctx: EngineContext): Promise<{ purged: numb
   // Security log entries after the period the privacy notice names.
   const logged = await db
     .delete(auditEvents)
-    .where(lt(auditEvents.createdAt, addMonths(now, -ctx.config.FM_RETENTION_SECURITY_LOG_MONTHS)))
+    .where(lt(auditEvents.createdAt, addMonths(now, -ctx.config.TB_RETENTION_SECURITY_LOG_MONTHS)))
     .returning({ id: auditEvents.id });
   deleted += logged.length;
 

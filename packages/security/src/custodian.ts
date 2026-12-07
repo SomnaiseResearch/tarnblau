@@ -52,7 +52,7 @@ export class LocalCustodian implements KeyCustodian {
 export interface RemoteCustodianOptions {
   /** Base URL of the vault service, for example http://vault:4010. */
   url: string;
-  /** Shared bearer token (FM_VAULT_TOKEN). */
+  /** Shared bearer token (TB_VAULT_TOKEN). */
   token: string;
   timeoutMs?: number;
   fetch?: typeof fetch;

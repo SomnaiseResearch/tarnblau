@@ -2,7 +2,7 @@
 
 | Right | How |
 | --- | --- |
-| Access, portability (Art. 15, 20) | Self-service JSON export in Settings (password confirmation required). Data outside the export (support e-mails, proxy logs) on request to `FM_OPERATOR_EMAIL`. |
+| Access, portability (Art. 15, 20) | Self-service JSON export in Settings (password confirmation required). Data outside the export (support e-mails, proxy logs) on request to `TB_OPERATOR_EMAIL`. |
 | Rectification (Art. 16) | Editable in My data. |
 | Erasure (Art. 17) | Delete account in Settings; immediate and irreversible. |
 | Objection, restriction (Art. 18, 21) | Pause the protection or revoke the authorisation in Settings; otherwise by e-mail. |

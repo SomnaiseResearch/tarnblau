@@ -1,6 +1,6 @@
-# Edge proxy. Set FM_SITE_ADDRESS to your domain for automatic HTTPS (for example tarnblau.example);
+# Edge proxy. Set TB_SITE_ADDRESS to your domain for automatic HTTPS (for example tarnblau.example);
 # the default serves plain HTTP on port 80 for local tests. No access log is written by default.
-{$FM_SITE_ADDRESS::80} {
+{$TB_SITE_ADDRESS::80} {
 	encode zstd gzip
 
 	header {

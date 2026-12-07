@@ -1,6 +1,6 @@
 # Retention
 
-These are the periods the privacy notice states. Values in `{{...}}` are operator settings (`FM_RETENTION_*`, see
+These are the periods the privacy notice states. Values in `{{...}}` are operator settings (`TB_RETENTION_*`, see
 docs/self-hosting.md); in production the legal pages refuse to render until they are set. Entries marked "planned"
 are not removed automatically yet.
 
@@ -15,10 +15,10 @@ are not removed automatically yet.
 | Delivery records at the mail provider | `{{retention.mailProviderDays}}` days | Mail provider settings |
 | Letter texts (outgoing) | 400 days after they were written | Engine retention sweep (`apps/engine/src/maintenance.ts`) |
 | Reply texts (incoming) | 180 days after receipt | Engine retention sweep |
-| Copies of incoming mail at the inbound provider or on the own mail server (profile `mail`) | Deleted right after they are stored | Inbound service: IMAP messages are expunged once stored (`FM_IMAP_AFTER_INGEST=move` keeps them in `Processed` instead); deleting at a webhook provider through its API is planned |
+| Copies of incoming mail at the inbound provider or on the own mail server (profile `mail`) | Deleted right after they are stored | Inbound service: IMAP messages are expunged once stored (`TB_IMAP_AFTER_INGEST=move` keeps them in `Processed` instead); deleting at a webhook provider through its API is planned |
 | Dates, states and hashes of letters and replies | Until account deletion | Cascading delete |
 | Mail to reply addresses that cannot be assigned, including replies after account deletion | 30 days, completely | Engine sweep deletes the rows |
-| Security log | `FM_RETENTION_SECURITY_LOG_MONTHS` months after the event (default 12) | Engine sweep |
+| Security log | `TB_RETENTION_SECURITY_LOG_MONTHS` months after the event (default 12) | Engine sweep |
 | Technical logs of the servers (may contain account IDs) | `{{retention.serverLogDays}}` days | Container log rotation |
 | Access logs of the reverse proxy or hosting provider | `{{retention.accessLogDays}}` days | Proxy or hosting configuration |
 | Messages to the operator | `{{retention.supportMonths}}` months after the matter is closed | Operator |

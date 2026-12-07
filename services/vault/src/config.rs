@@ -22,34 +22,34 @@ pub struct Config {
     pub unwraps_per_minute: u64,
 }
 
-/// Reads `FM_MASTER_KEYS` (or `FM_MASTER_KEYS_FILE`), `FM_MASTER_KEY_ID`, `FM_VAULT_TOKEN` (or `FM_VAULT_TOKEN_FILE`),
-/// `FM_VAULT_BIND` and `FM_VAULT_UNWRAPS_PER_MINUTE`.
+/// Reads `TB_MASTER_KEYS` (or `TB_MASTER_KEYS_FILE`), `TB_MASTER_KEY_ID`, `TB_VAULT_TOKEN` (or `TB_VAULT_TOKEN_FILE`),
+/// `TB_VAULT_BIND` and `TB_VAULT_UNWRAPS_PER_MINUTE`.
 pub fn from_env() -> Result<Config, String> {
-    let keys_json = secret("FM_MASTER_KEYS")?.ok_or("FM_MASTER_KEYS must be set")?;
-    let active = variable("FM_MASTER_KEY_ID").ok_or("FM_MASTER_KEY_ID must be set")?;
-    let token = secret("FM_VAULT_TOKEN")?.ok_or("FM_VAULT_TOKEN must be set")?;
+    let keys_json = secret("TB_MASTER_KEYS")?.ok_or("TB_MASTER_KEYS must be set")?;
+    let active = variable("TB_MASTER_KEY_ID").ok_or("TB_MASTER_KEY_ID must be set")?;
+    let token = secret("TB_VAULT_TOKEN")?.ok_or("TB_VAULT_TOKEN must be set")?;
     if token.len() < 32 {
-        return Err("FM_VAULT_TOKEN must be at least 32 characters".into());
+        return Err("TB_VAULT_TOKEN must be at least 32 characters".into());
     }
     let encoded: BTreeMap<String, String> = serde_json::from_str(&keys_json).map_err(|_| {
-        "FM_MASTER_KEYS must be a JSON object of key id to base64url key".to_owned()
+        "TB_MASTER_KEYS must be a JSON object of key id to base64url key".to_owned()
     })?;
     let mut keys = BTreeMap::new();
     for (id, value) in encoded {
         let value = Zeroizing::new(value);
-        let key = decode_key(&format!("FM_MASTER_KEYS.{id}"), &value)?;
+        let key = decode_key(&format!("TB_MASTER_KEYS.{id}"), &value)?;
         keys.insert(id, key);
     }
-    let unwraps_per_minute = match variable("FM_VAULT_UNWRAPS_PER_MINUTE") {
+    let unwraps_per_minute = match variable("TB_VAULT_UNWRAPS_PER_MINUTE") {
         Some(value) => value
             .parse()
-            .map_err(|_| "FM_VAULT_UNWRAPS_PER_MINUTE must be a whole number")?,
+            .map_err(|_| "TB_VAULT_UNWRAPS_PER_MINUTE must be a whole number")?,
         None => DEFAULT_UNWRAPS_PER_MINUTE,
     };
     Ok(Config {
         ring: KeyRing::new(keys, &active)?,
         token,
-        bind: variable("FM_VAULT_BIND").unwrap_or_else(|| DEFAULT_BIND.to_owned()),
+        bind: variable("TB_VAULT_BIND").unwrap_or_else(|| DEFAULT_BIND.to_owned()),
         unwraps_per_minute,
     })
 }

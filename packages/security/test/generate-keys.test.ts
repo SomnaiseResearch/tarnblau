@@ -21,19 +21,19 @@ describe('npm run keys', () => {
   it('prints a full key set including the mail server login', () => {
     const keys = run();
     expect(Object.keys(keys)).toEqual([
-      'FM_MASTER_KEYS',
-      'FM_MASTER_KEY_ID',
-      'FM_INDEX_KEY',
-      'FM_VAULT_TOKEN',
-      'FM_MAIL_IMAP_PASSWORD',
+      'TB_MASTER_KEYS',
+      'TB_MASTER_KEY_ID',
+      'TB_INDEX_KEY',
+      'TB_VAULT_TOKEN',
+      'TB_MAIL_IMAP_PASSWORD',
     ]);
   });
 
   it('prints only a URL-safe mail login with --mail', () => {
     const first = run('--mail');
     const second = run('--mail');
-    expect(Object.keys(first)).toEqual(['FM_MAIL_IMAP_PASSWORD']);
-    expect(first.FM_MAIL_IMAP_PASSWORD).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(first.FM_MAIL_IMAP_PASSWORD).not.toBe(second.FM_MAIL_IMAP_PASSWORD);
+    expect(Object.keys(first)).toEqual(['TB_MAIL_IMAP_PASSWORD']);
+    expect(first.TB_MAIL_IMAP_PASSWORD).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(first.TB_MAIL_IMAP_PASSWORD).not.toBe(second.TB_MAIL_IMAP_PASSWORD);
   });
 });

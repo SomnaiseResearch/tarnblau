@@ -34,8 +34,8 @@ RUN npm ci --include=dev --no-audit --no-fund
 
 FROM build-deps AS web-build
 # The commit the image is built from, shown on the open source page (for example: git rev-parse HEAD).
-ARG FM_SOURCE_REVISION=
-ENV FM_SOURCE_REVISION=${FM_SOURCE_REVISION}
+ARG TB_SOURCE_REVISION=
+ENV TB_SOURCE_REVISION=${TB_SOURCE_REVISION}
 COPY . .
 RUN npm run build --workspace @tarnblau/web
 
@@ -52,7 +52,7 @@ COPY apps/dispatcher/src apps/dispatcher/src
 COPY apps/inbound/package.json apps/inbound/
 COPY apps/inbound/src apps/inbound/src
 USER node
-ENV FM_BIND=0.0.0.0
+ENV TB_BIND=0.0.0.0
 # Node 24 runs the TypeScript sources directly (erasable syntax only).
 ENTRYPOINT ["node", "--disable-warning=ExperimentalWarning"]
 CMD ["apps/api/src/main.ts"]

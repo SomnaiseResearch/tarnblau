@@ -147,9 +147,9 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
       replyToken: token,
       messageIdDomain: messageIdDomain(config),
       content: {
-        from: { name: config.FM_BRAND_NAME, address: config.FM_REQUESTS_FROM },
+        from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
         to: [broker.removal.email!],
-        replyTo: replyAddress(token, config.FM_INBOUND_DOMAIN),
+        replyTo: replyAddress(token, config.TB_INBOUND_DOMAIN),
         subject: letter.subject,
         text: letter.text,
         html: letterHtml(config, letter.document, {
@@ -212,9 +212,9 @@ export async function composeFollowup(
     replyToken: token,
     messageIdDomain: messageIdDomain(config),
     content: {
-      from: { name: config.FM_BRAND_NAME, address: config.FM_REQUESTS_FROM },
+      from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
       to: [broker.removal.email],
-      replyTo: replyAddress(token, config.FM_INBOUND_DOMAIN),
+      replyTo: replyAddress(token, config.TB_INBOUND_DOMAIN),
       subject: letter.subject,
       text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
       html: letterHtml(

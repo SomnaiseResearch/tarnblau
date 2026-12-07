@@ -32,7 +32,7 @@ nominative fair use.
 - the pixel illustrations in `apps/web/public/assets/` (`pixel-*.svg`, `vergissmeinnicht.webp`, the cursor images).
 
 They let the official project identify itself. Forks and independently operated deployments should replace them and
-set their own name with `FM_BRAND_NAME`. This policy governs the marks only; it does not change the copyright license
+set their own name with `TB_BRAND_NAME`. This policy governs the marks only; it does not change the copyright license
 of the surrounding code. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Questions about a proposed use can be raised through the [SomnaiseResearch organisation](https://github.com/SomnaiseResearch).

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Entrypoint of the optional "mail" service (Compose profile "mail", docker-mailserver).
 #
-# On every start it renders the docker-mailserver configuration from the FM_* variables, provides the TLS certificate
+# On every start it renders the docker-mailserver configuration from the TB_* variables, provides the TLS certificate
 # and then hands over to supervisord, which starts docker-mailserver as usual.
 #
 # The server only receives: it is the MX for broker replies, which the inbound service reads over IMAPS. It has no
 # submission port, signs nothing and never sends mail; letters and account mails go from the dispatcher straight to
-# the mail provider (FM_SMTP_URL).
+# the mail provider (TB_SMTP_URL).
 #
 # See docs/self-hosting.md ("Your own mail server") and docs/adr/0006-own-mail-server-for-receiving.md.
 set -euo pipefail
@@ -37,7 +37,7 @@ address_domain() {
   printf '%s' "${domain}"
 }
 
-# Secrets end up in URLs (FM_IMAP_URL), so only URL-safe characters are accepted.
+# Secrets end up in URLs (TB_IMAP_URL), so only URL-safe characters are accepted.
 require_secret() {
   local name=$1 value=${!1:-}
   [[ ${#value} -ge 24 ]] || die "set ${name} to a random value of at least 24 characters (npm run keys -- --mail)"
@@ -80,34 +80,34 @@ hash_password() {
 
 # --- Settings ------------------------------------------------------------------------------------------------------
 
-MAIL_HOSTNAME=${FM_MAIL_HOSTNAME:-}
+MAIL_HOSTNAME=${TB_MAIL_HOSTNAME:-}
 MAIL_HOSTNAME=${MAIL_HOSTNAME,,}
-is_domain "${MAIL_HOSTNAME}" || die "set FM_MAIL_HOSTNAME to the host name of the MX, for example mx1.tarnblau.example"
-[[ $(hostname -f) == "${MAIL_HOSTNAME}" ]] || log "warning: container host name $(hostname -f) differs from FM_MAIL_HOSTNAME"
+is_domain "${MAIL_HOSTNAME}" || die "set TB_MAIL_HOSTNAME to the host name of the MX, for example mx1.tarnblau.example"
+[[ $(hostname -f) == "${MAIL_HOSTNAME}" ]] || log "warning: container host name $(hostname -f) differs from TB_MAIL_HOSTNAME"
 
-INBOUND_DOMAIN=${FM_INBOUND_DOMAIN:-}
+INBOUND_DOMAIN=${TB_INBOUND_DOMAIN:-}
 INBOUND_DOMAIN=${INBOUND_DOMAIN,,}
-is_domain "${INBOUND_DOMAIN}" || die "set FM_INBOUND_DOMAIN to the domain that receives replies"
-REQUESTS_FROM=${FM_REQUESTS_FROM:-}
+is_domain "${INBOUND_DOMAIN}" || die "set TB_INBOUND_DOMAIN to the domain that receives replies"
+REQUESTS_FROM=${TB_REQUESTS_FROM:-}
 REQUESTS_FROM=${REQUESTS_FROM,,}
-ACCOUNT_FROM=${FM_ACCOUNT_FROM:-}
+ACCOUNT_FROM=${TB_ACCOUNT_FROM:-}
 ACCOUNT_FROM=${ACCOUNT_FROM,,}
 REQUESTS_DOMAIN=$(address_domain "${REQUESTS_FROM}")
 ACCOUNT_DOMAIN=$(address_domain "${ACCOUNT_FROM}")
 
-RECEIVE_SENDERS=${FM_MAIL_RECEIVE_SENDERS:-1}
-[[ ${RECEIVE_SENDERS} =~ ^[01]$ ]] || die "FM_MAIL_RECEIVE_SENDERS must be 0 or 1"
+RECEIVE_SENDERS=${TB_MAIL_RECEIVE_SENDERS:-1}
+[[ ${RECEIVE_SENDERS} =~ ^[01]$ ]] || die "TB_MAIL_RECEIVE_SENDERS must be 0 or 1"
 
 REPLIES_ACCOUNT=replies@${INBOUND_DOMAIN}
 REPORTS_ACCOUNT=reports@${INBOUND_DOMAIN}
-require_secret FM_MAIL_IMAP_PASSWORD
+require_secret TB_MAIL_IMAP_PASSWORD
 
 # Domains this server receives mail for. The sender domains need their MX record pointing here.
 MAIL_DOMAINS=("${INBOUND_DOMAIN}")
 if [[ ${RECEIVE_SENDERS} == 1 ]]; then MAIL_DOMAINS+=("${REQUESTS_DOMAIN}" "${ACCOUNT_DOMAIN}"); fi
 mapfile -t MAIL_DOMAINS < <(printf '%s\n' "${MAIL_DOMAINS[@]}" | sort -u)
 
-TLS_MODE=${FM_MAIL_TLS:-caddy}
+TLS_MODE=${TB_MAIL_TLS:-caddy}
 
 mkdir -p "${CONFIG_DIR}"
 
@@ -118,7 +118,7 @@ mkdir -p "${CONFIG_DIR}"
 reports_hash=$(stored_hash "${REPORTS_ACCOUNT}")
 [[ -n ${reports_hash} ]] || reports_hash="{SHA512-CRYPT}$(openssl rand -base64 48 | openssl passwd -6 -stdin)"
 {
-  printf '%s|%s\n' "${REPLIES_ACCOUNT}" "$(hash_password "${REPLIES_ACCOUNT}" "${FM_MAIL_IMAP_PASSWORD}")"
+  printf '%s|%s\n' "${REPLIES_ACCOUNT}" "$(hash_password "${REPLIES_ACCOUNT}" "${TB_MAIL_IMAP_PASSWORD}")"
   printf '%s|%s\n' "${REPORTS_ACCOUNT}" "${reports_hash}"
 } | write_if_changed "${CONFIG_DIR}/postfix-accounts.cf" 600
 
@@ -150,7 +150,7 @@ done | write_if_changed "${CONFIG_DIR}/postfix-receive-access.cf"
 # --- Postfix and Dovecot overrides ---------------------------------------------------------------------------------
 
 {
-  printf '# Rendered by deploy/mail/start.sh. Change the FM_* variables instead of this file.\n'
+  printf '# Rendered by deploy/mail/start.sh. Change the TB_* variables instead of this file.\n'
   printf 'header_checks = pcre:/etc/postfix/maps/header_checks.pcre, pcre:%s/tb-header-checks.pcre\n' "${CONFIG_DIR}"
   # A milter that fails must not let unverified mail through: answer 4xx, senders retry.
   printf 'milter_default_action = tempfail\n'
@@ -183,10 +183,10 @@ printf '127.0.0.1\nlocalhost\n' | write_if_changed "${CONFIG_DIR}/opendkim/Trust
 
 case ${TLS_MODE} in
   caddy)
-    # Caddy obtains the certificate for FM_MAIL_HOSTNAME (deploy/Caddyfile.mail); the mail-certs service copies it.
+    # Caddy obtains the certificate for TB_MAIL_HOSTNAME (deploy/Caddyfile.mail); the mail-certs service copies it.
     cert=${CADDY_TLS_DIR}/cert.pem
     key=${CADDY_TLS_DIR}/key.pem
-    wait_seconds=${FM_MAIL_TLS_WAIT_SECONDS:-900}
+    wait_seconds=${TB_MAIL_TLS_WAIT_SECONDS:-900}
     for ((waited = 0; ; waited += 5)); do
       [[ -s ${cert} && -s ${key} ]] && break
       ((waited < wait_seconds)) || die "no TLS certificate for ${MAIL_HOSTNAME} after ${wait_seconds} s (see the mail-certs logs)"
@@ -223,15 +223,15 @@ case ${TLS_MODE} in
       mv "${CA_EXPORT_DIR}/ca.pem.tmp" "${CA_EXPORT_DIR}/ca.pem"
     fi
     ;;
-  *) die "FM_MAIL_TLS must be caddy or self-signed" ;;
+  *) die "TB_MAIL_TLS must be caddy or self-signed" ;;
 esac
 
 # --- Hand over to docker-mailserver --------------------------------------------------------------------------------
 
 # Read by user-patches.sh, which docker-mailserver runs at the end of its setup.
-export FM_REPORTS_ACCOUNT=${REPORTS_ACCOUNT} FM_REPORTS_KEEP_DAYS=${REPORTS_KEEP_DAYS}
+export TB_REPORTS_ACCOUNT=${REPORTS_ACCOUNT} TB_REPORTS_KEEP_DAYS=${REPORTS_KEEP_DAYS}
 export SSL_TYPE=manual SSL_CERT_PATH=${cert} SSL_KEY_PATH=${key}
 unset DEFAULT_RELAY_HOST RELAY_HOST RELAY_USER RELAY_PASSWORD
 log "MX for ${MAIL_DOMAINS[*]}; this server only receives mail"
-unset FM_MAIL_IMAP_PASSWORD
+unset TB_MAIL_IMAP_PASSWORD
 exec supervisord -c /etc/supervisor/supervisord.conf

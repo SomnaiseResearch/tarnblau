@@ -19,7 +19,7 @@ export async function LegalPage({
   locale: Locale;
   name: 'imprint' | 'privacy' | 'terms' | 'accessibility';
 }) {
-  if (process.env.FM_ENV === 'production') {
+  if (process.env.TB_ENV === 'production') {
     const missing = missingLegalSettings();
     if (missing.length) throw new Error(`Legal settings missing in production: ${missing.join(', ')}`);
   }

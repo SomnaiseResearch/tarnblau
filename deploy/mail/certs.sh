@@ -1,23 +1,23 @@
 #!/bin/sh
-# The mail-certs service (Compose profile "mail"): copies the certificate that Caddy obtained for FM_MAIL_HOSTNAME
+# The mail-certs service (Compose profile "mail"): copies the certificate that Caddy obtained for TB_MAIL_HOSTNAME
 # (deploy/Caddyfile.mail) into the mail_tls volume, and again after every renewal. The mail server itself never sees
 # Caddy's storage, which also holds the private key of the website. docker-mailserver reloads the new files on its own.
 set -eu
 
-host=$(printf '%s' "${FM_MAIL_HOSTNAME:-}" | tr '[:upper:]' '[:lower:]')
-interval=${FM_MAIL_CERT_INTERVAL:-300}
+host=$(printf '%s' "${TB_MAIL_HOSTNAME:-}" | tr '[:upper:]' '[:lower:]')
+interval=${TB_MAIL_CERT_INTERVAL:-300}
 
-if [ "${FM_MAIL_TLS:-caddy}" != caddy ]; then
-  echo "FM_MAIL_TLS=${FM_MAIL_TLS}: the mail server brings its own certificate, nothing to copy"
+if [ "${TB_MAIL_TLS:-caddy}" != caddy ]; then
+  echo "TB_MAIL_TLS=${TB_MAIL_TLS}: the mail server brings its own certificate, nothing to copy"
   exec sleep 2147483647
 fi
-case ${FM_MAIL_CERT_ISSUER:-acme} in
+case ${TB_MAIL_CERT_ISSUER:-acme} in
   acme) issuer_dir=acme-v02.api.letsencrypt.org-directory ;;
   internal) issuer_dir=local ;;
-  *) echo "FM_MAIL_CERT_ISSUER must be acme or internal" >&2; exit 1 ;;
+  *) echo "TB_MAIL_CERT_ISSUER must be acme or internal" >&2; exit 1 ;;
 esac
 if [ -z "${host}" ]; then
-  echo "set FM_MAIL_HOSTNAME" >&2
+  echo "set TB_MAIL_HOSTNAME" >&2
   exit 1
 fi
 

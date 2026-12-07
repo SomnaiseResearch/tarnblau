@@ -7,7 +7,7 @@ Checks the broker catalog against the outside world once a day:
 - **Pages:** do the website, the opt-out form and every source URL still answer? `robots.txt` is read first
   (RFC 9309), one request runs at a time per host, `HEAD` is used where possible and never more than 64 KiB is read.
 
-Results land in the `catalog_checks` table. An automated broker whose mail domain fails `FM_MONITOR_PAUSE_AFTER` runs in
+Results land in the `catalog_checks` table. An automated broker whose mail domain fails `TB_MONITOR_PAUSE_AFTER` runs in
 a row is paused through `broker_overrides` and resumed when mail works again; operator decisions are never changed.
 The operator console lists paused brokers and failing checks. Background: [ADR 5](../../docs/adr/0005-go-catalog-monitor.md).
 
@@ -16,14 +16,14 @@ The operator console lists paused brokers and failing checks. Background: [ADR 5
 | Variable | Default | |
 | --- | --- | --- |
 | `DATABASE_URL` | | Postgres connection |
-| `FM_CATALOG_PATH` | `catalog.json` (`/app/catalog.json` in the image) | Catalog bundle from `packages/catalog/generated` |
-| `FM_MONITOR_INTERVAL_HOURS` | `24` | Hours between runs |
-| `FM_MONITOR_PAUSE_AFTER` | `2` | Failed mail checks in a row before pausing, 0 disables pausing |
-| `FM_MONITOR_HTTP` | `1` | `0` checks DNS only |
-| `FM_MONITOR_BROKERS` | | Comma-separated broker ids to check only those |
-| `FM_MONITOR_ONCE` | `0` | `1` runs once and exits |
-| `FM_MONITOR_HOST_DELAY_MS`, `FM_MONITOR_WORKERS` | `2000`, `8` | Pause between requests to one host, hosts checked in parallel |
-| `FM_PUBLIC_ORIGIN` | | Contact URL in the user agent `TarnblauCatalogMonitor/0.1 (+...)` |
+| `TB_CATALOG_PATH` | `catalog.json` (`/app/catalog.json` in the image) | Catalog bundle from `packages/catalog/generated` |
+| `TB_MONITOR_INTERVAL_HOURS` | `24` | Hours between runs |
+| `TB_MONITOR_PAUSE_AFTER` | `2` | Failed mail checks in a row before pausing, 0 disables pausing |
+| `TB_MONITOR_HTTP` | `1` | `0` checks DNS only |
+| `TB_MONITOR_BROKERS` | | Comma-separated broker ids to check only those |
+| `TB_MONITOR_ONCE` | `0` | `1` runs once and exits |
+| `TB_MONITOR_HOST_DELAY_MS`, `TB_MONITOR_WORKERS` | `2000`, `8` | Pause between requests to one host, hosts checked in parallel |
+| `TB_PUBLIC_ORIGIN` | | Contact URL in the user agent `TarnblauCatalogMonitor/0.1 (+...)` |
 
 ## Development
 

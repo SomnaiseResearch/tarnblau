@@ -7,7 +7,7 @@ section 8. It is not legal advice.
 
 ## 1. Scope
 
-- **Controller:** the operator of the instance (`FM_OPERATOR_NAME`). **Operator:** name, contact, DPO, date, version.
+- **Controller:** the operator of the instance (`TB_OPERATOR_NAME`). **Operator:** name, contact, DPO, date, version.
 - **Processing assessed:** user accounts, the protection profile, the signed authorisation, requests to data brokers
   and their replies, the weekly summary, security logging, and the operator console. The public website without an
   account is covered by the record of processing (section 1 there) and adds no risk beyond hosting logs.
@@ -75,7 +75,7 @@ until the provider accepted it, everything else until the account is deleted, wi
 - **Rights.** Export of all data (Art. 15, 20), editing (Art. 16), deletion at once (Art. 17), pausing and revoking
   the authorisation (Art. 18, 21), withdrawing each consent in the settings with effect for the future.
 - **Processors.** **Operator:** conclude data processing agreements (Art. 28) with hosting, mail, inbound and backup
-  providers; prefer providers that process in the EEA; list them in the privacy notice (`FM_*_PROVIDER`).
+  providers; prefer providers that process in the EEA; list them in the privacy notice (`TB_*_PROVIDER`).
 
 ## 4. Risks to people (Art. 35(7)(c))
 
@@ -120,7 +120,7 @@ Likelihood and severity before the measures, then the residual level after them.
 | M17 | Abuse reports to the operator address; accounts that file for others are closed (**Operator:** process) | terms, support |
 | M18 | Reply texts deleted after 180 days; unassigned mail after 30 days | `apps/engine/src/maintenance.ts` |
 | M19 | Replicated stateless services, job leases, daily backups with restore tests | `compose.yaml`, operator |
-| M20 | Public sign-up stays closed (`FM_PUBLIC_SIGNUP`) until a written opinion on the RDG exists | `apps/api/src/routes/auth.ts` |
+| M20 | Public sign-up stays closed (`TB_PUBLIC_SIGNUP`) until a written opinion on the RDG exists | `apps/api/src/routes/auth.ts` |
 
 ## 6. Result
 

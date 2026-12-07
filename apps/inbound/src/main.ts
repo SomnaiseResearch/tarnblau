@@ -14,22 +14,22 @@ const ctx: InboundContext = {
   db: database.db,
   vault: new Vault(database.db, serviceKeysFromEnv()),
   logger,
-  inboundDomain: config.FM_INBOUND_DOMAIN,
+  inboundDomain: config.TB_INBOUND_DOMAIN,
   now: () => new Date(),
 };
 const controller = new AbortController();
 const app = inboundApp(ctx, {
-  relaySecret: process.env.FM_INBOUND_RELAY_SECRET,
-  resendWebhookSecret: process.env.FM_RESEND_WEBHOOK_SECRET,
-  resendApiKey: process.env.FM_RESEND_INBOUND_KEY,
+  relaySecret: process.env.TB_INBOUND_RELAY_SECRET,
+  resendWebhookSecret: process.env.TB_RESEND_WEBHOOK_SECRET,
+  resendApiKey: process.env.TB_RESEND_INBOUND_KEY,
 });
 const port = Number(process.env.PORT ?? 4002);
-const server = serve({ fetch: app.fetch, port, hostname: process.env.FM_BIND ?? '127.0.0.1' }, () =>
+const server = serve({ fetch: app.fetch, port, hostname: process.env.TB_BIND ?? '127.0.0.1' }, () =>
   logger.info('inbound listening', { port }),
 );
-if (process.env.FM_IMAP_URL) {
-  void pollImap(ctx, process.env.FM_IMAP_URL, controller.signal, {
-    afterIngest: afterIngestFrom(process.env.FM_IMAP_AFTER_INGEST),
+if (process.env.TB_IMAP_URL) {
+  void pollImap(ctx, process.env.TB_IMAP_URL, controller.signal, {
+    afterIngest: afterIngestFrom(process.env.TB_IMAP_AFTER_INGEST),
   });
 }
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

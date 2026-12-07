@@ -15,6 +15,6 @@ RUN go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags='
 FROM ${RUNTIME_IMAGE}
 COPY --from=build /out/catalog-monitor /usr/local/bin/catalog-monitor
 COPY packages/catalog/generated/catalog.json /app/catalog.json
-ENV FM_CATALOG_PATH=/app/catalog.json
+ENV TB_CATALOG_PATH=/app/catalog.json
 USER nonroot
 ENTRYPOINT ["/usr/local/bin/catalog-monitor"]

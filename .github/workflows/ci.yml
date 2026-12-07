@@ -18,7 +18,7 @@ permissions:
 jobs:
   checks:
     name: Lint, types and tests
-    if: vars.FM_SKIP_COMMUNITY_WORKFLOWS != 'true'
+    if: vars.TB_SKIP_COMMUNITY_WORKFLOWS != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -51,7 +51,7 @@ jobs:
 
   web:
     name: Web production build
-    if: vars.FM_SKIP_COMMUNITY_WORKFLOWS != 'true'
+    if: vars.TB_SKIP_COMMUNITY_WORKFLOWS != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -75,7 +75,7 @@ jobs:
 
   images:
     name: Container images
-    if: vars.FM_SKIP_COMMUNITY_WORKFLOWS != 'true'
+    if: vars.TB_SKIP_COMMUNITY_WORKFLOWS != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

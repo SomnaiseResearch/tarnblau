@@ -97,19 +97,19 @@ describe('serviceKeysFromEnv', () => {
   const masterKeys = JSON.stringify({ k1: key(5).toString('base64url') });
 
   it('keeps the key encryption keys local without a vault', async () => {
-    const keys = serviceKeysFromEnv({ FM_MASTER_KEYS: masterKeys, FM_MASTER_KEY_ID: 'k1', FM_INDEX_KEY: index });
+    const keys = serviceKeysFromEnv({ TB_MASTER_KEYS: masterKeys, TB_MASTER_KEY_ID: 'k1', TB_INDEX_KEY: index });
     expect(keys.custodian).toBeInstanceOf(LocalCustodian);
     expect(await keys.custodian.activeKeyId()).toBe('k1');
     expect(keys.index.compute('user-email', 'a@example.org')).toEqual(ring().blindIndex('user-email', 'a@example.org'));
   });
 
-  it('uses the vault and refuses local master keys when FM_VAULT_URL is set', () => {
-    const remote = { FM_VAULT_URL: 'http://vault:4010', FM_VAULT_TOKEN: TOKEN, FM_INDEX_KEY: index };
+  it('uses the vault and refuses local master keys when TB_VAULT_URL is set', () => {
+    const remote = { TB_VAULT_URL: 'http://vault:4010', TB_VAULT_TOKEN: TOKEN, TB_INDEX_KEY: index };
     expect(serviceKeysFromEnv(remote).custodian).toBeInstanceOf(RemoteCustodian);
-    expect(() => serviceKeysFromEnv({ ...remote, FM_MASTER_KEYS: masterKeys })).toThrow('only the vault holds them');
-    expect(() => serviceKeysFromEnv({ ...remote, FM_VAULT_TOKEN: 'short' })).toThrow('at least 32 characters');
-    expect(() => serviceKeysFromEnv({ FM_VAULT_URL: 'http://vault:4010', FM_VAULT_TOKEN: TOKEN })).toThrow(
-      'FM_INDEX_KEY',
+    expect(() => serviceKeysFromEnv({ ...remote, TB_MASTER_KEYS: masterKeys })).toThrow('only the vault holds them');
+    expect(() => serviceKeysFromEnv({ ...remote, TB_VAULT_TOKEN: 'short' })).toThrow('at least 32 characters');
+    expect(() => serviceKeysFromEnv({ TB_VAULT_URL: 'http://vault:4010', TB_VAULT_TOKEN: TOKEN })).toThrow(
+      'TB_INDEX_KEY',
     );
   });
 });

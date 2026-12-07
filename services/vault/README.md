@@ -11,11 +11,11 @@ Decision record: [ADR 4](../../docs/adr/0004-rust-vault-for-key-custody.md).
 
 | Variable | Meaning |
 | --- | --- |
-| `FM_MASTER_KEYS` or `FM_MASTER_KEYS_FILE` | JSON object of key id to base64url key, as printed by `npm run keys` |
-| `FM_MASTER_KEY_ID` | Key id that wraps new data keys |
-| `FM_VAULT_TOKEN` or `FM_VAULT_TOKEN_FILE` | Shared bearer token of the services, at least 32 characters |
-| `FM_VAULT_BIND` | Listen address, default `127.0.0.1:4010` (`0.0.0.0:4010` in the image) |
-| `FM_VAULT_UNWRAPS_PER_MINUTE` | Cap on data key unwraps per minute, default 6000, 0 disables it |
+| `TB_MASTER_KEYS` or `TB_MASTER_KEYS_FILE` | JSON object of key id to base64url key, as printed by `npm run keys` |
+| `TB_MASTER_KEY_ID` | Key id that wraps new data keys |
+| `TB_VAULT_TOKEN` or `TB_VAULT_TOKEN_FILE` | Shared bearer token of the services, at least 32 characters |
+| `TB_VAULT_BIND` | Listen address, default `127.0.0.1:4010` (`0.0.0.0:4010` in the image) |
+| `TB_VAULT_UNWRAPS_PER_MINUTE` | Cap on data key unwraps per minute, default 6000, 0 disables it |
 
 ## Development
 

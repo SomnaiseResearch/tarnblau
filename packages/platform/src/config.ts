@@ -7,56 +7,56 @@ import { z } from 'zod';
  */
 const schema = z
   .object({
-    FM_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    TB_ENV: z.enum(['development', 'test', 'production']).default('development'),
     DATABASE_URL: z.string().min(1).default('postgres://tarnblau:tarnblau@localhost:55432/tarnblau'),
-    FM_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
-    FM_BRAND_NAME: z.string().min(1).max(60).default('Tarnblau'),
-    FM_OPERATOR_NAME: z.string().min(1).max(160).default('Tarnblau (local development)'),
-    FM_OPERATOR_ADDRESS: z.string().min(1).max(300).default('Address not configured'),
-    FM_OPERATOR_EMAIL: z.email().default('privacy@localhost.test'),
-    FM_OPERATOR_WEBSITE: z.url().optional(),
+    TB_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
+    TB_BRAND_NAME: z.string().min(1).max(60).default('Tarnblau'),
+    TB_OPERATOR_NAME: z.string().min(1).max(160).default('Tarnblau (local development)'),
+    TB_OPERATOR_ADDRESS: z.string().min(1).max(300).default('Address not configured'),
+    TB_OPERATOR_EMAIL: z.email().default('privacy@localhost.test'),
+    TB_OPERATOR_WEBSITE: z.url().optional(),
     // Register entry and representatives, as in the imprint; e-mail footers show them as written.
-    FM_OPERATOR_REGISTER: z.string().max(200).optional(),
-    FM_OPERATOR_REPRESENTATIVE: z.string().max(200).optional(),
-    FM_REQUESTS_FROM: z.email().default('requests@localhost.test'),
-    FM_ACCOUNT_FROM: z.email().default('hello@localhost.test'),
-    FM_INBOUND_DOMAIN: z
+    TB_OPERATOR_REGISTER: z.string().max(200).optional(),
+    TB_OPERATOR_REPRESENTATIVE: z.string().max(200).optional(),
+    TB_REQUESTS_FROM: z.email().default('requests@localhost.test'),
+    TB_ACCOUNT_FROM: z.email().default('hello@localhost.test'),
+    TB_INBOUND_DOMAIN: z
       .string()
       .regex(/^[a-z0-9.-]+$/)
       .default('inbound.localhost.test'),
-    FM_SEND_TO_UNVERIFIED_BROKERS: z
+    TB_SEND_TO_UNVERIFIED_BROKERS: z
       .enum(['0', '1'])
       .default('0')
       .transform((v) => v === '1'),
     // Public sign-up. Off in production unless set: it may be a legal service under the RDG (docs/self-hosting.md).
-    FM_PUBLIC_SIGNUP: z.enum(['0', '1']).optional(),
+    TB_PUBLIC_SIGNUP: z.enum(['0', '1']).optional(),
     // Months after which entries of the security log (audit_events) are deleted; the privacy notice states it.
-    FM_RETENTION_SECURITY_LOG_MONTHS: z.coerce.number().int().min(1).max(120).default(12),
+    TB_RETENTION_SECURITY_LOG_MONTHS: z.coerce.number().int().min(1).max(120).default(12),
   })
   .superRefine((config, ctx) => {
-    if (config.FM_ENV !== 'production') return;
+    if (config.TB_ENV !== 'production') return;
     const require = (key: keyof typeof config, ok: boolean, message: string) => {
       if (!ok) ctx.addIssue({ code: 'custom', path: [key], message });
     };
-    require('FM_PUBLIC_ORIGIN', config.FM_PUBLIC_ORIGIN.startsWith(
+    require('TB_PUBLIC_ORIGIN', config.TB_PUBLIC_ORIGIN.startsWith(
       'https://',
     ), 'must be an https origin in production');
-    require('FM_OPERATOR_NAME', !config.FM_OPERATOR_NAME.includes(
+    require('TB_OPERATOR_NAME', !config.TB_OPERATOR_NAME.includes(
       'local development',
     ), 'set the legal name of the operator');
-    require('FM_OPERATOR_ADDRESS', config.FM_OPERATOR_ADDRESS !== 'Address not configured', 'set the postal address');
-    require('FM_OPERATOR_EMAIL', !config.FM_OPERATOR_EMAIL.endsWith('.test'), 'set a monitored privacy address');
-    require('FM_REQUESTS_FROM', !config.FM_REQUESTS_FROM.endsWith('.test'), 'set the sender of request letters');
-    require('FM_ACCOUNT_FROM', !config.FM_ACCOUNT_FROM.endsWith('.test'), 'set the sender of account mail');
-    require('FM_INBOUND_DOMAIN', !config.FM_INBOUND_DOMAIN.endsWith('.test'), 'set the domain that receives replies');
-    require('FM_SEND_TO_UNVERIFIED_BROKERS', !config.FM_SEND_TO_UNVERIFIED_BROKERS, 'is not allowed in production');
+    require('TB_OPERATOR_ADDRESS', config.TB_OPERATOR_ADDRESS !== 'Address not configured', 'set the postal address');
+    require('TB_OPERATOR_EMAIL', !config.TB_OPERATOR_EMAIL.endsWith('.test'), 'set a monitored privacy address');
+    require('TB_REQUESTS_FROM', !config.TB_REQUESTS_FROM.endsWith('.test'), 'set the sender of request letters');
+    require('TB_ACCOUNT_FROM', !config.TB_ACCOUNT_FROM.endsWith('.test'), 'set the sender of account mail');
+    require('TB_INBOUND_DOMAIN', !config.TB_INBOUND_DOMAIN.endsWith('.test'), 'set the domain that receives replies');
+    require('TB_SEND_TO_UNVERIFIED_BROKERS', !config.TB_SEND_TO_UNVERIFIED_BROKERS, 'is not allowed in production');
   });
 
 export type Config = z.infer<typeof schema>;
 
 /** Whether anybody may create an account: on by default outside production, off in production unless enabled. */
-export function publicSignup(config: Pick<Config, 'FM_ENV' | 'FM_PUBLIC_SIGNUP'>): boolean {
-  return config.FM_PUBLIC_SIGNUP ? config.FM_PUBLIC_SIGNUP === '1' : config.FM_ENV !== 'production';
+export function publicSignup(config: Pick<Config, 'TB_ENV' | 'TB_PUBLIC_SIGNUP'>): boolean {
+  return config.TB_PUBLIC_SIGNUP ? config.TB_PUBLIC_SIGNUP === '1' : config.TB_ENV !== 'production';
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -73,12 +73,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 /** Brand, origin and operator details for the HTML mails. */
 export function mailSettings(config: Config): MailSettings {
   return {
-    brand: config.FM_BRAND_NAME,
-    origin: new URL(config.FM_PUBLIC_ORIGIN).origin,
+    brand: config.TB_BRAND_NAME,
+    origin: new URL(config.TB_PUBLIC_ORIGIN).origin,
     operator: {
-      name: config.FM_OPERATOR_NAME,
-      address: config.FM_OPERATOR_ADDRESS,
-      legal: [config.FM_OPERATOR_REGISTER, config.FM_OPERATOR_REPRESENTATIVE]
+      name: config.TB_OPERATOR_NAME,
+      address: config.TB_OPERATOR_ADDRESS,
+      legal: [config.TB_OPERATOR_REGISTER, config.TB_OPERATOR_REPRESENTATIVE]
         .map((value) => value?.trim() ?? '')
         .filter(Boolean),
     },
@@ -88,13 +88,13 @@ export function mailSettings(config: Config): MailSettings {
 /** The agent identity used in letters and the authorisation. */
 export function agentFrom(config: Config) {
   return {
-    name: config.FM_OPERATOR_NAME,
-    address: config.FM_OPERATOR_ADDRESS,
-    email: config.FM_OPERATOR_EMAIL,
-    website: config.FM_OPERATOR_WEBSITE,
-    register: config.FM_OPERATOR_REGISTER,
-    representative: config.FM_OPERATOR_REPRESENTATIVE,
-    brand: config.FM_BRAND_NAME,
-    origin: config.FM_PUBLIC_ORIGIN.replace(/\/$/, ''),
+    name: config.TB_OPERATOR_NAME,
+    address: config.TB_OPERATOR_ADDRESS,
+    email: config.TB_OPERATOR_EMAIL,
+    website: config.TB_OPERATOR_WEBSITE,
+    register: config.TB_OPERATOR_REGISTER,
+    representative: config.TB_OPERATOR_REPRESENTATIVE,
+    brand: config.TB_BRAND_NAME,
+    origin: config.TB_PUBLIC_ORIGIN.replace(/\/$/, ''),
   };
 }

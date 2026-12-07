@@ -5,7 +5,7 @@
 #   docker compose up -d --build
 #   docker compose up -d --scale engine=4 --scale dispatcher=3
 #
-# Local test without a real mail provider: add `--profile local-mail` and set FM_SMTP_URL=smtp://mailpit:1025.
+# Local test without a real mail provider: add `--profile local-mail` and set TB_SMTP_URL=smtp://mailpit:1025.
 # Own mail server for broker replies (docker-mailserver): add `--profile mail`, see docs/self-hosting.md; local test
 # of it: `-f compose.yaml -f compose.mail-test.yaml --profile mail --profile local-mail`.
 name: tarnblau
@@ -25,16 +25,16 @@ x-hardening: &hardening
 
 x-server: &server
   <<: *hardening
-  image: ${FM_SERVER_IMAGE:-tarnblau/server:local}
+  image: ${TB_SERVER_IMAGE:-tarnblau/server:local}
   build: { context: ., target: server }
-  env_file: ["${FM_ENV_FILE:-.env}"]
+  env_file: ["${TB_ENV_FILE:-.env}"]
   environment: &server-env
     DATABASE_URL: postgres://tarnblau:${POSTGRES_PASSWORD:-tarnblau}@postgres:5432/tarnblau
-    FM_MIGRATE_ON_START: "0"
+    TB_MIGRATE_ON_START: "0"
     # Data keys are wrapped and unwrapped by the vault; the master keys from the env file are blanked here.
-    FM_VAULT_URL: http://vault:4010
-    FM_MASTER_KEYS: ""
-    FM_MASTER_KEYS_FILE: ""
+    TB_VAULT_URL: http://vault:4010
+    TB_MASTER_KEYS: ""
+    TB_MASTER_KEYS_FILE: ""
   depends_on:
     migrate:
       condition: service_completed_successfully
@@ -60,13 +60,13 @@ services:
 
   vault:
     <<: *hardening
-    image: ${FM_VAULT_IMAGE:-tarnblau/vault:local}
+    image: ${TB_VAULT_IMAGE:-tarnblau/vault:local}
     build: { context: services/vault }
     # The only container with the key encryption keys: no database, no internet, reachable only by the services.
     environment:
-      FM_MASTER_KEYS: ${FM_MASTER_KEYS:?run npm run keys and add the output to the env file}
-      FM_MASTER_KEY_ID: ${FM_MASTER_KEY_ID:?run npm run keys and add the output to the env file}
-      FM_VAULT_TOKEN: ${FM_VAULT_TOKEN:?run npm run keys and add FM_VAULT_TOKEN to the env file}
+      TB_MASTER_KEYS: ${TB_MASTER_KEYS:?run npm run keys and add the output to the env file}
+      TB_MASTER_KEY_ID: ${TB_MASTER_KEY_ID:?run npm run keys and add the output to the env file}
+      TB_VAULT_TOKEN: ${TB_VAULT_TOKEN:?run npm run keys and add TB_VAULT_TOKEN to the env file}
     networks: [vault]
     healthcheck:
       test: ["CMD", "/usr/local/bin/tarnblau-vault", "healthcheck"]
@@ -89,7 +89,7 @@ services:
     environment:
       <<: *server-env
       PORT: "4001"
-      FM_TRUST_PROXY: "1"
+      TB_TRUST_PROXY: "1"
     networks: [internal, vault, edge]
     healthcheck:
       test:
@@ -140,16 +140,16 @@ services:
 
   catalog-monitor:
     <<: *hardening
-    image: ${FM_MONITOR_IMAGE:-tarnblau/catalog-monitor:local}
+    image: ${TB_MONITOR_IMAGE:-tarnblau/catalog-monitor:local}
     build: { context: ., dockerfile: services/catalog-monitor/Dockerfile }
     # Checks mail domains and broker pages once a day and pauses automated brokers without a mail server.
     # It gets the database and the internet, but no keys and no env file.
     environment:
       DATABASE_URL: postgres://tarnblau:${POSTGRES_PASSWORD:-tarnblau}@postgres:5432/tarnblau
-      FM_PUBLIC_ORIGIN: ${FM_PUBLIC_ORIGIN:-http://localhost}
-      FM_MONITOR_INTERVAL_HOURS: ${FM_MONITOR_INTERVAL_HOURS:-24}
-      FM_MONITOR_PAUSE_AFTER: ${FM_MONITOR_PAUSE_AFTER:-2}
-      FM_MONITOR_HTTP: ${FM_MONITOR_HTTP:-1}
+      TB_PUBLIC_ORIGIN: ${TB_PUBLIC_ORIGIN:-http://localhost}
+      TB_MONITOR_INTERVAL_HOURS: ${TB_MONITOR_INTERVAL_HOURS:-24}
+      TB_MONITOR_PAUSE_AFTER: ${TB_MONITOR_PAUSE_AFTER:-2}
+      TB_MONITOR_HTTP: ${TB_MONITOR_HTTP:-1}
     networks: [internal, egress]
     depends_on:
       migrate:
@@ -157,58 +157,58 @@ services:
 
   web:
     <<: *hardening
-    image: ${FM_WEB_IMAGE:-tarnblau/web:local}
-    build: { context: ., target: web, args: { FM_SOURCE_REVISION: "${FM_SOURCE_REVISION:-}" } }
+    image: ${TB_WEB_IMAGE:-tarnblau/web:local}
+    build: { context: ., target: web, args: { TB_SOURCE_REVISION: "${TB_SOURCE_REVISION:-}" } }
     # Only what the website needs: no keys, no database credentials.
     environment:
-      FM_API_ORIGIN: http://api:4001
-      FM_ENV: ${FM_ENV:-production}
-      FM_PUBLIC_ORIGIN: ${FM_PUBLIC_ORIGIN:-http://localhost}
-      FM_BRAND_NAME: ${FM_BRAND_NAME:-Tarnblau}
-      FM_PUBLIC_SIGNUP: ${FM_PUBLIC_SIGNUP:-}
-      FM_OPERATOR_NAME: ${FM_OPERATOR_NAME:-}
-      FM_OPERATOR_ADDRESS: ${FM_OPERATOR_ADDRESS:-}
-      FM_OPERATOR_EMAIL: ${FM_OPERATOR_EMAIL:-}
-      FM_OPERATOR_PHONE: ${FM_OPERATOR_PHONE:-}
-      FM_OPERATOR_REPRESENTATIVE: ${FM_OPERATOR_REPRESENTATIVE:-}
-      FM_OPERATOR_REGISTER: ${FM_OPERATOR_REGISTER:-}
-      FM_OPERATOR_VAT_ID: ${FM_OPERATOR_VAT_ID:-}
-      FM_OPERATOR_DPO: ${FM_OPERATOR_DPO:-}
-      FM_HOSTING_PROVIDER: ${FM_HOSTING_PROVIDER:-}
-      FM_MAIL_PROVIDER: ${FM_MAIL_PROVIDER:-}
+      TB_API_ORIGIN: http://api:4001
+      TB_ENV: ${TB_ENV:-production}
+      TB_PUBLIC_ORIGIN: ${TB_PUBLIC_ORIGIN:-http://localhost}
+      TB_BRAND_NAME: ${TB_BRAND_NAME:-Tarnblau}
+      TB_PUBLIC_SIGNUP: ${TB_PUBLIC_SIGNUP:-}
+      TB_OPERATOR_NAME: ${TB_OPERATOR_NAME:-}
+      TB_OPERATOR_ADDRESS: ${TB_OPERATOR_ADDRESS:-}
+      TB_OPERATOR_EMAIL: ${TB_OPERATOR_EMAIL:-}
+      TB_OPERATOR_PHONE: ${TB_OPERATOR_PHONE:-}
+      TB_OPERATOR_REPRESENTATIVE: ${TB_OPERATOR_REPRESENTATIVE:-}
+      TB_OPERATOR_REGISTER: ${TB_OPERATOR_REGISTER:-}
+      TB_OPERATOR_VAT_ID: ${TB_OPERATOR_VAT_ID:-}
+      TB_OPERATOR_DPO: ${TB_OPERATOR_DPO:-}
+      TB_HOSTING_PROVIDER: ${TB_HOSTING_PROVIDER:-}
+      TB_MAIL_PROVIDER: ${TB_MAIL_PROVIDER:-}
       # Legal texts (apps/web/src/lib/site.ts): in production the legal pages fail, and the healthcheck with them,
       # until every required value is set. See docs/self-hosting.md ("Before you go live").
-      FM_OPERATOR_LEGAL_FORM: ${FM_OPERATOR_LEGAL_FORM:-}
-      FM_OPERATOR_BUSINESS_ID: ${FM_OPERATOR_BUSINESS_ID:-}
-      FM_OPERATOR_SUPERVISORY_AUTHORITY: ${FM_OPERATOR_SUPERVISORY_AUTHORITY:-}
-      FM_OPERATOR_PROFESSION: ${FM_OPERATOR_PROFESSION:-}
-      FM_OPERATOR_INSURANCE: ${FM_OPERATOR_INSURANCE:-}
-      FM_OPERATOR_UK_REPRESENTATIVE: ${FM_OPERATOR_UK_REPRESENTATIVE:-}
-      FM_OPERATOR_CH_REPRESENTATIVE: ${FM_OPERATOR_CH_REPRESENTATIVE:-}
-      FM_CONTENT_RESPONSIBLE_NAME: ${FM_CONTENT_RESPONSIBLE_NAME:-}
-      FM_CONTENT_RESPONSIBLE_ADDRESS: ${FM_CONTENT_RESPONSIBLE_ADDRESS:-}
-      FM_HOSTING_LOCATION: ${FM_HOSTING_LOCATION:-}
-      FM_MAIL_LOCATION: ${FM_MAIL_LOCATION:-}
-      FM_INBOUND_PROVIDER: ${FM_INBOUND_PROVIDER:-}
-      FM_INBOUND_LOCATION: ${FM_INBOUND_LOCATION:-}
-      FM_BACKUP_PROVIDER: ${FM_BACKUP_PROVIDER:-}
-      FM_BACKUP_LOCATION: ${FM_BACKUP_LOCATION:-}
-      FM_PAYMENT_PROVIDER: ${FM_PAYMENT_PROVIDER:-}
-      FM_TRANSFER_BASIS: ${FM_TRANSFER_BASIS:-}
-      FM_AUTHORITY_NAME: ${FM_AUTHORITY_NAME:-}
-      FM_AUTHORITY_ADDRESS: ${FM_AUTHORITY_ADDRESS:-}
-      FM_AUTHORITY_WEBSITE: ${FM_AUTHORITY_WEBSITE:-}
-      FM_RETENTION_MAIL_PROVIDER_DAYS: ${FM_RETENTION_MAIL_PROVIDER_DAYS:-}
-      FM_RETENTION_SECURITY_LOG_MONTHS: ${FM_RETENTION_SECURITY_LOG_MONTHS:-}
-      FM_RETENTION_SERVER_LOG_DAYS: ${FM_RETENTION_SERVER_LOG_DAYS:-}
-      FM_RETENTION_ACCESS_LOG_DAYS: ${FM_RETENTION_ACCESS_LOG_DAYS:-}
-      FM_RETENTION_SUPPORT_MONTHS: ${FM_RETENTION_SUPPORT_MONTHS:-}
-      FM_RETENTION_BACKUP_DAYS: ${FM_RETENTION_BACKUP_DAYS:-}
-      FM_RETENTION_KEY_BACKUP_DAYS: ${FM_RETENTION_KEY_BACKUP_DAYS:-}
-      FM_VSBG: ${FM_VSBG:-}
-      FM_VSBG_ADDRESS: ${FM_VSBG_ADDRESS:-}
-      FM_VSBG_WEBSITE: ${FM_VSBG_WEBSITE:-}
-      FM_BFSG_EXEMPT: ${FM_BFSG_EXEMPT:-}
+      TB_OPERATOR_LEGAL_FORM: ${TB_OPERATOR_LEGAL_FORM:-}
+      TB_OPERATOR_BUSINESS_ID: ${TB_OPERATOR_BUSINESS_ID:-}
+      TB_OPERATOR_SUPERVISORY_AUTHORITY: ${TB_OPERATOR_SUPERVISORY_AUTHORITY:-}
+      TB_OPERATOR_PROFESSION: ${TB_OPERATOR_PROFESSION:-}
+      TB_OPERATOR_INSURANCE: ${TB_OPERATOR_INSURANCE:-}
+      TB_OPERATOR_UK_REPRESENTATIVE: ${TB_OPERATOR_UK_REPRESENTATIVE:-}
+      TB_OPERATOR_CH_REPRESENTATIVE: ${TB_OPERATOR_CH_REPRESENTATIVE:-}
+      TB_CONTENT_RESPONSIBLE_NAME: ${TB_CONTENT_RESPONSIBLE_NAME:-}
+      TB_CONTENT_RESPONSIBLE_ADDRESS: ${TB_CONTENT_RESPONSIBLE_ADDRESS:-}
+      TB_HOSTING_LOCATION: ${TB_HOSTING_LOCATION:-}
+      TB_MAIL_LOCATION: ${TB_MAIL_LOCATION:-}
+      TB_INBOUND_PROVIDER: ${TB_INBOUND_PROVIDER:-}
+      TB_INBOUND_LOCATION: ${TB_INBOUND_LOCATION:-}
+      TB_BACKUP_PROVIDER: ${TB_BACKUP_PROVIDER:-}
+      TB_BACKUP_LOCATION: ${TB_BACKUP_LOCATION:-}
+      TB_PAYMENT_PROVIDER: ${TB_PAYMENT_PROVIDER:-}
+      TB_TRANSFER_BASIS: ${TB_TRANSFER_BASIS:-}
+      TB_AUTHORITY_NAME: ${TB_AUTHORITY_NAME:-}
+      TB_AUTHORITY_ADDRESS: ${TB_AUTHORITY_ADDRESS:-}
+      TB_AUTHORITY_WEBSITE: ${TB_AUTHORITY_WEBSITE:-}
+      TB_RETENTION_MAIL_PROVIDER_DAYS: ${TB_RETENTION_MAIL_PROVIDER_DAYS:-}
+      TB_RETENTION_SECURITY_LOG_MONTHS: ${TB_RETENTION_SECURITY_LOG_MONTHS:-}
+      TB_RETENTION_SERVER_LOG_DAYS: ${TB_RETENTION_SERVER_LOG_DAYS:-}
+      TB_RETENTION_ACCESS_LOG_DAYS: ${TB_RETENTION_ACCESS_LOG_DAYS:-}
+      TB_RETENTION_SUPPORT_MONTHS: ${TB_RETENTION_SUPPORT_MONTHS:-}
+      TB_RETENTION_BACKUP_DAYS: ${TB_RETENTION_BACKUP_DAYS:-}
+      TB_RETENTION_KEY_BACKUP_DAYS: ${TB_RETENTION_KEY_BACKUP_DAYS:-}
+      TB_VSBG: ${TB_VSBG:-}
+      TB_VSBG_ADDRESS: ${TB_VSBG_ADDRESS:-}
+      TB_VSBG_WEBSITE: ${TB_VSBG_WEBSITE:-}
+      TB_BFSG_EXEMPT: ${TB_BFSG_EXEMPT:-}
     tmpfs: ["/tmp:size=16m,mode=1777", "/app/apps/web/.next/cache:size=64m,uid=1000,gid=1000"]
     networks: [edge]
     depends_on:
@@ -233,18 +233,18 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
-    # FM_CADDYFILE=Caddyfile.mail adds the certificate of the mail server and the MTA-STS policy (profile "mail").
-    command: ["caddy", "run", "--config", "/etc/caddy/${FM_CADDYFILE:-Caddyfile}", "--adapter", "caddyfile"]
+    # TB_CADDYFILE=Caddyfile.mail adds the certificate of the mail server and the MTA-STS policy (profile "mail").
+    command: ["caddy", "run", "--config", "/etc/caddy/${TB_CADDYFILE:-Caddyfile}", "--adapter", "caddyfile"]
     environment:
-      FM_SITE_ADDRESS: ${FM_SITE_ADDRESS:-:80}
-      FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
-      FM_MAIL_CERT_ISSUER: ${FM_MAIL_CERT_ISSUER:-acme}
-      FM_MTA_STS_HOSTS: ${FM_MTA_STS_HOSTS:-mta-sts.${FM_INBOUND_DOMAIN:-inbound.localhost.test}}
-      FM_MTA_STS_MODE: ${FM_MTA_STS_MODE:-testing}
-      FM_MTA_STS_MAX_AGE: ${FM_MTA_STS_MAX_AGE:-86400}
+      TB_SITE_ADDRESS: ${TB_SITE_ADDRESS:-:80}
+      TB_MAIL_HOSTNAME: ${TB_MAIL_HOSTNAME:-}
+      TB_MAIL_CERT_ISSUER: ${TB_MAIL_CERT_ISSUER:-acme}
+      TB_MTA_STS_HOSTS: ${TB_MTA_STS_HOSTS:-mta-sts.${TB_INBOUND_DOMAIN:-inbound.localhost.test}}
+      TB_MTA_STS_MODE: ${TB_MTA_STS_MODE:-testing}
+      TB_MTA_STS_MAX_AGE: ${TB_MTA_STS_MAX_AGE:-86400}
     ports:
-      - "${FM_HTTP_PORT:-80}:80"
-      - "${FM_HTTPS_PORT:-443}:443"
+      - "${TB_HTTP_PORT:-80}:80"
+      - "${TB_HTTPS_PORT:-443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/Caddyfile.mail:/etc/caddy/Caddyfile.mail:ro
@@ -262,7 +262,7 @@ services:
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
-    ports: ["127.0.0.1:${FM_MAILPIT_PORT:-8025}:8025"]
+    ports: ["127.0.0.1:${TB_MAILPIT_PORT:-8025}:8025"]
     networks: [egress]
 
   # Optional own mail server (docker-mailserver, profile "mail"): MX for broker replies, which the inbound service
@@ -271,7 +271,7 @@ services:
   mail:
     profiles: [mail]
     image: ghcr.io/docker-mailserver/docker-mailserver:17.0.0-r7@sha256:b53507295f768ecaed4a2568a3cf4398cb28ce7a6e5c65f7c2f8be2c8bf56eb8
-    hostname: ${FM_MAIL_HOSTNAME:-}
+    hostname: ${TB_MAIL_HOSTNAME:-}
     # deploy/mail/start.sh renders the configuration from the variables below, then starts docker-mailserver.
     command: ["/bin/bash", "/opt/tarnblau/mail/start.sh"]
     restart: unless-stopped
@@ -289,13 +289,13 @@ services:
         max-file: "2"
     # No env file: it holds the master keys. Only these variables reach the mail server.
     environment:
-      FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
-      FM_INBOUND_DOMAIN: ${FM_INBOUND_DOMAIN:-}
-      FM_REQUESTS_FROM: ${FM_REQUESTS_FROM:-}
-      FM_ACCOUNT_FROM: ${FM_ACCOUNT_FROM:-}
-      FM_MAIL_RECEIVE_SENDERS: ${FM_MAIL_RECEIVE_SENDERS:-1}
-      FM_MAIL_IMAP_PASSWORD: ${FM_MAIL_IMAP_PASSWORD:-}
-      FM_MAIL_TLS: ${FM_MAIL_TLS:-caddy}
+      TB_MAIL_HOSTNAME: ${TB_MAIL_HOSTNAME:-}
+      TB_INBOUND_DOMAIN: ${TB_INBOUND_DOMAIN:-}
+      TB_REQUESTS_FROM: ${TB_REQUESTS_FROM:-}
+      TB_ACCOUNT_FROM: ${TB_ACCOUNT_FROM:-}
+      TB_MAIL_RECEIVE_SENDERS: ${TB_MAIL_RECEIVE_SENDERS:-1}
+      TB_MAIL_IMAP_PASSWORD: ${TB_MAIL_IMAP_PASSWORD:-}
+      TB_MAIL_TLS: ${TB_MAIL_TLS:-caddy}
       # docker-mailserver: Postfix and Dovecot; OpenDKIM, OpenDMARC and policyd-spf only verify incoming mail.
       # Rspamd stays off until a release ships 4.2.0 or later (librdns advisory).
       ACCOUNT_PROVISIONER: FILE
@@ -303,7 +303,7 @@ services:
       POSTFIX_INET_PROTOCOLS: ipv4
       DOVECOT_INET_PROTOCOLS: ipv4
       POSTFIX_MESSAGE_SIZE_LIMIT: "26214400"
-      POSTMASTER_ADDRESS: postmaster@${FM_INBOUND_DOMAIN:-localhost}
+      POSTMASTER_ADDRESS: postmaster@${TB_INBOUND_DOMAIN:-localhost}
       TLS_LEVEL: modern
       ENABLE_IMAP: "1"
       ENABLE_POP3: "0"
@@ -327,9 +327,9 @@ services:
       LOGROTATE_INTERVAL: daily
       LOGROTATE_COUNT: "7"
     # Only SMTP (25) is published. IMAPS (993) is reachable on the internal network "mail" only, under
-    # FM_MAIL_HOSTNAME so the certificate verifies. Its only login is the inbound service's, which cannot send.
+    # TB_MAIL_HOSTNAME so the certificate verifies. Its only login is the inbound service's, which cannot send.
     ports:
-      - "${FM_MAIL_SMTP_ADDRESS:-0.0.0.0}:${FM_MAIL_SMTP_PORT:-25}:25"
+      - "${TB_MAIL_SMTP_ADDRESS:-0.0.0.0}:${TB_MAIL_SMTP_PORT:-25}:25"
     volumes:
       - ./deploy/mail:/opt/tarnblau/mail:ro
       - mail_config:/tmp/docker-mailserver
@@ -339,7 +339,7 @@ services:
     networks:
       mail-edge: {}
       mail:
-        aliases: ["${FM_MAIL_HOSTNAME:-}"]
+        aliases: ["${TB_MAIL_HOSTNAME:-}"]
     healthcheck:
       test:
         ["CMD-SHELL", "dms-healthcheck && ss -Hltn 'sport = :25' | grep -q . && ss -Hltn 'sport = :993' | grep -q ."]
@@ -348,7 +348,7 @@ services:
       retries: 3
       start_period: 120s
 
-  # Copies the certificate Caddy obtains for FM_MAIL_HOSTNAME into mail_tls, so the mail server needs no access to
+  # Copies the certificate Caddy obtains for TB_MAIL_HOSTNAME into mail_tls, so the mail server needs no access to
   # Caddy's storage (it holds the website's private key too). No network, no capabilities, read-only.
   mail-certs:
     profiles: [mail]
@@ -362,9 +362,9 @@ services:
     network_mode: none
     pids_limit: 32
     environment:
-      FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
-      FM_MAIL_CERT_ISSUER: ${FM_MAIL_CERT_ISSUER:-acme}
-      FM_MAIL_TLS: ${FM_MAIL_TLS:-caddy}
+      TB_MAIL_HOSTNAME: ${TB_MAIL_HOSTNAME:-}
+      TB_MAIL_CERT_ISSUER: ${TB_MAIL_CERT_ISSUER:-acme}
+      TB_MAIL_TLS: ${TB_MAIL_TLS:-caddy}
     volumes:
       - ./deploy/mail:/opt/tarnblau/mail:ro
       - caddy_data:/caddy:ro

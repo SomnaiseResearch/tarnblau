@@ -18,7 +18,7 @@ import { typeset } from './typeset.ts';
 
 /** Who sends the mail. Nothing in the layout is tied to one brand or operator. */
 export interface MailSettings {
-  /** Brand name shown in the header, for example FM_BRAND_NAME. */
+  /** Brand name shown in the header, for example TB_BRAND_NAME. */
   brand: string;
   /** Public origin of the website, for links. */
   origin: string;

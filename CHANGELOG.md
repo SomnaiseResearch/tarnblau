@@ -31,7 +31,7 @@ All notable changes to this project are documented here. The format follows
   over IMAPS, with SPF, DKIM and DMARC checks, MTA-STS, a certificate from Caddy, rate limits and mailbox quotas. It
   only receives; letters and account mail still go through the mail provider. `compose.mail-test.yaml` tests it
   locally with Mailpit, and `npm run --silent keys -- --mail` creates its login.
-- The inbound service deletes polled IMAP messages once they are stored (`FM_IMAP_AFTER_INGEST=move` keeps them in
+- The inbound service deletes polled IMAP messages once they are stored (`TB_IMAP_AFTER_INGEST=move` keeps them in
   `Processed`), and one message that fails no longer holds up the others.
 - Delivery status notifications about our letters are recognised: a letter that bounced is marked as such and its case
   goes to operator review instead of waiting for the deadline. The case page shows them as delivery failure notices.
@@ -48,7 +48,7 @@ All notable changes to this project are documented here. The format follows
 - Consent to changed terms: the app asks for it with a notice until the person agrees, and records version and time.
 - Credit bureaus are written to only when the person switches them on (migration 0007).
 - A draft data protection impact assessment (`docs/privacy/dpia.md`).
-- The open source page names the version and, with `FM_SOURCE_REVISION`, the commit an instance runs.
+- The open source page names the version and, with `TB_SOURCE_REVISION`, the commit an instance runs.
 
 ### Security
 
@@ -66,11 +66,11 @@ All notable changes to this project are documented here. The format follows
   e-mail address can be removed again (migration 0004).
 - Every retention period of the privacy notice is applied: unconfirmed sign-ups after 7 days, unconfirmed e-mail
   addresses after 30 days, unmatched mail after 30 days and security log entries after
-  `FM_RETENTION_SECURITY_LOG_MONTHS` (default 12); account mail loses its content at the final delivery failure.
+  `TB_RETENTION_SECURITY_LOG_MONTHS` (default 12); account mail loses its content at the final delivery failure.
 - Legal texts read providers, locations, the supervisory authority, retention periods and representatives from the
   configuration; in production an incomplete legal page fails and the web healthcheck with it.
 - Sign-up records the accepted terms version, time, language and age confirmation, and stays closed in production
-  until `FM_PUBLIC_SIGNUP=1`.
+  until `TB_PUBLIC_SIGNUP=1`.
 - The data export contains everything stored about a person: every authorisation with its PDF, sessions, excluded
   brokers, settings, the full security log and message metadata.
 - One-click unsubscribe from the weekly summary (List-Unsubscribe, RFC 8058) with a signed link.

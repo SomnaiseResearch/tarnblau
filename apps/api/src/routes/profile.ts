@@ -316,7 +316,7 @@ export const profileRoutes = new Hono<ApiEnv>()
     const { planned, skipped } = planRequests(subject, relevant, {
       excluded: new Set(excludedRows.map((row) => row.brokerId)),
       paused: new Set(pausedRows.map((row) => row.brokerId)),
-      allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
+      allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
       thirdCountryConsent: !!profile.thirdCountryConsentAt,
       creditBureaus: !!profile.creditBureausAt,
     });

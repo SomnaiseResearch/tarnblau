@@ -321,9 +321,9 @@ export async function sendDigests(ctx: EngineContext, limit = 200): Promise<numb
     const mail = digestMail(counts, user.locale, settings, { from, to: now }, unsubscribeUrl);
     await queueNotification(db, vault, {
       userId: user.id,
-      messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? messageIdDomain(config),
+      messageIdDomain: config.TB_ACCOUNT_FROM.split('@')[1] ?? messageIdDomain(config),
       content: {
-        from: { name: settings.brand, address: config.FM_ACCOUNT_FROM },
+        from: { name: settings.brand, address: config.TB_ACCOUNT_FROM },
         to: [await userEmail(vault, user)],
         replyTo: null,
         subject: mail.subject,

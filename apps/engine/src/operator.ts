@@ -74,7 +74,7 @@ export async function applyOperatorAction(
     const plan = planRequests(subject, [broker], {
       excluded: await excludedBrokers(db, row.userId),
       paused: await pausedBrokers(db),
-      allowUnverified: ctx.config.FM_SEND_TO_UNVERIFIED_BROKERS,
+      allowUnverified: ctx.config.TB_SEND_TO_UNVERIFIED_BROKERS,
       thirdCountryConsent: !!profile?.thirdCountryConsentAt,
       creditBureaus: !!profile?.creditBureausAt,
     }).planned[0];

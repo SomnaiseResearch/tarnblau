@@ -13,7 +13,7 @@ import { engineHandlers } from './handlers.ts';
 const config = loadConfig();
 const logger = createLogger('engine');
 const database = connect(config.DATABASE_URL, { application: 'tarnblau-engine' });
-if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
+if (process.env.TB_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const vault = new Vault(database.db, serviceKeysFromEnv());
 const ctx: EngineContext = {
   db: database.db,
@@ -42,7 +42,7 @@ await runWorker({
   pool: database.pool,
   id: `engine-${hostname()}-${process.pid}`,
   handlers: engineHandlers(ctx),
-  concurrency: Number(process.env.FM_ENGINE_CONCURRENCY ?? 4),
+  concurrency: Number(process.env.TB_ENGINE_CONCURRENCY ?? 4),
   signal: controller.signal,
   logger,
 });

@@ -393,7 +393,7 @@ export function ResetForm() {
   );
 }
 
-/** Shown instead of the form while public sign-up is closed (FM_PUBLIC_SIGNUP). */
+/** Shown instead of the form while public sign-up is closed (TB_PUBLIC_SIGNUP). */
 export function SignupClosed({ brand }: { brand: string }) {
   const t = useTranslations('auth');
   return (

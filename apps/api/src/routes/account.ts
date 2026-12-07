@@ -150,7 +150,7 @@ export const accountRoutes = new Hono<ApiEnv>()
       .where(eq(users.id, user.id));
     return c.json({
       secret,
-      uri: totpUri({ secret, account: await userEmail(vault, user), issuer: config.FM_BRAND_NAME }),
+      uri: totpUri({ secret, account: await userEmail(vault, user), issuer: config.TB_BRAND_NAME }),
     });
   })
   .post('/mfa/confirm', async (c) => {

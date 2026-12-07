@@ -12,6 +12,6 @@ export async function createTestPlatform() {
     indexKey: Buffer.alloc(32, 2),
   });
   const vault = new Vault(database.db, { custodian: new LocalCustodian(keyRing), index: keyRing.index });
-  const config = loadConfig({ FM_ENV: 'test', FM_PUBLIC_ORIGIN: 'http://localhost:3000' });
+  const config = loadConfig({ TB_ENV: 'test', TB_PUBLIC_ORIGIN: 'http://localhost:3000' });
   return { ...database, keyRing, vault, config };
 }

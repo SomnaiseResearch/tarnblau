@@ -15,7 +15,7 @@ RUN cargo test --release --locked && cargo build --release --locked --bin tarnbl
 
 FROM ${RUNTIME_IMAGE}
 COPY --from=build /src/target/release/tarnblau-vault /usr/local/bin/tarnblau-vault
-ENV FM_VAULT_BIND=0.0.0.0:4010
+ENV TB_VAULT_BIND=0.0.0.0:4010
 EXPOSE 4010
 USER nonroot
 ENTRYPOINT ["/usr/local/bin/tarnblau-vault"]

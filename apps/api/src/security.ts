@@ -24,7 +24,7 @@ export const securityHeaders: MiddlewareHandler<ApiEnv> = async (c, next) => {
       : "default-src 'none'; frame-ancestors 'none'",
   );
   c.header('Cross-Origin-Resource-Policy', 'same-origin');
-  if (c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://')) {
+  if (c.get('deps').config.TB_PUBLIC_ORIGIN.startsWith('https://')) {
     c.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
   }
 };
@@ -35,7 +35,7 @@ export const securityHeaders: MiddlewareHandler<ApiEnv> = async (c, next) => {
  */
 export const sameOrigin: MiddlewareHandler<ApiEnv> = async (c, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return next();
-  const expected = new URL(c.get('deps').config.FM_PUBLIC_ORIGIN).origin;
+  const expected = new URL(c.get('deps').config.TB_PUBLIC_ORIGIN).origin;
   const origin = c.req.header('origin');
   const site = c.req.header('sec-fetch-site');
   if (origin ? origin !== expected : site !== 'same-origin') throw new ApiError(403, 'origin-mismatch');
@@ -90,16 +90,16 @@ export function emailKey(c: Context<ApiEnv>, email: string): string {
 }
 
 export function cookieName(c: Context<ApiEnv>): string {
-  return c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://') ? '__Host-tb_session' : 'tb_session';
+  return c.get('deps').config.TB_PUBLIC_ORIGIN.startsWith('https://') ? '__Host-tb_session' : 'tb_session';
 }
 
 export function setSessionCookie(c: Context<ApiEnv>, token: string, maxAgeSeconds: number) {
-  const secure = c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://');
+  const secure = c.get('deps').config.TB_PUBLIC_ORIGIN.startsWith('https://');
   setCookie(c, cookieName(c), token, { httpOnly: true, secure, sameSite: 'Lax', path: '/', maxAge: maxAgeSeconds });
 }
 
 export function clearSessionCookie(c: Context<ApiEnv>) {
-  const secure = c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://');
+  const secure = c.get('deps').config.TB_PUBLIC_ORIGIN.startsWith('https://');
   deleteCookie(c, cookieName(c), { path: '/', secure });
 }
 

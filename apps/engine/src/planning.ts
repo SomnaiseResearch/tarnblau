@@ -73,7 +73,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const { planned } = planRequests(subject, catalog, {
     excluded,
     paused,
-    allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
+    allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent,
     creditBureaus,
   });
@@ -177,7 +177,7 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
   const { planned } = planRequests(subject, [broker], {
     excluded: await excludedBrokers(db, row.userId),
     paused: await pausedBrokers(db),
-    allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
+    allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent: !!profile.thirdCountryConsentAt,
     creditBureaus: !!profile.creditBureausAt,
   });

@@ -37,15 +37,15 @@ type config struct {
 func loadConfig() config {
 	return config{
 		databaseURL: os.Getenv("DATABASE_URL"),
-		catalogPath: env("FM_CATALOG_PATH", "catalog.json"),
-		interval:    time.Duration(number("FM_MONITOR_INTERVAL_HOURS", 24)) * time.Hour,
-		pauseAfter:  number("FM_MONITOR_PAUSE_AFTER", 2),
-		httpChecks:  env("FM_MONITOR_HTTP", "1") == "1",
-		once:        env("FM_MONITOR_ONCE", "0") == "1",
-		contact:     env("FM_PUBLIC_ORIGIN", "https://github.com/SomnaiseResearch/tarnblau"),
-		hostDelay:   time.Duration(number("FM_MONITOR_HOST_DELAY_MS", 2000)) * time.Millisecond,
-		workers:     number("FM_MONITOR_WORKERS", 8),
-		only:        idSet(os.Getenv("FM_MONITOR_BROKERS")),
+		catalogPath: env("TB_CATALOG_PATH", "catalog.json"),
+		interval:    time.Duration(number("TB_MONITOR_INTERVAL_HOURS", 24)) * time.Hour,
+		pauseAfter:  number("TB_MONITOR_PAUSE_AFTER", 2),
+		httpChecks:  env("TB_MONITOR_HTTP", "1") == "1",
+		once:        env("TB_MONITOR_ONCE", "0") == "1",
+		contact:     env("TB_PUBLIC_ORIGIN", "https://github.com/SomnaiseResearch/tarnblau"),
+		hostDelay:   time.Duration(number("TB_MONITOR_HOST_DELAY_MS", 2000)) * time.Millisecond,
+		workers:     number("TB_MONITOR_WORKERS", 8),
+		only:        idSet(os.Getenv("TB_MONITOR_BROKERS")),
 	}
 }
 

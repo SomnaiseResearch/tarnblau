@@ -5,7 +5,7 @@ Date: 2026-12-07 · Status: accepted
 ## Context
 
 The dispatcher sends formal GDPR letters to the privacy mailboxes of hundreds of companies, 50 to 150 per user and
-round, plus account mail to users. Brokers answer to `r-<token>@FM_INBOUND_DOMAIN`. Statutory deadlines start when a
+round, plus account mail to users. Brokers answer to `r-<token>@TB_INBOUND_DOMAIN`. Statutory deadlines start when a
 letter arrives, so letters have to reach the inbox; replies contain personal data, so where they are stored matters.
 Until now both directions needed an external provider: SMTP or Resend for sending, and a signed relay, a Resend webhook
 or a provider's IMAP mailbox for receiving.
@@ -32,9 +32,9 @@ reputation of the server it delivers to.
 - OpenDKIM, OpenDMARC and policyd-spf verify incoming mail and record the results; nothing is rejected because of them,
   as the inbound service already sends replies that fail DMARC to operator review. Authentication-Results headers that
   a sender brings along are removed before our own are added.
-- The inbound service reads the replies over IMAPS on an internal network (`FM_IMAP_URL`) and deletes each message as
-  soon as it is stored encrypted (`FM_IMAP_AFTER_INGEST`, default `delete`).
-- Letters and account mail keep going out from the dispatcher through an EU provider (`FM_SMTP_URL` or the provider's
+- The inbound service reads the replies over IMAPS on an internal network (`TB_IMAP_URL`) and deletes each message as
+  soon as it is stored encrypted (`TB_IMAP_AFTER_INGEST`, default `delete`).
+- Letters and account mail keep going out from the dispatcher through an EU provider (`TB_SMTP_URL` or the provider's
   API). The mail server only receives: it has no submission port, signs nothing and never delivers mail, and there is
   no setting for any of that. Its host name is no local domain, so the system accounts of the container receive
   nothing either.

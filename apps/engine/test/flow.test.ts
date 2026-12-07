@@ -160,7 +160,7 @@ beforeAll(async () => {
     perDomainHourly: 100,
     now: () => clock,
   };
-  inbound = { db: t.db, vault: t.vault, logger, inboundDomain: t.config.FM_INBOUND_DOMAIN, now: () => clock };
+  inbound = { db: t.db, vault: t.vault, logger, inboundDomain: t.config.TB_INBOUND_DOMAIN, now: () => clock };
 
   const user = await createUser(t.db, t.vault, {
     email: 'mika@example.org',
@@ -216,7 +216,7 @@ describe('automatic removal flow', () => {
     const shown = visibleText(alpha!.html!).replace(/\s+/g, ' ');
     for (const paragraph of alpha!.text.split(/\n{2,}/)) expect(shown).toContain(paragraph.replace(/\s+/g, ' ').trim());
     expect(beta!.html).toContain('<html lang="en"');
-    expect(alpha!.replyTo).toMatch(new RegExp(`^r-[a-z2-7]{20}@${t.config.FM_INBOUND_DOMAIN}$`));
+    expect(alpha!.replyTo).toMatch(new RegExp(`^r-[a-z2-7]{20}@${t.config.TB_INBOUND_DOMAIN}$`));
     const [request] = await t.db
       .select()
       .from(requests)
@@ -352,7 +352,7 @@ describe('automatic removal flow', () => {
       inReplyTo: null,
       references: [],
       from: 'someone@else.example',
-      to: [`random@${t.config.FM_INBOUND_DOMAIN}`],
+      to: [`random@${t.config.TB_INBOUND_DOMAIN}`],
       cc: [],
       subject: 'Hello',
       text: 'Unrelated',

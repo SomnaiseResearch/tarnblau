@@ -14,5 +14,5 @@ export interface EngineContext {
 }
 
 export function messageIdDomain(config: Config): string {
-  return config.FM_REQUESTS_FROM.split('@')[1] ?? 'localhost';
+  return config.TB_REQUESTS_FROM.split('@')[1] ?? 'localhost';
 }

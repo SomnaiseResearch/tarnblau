@@ -242,30 +242,30 @@ describe('profiles, identifiers and the authorisation', () => {
 
 describe('configuration', () => {
   it('treats empty variables as unset and refuses an incomplete production setup', () => {
-    const config = loadConfig({ FM_ENV: 'test', FM_OPERATOR_NAME: '', FM_RETENTION_SECURITY_LOG_MONTHS: ' ' });
-    expect(config.FM_OPERATOR_NAME).toBe('Tarnblau (local development)');
-    expect(config.FM_RETENTION_SECURITY_LOG_MONTHS).toBe(12);
-    expect(() => loadConfig({ FM_ENV: 'production', FM_OPERATOR_NAME: '' })).toThrow(/FM_OPERATOR_NAME/);
+    const config = loadConfig({ TB_ENV: 'test', TB_OPERATOR_NAME: '', TB_RETENTION_SECURITY_LOG_MONTHS: ' ' });
+    expect(config.TB_OPERATOR_NAME).toBe('Tarnblau (local development)');
+    expect(config.TB_RETENTION_SECURITY_LOG_MONTHS).toBe(12);
+    expect(() => loadConfig({ TB_ENV: 'production', TB_OPERATOR_NAME: '' })).toThrow(/TB_OPERATOR_NAME/);
   });
 
   it('keeps public sign-up closed in production unless it is enabled', () => {
-    expect(publicSignup({ FM_ENV: 'production', FM_PUBLIC_SIGNUP: undefined })).toBe(false);
-    expect(publicSignup({ FM_ENV: 'production', FM_PUBLIC_SIGNUP: '1' })).toBe(true);
-    expect(publicSignup({ FM_ENV: 'development', FM_PUBLIC_SIGNUP: undefined })).toBe(true);
-    expect(publicSignup({ FM_ENV: 'test', FM_PUBLIC_SIGNUP: '0' })).toBe(false);
+    expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: undefined })).toBe(false);
+    expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: '1' })).toBe(true);
+    expect(publicSignup({ TB_ENV: 'development', TB_PUBLIC_SIGNUP: undefined })).toBe(true);
+    expect(publicSignup({ TB_ENV: 'test', TB_PUBLIC_SIGNUP: '0' })).toBe(false);
   });
 });
 
 describe('mail settings', () => {
   it('passes brand, origin and operator details to the HTML mails', () => {
     const config = loadConfig({
-      FM_ENV: 'test',
-      FM_BRAND_NAME: 'Erase Me',
-      FM_PUBLIC_ORIGIN: 'https://erase.example/',
-      FM_OPERATOR_NAME: 'Example Operator GmbH',
-      FM_OPERATOR_ADDRESS: 'Example Street 1, 10115 Berlin',
-      FM_OPERATOR_REGISTER: 'Amtsgericht Berlin, HRB 1',
-      FM_OPERATOR_REPRESENTATIVE: ' ',
+      TB_ENV: 'test',
+      TB_BRAND_NAME: 'Erase Me',
+      TB_PUBLIC_ORIGIN: 'https://erase.example/',
+      TB_OPERATOR_NAME: 'Example Operator GmbH',
+      TB_OPERATOR_ADDRESS: 'Example Street 1, 10115 Berlin',
+      TB_OPERATOR_REGISTER: 'Amtsgericht Berlin, HRB 1',
+      TB_OPERATOR_REPRESENTATIVE: ' ',
     });
     expect(mailSettings(config)).toEqual({
       brand: 'Erase Me',

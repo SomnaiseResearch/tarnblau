@@ -8,7 +8,7 @@ import { createApp } from './app.ts';
 const config = loadConfig();
 const logger = createLogger('api');
 const database = connect(config.DATABASE_URL, { application: 'tarnblau-api' });
-if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
+if (process.env.TB_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const app = createApp({
   db: database.db,
   vault: new Vault(database.db, serviceKeysFromEnv()),
@@ -17,10 +17,10 @@ const app = createApp({
   catalog: brokers,
   brokerById,
   now: () => new Date(),
-  trustProxy: process.env.FM_TRUST_PROXY === '1',
+  trustProxy: process.env.TB_TRUST_PROXY === '1',
 });
 const port = Number(process.env.PORT ?? 4001);
-const server = serve({ fetch: app.fetch, port, hostname: process.env.FM_BIND ?? '127.0.0.1' }, () =>
+const server = serve({ fetch: app.fetch, port, hostname: process.env.TB_BIND ?? '127.0.0.1' }, () =>
   logger.info('api listening', { port }),
 );
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

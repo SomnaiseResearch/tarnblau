@@ -92,7 +92,7 @@ async fn shutdown() {
 /// `tarnblau-vault healthcheck`: exits 0 when the local vault answers /healthz. Used by the container healthcheck,
 /// because the distroless image has no shell or curl.
 fn healthcheck() -> ExitCode {
-    let bind = std::env::var("FM_VAULT_BIND").unwrap_or_else(|_| config::DEFAULT_BIND.to_owned());
+    let bind = std::env::var("TB_VAULT_BIND").unwrap_or_else(|_| config::DEFAULT_BIND.to_owned());
     let port = bind
         .rsplit(':')
         .next()

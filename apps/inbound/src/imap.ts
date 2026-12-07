@@ -5,11 +5,11 @@ import { type InboundContext, ingestMail } from './ingest.ts';
 /** What happens to a message in the mailbox once it is stored: deleted (default) or moved to "Processed". */
 export type AfterIngest = 'delete' | 'move';
 
-/** Reads `FM_IMAP_AFTER_INGEST`. */
+/** Reads `TB_IMAP_AFTER_INGEST`. */
 export function afterIngestFrom(value: string | undefined): AfterIngest {
   if (value === undefined || value === '' || value === 'delete') return 'delete';
   if (value === 'move') return 'move';
-  throw new Error(`FM_IMAP_AFTER_INGEST must be "delete" or "move", not "${value}"`);
+  throw new Error(`TB_IMAP_AFTER_INGEST must be "delete" or "move", not "${value}"`);
 }
 
 /** The part of ImapFlow that {@link drainInbox} needs. */
