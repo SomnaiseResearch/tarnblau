@@ -38,13 +38,8 @@ const CSS = [
   '.btn-a{display:block!important}',
   '.lh-ref{width:auto!important}',
   '}',
-  '@media (max-width:480px){',
-  '.kv-l,.kv-v{display:block!important;width:auto!important;padding-right:0!important}',
-  '.kv-l{padding-bottom:0!important}',
-  '.kv-v{border-top:0!important;padding-top:0!important}',
-  '}',
   '@media (max-width:400px){.hide-s{display:none!important}}',
-  '@media (max-width:380px){',
+  '@media (max-width:480px){',
   '.tile,.tile-gap{display:block!important;width:auto!important}',
   '.tile-gap{height:12px!important}',
   '.code{font-size:28px!important;line-height:38px!important}',
@@ -87,6 +82,9 @@ const CSS = [
   `[data-ogsb] .dm-ok{background-color:${color.darkSuccess}!important}`,
   `[data-ogsb] .dm-code{background-color:${color.ink950}!important}`,
   'a[x-apple-data-detectors],#MessageViewBody a{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-family:inherit!important;font-weight:inherit!important;line-height:inherit!important}',
+  // Samsung Email wraps every mail in #MessageViewBody: only its auto-detected links lose their colour, ours keep it.
+  `#MessageViewBody a.dm-link{color:${color.primary}!important;text-decoration:underline!important}`,
+  '#MessageViewBody a.btn-a{color:#ffffff!important}',
 ].join('');
 
 /**

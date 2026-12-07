@@ -95,6 +95,19 @@ describe('composeLetter', () => {
     expect(composeLetter('request', 'gdpr', 'de', context).text).not.toContain('Datenschutzhinweise');
   });
 
+  it('builds the business line from the register entry and the representatives, in the letter language', () => {
+    const agent = { ...context.agent, register: 'Amtsgericht Berlin, HRB 1', representative: 'Erika Beispiel' };
+    expect(composeLetter('request', 'gdpr', 'de', { ...context, agent }).text).toContain(
+      'Amtsgericht Berlin, HRB 1 · Vertreten durch: Erika Beispiel\n',
+    );
+    expect(composeLetter('request', 'gdpr', 'fr', { ...context, agent }).text).toContain(
+      'Amtsgericht Berlin, HRB 1 · Représenté par : Erika Beispiel\n',
+    );
+    expect(composeLetter('request', 'ccpa', 'en', { ...context, agent: { ...agent, register: ' ' } }).text).toContain(
+      'Represented by: Erika Beispiel\n',
+    );
+  });
+
   it('formats the reference from the random part of the id', () => {
     expect(requestReference('0193a5b2-7c00-7abc-8def-0123456789ab')).toMatch(
       /^FM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/,

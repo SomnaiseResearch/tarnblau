@@ -88,7 +88,7 @@ describe('resend transport', () => {
     expect(body.html).toBe(html);
     expect(body.text).toBe('Hello Mika');
     expect(body.subject).toBe('Your code Bcc: attacker@example.org');
-    expect(body.from).toBe('Forget Me Bcc: attacker@example.org <hello@forgetme.example>');
+    expect(body.from).toBe('"Forget Me Bcc: attacker@example.org" <hello@forgetme.example>');
     expect((body.headers as Record<string, string>)['Auto-Submitted']).toBe('auto-generated Bcc: attacker@example.org');
   });
 

@@ -178,7 +178,7 @@ describe('sign-up and sign-in', () => {
       locale: 'en',
     });
     expect(result).toMatchObject({ status: 202, body: { status: 'verification-sent' } });
-    expect((await lastMail()).subject).toBe('Anmeldeversuch bei Forget Me');
+    expect((await lastMail()).subject).toBe('Registrierungsversuch bei Forget Me');
   });
 
   it('rejects weak passwords, cross-origin writes and wrong credentials', async () => {

@@ -43,7 +43,7 @@ const de: Record<AccountMailKind, Builder> = {
         type: 'paragraph',
         text: `Hallo, wir haben deine Registrierung bei ${brand} erhalten. Dein Bestätigungscode lautet:`,
       },
-      { type: 'code', code, label: 'Dein Code · 15 Minuten gültig' },
+      { type: 'code', code, label: 'Dein Code' },
       {
         type: 'paragraph',
         text: 'Der Code ist 15 Minuten gültig. Mit der Eingabe des Codes ist dein Konto eingerichtet und der Vertrag geschlossen.',
@@ -58,7 +58,7 @@ const de: Record<AccountMailKind, Builder> = {
     reason: `Du bekommst diese E-Mail, weil diese Adresse für ein Konto bei ${brand} angegeben wurde.`,
   }),
   'account-exists': ({ brand, url }) => ({
-    subject: `Anmeldeversuch bei ${brand}`,
+    subject: `Registrierungsversuch bei ${brand}`,
     preheader: 'Jemand wollte mit dieser Adresse ein neues Konto anlegen. Dein Konto bleibt, wie es ist.',
     eyebrow: 'Dein Konto',
     headline: 'Du hast schon',
@@ -92,7 +92,8 @@ const de: Record<AccountMailKind, Builder> = {
     courier: true,
     blocks: [
       { type: 'paragraph', text: `Hallo, mit diesem Code setzt du dein Passwort bei ${brand} zurück:` },
-      { type: 'code', code, label: 'Dein Code · 15 Minuten gültig' },
+      { type: 'code', code, label: 'Dein Code' },
+      { type: 'paragraph', text: 'Der Code ist 15 Minuten gültig.' },
       { type: 'note', text: 'Teile diesen Code mit niemandem, auch nicht mit unserem Team.' },
       {
         type: 'paragraph',
@@ -115,8 +116,11 @@ const de: Record<AccountMailKind, Builder> = {
         type: 'paragraph',
         text: `Hallo, du möchtest diese E-Mail-Adresse bei ${brand} schützen lassen. Dein Bestätigungscode lautet:`,
       },
-      { type: 'code', code, label: 'Dein Code · 15 Minuten gültig' },
-      { type: 'paragraph', text: 'Erst nach der Bestätigung nennen wir diese Adresse in Löschanträgen.' },
+      { type: 'code', code, label: 'Dein Code' },
+      {
+        type: 'paragraph',
+        text: 'Der Code ist 15 Minuten gültig. Erst nach der Bestätigung nennen wir diese Adresse in Löschanträgen.',
+      },
       { type: 'note', text: 'Teile diesen Code mit niemandem, auch nicht mit unserem Team.' },
       {
         type: 'paragraph',
@@ -180,7 +184,7 @@ const en: Record<AccountMailKind, Builder> = {
     courier: true,
     blocks: [
       { type: 'paragraph', text: `Hello, we have received your sign-up for ${brand}. Your confirmation code is:` },
-      { type: 'code', code, label: 'Your code · Valid for 15 minutes' },
+      { type: 'code', code, label: 'Your code' },
       {
         type: 'paragraph',
         text: 'The code is valid for 15 minutes. When you enter it, your account is set up and the contract is concluded.',
@@ -229,7 +233,8 @@ const en: Record<AccountMailKind, Builder> = {
     courier: true,
     blocks: [
       { type: 'paragraph', text: `Hello, use this code to reset your ${brand} password:` },
-      { type: 'code', code, label: 'Your code · Valid for 15 minutes' },
+      { type: 'code', code, label: 'Your code' },
+      { type: 'paragraph', text: 'The code is valid for 15 minutes.' },
       { type: 'note', text: 'Don’t share this code with anyone, not even our team.' },
       {
         type: 'paragraph',
@@ -252,8 +257,11 @@ const en: Record<AccountMailKind, Builder> = {
         type: 'paragraph',
         text: `Hello, you asked ${brand} to protect this e-mail address. Here is your confirmation code:`,
       },
-      { type: 'code', code, label: 'Your code · Valid for 15 minutes' },
-      { type: 'paragraph', text: 'We only include this address in removal requests after you confirm it.' },
+      { type: 'code', code, label: 'Your code' },
+      {
+        type: 'paragraph',
+        text: 'The code is valid for 15 minutes. We only include this address in removal requests after you confirm it.',
+      },
       { type: 'note', text: 'Don’t share this code with anyone, not even our team.' },
       {
         type: 'paragraph',

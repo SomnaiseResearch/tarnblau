@@ -1,5 +1,5 @@
 ---
-title: Imprint
+title: Legal notice
 description: This page contains the provider information under Section 5 of the German Digitale-Dienste-Gesetz (DDG) and Section 18 of the Interstate Media Treaty (MStV).
 updated: 2026-12-07
 ---

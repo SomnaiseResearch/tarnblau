@@ -100,7 +100,7 @@ export function resendTransport(apiKey: string, baseUrl = 'https://api.resend.co
           'idempotency-key': message.idempotencyKey,
         },
         body: JSON.stringify({
-          from: `${headerSafe(message.from.name).replace(/[<>"]/g, '')} <${message.from.address}>`,
+          from: `"${headerSafe(message.from.name).replace(/[\\"]/g, '')}" <${message.from.address}>`,
           to: message.to,
           reply_to: message.replyTo,
           subject: headerSafe(message.subject),

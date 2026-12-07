@@ -75,6 +75,30 @@ export function letterText(document: Pick<LetterDocument, 'blocks'>): string {
   return `${document.blocks.map(blockText).join('\n\n')}\n`;
 }
 
+const REPRESENTED_BY: Record<string, string> = {
+  de: 'Vertreten durch',
+  en: 'Represented by',
+  fr: 'Représenté par',
+  es: 'Representado por',
+  it: 'Rappresentato da',
+  nl: 'Vertegenwoordigd door',
+  pl: 'Reprezentowany przez',
+};
+
+/** The business details under the signature (register entry, representatives), in the language of the letter. */
+function legalLine(agent: LetterContext['agent'], language: string): string | undefined {
+  if (agent.legalLine) return agent.legalLine;
+  const representative = agent.representative?.trim();
+  const parts = [
+    agent.register?.trim(),
+    // French sets a space before the colon.
+    representative
+      ? `${REPRESENTED_BY[language] ?? REPRESENTED_BY.en}${language === 'fr' ? ' :' : ':'} ${representative}`
+      : undefined,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : undefined;
+}
+
 /**
  * Builds a letter. The plain text is the message body and keeps the request readable in every ticket system; the
  * structured document carries the same words for the HTML part, which never adds remote content.
@@ -93,7 +117,13 @@ export function composeLetter(
       ? `Datenschutzhinweise: ${context.agent.origin}/de/datenschutz`
       : `Privacy notice: ${context.agent.origin}/en/privacy`
     : null;
-  const contact = [context.agent.address, context.agent.email, context.agent.website, context.agent.legalLine, privacy]
+  const contact = [
+    context.agent.address,
+    context.agent.email,
+    context.agent.website,
+    legalLine(context.agent, textLanguage),
+    privacy,
+  ]
     .filter(Boolean)
     .join('\n');
   const values = {

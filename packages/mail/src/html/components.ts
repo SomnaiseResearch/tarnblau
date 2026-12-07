@@ -131,20 +131,16 @@ function tileCell(tile: StatTile, wide: boolean): SafeHtml {
     `background-color:${s.background};border:1px solid ${s.border};border-bottom:3px solid ${s.shadow};border-radius:10px;padding:12px 12px 11px`,
   );
   const glyph = icon(tile.icon, s.mark);
-  if (wide) {
-    const inner = table(
-      html`<tr><td valign="middle" width="56" style="width:56px">${tileNumber(tile.value, s.ink, s.textClass)}</td><td valign="middle">${tileText(tile, s.ink, s.textClass)}</td><td valign="top" align="right" width="20" style="width:20px;padding:4px 0 0 8px">${glyph}</td></tr>`,
-    );
-    return html`<td class="tile ${s.className}" valign="top" bgcolor="${s.background}" style="${cellStyle}">${inner}</td>`;
-  }
   const head = table(
     html`<tr><td valign="top">${tileNumber(tile.value, s.ink, s.textClass)}</td><td valign="top" align="right" width="20" style="width:20px;padding-top:6px">${glyph}</td></tr>`,
   );
-  return html`<td class="tile ${s.className}" width="48%" valign="top" bgcolor="${s.background}" style="${cellStyle}">${head}${tileText(tile, s.ink, s.textClass)}</td>`;
+  // An odd last tile spans the row with the same layout as the others, so every label starts at the same place.
+  const width = wide ? '' : raw(' width="48%"');
+  return html`<td class="tile ${s.className}"${width} valign="top" bgcolor="${s.background}" style="${cellStyle}">${head}${tileText(tile, s.ink, s.textClass)}</td>`;
 }
 
 /**
- * Dashboard-style tiles, two per row; an odd last tile spans the row. Below 380 px the tiles stack into one
+ * Dashboard-style tiles, two per row; an odd last tile spans the row. Below 480 px the tiles stack into one
  * column (style block); without the style block they stay side by side and wrap their text.
  */
 export function statTiles(tiles: readonly StatTile[]): SafeHtml {
@@ -172,15 +168,15 @@ export function numberedList(items: ReadonlyArray<{ marker: string; text: string
 }
 
 /**
- * Key value rows with booktabs rules: a strong rule above and below, hairlines between rows, labels in the
- * monospace face. Values may wrap after "@" and before dots; below 480 px labels sit above their values.
+ * Key value rows with booktabs rules: a strong rule above and below, hairlines between rows. Each label sits above
+ * its value in the monospace face, so no client (with or without the style block) has to squeeze a label column.
  */
 export function keyValueTable(rows: ReadonlyArray<{ label: string; value: string }>): SafeHtml {
-  const body = rows.map((row, index) => {
+  const cells = rows.map((row, index) => {
     const hair = index === 0 ? '' : `border-top:1px solid ${color.border};`;
-    return html`<tr><td class="kv-l m dm-muted dm-hair" width="32%" valign="top" style="width:32%;${raw(hair)}padding:11px 12px 11px 0;font-family:${raw(MONO)};font-size:13px;line-height:24px;color:${color.mutedForeground};overflow-wrap:break-word;word-wrap:break-word;word-break:break-word;${exact}">${row.label}</td><td class="kv-v f dm-text dm-hair" valign="top" style="${raw(hair)}padding:11px 0;font-family:${raw(SANS)};font-size:16px;line-height:24px;color:${color.foreground};overflow-wrap:break-word;word-wrap:break-word;word-break:break-word;${exact}">${typeset(row.value)}</td></tr>`;
+    return html`<tr><td class="kv m dm-hair" valign="top" style="${raw(hair)}padding:10px 0 11px;${exact}"><p class="m dm-muted" style="margin:0;font-family:${raw(MONO)};font-size:13px;line-height:20px;color:${color.mutedForeground};${exact}">${row.label}</p><p class="f dm-text" style="margin:2px 0 0;font-family:${raw(SANS)};font-size:16px;line-height:24px;color:${color.foreground};overflow-wrap:break-word;word-wrap:break-word;word-break:break-word;${exact}">${typeset(row.value)}</p></td></tr>`;
   });
-  return table(body, {
+  return table(cells, {
     className: 'dm-book',
     style: `border-top:1px solid ${color.ink900};border-bottom:1px solid ${color.ink900}`,
   });

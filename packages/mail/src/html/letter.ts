@@ -1,6 +1,6 @@
 import { heading, keyValueTable, numberedList, paragraph, quote, rule, signature, stack } from './components.ts';
 import { html, raw, type SafeHtml } from './escape.ts';
-import { documentShell, footer, sheet } from './layout.ts';
+import { documentShell, sheet } from './layout.ts';
 import type { MailSettings } from './notice.ts';
 import { color, EXACT, SANS } from './theme.ts';
 import { typeset } from './typeset.ts';
@@ -68,17 +68,19 @@ function recipientBlock(recipient: NonNullable<FormalLetter['recipient']>): Safe
   return html`<p class="f dm-strong" style="margin:0;font-family:${raw(SANS)};font-size:16px;line-height:24px;font-weight:700;color:${color.foreground};${exact}">${typeset(recipient.name)}</p><p class="f dm-muted" style="margin:0;font-family:${raw(SANS)};font-size:15px;line-height:22px;color:${color.mutedForeground};${exact}">${typeset(recipient.address)}</p>`;
 }
 
-/** The opening sentence after the salutation, verbatim, as the inbox preview. */
+/** The opening sentence after the salutation as the inbox preview, starting with a capital letter. */
 function previewText(letter: FormalLetter): string {
   const paragraphs = letter.blocks.filter((block) => block.kind === 'paragraph');
-  return paragraphs[1]?.text ?? paragraphs[0]?.text ?? letter.title;
+  const text = paragraphs[1]?.text ?? paragraphs[0]?.text ?? letter.title;
+  return text.charAt(0).toLocaleUpperCase(letter.language) + text.slice(1);
 }
 
-/** Renders a letter in the formal layout. The plain-text letter stays the text part of the message. */
+/**
+ * Renders a letter in the formal layout. The plain-text letter stays the text part of the message; the business
+ * details sit in the signature of both, so the HTML adds no footer of its own.
+ */
 export function renderLetter(letter: FormalLetter, settings: MailSettings): string {
   const content = html`${letter.recipient ? html`${recipientBlock(letter.recipient)}<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse"><tr><td height="24" style="height:24px;font-size:1px;line-height:1px">&nbsp;</td></tr></table>` : ''}${renderLetterBody(letter)}`;
-  const body = html`${sheet({ brand: settings.brand, reference: letter.reference }, content)}${footer({
-    operator: settings.operator,
-  })}`;
+  const body = sheet({ brand: settings.brand, reference: letter.reference }, content);
   return documentShell({ lang: letter.language, title: letter.subject, preheader: previewText(letter), body });
 }

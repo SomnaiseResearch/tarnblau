@@ -53,14 +53,14 @@ const pick = (plural: Plural, n: number) => (n === 1 ? plural.one : plural.other
 
 const texts: Record<SiteLocale, DigestTexts> = {
   de: {
-    eyebrow: 'Wochenübersicht',
+    eyebrow: 'Wöchentliche Zusammenfassung',
     headline: 'Deine Woche:',
     phrase: {
       replies: { one: '{n} neue Antwort', other: '{n} neue Antworten' },
       deleted: { one: '{n} Löschung bestätigt', other: '{n} Löschungen bestätigt' },
       noData: { one: '{n} Broker ohne Daten', other: '{n} Broker ohne Daten' },
       sent: { one: '{n} Antrag gesendet', other: '{n} Anträge gesendet' },
-      late: { one: '{n} verpasste Frist', other: '{n} verpasste Fristen' },
+      late: { one: '{n} Broker hat die Frist verpasst', other: '{n} Broker haben die Frist verpasst' },
       team: { one: '{n} Fall bei unserem Team', other: '{n} Fälle bei unserem Team' },
     },
     tile: {
@@ -85,8 +85,8 @@ const texts: Record<SiteLocale, DigestTexts> = {
         icon: 'send',
       },
       late: {
-        label: { one: 'Verpasste Frist', other: 'Verpasste Fristen' },
-        detail: 'Wir erinnern und versuchen es in der nächsten Runde erneut',
+        label: { one: 'Säumiger Broker', other: 'Säumige Broker' },
+        detail: 'Wir erinnern den Broker und versuchen es in der nächsten Runde erneut',
         icon: 'clock',
       },
       team: {
@@ -124,7 +124,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
       deleted: { one: '{n} deletion confirmed', other: '{n} deletions confirmed' },
       noData: { one: '{n} broker with no data', other: '{n} brokers with no data' },
       sent: { one: '{n} request sent', other: '{n} requests sent' },
-      late: { one: '{n} missed deadline', other: '{n} missed deadlines' },
+      late: { one: '{n} broker missed the deadline', other: '{n} brokers missed the deadline' },
       team: { one: '{n} case with our team', other: '{n} cases with our team' },
     },
     tile: {
@@ -145,7 +145,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
         icon: 'send',
       },
       late: {
-        label: { one: 'Missed deadline', other: 'Missed deadlines' },
+        label: { one: 'Broker past the deadline', other: 'Brokers past the deadline' },
         detail: 'We send a reminder, then try again next round',
         icon: 'clock',
       },

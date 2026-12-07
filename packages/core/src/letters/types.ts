@@ -12,6 +12,9 @@ export interface Agent {
   website?: string;
   /** Legal form, registered office, register entry and directors for business letters, once configured. */
   legalLine?: string;
+  /** Register entry (court and number) and the persons representing the operator, as in the imprint. */
+  register?: string;
+  representative?: string;
   /** Public origin of the service; every letter links its privacy notice there. */
   origin?: string;
 }

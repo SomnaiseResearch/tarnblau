@@ -92,6 +92,8 @@ export function agentFrom(config: Config) {
     address: config.FM_OPERATOR_ADDRESS,
     email: config.FM_OPERATOR_EMAIL,
     website: config.FM_OPERATOR_WEBSITE,
+    register: config.FM_OPERATOR_REGISTER,
+    representative: config.FM_OPERATOR_REPRESENTATIVE,
     brand: config.FM_BRAND_NAME,
     origin: config.FM_PUBLIC_ORIGIN.replace(/\/$/, ''),
   };

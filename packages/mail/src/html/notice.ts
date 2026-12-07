@@ -71,7 +71,7 @@ export interface RenderedMail {
 
 const CHROME: Record<SiteLocale, { privacy: string; imprint: string; badge: string }> = {
   de: { privacy: 'Datenschutzhinweise', imprint: 'Impressum', badge: 'Ohne Tracking-Pixel' },
-  en: { privacy: 'Privacy notice', imprint: 'Imprint', badge: 'No tracking pixels' },
+  en: { privacy: 'Privacy notice', imprint: 'Legal notice', badge: 'No tracking pixels' },
 };
 
 function inlineHtml(value: Inline): SafeHtml {
