@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { type Country, countryNames, residenceCountries } from '@forget-me/catalog';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import useSWR from 'swr';
@@ -269,6 +270,7 @@ export function Admin() {
               </ul>
             </section>
           ) : null}
+          <AbuseReport />
           <CatalogHealth />
         </div>
       </div>
@@ -290,6 +292,135 @@ interface CatalogHealthData {
 }
 
 /** Findings of the catalog monitor: paused brokers and checks that keep failing. */
+interface Holder {
+  identifierId: string;
+  userId: string;
+  verified: boolean;
+  profileStatus: string | null;
+}
+
+/**
+ * Abuse reports: the person a detail belongs to says someone else entered it. The lookup goes through the keyed
+ * index; the operator sees which accounts hold the detail, removes it there or stops the account's requests. Every
+ * step is written to the audit log; reply to the reporter and the account holder by e-mail (docs/support/abuse.md).
+ */
+function AbuseReport() {
+  const t = useTranslations('admin');
+  const locale = useLocale() as 'de' | 'en';
+  const message = useErrorMessage();
+  const [kind, setKind] = useState<'email' | 'phone' | 'address'>('address');
+  const [country, setCountry] = useState<Country>('DE');
+  const [value, setValue] = useState('');
+  const [address, setAddress] = useState({ street: '', postalCode: '', city: '' });
+  const [holders, setHolders] = useState<Holder[] | null>(null);
+  const identifier = kind === 'address' ? { kind, value: { ...address, country } } : { kind, value: value.trim() };
+  const lookup = () =>
+    void api<{ holders: Holder[] }>('/api/admin/abuse/lookup', { body: { country, identifier } })
+      .then((result) => setHolders(result.holders))
+      .catch((error) => toast(message(error)));
+  const act = (path: string, body: unknown) =>
+    void api(path, { body })
+      .then(() => {
+        toast('OK');
+        lookup();
+      })
+      .catch((error) => toast(message(error)));
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-5 text-sm">
+      <h2 className="font-semibold">{t('abuseTitle')}</h2>
+      <p className="text-xs text-muted-foreground">{t('abuseLead')}</p>
+      <form
+        className="grid gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          lookup();
+        }}
+      >
+        <div className="flex flex-wrap gap-2">
+          <Select value={kind} onValueChange={(next) => setKind(next as typeof kind)}>
+            <SelectTrigger className="w-36" aria-label={t('abuseKind')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="address">{t('abuseAddress')}</SelectItem>
+              <SelectItem value="phone">{t('abusePhone')}</SelectItem>
+              <SelectItem value="email">{t('abuseEmail')}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={country} onValueChange={(next) => setCountry(next as Country)}>
+            <SelectTrigger className="w-44" aria-label={t('abuseCountry')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {residenceCountries.map((code) => (
+                <SelectItem key={code} value={code}>
+                  {countryNames[code][locale]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {kind === 'address' ? (
+          <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1.5fr]">
+            {(['street', 'postalCode', 'city'] as const).map((field) => (
+              <Input
+                key={field}
+                aria-label={t(`abuse_${field}`)}
+                placeholder={t(`abuse_${field}`)}
+                value={address[field]}
+                onChange={(event) => setAddress({ ...address, [field]: event.target.value })}
+              />
+            ))}
+          </div>
+        ) : (
+          <Input aria-label={t('abuseValue')} value={value} onChange={(event) => setValue(event.target.value)} />
+        )}
+        <Button type="submit" size="sm" className="justify-self-start">
+          {t('abuseLookup')}
+        </Button>
+      </form>
+      {holders ? (
+        holders.length ? (
+          <ul className="space-y-2">
+            {holders.map((holder) => (
+              <li key={holder.identifierId} className="rounded-lg border p-3">
+                <p className="font-mono text-xs">{holder.userId}</p>
+                <p className="text-xs text-muted-foreground">
+                  {holder.verified ? t('abuseVerified') : t('abuseUnverified')} ·{' '}
+                  {holder.profileStatus ?? t('abuseNoProfile')}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() =>
+                      act('/api/admin/abuse/remove-identifier', {
+                        userId: holder.userId,
+                        identifierId: holder.identifierId,
+                      })
+                    }
+                  >
+                    {t('abuseRemove')}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="destructive"
+                    onClick={() => act('/api/admin/abuse/revoke', { userId: holder.userId })}
+                  >
+                    {t('abuseRevoke')}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground">{t('abuseNone')}</p>
+        )
+      ) : null}
+    </section>
+  );
+}
+
 function CatalogHealth() {
   const t = useTranslations('admin');
   const format = useFormatter();

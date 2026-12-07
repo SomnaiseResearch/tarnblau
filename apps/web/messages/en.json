@@ -754,6 +754,24 @@
     "noFailures": "No failing checks.",
     "checkMx": "mail domain",
     "checkHttp": "page",
-    "failures": "{count, plural, one {failed once} other {failed # times in a row}}"
+    "failures": "{count, plural, one {failed once} other {failed # times in a row}}",
+    "abuseTitle": "Abuse report",
+    "abuseLead": "For reports that someone entered details that are not theirs. Lookups, removals and revocations are logged.",
+    "abuseKind": "Kind of detail",
+    "abuseCountry": "Country",
+    "abuseAddress": "Address",
+    "abusePhone": "Phone",
+    "abuseEmail": "E-mail",
+    "abuse_street": "Street and number",
+    "abuse_postalCode": "Postcode",
+    "abuse_city": "City",
+    "abuseValue": "Value",
+    "abuseLookup": "Find accounts",
+    "abuseVerified": "confirmed",
+    "abuseUnverified": "unconfirmed",
+    "abuseRemove": "Remove the detail",
+    "abuseRevoke": "Revoke the authorisation",
+    "abuseNone": "No account holds this detail.",
+    "abuseNoProfile": "no profile"
   }
 }

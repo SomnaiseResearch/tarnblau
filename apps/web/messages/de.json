@@ -754,6 +754,24 @@
     "noFailures": "Keine fehlschlagenden Prüfungen.",
     "checkMx": "Maildomain",
     "checkHttp": "Seite",
-    "failures": "{count, plural, one {einmal fehlgeschlagen} other {# Mal in Folge fehlgeschlagen}}"
+    "failures": "{count, plural, one {einmal fehlgeschlagen} other {# Mal in Folge fehlgeschlagen}}",
+    "abuseTitle": "Missbrauchsmeldung",
+    "abuseLead": "Für Meldungen, dass jemand fremde Angaben eingetragen hat. Suche, Entfernen und Widerruf werden protokolliert.",
+    "abuseKind": "Art der Angabe",
+    "abuseCountry": "Land",
+    "abuseAddress": "Anschrift",
+    "abusePhone": "Telefon",
+    "abuseEmail": "E-Mail",
+    "abuse_street": "Straße und Hausnummer",
+    "abuse_postalCode": "PLZ",
+    "abuse_city": "Ort",
+    "abuseValue": "Wert",
+    "abuseLookup": "Konten suchen",
+    "abuseVerified": "bestätigt",
+    "abuseUnverified": "unbestätigt",
+    "abuseRemove": "Angabe entfernen",
+    "abuseRevoke": "Vollmacht widerrufen",
+    "abuseNone": "Kein Konto hat diese Angabe.",
+    "abuseNoProfile": "kein Profil"
   }
 }

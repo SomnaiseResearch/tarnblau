@@ -173,6 +173,26 @@ export async function markIdentifierVerified(db: Db, userId: string, identifierI
     .where(and(eq(identifiers.id, identifierId), eq(identifiers.userId, userId)));
 }
 
+/**
+ * Accounts that entered a detail, found through its keyed index without decrypting anything. For abuse reports from
+ * the person a detail belongs to: the operator learns which accounts hold it, not what else they hold.
+ */
+export async function findIdentifierHolders(
+  db: Db,
+  vault: Vault,
+  country: Country,
+  input: IdentifierInput,
+): Promise<Array<{ identifierId: string; userId: string; verified: boolean }>> {
+  const { indexValue } = normalizeIdentifier(input, country);
+  const rows = await db
+    .select({ id: identifiers.id, userId: identifiers.userId, verifiedAt: identifiers.verifiedAt })
+    .from(identifiers)
+    .where(
+      and(eq(identifiers.kind, input.kind), eq(identifiers.valueIndex, identifierIndex(vault, input.kind, indexValue))),
+    );
+  return rows.map((row) => ({ identifierId: row.id, userId: row.userId, verified: row.verifiedAt !== null }));
+}
+
 export async function removeIdentifier(db: Db, userId: string, identifierId: string): Promise<boolean> {
   const removed = await db
     .delete(identifiers)

@@ -3,6 +3,7 @@ import { requestReference, TERMS_VERSION, uuidv7 } from '@forget-me/core';
 import { auditEvents, caseEvents, cases, dataKeys, jobs, messages, requests, users } from '@forget-me/db';
 import { visibleText } from '@forget-me/mail/testing';
 import {
+  addIdentifier,
   digestUnsubscribeUrl,
   encryptContent,
   type InboundContent,
@@ -472,6 +473,39 @@ describe('mail that matched no request', () => {
     );
     // Assigned mail is no longer unmatched.
     expect((await operator.call('GET', `/api/admin/messages/${mailId}`)).status).toBe(404);
+  });
+});
+
+describe('abuse reports', () => {
+  it('finds the accounts that entered a detail, removes it there and stops their requests, all logged', async () => {
+    const holder = await signedIn('abuse-holder@example.org');
+    const holderId: string = (await holder.call('GET', '/api/auth/session')).body.user.id;
+    await addIdentifier(t.db, t.vault, holderId, 'DE', { kind: 'phone', value: '+49 30 1234567' });
+    const operator = await signedIn('abuse-operator@example.org');
+    const operatorId: string = (await operator.call('GET', '/api/auth/session')).body.user.id;
+    const lookup = { country: 'DE', identifier: { kind: 'phone', value: '+49 30 1234567' } };
+    expect((await operator.call('POST', '/api/admin/abuse/lookup', lookup)).status).toBe(403);
+    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, operatorId));
+    const found = await operator.call('POST', '/api/admin/abuse/lookup', lookup);
+    expect(found.body.holders).toEqual([expect.objectContaining({ userId: holderId, verified: true })]);
+    const identifierId: string = found.body.holders[0].identifierId;
+    const removed = await operator.call('POST', '/api/admin/abuse/remove-identifier', {
+      userId: holderId,
+      identifierId,
+    });
+    expect(removed.body).toEqual({ status: 'removed' });
+    expect((await operator.call('POST', '/api/admin/abuse/lookup', lookup)).body.holders).toEqual([]);
+    expect((await operator.call('POST', '/api/admin/abuse/revoke', { userId: holderId })).body).toEqual({
+      status: 'revoked',
+    });
+    const logged = await t.db.select().from(auditEvents).where(eq(auditEvents.actorId, operatorId));
+    expect(logged.map((event) => event.action)).toEqual(
+      expect.arrayContaining([
+        'operator.abuse-lookup',
+        'operator.removed-identifier',
+        'operator.revoked-authorization',
+      ]),
+    );
   });
 });
 

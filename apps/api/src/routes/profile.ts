@@ -38,7 +38,7 @@ import { sendAccountMail } from '../mails.ts';
 import { body, limit, requireSession } from '../security.ts';
 import { seedLoginIdentifier } from './auth.ts';
 
-const country = z.enum(residenceCountries);
+export const country = z.enum(residenceCountries);
 const name = z.string().trim().min(1).max(120);
 
 const profileInput = z.object({
@@ -50,7 +50,7 @@ const profileInput = z.object({
   includeNewBrokers: z.boolean().default(true),
 });
 
-const identifierInput = z.discriminatedUnion('kind', [
+export const identifierInput = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['email', 'workEmail', 'phone', 'profileUrl']), value: z.string().trim().min(3).max(500) }),
   z.object({
     kind: z.literal('address'),

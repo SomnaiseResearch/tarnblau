@@ -1,11 +1,23 @@
 import { findReference, referenceTail, replyLabels } from '@forget-me/core';
-import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, requests } from '@forget-me/db';
-import { audit, encryptContent, type InboundContent, messageContent, QUEUES } from '@forget-me/platform';
-import { and, asc, desc, eq, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
+import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, profiles, requests } from '@forget-me/db';
+import {
+  AccountError,
+  audit,
+  encryptContent,
+  findIdentifierHolders,
+  type IdentifierInput,
+  type InboundContent,
+  messageContent,
+  QUEUES,
+  removeIdentifier,
+  revokeAuthorization,
+} from '@forget-me/platform';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
 import { body, requireRole, requireSession } from '../security.ts';
+import { country, identifierInput } from './profile.ts';
 
 /**
  * Operator console: replies the classifier could not decide, routes that need a person (web forms), bounces and
@@ -151,6 +163,64 @@ export const adminRoutes = new Hono<ApiEnv>()
       });
     });
     return c.json({ status: 'assigned', caseId: request.caseId }, 202);
+  })
+  // Abuse reports: the person a detail belongs to says someone else entered it. The operator finds the accounts that
+  // hold it through its keyed index, can remove it there and can stop all requests of an account. All logged.
+  .post('/abuse/lookup', async (c) => {
+    const input = await body(c, z.object({ country, identifier: identifierInput }));
+    const { db, vault } = c.get('deps');
+    let holders: Awaited<ReturnType<typeof findIdentifierHolders>>;
+    try {
+      holders = await findIdentifierHolders(db, vault, input.country, input.identifier as IdentifierInput);
+    } catch (error) {
+      if (error instanceof AccountError) throw new ApiError(422, error.code);
+      throw error;
+    }
+    const statuses = holders.length
+      ? await db
+          .select({ userId: profiles.userId, status: profiles.status })
+          .from(profiles)
+          .where(inArray(profiles.userId, [...new Set(holders.map((holder) => holder.userId))]))
+      : [];
+    await audit(db, {
+      actor: 'operator',
+      actorId: c.get('user').id,
+      action: 'operator.abuse-lookup',
+      meta: { kind: input.identifier.kind, matches: holders.length },
+    });
+    return c.json({
+      holders: holders.map((holder) => ({
+        ...holder,
+        profileStatus: statuses.find((row) => row.userId === holder.userId)?.status ?? null,
+      })),
+    });
+  })
+  .post('/abuse/remove-identifier', async (c) => {
+    const input = await body(c, z.object({ userId: z.uuid(), identifierId: z.uuid() }));
+    const { db } = c.get('deps');
+    if (!(await removeIdentifier(db, input.userId, input.identifierId))) throw new ApiError(404, 'not-found');
+    await audit(db, {
+      userId: input.userId,
+      actor: 'operator',
+      actorId: c.get('user').id,
+      action: 'operator.removed-identifier',
+      targetType: 'identifier',
+      targetId: input.identifierId,
+    });
+    await enqueue(db, QUEUES.planUser, { userId: input.userId }, { uniqueKey: `plan:${input.userId}` });
+    return c.json({ status: 'removed' });
+  })
+  .post('/abuse/revoke', async (c) => {
+    const input = await body(c, z.object({ userId: z.uuid() }));
+    const { db, now } = c.get('deps');
+    await revokeAuthorization(db, input.userId, now());
+    await audit(db, {
+      userId: input.userId,
+      actor: 'operator',
+      actorId: c.get('user').id,
+      action: 'operator.revoked-authorization',
+    });
+    return c.json({ status: 'revoked' });
   })
   .post('/messages/:id/label', async (c) => {
     const input = await body(c, z.object({ label: z.enum(replyLabels) }));
