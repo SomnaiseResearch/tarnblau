@@ -4,6 +4,7 @@ import {
   type Jurisdiction,
   type LetterKind,
   letterLanguages,
+  letterText,
   requestReference,
   uuidv7,
 } from '../src/index.ts';
@@ -47,8 +48,37 @@ describe('composeLetter', () => {
         }
         if (kind === 'followup') expect(letter.text).toMatch(/2026/);
       });
+
+      it(`${jurisdiction}/${language}/${kind} splits into parts with exactly the same words`, () => {
+        const letter = composeLetter(kind, jurisdiction, language, context);
+        const { document } = letter;
+        expect(letterText(document)).toBe(letter.text);
+        expect(document.subject).toBe(letter.subject);
+        expect(document.title).toBe(letter.subject.replace(` · ${context.reference}`, ''));
+        expect(document.reference).toBe(context.reference);
+        expect(document.blocks.at(-1)?.kind).toBe('signature');
+        if (kind === 'request') {
+          const details = document.blocks.find((block) => block.kind === 'details');
+          expect(details?.kind === 'details' && details.rows.map((row) => row.value)).toEqual([
+            'Mika Muster',
+            'mika@example.org',
+            'Musterweg 1, 72762 Reutlingen, DE',
+          ]);
+          const list = document.blocks.find((block) => block.kind === 'list');
+          expect(list?.kind === 'list' && list.items.map((item) => item.marker)).toEqual(
+            jurisdiction === 'ccpa' || jurisdiction === 'generic' ? ['1.', '2.', '3.'] : ['1.', '2.', '3.', '4.'],
+          );
+        }
+        const english = jurisdiction === 'ccpa' || jurisdiction === 'uk-gdpr' || jurisdiction === 'generic';
+        expect(document.language).toBe(english ? 'en' : language);
+      });
     }
   }
+
+  it('reports the language the text is actually written in', () => {
+    expect(composeLetter('request', 'ch-fadp', 'es', context).document.language).toBe('en');
+    expect(composeLetter('request', 'ccpa', 'de', context).document.language).toBe('en');
+  });
 
   it('formats the reference from the random part of the id', () => {
     expect(requestReference('0193a5b2-7c00-7abc-8def-0123456789ab')).toMatch(
