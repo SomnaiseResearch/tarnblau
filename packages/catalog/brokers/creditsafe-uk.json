@@ -49,7 +49,7 @@
   "sources": [
     {
       "url": "https://www.creditsafe.com/gb/en/more/about/gdpr.html",
-      "evidence": "Contact Creditsafe's DPO by email here (Cloudflare link #a3e7f3ece0f0e4d1ccd6d38580959798c0d1c6c7cad7d0c2c5c68dc0ccce, decodes to DPOCSGroup@creditsafe.com)",
+      "evidence": "Contact Creditsafe's DPO by email here",
       "supports": [
         "email"
       ],

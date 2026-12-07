@@ -49,7 +49,7 @@
   "sources": [
     {
       "url": "https://datagma.com/privacy-policy",
-      "evidence": "For any question relating to your personal data, you may contact Datagma, as data controller, at the following addresses: (Cloudflare-protected link decodes to gdpr@datagma.com)",
+      "evidence": "For any question relating to your personal data, you may contact Datagma, as data controller, at the following addresses: [email protected]",
       "supports": [
         "email",
         "exists"

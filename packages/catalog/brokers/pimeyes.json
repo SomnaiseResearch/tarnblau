@@ -45,7 +45,7 @@
   "sources": [
     {
       "url": "https://pimeyes.com/en/privacy-policy",
-      "evidence": "All requests pertaining to personal data may be forwarded to us via email at: [email protected] [Cloudflare link #5034203f1020393d352935237e333f3d, decodes to dpo@pimeyes.com]",
+      "evidence": "All requests pertaining to personal data may be forwarded to us via email at: [email protected]",
       "supports": [
         "email",
         "exists"

@@ -47,7 +47,7 @@
   "sources": [
     {
       "url": "https://www.eyecon-app.com/privacy-policy/",
-      "evidence": "Privacy contact: [email protected] [Cloudflare link #1464667d6275776d547d7a67607576667d7073713a777b79, decodes to privacy@instabridge.com]",
+      "evidence": "Privacy contact: [email protected]",
       "supports": [
         "email",
         "exists"

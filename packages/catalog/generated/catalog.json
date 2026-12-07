@@ -59,7 +59,7 @@
     },
     {
      "url": "https://unternehmen.11880.com/datenschutz",
-     "evidence": "Die Kontaktdaten unseres Datenschutzbeauftragten lauten: Datenschutzbeauftragter 11880 Gruppe, Baumstraße 23, 45128 Essen [Cloudflare-protected link /cdn-cgi/l/email-protection#a2c0c6d1c0e293939a9a928cc1cdcf, decodes to bdsb@11880.com]",
+     "evidence": "Die Kontaktdaten unseres Datenschutzbeauftragten lauten: Datenschutzbeauftragter 11880 Gruppe, Baumstraße 23, 45128 Essen [email protected]",
      "supports": [
       "email",
       "postal"
@@ -2988,7 +2988,7 @@
     },
     {
      "url": "https://www.altares.com/fr/mentions-legales-cgu-altares/donnees-personnelles/",
-     "evidence": "Un Délégué à la Protection des Données (DPO) a été nommé et peut être contacté par e-mail à l'adresse suivante [email protected] (link /cdn-cgi/l/email-protection#5f3b2f301f3e332b3e2d3a2c713c3032)",
+     "evidence": "Un Délégué à la Protection des Données (DPO) a été nommé et peut être contacté par e-mail à l'adresse suivante [email protected]",
      "supports": [
       "email"
      ],
@@ -4349,7 +4349,7 @@
     },
     {
      "url": "https://www.artemis.com.cy/en/artemis-bureau-privacy-notice/",
-     "evidence": "You can also contact our organisation's Data Protection Officer by email at [email protected] [Cloudflare protected link; the contact block href decodes to dpo@artemis.com.cy, the rights section 'By email, at' link to info@artemis.com.cy]",
+     "evidence": "You can also contact our organisation's Data Protection Officer by email at [email protected]",
      "supports": [
       "email"
      ],
@@ -4706,7 +4706,7 @@
     },
     {
      "url": "https://www.assilea.it/jsp/servizi/BDCR/privacy/informativa.do",
-     "evidence": "Moti-f S.r.l., con sede legale in Via Benedetto Croce 34, 00142, Roma (e-mail [email-protection link #5511051a... = DPO.Assilea@pec.moti-f.it])",
+     "evidence": "Moti-f S.r.l., con sede legale in Via Benedetto Croce 34, 00142, Roma (e-mail [email protected])",
      "supports": [
       "exists"
      ],
@@ -5566,7 +5566,7 @@
    "sources": [
     {
      "url": "https://www.bancomail.it/about/database-policy/",
-     "evidence": "è possibile richiedere accesso ai dati, opporsi al trattamento o chiedere la cancellazione, la modifica o l'aggiornamento di tutte le informazioni raccolte da Bancomail S.p.A. ... [database@bancomail.it] o [bancomail.spa@legalmail.it] (Cloudflare links decoded)",
+     "evidence": "è possibile richiedere accesso ai dati, opporsi al trattamento o chiedere la cancellazione, la modifica o l'aggiornamento di tutte le informazioni raccolte da Bancomail S.p.A. ... [email protected] o [email protected]",
      "supports": [
       "email"
      ],
@@ -6843,7 +6843,7 @@
    "sources": [
     {
      "url": "https://biq.dk/om-biq/persondatapolitik/",
-     "evidence": "skal du rette henvendelse til os på [email protected] (Cloudflare link /cdn-cgi/l/email-protection#a3d3c6d1d0cccdc7c2d7c2e3c1cad28dc7c8 decodes to persondata@biq.dk)",
+     "evidence": "skal du rette henvendelse til os på [email protected]",
      "supports": [
       "email"
      ],
@@ -11718,7 +11718,7 @@
    "sources": [
     {
      "url": "https://contactout.com/privacy_data_subjects",
-     "evidence": "If you would like to exercise any of these rights, please contact us at our email: [support@contactout.com, Cloudflare-protected link]",
+     "evidence": "If you would like to exercise any of these rights, please contact us at our email: [email protected]",
      "supports": [
       "email",
       "exists"
@@ -11828,7 +11828,7 @@
    "sources": [
     {
      "url": "https://coresignal.com/privacy-policy/",
-     "evidence": "You may submit a request through our Web Request Form or by submitting a request by email at [email protected]. (link decodes to privacy@coresignal.com)",
+     "evidence": "You may submit a request through our Web Request Form or by submitting a request by email at [email protected].",
      "supports": [
       "email",
       "formUrl",
@@ -13675,7 +13675,7 @@
    "sources": [
     {
      "url": "https://www.creditsafe.com/gb/en/more/about/gdpr.html",
-     "evidence": "Contact Creditsafe's DPO by email here (Cloudflare link #a3e7f3ece0f0e4d1ccd6d38580959798c0d1c6c7cad7d0c2c5c68dc0ccce, decodes to DPOCSGroup@creditsafe.com)",
+     "evidence": "Contact Creditsafe's DPO by email here",
      "supports": [
       "email"
      ],
@@ -16214,7 +16214,7 @@
    "sources": [
     {
      "url": "https://datagma.com/privacy-policy",
-     "evidence": "For any question relating to your personal data, you may contact Datagma, as data controller, at the following addresses: (Cloudflare-protected link decodes to gdpr@datagma.com)",
+     "evidence": "For any question relating to your personal data, you may contact Datagma, as data controller, at the following addresses: [email protected]",
      "supports": [
       "email",
       "exists"
@@ -17458,7 +17458,7 @@
    "sources": [
     {
      "url": "https://www.dnb.com/de-at/warum-dnb/datenschutz/ihre-rechte-als-betroffener/selbstauskunft-widerspruch/selbstauskunft-privatperson.html",
-     "evidence": "per Mail an [email protected] oder [Cloudflare link #47222e2022292632342c32292133692633072329256924282a, decodes to eigenauskunft.at@dnb.com] postalisch: an Dun & Bradstreet Austria GmbH, z.H. Abt. Eigenauskünfte, Jakov-Lind Straße 4/1, 1020 Wien oder",
+     "evidence": "per Mail an [email protected] oder [email protected] postalisch: an Dun & Bradstreet Austria GmbH, z.H. Abt. Eigenauskünfte, Jakov-Lind Straße 4/1, 1020 Wien oder",
      "supports": [
       "email",
       "postal",
@@ -17559,7 +17559,7 @@
    "sources": [
     {
      "url": "https://www.dnb.com/de-ch/warum-dnb/datenschutz/ihre-rechte-als-betroffener.html",
-     "evidence": "In Übereinstimmung mit der Datenschutz-Grundverordnung können Sie bei unserem Kundendienst eine Kopie der personenbezogenen Informationen, die wir über Sie halten, beantragen. [Kundendienst link #03607670776c6e6671706671756a60662d606b43676d612d606c6e decodes to customerservice.ch@dnb.com]",
+     "evidence": "In Übereinstimmung mit der Datenschutz-Grundverordnung können Sie bei unserem Kundendienst eine Kopie der personenbezogenen Informationen, die wir über Sie halten, beantragen.",
      "supports": [
       "email",
       "exists"
@@ -17569,7 +17569,7 @@
     },
     {
      "url": "https://www.dnb.com/de-ch/warum-dnb/datenschutz/ihre-rechte-als-betroffener.html",
-     "evidence": "Sollten Sie weitere Fragen zum Datenschutz haben, wenden Sie sich bitte per E-Mail an unseren Datenschutzbeauftragten (DPO) [link #92f6e2fdbcf1fad2f0fbe1fcfdf6f7bcf1fdff decodes to dpo.ch@bisnode.com]",
+     "evidence": "Sollten Sie weitere Fragen zum Datenschutz haben, wenden Sie sich bitte per E-Mail an unseren Datenschutzbeauftragten (DPO) [email protected]",
      "supports": [
       "email"
      ],
@@ -17906,7 +17906,7 @@
     },
     {
      "url": "https://www.dnb.com/fi-fi/miksi-dnb/tietojen-lapinakyvyys/henkilotiedot/yhteystietopalvelun-tietosuojaseloste.html",
-     "evidence": "tai: [email protected] (link https://www.dnb.com/cdn-cgi/l/email-protection#a3c2d0cac2c8c2d0d3c2cfd5c6cfd6e3c7cdc18dc0ccce)",
+     "evidence": "tai: [email protected]",
      "supports": [
       "email"
      ],
@@ -18185,7 +18185,7 @@
    "sources": [
     {
      "url": "https://www.dnb.com/hu-hu/miert-dnb/adatvedelem-a-dun-and-bradstreetnel/szemelyes-adatok-vedelme.html",
-     "evidence": "Minden egyéb adatvédelemmel kapcsolatos kérdésben felveheti a kapcsolatot adatvédelmi tisztviselőnkkel (DPO) e-mailben a [email-protection link #f89c8897d6908d969f998a81b89c969ad69b9795 = dpo.hungary@dnb.com]",
+     "evidence": "Minden egyéb adatvédelemmel kapcsolatos kérdésben felveheti a kapcsolatot adatvédelmi tisztviselőnkkel (DPO) e-mailben a [email protected]",
      "supports": [
       "email"
      ],
@@ -21152,7 +21152,7 @@
     },
     {
      "url": "https://entyrix.com/api/v1/public/public-records-privacy-policy",
-     "evidence": "To exercise any of these rights, contact us: Email: [email protected] (subject: `DSAR Public Records`) [Cloudflare protected mailto link, its href decodes to info@entyrix.com?subject=DSAR%20Public%20Records]",
+     "evidence": "To exercise any of these rights, contact us: Email: [email protected] (subject: `DSAR Public Records`)",
      "supports": [
       "email"
      ],
@@ -21161,7 +21161,7 @@
     },
     {
      "url": "https://entyrix.com/api/v1/public/public-records-privacy-policy",
-     "evidence": "Data protection: [email protected] (no data protection officer is appointed; the address is a mailbox for requests, [href decodes to dpo@entyrix.com]",
+     "evidence": "Data protection: [email protected]",
      "supports": [
       "email"
      ],
@@ -23388,7 +23388,7 @@
    "sources": [
     {
      "url": "https://www.eyecon-app.com/privacy-policy/",
-     "evidence": "Privacy contact: [email protected] [Cloudflare link #1464667d6275776d547d7a67607576667d7073713a777b79, decodes to privacy@instabridge.com]",
+     "evidence": "Privacy contact: [email protected]",
      "supports": [
       "email",
       "exists"
@@ -24539,7 +24539,7 @@
    "sources": [
     {
      "url": "https://www.findymail.com/ccpa/",
-     "evidence": "submit your email address or phone number through app.findymail.com/optout, email [email protected], or use DROP. (link /cdn-cgi/l/email-protection#dbaba9b2adbab8a29bbdb2b5bfa2b6bab2b7f5b8b4b6 decodes to privacy@findymail.com)",
+     "evidence": "submit your email address or phone number through app.findymail.com/optout, email [email protected], or use DROP.",
      "supports": [
       "exists",
       "email",
@@ -32515,7 +32515,7 @@
    "sources": [
     {
      "url": "https://www.leadforensics.com/privacy-policy/",
-     "evidence": "For questions relating to this policy, please get in touch with: (Cloudflare link #fc989d889dd19f93918c90959d929f99bc90999d989a938e99928f959f8fd29f9391, decodes to data-compliance@leadforensics.com)",
+     "evidence": "For questions relating to this policy, please get in touch with: [email protected]",
      "supports": [
       "email"
      ],
@@ -34550,7 +34550,7 @@
     },
     {
      "url": "https://www.marketscan.co.uk/privacy-policy/",
-     "evidence": "please contact the Data Protection Officer by clicking this link (link target decodes to dataprotection@marketscan.co.uk)",
+     "evidence": "please contact the Data Protection Officer by clicking this link",
      "supports": [
       "email"
      ],
@@ -39504,7 +39504,7 @@
     },
     {
      "url": "https://peopleconnect.us/privacy-policy/",
-     "evidence": "YOUR RIGHTS AND CHOICES ... email [masked link /cdn-cgi/l/email-protection#b3c3c1dac5d2d0caf3c3d6dcc3dfd6d0dcddddd6d0c79dc6c0, decodes to privacy@peopleconnect.us]",
+     "evidence": "YOUR RIGHTS AND CHOICES ... email [email protected]",
      "supports": [
       "email"
      ],
@@ -39993,7 +39993,7 @@
    "sources": [
     {
      "url": "https://pimeyes.com/en/privacy-policy",
-     "evidence": "All requests pertaining to personal data may be forwarded to us via email at: [email protected] [Cloudflare link #5034203f1020393d352935237e333f3d, decodes to dpo@pimeyes.com]",
+     "evidence": "All requests pertaining to personal data may be forwarded to us via email at: [email protected]",
      "supports": [
       "email",
       "exists"
@@ -42344,7 +42344,7 @@
    "sources": [
     {
      "url": "https://radaris.de/page/Privacy",
-     "evidence": "All required documentation must be sent to [email protected]. [Cloudflare link #047661696b726568774476656065766d772a6061, decodes to removals@radaris.de]",
+     "evidence": "All required documentation must be sent to [email protected].",
      "supports": [
       "email",
       "agents"
@@ -43205,7 +43205,7 @@
    "sources": [
     {
      "url": "https://rejestr.io/dokumenty/versions/33",
-     "evidence": "[web search snippet, page answers HTTP 403] Administrator ... Fundacja Moje Państwo z siedzibą w Warszawie przy ul. Nowogrodzkiej 25/37 00-511 Warszawa (KRS: 0000359730). ... Użytkownik może usunąć konto lub zwrócić się o usunięcie danych na adres [email protected].",
+     "evidence": "Administrator ... Fundacja Moje Państwo z siedzibą w Warszawie przy ul. Nowogrodzkiej 25/37 00-511 Warszawa (KRS: 0000359730). ... Użytkownik może usunąć konto lub zwrócić się o usunięcie danych na adres [email protected].",
      "supports": [
       "exists",
       "postal",
@@ -46558,7 +46558,7 @@
    "sources": [
     {
      "url": "https://www.pagesjaunes.fr/infoslegales/vieprivee-protection/",
-     "evidence": "Nous vous informons que cette boite email est destinée exclusivement à l’exercice des droits relatifs à vos données personnelles. (DPO link /cdn-cgi/l/email-protection#264256496655494a4945474a0845494b)",
+     "evidence": "Nous vous informons que cette boite email est destinée exclusivement à l’exercice des droits relatifs à vos données personnelles.",
      "supports": [
       "email"
      ],
@@ -50807,7 +50807,7 @@
    "sources": [
     {
      "url": "https://www.uplead.com/privacy/",
-     "evidence": "you may contact us at [masked link /cdn-cgi/l/email-protection#e794929797889593a792978b828683c984888a, decodes to support@uplead.com] (EEA and U.K. rights section)",
+     "evidence": "you may contact us at [email protected] (EEA and U.K. rights section)",
      "supports": [
       "email"
      ],

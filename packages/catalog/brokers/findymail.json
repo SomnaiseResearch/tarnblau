@@ -46,7 +46,7 @@
   "sources": [
     {
       "url": "https://www.findymail.com/ccpa/",
-      "evidence": "submit your email address or phone number through app.findymail.com/optout, email [email protected], or use DROP. (link /cdn-cgi/l/email-protection#dbaba9b2adbab8a29bbdb2b5bfa2b6bab2b7f5b8b4b6 decodes to privacy@findymail.com)",
+      "evidence": "submit your email address or phone number through app.findymail.com/optout, email [email protected], or use DROP.",
       "supports": [
         "exists",
         "email",

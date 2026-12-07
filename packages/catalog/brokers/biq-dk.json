@@ -50,7 +50,7 @@
   "sources": [
     {
       "url": "https://biq.dk/om-biq/persondatapolitik/",
-      "evidence": "skal du rette henvendelse til os på [email protected] (Cloudflare link /cdn-cgi/l/email-protection#a3d3c6d1d0cccdc7c2d7c2e3c1cad28dc7c8 decodes to persondata@biq.dk)",
+      "evidence": "skal du rette henvendelse til os på [email protected]",
       "supports": [
         "email"
       ],

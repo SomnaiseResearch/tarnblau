@@ -57,7 +57,7 @@
     },
     {
       "url": "https://www.marketscan.co.uk/privacy-policy/",
-      "evidence": "please contact the Data Protection Officer by clicking this link (link target decodes to dataprotection@marketscan.co.uk)",
+      "evidence": "please contact the Data Protection Officer by clicking this link",
       "supports": [
         "email"
       ],

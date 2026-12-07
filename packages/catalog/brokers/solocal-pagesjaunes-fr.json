@@ -51,7 +51,7 @@
   "sources": [
     {
       "url": "https://www.pagesjaunes.fr/infoslegales/vieprivee-protection/",
-      "evidence": "Nous vous informons que cette boite email est destinée exclusivement à l’exercice des droits relatifs à vos données personnelles. (DPO link /cdn-cgi/l/email-protection#264256496655494a4945474a0845494b)",
+      "evidence": "Nous vous informons que cette boite email est destinée exclusivement à l’exercice des droits relatifs à vos données personnelles.",
       "supports": [
         "email"
       ],

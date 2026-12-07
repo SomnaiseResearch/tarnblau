@@ -48,7 +48,7 @@
   "sources": [
     {
       "url": "https://coresignal.com/privacy-policy/",
-      "evidence": "You may submit a request through our Web Request Form or by submitting a request by email at [email protected]. (link decodes to privacy@coresignal.com)",
+      "evidence": "You may submit a request through our Web Request Form or by submitting a request by email at [email protected].",
       "supports": [
         "email",
         "formUrl",

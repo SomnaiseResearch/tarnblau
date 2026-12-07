@@ -56,7 +56,7 @@
   "sources": [
     {
       "url": "https://www.dnb.com/de-ch/warum-dnb/datenschutz/ihre-rechte-als-betroffener.html",
-      "evidence": "In Übereinstimmung mit der Datenschutz-Grundverordnung können Sie bei unserem Kundendienst eine Kopie der personenbezogenen Informationen, die wir über Sie halten, beantragen. [Kundendienst link #03607670776c6e6671706671756a60662d606b43676d612d606c6e decodes to customerservice.ch@dnb.com]",
+      "evidence": "In Übereinstimmung mit der Datenschutz-Grundverordnung können Sie bei unserem Kundendienst eine Kopie der personenbezogenen Informationen, die wir über Sie halten, beantragen.",
       "supports": [
         "email",
         "exists"
@@ -66,7 +66,7 @@
     },
     {
       "url": "https://www.dnb.com/de-ch/warum-dnb/datenschutz/ihre-rechte-als-betroffener.html",
-      "evidence": "Sollten Sie weitere Fragen zum Datenschutz haben, wenden Sie sich bitte per E-Mail an unseren Datenschutzbeauftragten (DPO) [link #92f6e2fdbcf1fad2f0fbe1fcfdf6f7bcf1fdff decodes to dpo.ch@bisnode.com]",
+      "evidence": "Sollten Sie weitere Fragen zum Datenschutz haben, wenden Sie sich bitte per E-Mail an unseren Datenschutzbeauftragten (DPO) [email protected]",
       "supports": [
         "email"
       ],
