@@ -12,7 +12,7 @@ import PDFDocument from 'pdfkit';
  * The PDF names the person, the country of residence, the signing time and the drawn signature, but no e-mail address
  * or other contact data, because it goes to every broker and each broker should only receive the details it needs.
  */
-export const AUTHORIZATION_VERSION = '2026-12-4';
+export const AUTHORIZATION_VERSION = '2026-12-5';
 
 const FONT = fileURLToPath(new URL('../fonts/NotoSans-Regular.ttf', import.meta.url));
 const BOLD = fileURLToPath(new URL('../fonts/NotoSans-Bold.ttf', import.meta.url));
@@ -120,7 +120,7 @@ function germanText(input: AuthorizationInput): Omit<AuthorizationText, 'paragra
         'den Widerspruch gegen ihre Verarbeitung für Direktwerbung einschließlich Profiling (Art. 21 Abs. 2 und 3 DSGVO),',
         'das Verlangen, mir die Empfänger meiner Daten zu nennen (Art. 19 Satz 2 DSGVO),',
         'gegenüber Datenhändlern, für die anderes Recht gilt, die entsprechenden Rechte nach der UK GDPR, nach Art. 30 bis 32 des schweizerischen Datenschutzgesetzes, nach dem California Consumer Privacy Act oder nach anderem anwendbarem Recht,',
-        'Erinnerungen nach Ablauf der gesetzlichen Fristen, Beschwerden beim Verantwortlichen selbst (etwa nach Section 164A des britischen Data Protection Act 2018) und gleichlautende Antworten auf Rückfragen zu meiner Identität.',
+        'Erinnerungen, wenn die gesetzliche Frist oder, wo das Gesetz keine vorsieht, die im Antrag erbetene Frist abgelaufen ist, Beschwerden beim Verantwortlichen selbst (etwa nach Section 164A des britischen Data Protection Act 2018) und gleichlautende Antworten auf Rückfragen zu meiner Identität.',
       ],
     },
     self
@@ -237,7 +237,7 @@ function englishText(input: AuthorizationInput): Omit<AuthorizationText, 'paragr
         'my objection to its processing for direct marketing, including profiling (Article 21(2) and (3) GDPR);',
         'my request to be told the recipients of my data (Article 19, second sentence, GDPR);',
         'towards data brokers subject to other law, the corresponding rights under the UK GDPR, Articles 30 to 32 of the Swiss Federal Act on Data Protection, the California Consumer Privacy Act or other applicable law;',
-        'reminders after statutory deadlines, complaints to the controller itself (for example under section 164A of the UK Data Protection Act 2018) and identical standard answers to questions about my identity.',
+        'reminders once the statutory period or, where the law sets none, the period asked for in the request has passed, complaints to the controller itself (for example under section 164A of the UK Data Protection Act 2018) and identical standard answers to questions about my identity.',
       ],
     },
     self

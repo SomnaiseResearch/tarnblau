@@ -364,7 +364,7 @@ describe('onboarding', () => {
     const signed = await client.call('POST', '/api/profile/authorization', { ...sign, signature });
     expect(signed).toMatchObject({ status: 201, body: { status: 'active' } });
     const [stored] = await t.db.select().from(authorizations).where(eq(authorizations.id, signed.body.authorizationId));
-    expect(stored).toMatchObject({ signatureMethod: 'drawn', version: '2026-12-4' });
+    expect(stored).toMatchObject({ signatureMethod: 'drawn', version: '2026-12-5' });
     expect(stored!.signatureEnc).not.toBeNull();
     const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'plan.user'));
     expect(queued.length).toBeGreaterThan(0);
