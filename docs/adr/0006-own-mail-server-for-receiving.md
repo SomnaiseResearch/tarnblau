@@ -34,9 +34,10 @@ reputation of the server it delivers to.
   a sender brings along are removed before our own are added.
 - The inbound service reads the replies over IMAPS on an internal network (`FM_IMAP_URL`) and deletes each message as
   soon as it is stored encrypted (`FM_IMAP_AFTER_INGEST`, default `delete`).
-- Letters and account mail keep going out through an EU provider. The profile can also act as an authenticated
-  submission server for the dispatcher (relay mode, `FM_MAIL_RELAY_HOST`): it signs with our own DKIM keys and relays
-  through that provider. It never delivers to recipient servers itself, and there is no setting for it.
+- Letters and account mail keep going out from the dispatcher through an EU provider (`FM_SMTP_URL` or the provider's
+  API). The mail server only receives: it has no submission port, signs nothing and never delivers mail, and there is
+  no setting for any of that. Its host name is no local domain, so the system accounts of the container receive
+  nothing either.
 - Caddy obtains the TLS certificate of the MX host. A small `mail-certs` container copies only that certificate into
   the mail server, which reloads it after every renewal, so the internet-facing container never sees Caddy's storage
   with the website's private key. Caddy also serves the MTA-STS policy.
@@ -57,8 +58,12 @@ reputation of the server it delivers to.
 - One more internet-facing service to patch and to watch: port 25, the certificate, the queue, and the DMARC and TLS
   reports. docker-mailserver rewrites its configuration at start, so the container cannot run read-only; it runs with
   seven capabilities, without new privileges, without the env file and with only port 25 published.
-- Relay mode adds a hop. The dispatcher records a letter as sent once our server accepts it, not when the provider
-  does, and the delivery evidence still has to come from the provider. Use relay mode for own DKIM keys and for local
-  tests; for letters in production, point `FM_SMTP_URL` at the provider directly.
+- A first version could also relay the dispatcher's mail through the provider and sign it with our own DKIM keys. A
+  review removed it before release: it put the provider credentials and every letter behind a TLS connection that
+  Postfix did not verify, its two logins could send for each other, a letter counted as sent once our server had
+  accepted it, and a rejection by the provider ended up unnoticed in the replies mailbox. Our providers sign with our
+  domain anyway, so the hop bought nothing.
+- Per client address, Postfix limits parallel connections, connections, messages and recipients per minute, and both
+  mailboxes have quotas, so a flood cannot fill the disk that Postgres shares. Reports are deleted after 90 days.
 - Sending from an own IP address can be reconsidered only with a person who runs mail operations as a main job, a
   clean network and a warm-up plan.

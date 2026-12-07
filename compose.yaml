@@ -1,7 +1,7 @@
 # Production-style stack: Caddy at the edge, the web app, the API, the inbound service, horizontally scaled engine and
 # dispatcher workers, Postgres, and the vault, the only container that holds the key encryption keys.
 #
-#   cp .env.example .env && npm run keys >> .env      # then edit operator, mail and domain settings
+#   cp .env.example .env && npm run --silent keys >> .env   # then edit operator, mail and domain settings
 #   docker compose up -d --build
 #   docker compose up -d --scale engine=4 --scale dispatcher=3
 #
@@ -134,8 +134,7 @@ services:
   dispatcher:
     <<: *server
     command: ["apps/dispatcher/src/main.ts"]
-    # mail: SMTP submission to the optional mail server in relay mode (profile "mail"); unused without it.
-    networks: [internal, vault, egress, mail]
+    networks: [internal, vault, egress]
     deploy:
       replicas: 2
 
@@ -233,8 +232,8 @@ services:
     networks: [egress]
 
   # Optional own mail server (docker-mailserver, profile "mail"): MX for broker replies, which the inbound service
-  # reads over IMAPS, and in relay mode a submission server for the dispatcher that relays through FM_MAIL_RELAY_HOST.
-  # It never delivers mail to recipient servers itself. Setup: docs/self-hosting.md, decision: docs/adr/0006.
+  # reads over IMAPS. It only receives: no submission port, no signing, no outbound mail. Letters and account mails go
+  # from the dispatcher straight to the mail provider. Setup: docs/self-hosting.md, decision: docs/adr/0006.
   mail:
     profiles: [mail]
     image: ghcr.io/docker-mailserver/docker-mailserver:17.0.0-r7@sha256:b53507295f768ecaed4a2568a3cf4398cb28ce7a6e5c65f7c2f8be2c8bf56eb8
@@ -252,8 +251,8 @@ services:
     logging:
       driver: local
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: "1m"
+        max-file: "2"
     # No env file: it holds the master keys. Only these variables reach the mail server.
     environment:
       FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
@@ -262,14 +261,9 @@ services:
       FM_ACCOUNT_FROM: ${FM_ACCOUNT_FROM:-}
       FM_MAIL_RECEIVE_SENDERS: ${FM_MAIL_RECEIVE_SENDERS:-1}
       FM_MAIL_IMAP_PASSWORD: ${FM_MAIL_IMAP_PASSWORD:-}
-      FM_MAIL_SUBMISSION_PASSWORD: ${FM_MAIL_SUBMISSION_PASSWORD:-}
-      FM_MAIL_RELAY_HOST: ${FM_MAIL_RELAY_HOST:-}
-      FM_MAIL_RELAY_USER: ${FM_MAIL_RELAY_USER:-}
-      FM_MAIL_RELAY_PASSWORD: ${FM_MAIL_RELAY_PASSWORD:-}
-      FM_MAIL_DKIM_SELECTOR: ${FM_MAIL_DKIM_SELECTOR:-fm1}
       FM_MAIL_TLS: ${FM_MAIL_TLS:-caddy}
-      # docker-mailserver: Postfix and Dovecot; OpenDKIM, OpenDMARC and policyd-spf verify incoming mail (and OpenDKIM
-      # signs submitted mail). Rspamd stays off until a release ships 4.2.0 or later (librdns advisory).
+      # docker-mailserver: Postfix and Dovecot; OpenDKIM, OpenDMARC and policyd-spf only verify incoming mail.
+      # Rspamd stays off until a release ships 4.2.0 or later (librdns advisory).
       ACCOUNT_PROVISIONER: FILE
       PERMIT_DOCKER: none
       POSTFIX_INET_PROTOCOLS: ipv4
@@ -290,16 +284,16 @@ services:
       ENABLE_POSTGREY: "0"
       ENABLE_DNSBL: "0"
       ENABLE_FAIL2BAN: "0"
-      ENABLE_QUOTAS: "0"
+      # Quotas from deploy/mail/start.sh: 2 GB for replies, 200 MB for reports, so a flood cannot fill the disk.
+      ENABLE_QUOTAS: "1"
       ENABLE_SRS: "0"
       ENABLE_UPDATE_CHECK: "0"
       MOVE_SPAM_TO_JUNK: "0"
       SPOOF_PROTECTION: "0"
       LOGROTATE_INTERVAL: daily
       LOGROTATE_COUNT: "7"
-    # Only SMTP (25) is published. Submission (587, relay mode) and IMAPS (993) are reachable on the internal network
-    # "mail" only, under FM_MAIL_HOSTNAME so certificates verify. Each login can do one job: the dispatcher's may only
-    # send as FM_REQUESTS_FROM and FM_ACCOUNT_FROM, the inbound service's cannot send at all.
+    # Only SMTP (25) is published. IMAPS (993) is reachable on the internal network "mail" only, under
+    # FM_MAIL_HOSTNAME so the certificate verifies. Its only login is the inbound service's, which cannot send.
     ports:
       - "${FM_MAIL_SMTP_ADDRESS:-0.0.0.0}:${FM_MAIL_SMTP_PORT:-25}:25"
     volumes:
@@ -349,7 +343,7 @@ services:
 
 # Only Caddy (public, for HTTPS and certificates), the dispatcher and the inbound service (egress, for mail), and the
 # optional mail server (mail-edge) can reach the internet. The database network, the network between Caddy and the app
-# containers and the network between the mail server and the dispatcher and inbound service are internal.
+# containers and the network between the mail server and the inbound service are internal.
 networks:
   internal:
     internal: true
@@ -367,7 +361,7 @@ volumes:
   pgdata: {}
   caddy_data: {}
   caddy_config: {}
-  # Mail server (profile "mail"): configuration and DKIM keys, mailboxes, Postfix queue and state, TLS certificate.
+  # Mail server (profile "mail"): configuration, mailboxes, Postfix queue and state, TLS certificate.
   mail_config: {}
   mail_data: {}
   mail_state: {}

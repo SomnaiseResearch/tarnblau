@@ -83,7 +83,7 @@ Requirements: Node.js 24, npm and Docker.
 git clone https://github.com/SomnaiseResearch/forget-me.git
 cd forget-me
 npm ci
-cp .env.example .env && npm run keys >> .env
+cp .env.example .env && npm run --silent keys >> .env
 npm run dev:infra   # Postgres and Mailpit
 npm run dev         # API, engine, dispatcher, inbound service and web app
 ```

@@ -18,7 +18,7 @@ function run(...args: string[]): Record<string, string> {
 }
 
 describe('npm run keys', () => {
-  it('prints a full key set including the mail server logins', () => {
+  it('prints a full key set including the mail server login', () => {
     const keys = run();
     expect(Object.keys(keys)).toEqual([
       'FM_MASTER_KEYS',
@@ -26,16 +26,14 @@ describe('npm run keys', () => {
       'FM_INDEX_KEY',
       'FM_VAULT_TOKEN',
       'FM_MAIL_IMAP_PASSWORD',
-      'FM_MAIL_SUBMISSION_PASSWORD',
     ]);
   });
 
-  it('prints only URL-safe mail logins with --mail', () => {
+  it('prints only a URL-safe mail login with --mail', () => {
     const first = run('--mail');
     const second = run('--mail');
-    expect(Object.keys(first)).toEqual(['FM_MAIL_IMAP_PASSWORD', 'FM_MAIL_SUBMISSION_PASSWORD']);
-    for (const value of Object.values(first)) expect(value).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(first.FM_MAIL_IMAP_PASSWORD).not.toBe(first.FM_MAIL_SUBMISSION_PASSWORD);
+    expect(Object.keys(first)).toEqual(['FM_MAIL_IMAP_PASSWORD']);
+    expect(first.FM_MAIL_IMAP_PASSWORD).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(first.FM_MAIL_IMAP_PASSWORD).not.toBe(second.FM_MAIL_IMAP_PASSWORD);
   });
 });

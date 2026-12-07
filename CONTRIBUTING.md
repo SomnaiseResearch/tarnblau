@@ -37,7 +37,7 @@ Requirements: Node.js 24 (see `.nvmrc`), npm, Docker for Postgres and Mailpit.
 ```console
 npm ci
 cp .env.example .env
-npm run keys >> .env
+npm run --silent keys >> .env
 npm run dev:infra        # Postgres on :55432, Mailpit on :8025 (catches every e-mail)
 npm run dev              # API :4001, inbound :4002, engine, dispatcher, web :3000
 ```

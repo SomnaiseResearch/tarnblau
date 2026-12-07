@@ -153,8 +153,9 @@ console.
 
 The optional profile `mail` runs [docker-mailserver](https://github.com/docker-mailserver/docker-mailserver)
 (Postfix and Dovecot) as the MX for broker replies. Replies then never sit on a third-party server: the inbound service
-reads them over IMAPS on an internal network and deletes each one as soon as it is stored encrypted. Keep sending
-letters and account mail through an EU provider; the profile never delivers mail to recipient servers itself. Why:
+reads them over IMAPS on an internal network and deletes each one as soon as it is stored encrypted. The server only
+receives. It has no submission port, signs nothing and never delivers mail to other servers; letters and account mail
+keep going from the dispatcher to an EU mail provider (`FM_SMTP_URL`). Why:
 [ADR 6](adr/0006-own-mail-server-for-receiving.md).
 
 ```mermaid
@@ -162,19 +163,25 @@ flowchart LR
   brokers([Broker mail servers]) -->|SMTP :25, STARTTLS| mail[mail: Postfix, Dovecot]
   mail -->|IMAPS :993, internal| inbound
   dispatcher -->|SMTP or API| provider[(EU mail provider)]
-  dispatcher -.->|relay mode: submission :587, internal| mail
-  mail -.->|relay mode| provider
   caddy -->|certificate, via mail-certs| mail
 ```
 
-| Mode | What the mail server does |
-| --- | --- |
-| Receive (default) | Accepts mail for `r-<token>@FM_INBOUND_DOMAIN`, for the sender addresses (`FM_REQUESTS_FROM`, `FM_ACCOUNT_FROM`, because some brokers answer the From address), for postmaster and abuse, and for `dmarc@` and `tlsrpt@` on the inbound domain. Every other recipient is rejected during the SMTP dialogue. Port 25 offers no login and relays nothing. SPF, DKIM and DMARC results are recorded for the inbound service, never used to reject. |
-| Relay (`FM_MAIL_RELAY_HOST` set) | In addition, the dispatcher can submit on port 587 (internal network only, STARTTLS and password). The mail server signs with your own DKIM keys and relays everything through the provider's SMTP relay. The dispatcher's login may only send as the two sender addresses. |
+The server accepts mail for:
 
-In relay mode the dispatcher marks a letter as sent once your server has accepted it, not once the provider has, so
-delivery evidence still has to come from the provider. Use relay mode for your own DKIM keys or for local tests; for
-letters in production, prefer pointing `FM_SMTP_URL` at the provider directly.
+- `r-<token>@FM_INBOUND_DOMAIN`, the reply addresses of the letters;
+- the sender addresses `FM_REQUESTS_FROM` and `FM_ACCOUNT_FROM`, because some brokers answer the From address
+  (`FM_MAIL_RECEIVE_SENDERS=0` turns this off when those domains receive mail elsewhere);
+- `postmaster@` and `abuse@` of every domain it receives for and of its own host name, and `dmarc@` and `tlsrpt@` on
+  the inbound domain. These land in the `reports@` mailbox.
+
+Every other recipient, the system accounts of the container included, is rejected during the SMTP dialogue. Port 25
+offers no login and relays nothing. SPF, DKIM and DMARC results are recorded for the inbound service and never used to
+reject: a reply that fails DMARC goes to operator review instead.
+
+Limits per client address: 20 parallel connections, and 60 connections, 120 messages and 300 recipients a minute.
+Messages may be 25 MiB, because answers to access requests can carry large exports. The replies mailbox has a quota
+of 2 GB and the reports mailbox one of 200 MB, so a flood cannot fill the disk; reports older than 90 days are deleted
+every night.
 
 ### Requirements
 
@@ -190,8 +197,9 @@ letters in production, prefer pointing `FM_SMTP_URL` at the provider directly.
 ### Setup
 
 1. Publish the [DNS records](#dns-records) and wait until they resolve.
-2. Create the two logins: `npm run keys -- --mail >> .env` (or the `docker run` command from [Install](#install)
-   with `--mail` at the end). They are random and URL-safe; nothing has a default password.
+2. Create the login of the inbound service: `npm run --silent keys -- --mail >> .env` (or the `docker run` command
+   from [Install](#install) with `--mail` at the end). It is random and URL-safe; nothing has a default password.
+   Without `--silent`, npm writes its own lines into the file and Compose can no longer read it.
 3. Add to `.env` (Compose fills in `${...}` from lines above; `npm run dev` does not):
 
    ```dotenv
@@ -203,7 +211,8 @@ letters in production, prefer pointing `FM_SMTP_URL` at the provider directly.
    ```
 
    `COMPOSE_PROFILES` makes every `docker compose` command include the profile. If the sender domains receive mail
-   somewhere else, also set `FM_MAIL_RECEIVE_SENDERS=0`.
+   somewhere else, also set `FM_MAIL_RECEIVE_SENDERS=0` and list only `mta-sts.in.forgetme.example` in
+   `FM_MTA_STS_HOSTS`.
 4. Start: `docker compose up -d`. On the first start the mail server waits until `mail-certs` has copied the
    certificate from Caddy (`docker compose logs mail-certs mail`).
 5. Test from another machine, for example with [swaks](https://github.com/jetmore/swaks). The server expects a
@@ -216,37 +225,30 @@ letters in production, prefer pointing `FM_SMTP_URL` at the provider directly.
 
    The first must be accepted (`250`), the second must end with `554 5.7.1 <someone@example.org>: Relay access denied`.
 
-Relay mode, optional: set the provider's relay and point the dispatcher at your server, then publish the DKIM
-records the mail server created (`docker compose exec mail sh -c 'cat /tmp/docker-mailserver/opendkim/keys/*/fm1.txt'`).
-The provider usually signs with its own key as well; keep its SPF and DKIM records.
-
-```dotenv
-FM_MAIL_RELAY_HOST=smtp.provider.example:587
-FM_MAIL_RELAY_USER=<from the provider>
-FM_MAIL_RELAY_PASSWORD=<from the provider>
-FM_SMTP_URL=smtp://dispatcher%40${FM_INBOUND_DOMAIN}:${FM_MAIL_SUBMISSION_PASSWORD}@${FM_MAIL_HOSTNAME}:587?requireTLS=true
-```
-
 ### DNS records
 
 Replace `forgetme.example` with your domain and `203.0.113.25` with the server's IPv4 address. The layout keeps
 replies (`in.`), letters (`letters.`) and account mail (`account.`) on their own subdomains, so each has its own
-reputation and DMARC rollout.
+reputation and DMARC rollout. The DKIM and SPF records of `letters.` and `account.` come from your mail provider.
 
 | Name | Type | Value | Purpose |
 | --- | --- | --- | --- |
 | `mx1.forgetme.example` | A | `203.0.113.25` | The MX host (`FM_MAIL_HOSTNAME`) |
 | PTR of `203.0.113.25` | PTR | `mx1.forgetme.example` | Set at the hoster; must match the A record |
 | `in.forgetme.example` | MX | `10 mx1.forgetme.example` | Replies to `r-<token>@` and the report addresses |
-| `letters.forgetme.example`, `account.forgetme.example` | MX | `10 mx1.forgetme.example` | Answers to the sender addresses |
+| `letters.forgetme.example`, `account.forgetme.example` | MX | `10 mx1.forgetme.example` | Answers to the sender addresses (skip with `FM_MAIL_RECEIVE_SENDERS=0`) |
 | `in.forgetme.example`, `mx1.forgetme.example` | TXT | `v=spf1 -all` | These names never send mail |
 | `letters.forgetme.example`, `account.forgetme.example` | TXT | your provider's SPF record | They send through the provider |
-| `fm1._domainkey.letters.forgetme.example`, `fm1._domainkey.account.forgetme.example` | TXT | content of `fm1.txt` | Relay mode only, next to the provider's DKIM records |
 | `_dmarc.in.forgetme.example` | TXT | `v=DMARC1; p=reject; rua=mailto:dmarc@in.forgetme.example` | The inbound domain never sends |
 | `_dmarc.letters.forgetme.example`, `_dmarc.account.forgetme.example` | TXT | `v=DMARC1; p=none; rua=mailto:dmarc@in.forgetme.example` | Then `quarantine`, then `reject` once the reports show only aligned mail |
 | `_mta-sts.in.forgetme.example` (and `letters.`, `account.`) | TXT | `v=STSv1; id=20261207T120000Z` | Change the id whenever the policy changes |
 | `mta-sts.in.forgetme.example` (and `letters.`, `account.`) | A or CNAME | your server | Caddy serves the MTA-STS policy |
 | `_smtp._tls.in.forgetme.example` (and `letters.`, `account.`) | TXT | `v=TLSRPTv1; rua=mailto:tlsrpt@in.forgetme.example` | TLS reports from sending servers |
+
+The three MTA-STS records of `letters.` and `account.` only belong here while this server receives their mail. With
+`FM_MAIL_RECEIVE_SENDERS=0`, publish them for `in.` only, or the policy would point senders at the wrong MX. The
+policy names one MX (`FM_MAIL_HOSTNAME`), so a second MX needs its own `mx:` line in `deploy/Caddyfile.mail` before
+it goes into DNS.
 
 Never publish a `ruf=` address: DMARC failure reports can contain message content. MTA-STS starts in mode `testing`
 with a `max_age` of one day. After two weeks of clean TLS reports set `FM_MTA_STS_MODE=enforce` and
@@ -280,45 +282,25 @@ Receiving needs no warm-up. Sending does, whoever sends: a new domain and its le
 - Alert 14 days before the certificate expires:
   `openssl s_client -connect mx1.forgetme.example:25 -starttls smtp </dev/null | openssl x509 -noout -enddate`.
   Caddy renews it and the mail server reloads it on its own.
+- Watch the free space of the disk that holds the `mail_data` and `pgdata` volumes.
 - Replies must not pile up. The inbound service logs `imap poll` with the number of stored messages, and
   `docker compose exec mail doveadm mailbox status -u replies@in.forgetme.example messages INBOX` should stay near 0.
-- Relay mode: `docker compose exec mail postqueue -p` shows mail that the provider has not accepted yet.
 - Read the DMARC and TLS reports weekly. They arrive in the `reports@` mailbox, which nothing else reads:
 
   ```console
   docker compose exec mail doveadm -f table fetch -u reports@in.forgetme.example 'uid date.received hdr.from hdr.subject' mailbox INBOX all
   docker compose exec -T mail doveadm -f tab fetch -u reports@in.forgetme.example text mailbox INBOX uid 1 | tail -n +2 > report.eml
-  docker compose exec mail doveadm expunge -u reports@in.forgetme.example mailbox INBOX savedbefore 90d
   ```
 
-- `docker compose logs mail` shows the mail log. Inside the container it is rotated daily and kept for 7 days.
+- `docker compose logs mail` shows the mail log. Docker keeps at most two files of 1 MB of it, and docker-mailserver
+  rotates its own copy daily and keeps it for 7 days. Both contain reply and broker addresses.
 
 ### Backups
 
-| Volume | Content | Backup |
-| --- | --- | --- |
-| `mail_config` | DKIM private keys, the generated configuration | After the first start and after every DKIM change; store it encrypted, like other secrets |
-| `mail_state` | Postfix queue and state | Only needed in relay mode, for letters the provider has not accepted yet |
-| `mail_data` | Mailboxes: replies until the next poll, the reports | Not needed; replies are stored in the database |
-| `mail_tls` | Copy of the certificate | Not needed; `mail-certs` copies it again from Caddy |
-
-```console
-docker compose exec -T mail tar czf - -C /tmp/docker-mailserver . > mail-config.tar.gz
-docker compose run --rm --no-deps -T --entrypoint tar mail xzf - -C /tmp/docker-mailserver < mail-config.tar.gz
-```
-
-The first command backs up `mail_config` from the running server, the second restores it into a new installation
-before the first start. Without the backup, a new installation creates new DKIM keys and the DNS records must change.
-
-To rotate the DKIM key, create the new one first, publish its record and switch once DNS has picked it up:
-
-```console
-docker compose run --rm --no-deps --entrypoint opendkim-genkey mail --bits=2048 --subdomains \
-  --domain=letters.forgetme.example --selector=fm2 --directory=/tmp/docker-mailserver/opendkim/keys/letters.forgetme.example
-```
-
-Repeat for every sender domain, then set `FM_MAIL_DKIM_SELECTOR=fm2`, run `docker compose up -d mail` and keep the
-`fm1` records for a week.
+Nothing in the profile needs a backup. `deploy/mail/start.sh` writes the configuration in `mail_config` again from
+the variables on every start, the server keeps no outgoing mail in `mail_state`, replies in `mail_data` are stored in
+the database within a minute, and `mail-certs` copies the certificate into `mail_tls` again from Caddy. The only
+secret is `FM_MAIL_IMAP_PASSWORD` in your env file, which your normal secret backup covers.
 
 ### Updates
 
@@ -330,14 +312,15 @@ Read the release notes before a new major version. Rspamd stays off until a rele
 
 ### Local test mode
 
-`compose.mail-test.yaml` runs the profile without sending anything: the mail server relays every outgoing message to
-Mailpit, presents a certificate from a throwaway local CA, and the dispatcher and the inbound service trust that CA.
+`compose.mail-test.yaml` runs the profile without anything leaving the machine: letters and account mail go to
+Mailpit as in the normal local test, the mail server presents a certificate from a throwaway local CA, and the inbound
+service trusts that CA.
 
 ```dotenv
 FM_MAIL_HOSTNAME=mx.forgetme.test
 FM_MAIL_SMTP_ADDRESS=127.0.0.1
 FM_MAIL_SMTP_PORT=2525
-FM_SMTP_URL=smtp://dispatcher%40${FM_INBOUND_DOMAIN}:${FM_MAIL_SUBMISSION_PASSWORD}@${FM_MAIL_HOSTNAME}:587?requireTLS=true
+FM_SMTP_URL=smtp://mailpit:1025
 FM_IMAP_URL=imaps://replies%40${FM_INBOUND_DOMAIN}:${FM_MAIL_IMAP_PASSWORD}@${FM_MAIL_HOSTNAME}:993
 ```
 
@@ -345,20 +328,16 @@ FM_IMAP_URL=imaps://replies%40${FM_INBOUND_DOMAIN}:${FM_MAIL_IMAP_PASSWORD}@${FM
 docker compose -f compose.yaml -f compose.mail-test.yaml --profile mail --profile local-mail up -d --build
 ```
 
-Letters and account mail appear in Mailpit with their DKIM signatures. Send a reply to the `Reply-To` address of a
-letter through `127.0.0.1:2525` (for example with swaks) and the inbound service matches it within a minute.
+Send a reply to the `Reply-To` address of a letter in Mailpit through `127.0.0.1:2525` (for example with swaks) and
+the inbound service matches it within a minute.
 
 ### Variables
 
 | Variable | Default | |
 | --- | --- | --- |
 | `FM_MAIL_HOSTNAME` | | Host name of the MX; must match its A and PTR records |
-| `FM_MAIL_IMAP_PASSWORD` | | Login of the inbound service (`replies@FM_INBOUND_DOMAIN`), from `npm run keys -- --mail` |
-| `FM_MAIL_SUBMISSION_PASSWORD` | | Login of the dispatcher (`dispatcher@FM_INBOUND_DOMAIN`), relay mode only |
-| `FM_MAIL_RELAY_HOST` | | Relay mode: the provider's SMTP relay, `host:port` |
-| `FM_MAIL_RELAY_USER`, `FM_MAIL_RELAY_PASSWORD` | | Credentials for the relay; with them, TLS to the relay is mandatory |
+| `FM_MAIL_IMAP_PASSWORD` | | Login of the inbound service (`replies@FM_INBOUND_DOMAIN`), from `npm run --silent keys -- --mail` |
 | `FM_MAIL_RECEIVE_SENDERS` | `1` | `0` if the sender domains receive mail elsewhere |
-| `FM_MAIL_DKIM_SELECTOR` | `fm1` | Selector of the DKIM keys (relay mode) |
 | `FM_MAIL_SMTP_ADDRESS`, `FM_MAIL_SMTP_PORT` | `0.0.0.0`, `25` | Where port 25 is published |
 | `FM_MAIL_TLS` | `caddy` | `self-signed` is set by the local test mode |
 | `FM_CADDYFILE` | `Caddyfile` | `Caddyfile.mail` adds the MX certificate and the MTA-STS policy |
