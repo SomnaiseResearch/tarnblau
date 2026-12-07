@@ -5,8 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An own host for the app (`TB_APP_ORIGIN`, for example `app.tarnblau.example`): account pages and sign-in answer
+  there, the website on its own host, and each redirects to the other. Mails link to the app on its host.
+
+### Changed
+
+- The app's addresses lost their `/app` prefix (`/de/anfragen`, `/en/requests`; the overview is `/de/uebersicht`
+  and `/en/overview`, the setup `/de/einrichtung` and `/en/setup`). The old addresses redirect.
+
 ### Fixed
 
+- Canonical links, language alternates and the sitemap named `http://localhost:3000`, because the website's image
+  was built without the public origin; Compose now passes it, the app's origin and the brand as build arguments.
 - Signed-in people who open sign-in or sign-up go straight to their account, and the site header offers the
   dashboard instead of sign-in.
 - "Next" in the setup wizard saves an e-mail address, a postal address or a phone number that was typed but not

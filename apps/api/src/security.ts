@@ -31,14 +31,15 @@ export const securityHeaders: MiddlewareHandler<ApiEnv> = async (c, next) => {
 
 /**
  * CSRF defence for cookie-authenticated requests: state-changing requests must be JSON and come from our own
- * origin (Origin header, or Sec-Fetch-Site: same-origin when a browser omits Origin).
+ * origin, the website's or the app's (Origin header, or Sec-Fetch-Site: same-origin when a browser omits Origin).
  */
 export const sameOrigin: MiddlewareHandler<ApiEnv> = async (c, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return next();
-  const expected = new URL(c.get('deps').config.TB_PUBLIC_ORIGIN).origin;
+  const { TB_PUBLIC_ORIGIN, TB_APP_ORIGIN } = c.get('deps').config;
+  const expected = [TB_PUBLIC_ORIGIN, TB_APP_ORIGIN].flatMap((value) => (value ? [new URL(value).origin] : []));
   const origin = c.req.header('origin');
   const site = c.req.header('sec-fetch-site');
-  if (origin ? origin !== expected : site !== 'same-origin') throw new ApiError(403, 'origin-mismatch');
+  if (origin ? !expected.includes(origin) : site !== 'same-origin') throw new ApiError(403, 'origin-mismatch');
   const type = c.req.header('content-type')?.split(';')[0]?.trim();
   const length = Number(c.req.header('content-length') ?? 0);
   if (length > MAX_BODY) throw new ApiError(413, 'body-too-large');

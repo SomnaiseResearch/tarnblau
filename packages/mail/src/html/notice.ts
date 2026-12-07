@@ -22,6 +22,8 @@ export interface MailSettings {
   brand: string;
   /** Public origin of the website, for links. */
   origin: string;
+  /** Origin of the app (account pages, sign-in) when it has its own host; the website's origin otherwise. */
+  appOrigin?: string;
   operator: {
     name: string;
     address: string;

@@ -5,7 +5,7 @@
 export type { StatTile } from './components.ts';
 export { escapeHtml, type HtmlValue, headerSafe, html, raw, type SafeHtml, safeUrl } from './escape.ts';
 export { type FormalLetter, type LetterBlock, renderLetter, renderLetterBody } from './letter.ts';
-export { type SiteLocale, type SitePage, siteLocale, sitePaths, siteUrl } from './links.ts';
+export { pageUrl, type SiteLocale, type SitePage, siteLocale, sitePaths, siteUrl } from './links.ts';
 export {
   type Inline,
   type MailSettings,

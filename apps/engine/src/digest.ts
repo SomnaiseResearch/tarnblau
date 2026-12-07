@@ -2,11 +2,11 @@ import { caseEvents, type Db, users } from '@tarnblau/db';
 import {
   type IconName,
   type MailSettings,
+  pageUrl,
   type RenderedMail,
   renderNotice,
   type SiteLocale,
   siteLocale,
-  siteUrl,
 } from '@tarnblau/mail';
 import { digestUnsubscribeUrl, mailSettings, queueNotification, userEmail } from '@tarnblau/platform';
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
@@ -258,13 +258,13 @@ export function digestMail(
             tone: key === 'deleted' ? 'success' : 'default',
           })),
         },
-        { type: 'button', label: t.button, href: siteUrl(settings.origin, lang, 'app') },
+        { type: 'button', label: t.button, href: pageUrl(settings, lang, 'app') },
         { type: 'rule' },
         { type: 'paragraph', tone: 'muted', text: t.privacy },
       ],
       reason: t.reason,
       // Without a login: the signed one-click link; the settings page is the fallback for previews.
-      action: { label: t.action, href: unsubscribeUrl ?? siteUrl(settings.origin, lang, 'settings') },
+      action: { label: t.action, href: unsubscribeUrl ?? pageUrl(settings, lang, 'settings') },
     },
     settings,
   );

@@ -263,6 +263,23 @@ describe('configuration', () => {
     expect(loadConfig({ ...production, TB_MAIL_MODE: 'mailbox' }).TB_MAIL_MODE).toBe('mailbox');
   });
 
+  it('takes an own app host, https in production, and gives mails its origin', () => {
+    const production = {
+      TB_ENV: 'production',
+      TB_PUBLIC_ORIGIN: 'https://tarnblau.example',
+      TB_OPERATOR_NAME: 'Erika Beispiel',
+      TB_OPERATOR_ADDRESS: 'Musterweg 1, 10115 Berlin',
+      TB_OPERATOR_EMAIL: 'privacy@tarnblau.example',
+      TB_REQUESTS_FROM: 'erika@mailbox.example',
+      TB_ACCOUNT_FROM: 'erika@mailbox.example',
+      TB_MAIL_MODE: 'mailbox',
+    };
+    expect(() => loadConfig({ ...production, TB_APP_ORIGIN: 'http://app.tarnblau.example' })).toThrow(/TB_APP_ORIGIN/);
+    const split = loadConfig({ ...production, TB_APP_ORIGIN: 'https://app.tarnblau.example/' });
+    expect(mailSettings(split).appOrigin).toBe('https://app.tarnblau.example');
+    expect(mailSettings(loadConfig({ ...production, TB_APP_ORIGIN: '' })).appOrigin).toBe('https://tarnblau.example');
+  });
+
   it('keeps public sign-up closed in production unless it is enabled', () => {
     expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: undefined })).toBe(false);
     expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: '1' })).toBe(true);
@@ -298,6 +315,7 @@ describe('mail settings', () => {
     expect(mailSettings(config)).toEqual({
       brand: 'Erase Me',
       origin: 'https://erase.example',
+      appOrigin: 'https://erase.example',
       operator: {
         name: 'Example Operator GmbH',
         address: 'Example Street 1, 10115 Berlin',

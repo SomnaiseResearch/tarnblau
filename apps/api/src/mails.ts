@@ -2,11 +2,11 @@ import type { Db } from '@tarnblau/db';
 import {
   type MailSettings,
   type NoticeMail,
+  pageUrl,
   type RenderedMail,
   renderNotice,
   type SiteLocale,
   siteLocale,
-  siteUrl,
 } from '@tarnblau/mail/html';
 import { type Config, mailSettings, queueNotification, type Vault } from '@tarnblau/platform';
 
@@ -320,7 +320,7 @@ export function accountMail(kind: AccountMailKind, locale: string, settings: Mai
   const content = (lang === 'de' ? de : en)[kind]({
     brand: settings.brand,
     code,
-    url: (page) => siteUrl(settings.origin, lang, page),
+    url: (page) => pageUrl(settings, lang, page),
   });
   return renderNotice({ ...content, locale: lang }, settings);
 }

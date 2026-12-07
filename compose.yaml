@@ -158,12 +158,21 @@ services:
   web:
     <<: *hardening
     image: ${TB_WEB_IMAGE:-tarnblau/web:local}
-    build: { context: ., target: web, args: { TB_SOURCE_REVISION: "${TB_SOURCE_REVISION:-}" } }
+    build:
+      context: .
+      target: web
+      # Pages rendered at build time carry the origins (canonical links, hreflang, sitemap, links into the app).
+      args:
+        TB_SOURCE_REVISION: "${TB_SOURCE_REVISION:-}"
+        TB_PUBLIC_ORIGIN: "${TB_PUBLIC_ORIGIN:-}"
+        TB_APP_ORIGIN: "${TB_APP_ORIGIN:-}"
+        TB_BRAND_NAME: "${TB_BRAND_NAME:-}"
     # Only what the website needs: no keys, no database credentials.
     environment:
       TB_API_ORIGIN: http://api:4001
       TB_ENV: ${TB_ENV:-production}
       TB_PUBLIC_ORIGIN: ${TB_PUBLIC_ORIGIN:-http://localhost}
+      TB_APP_ORIGIN: ${TB_APP_ORIGIN:-}
       TB_BRAND_NAME: ${TB_BRAND_NAME:-Tarnblau}
       TB_PUBLIC_SIGNUP: ${TB_PUBLIC_SIGNUP:-}
       TB_OPERATOR_NAME: ${TB_OPERATOR_NAME:-}
