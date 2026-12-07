@@ -8,7 +8,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useProfile } from './hooks';
 import { About, type AboutValues, Details } from './onboarding';
 
-/** Edit the protection profile and the details to protect at any time. Changes apply to the next requests. */
+/**
+ * Edit the protection profile and the details to protect at any time. Changes apply to the next requests. Both cards
+ * span the page; on wide screens their fields and identifier lists spread into columns.
+ */
 export function MyData() {
   const t = useTranslations('app');
   const s = useTranslations('settings');
@@ -33,22 +36,20 @@ export function MyData() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{t('data')}</h1>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-8">
-        <section className="rounded-xl border bg-card p-6">
-          <About
-            values={values}
-            setValues={setValues}
-            submitLabel={o('save')}
-            onNext={() => {
-              toast(s('saved'));
-              void mutate();
-            }}
-          />
-        </section>
-        <section className="rounded-xl border bg-card p-6">
-          <Details />
-        </section>
-      </div>
+      <section className="rounded-xl border bg-card p-6">
+        <About
+          values={values}
+          setValues={setValues}
+          submitLabel={o('save')}
+          onNext={() => {
+            toast(s('saved'));
+            void mutate();
+          }}
+        />
+      </section>
+      <section className="rounded-xl border bg-card p-6">
+        <Details />
+      </section>
     </div>
   );
 }
