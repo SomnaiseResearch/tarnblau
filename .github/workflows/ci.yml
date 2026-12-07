@@ -70,6 +70,8 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
         run: npm run build --workspace @forget-me/web
+      - name: Check that the client uses no browser storage
+        run: node --disable-warning=ExperimentalWarning scripts/check-client-bundle.ts
 
   images:
     name: Container images
