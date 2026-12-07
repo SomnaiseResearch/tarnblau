@@ -152,7 +152,7 @@ export function memoryTransport(): MailTransport & { sent: OutboundMessage[] } {
  * Picks the transport from the environment: `TB_MAIL_TRANSPORT` is `smtp` (with `TB_SMTP_URL`), `resend`
  * (with `TB_RESEND_API_KEY`) or `memory`.
  */
-export function transportFromEnv(env: NodeJS.ProcessEnv = process.env, prefix = 'FM'): MailTransport {
+export function transportFromEnv(env: NodeJS.ProcessEnv = process.env, prefix = 'TB'): MailTransport {
   const kind = env[`${prefix}_MAIL_TRANSPORT`] ?? 'smtp';
   if (kind === 'smtp') {
     const url = env[`${prefix}_SMTP_URL`];

@@ -3,7 +3,13 @@ import type { AddressInfo } from 'node:net';
 import { simpleParser } from 'mailparser';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { memoryTransport, type OutboundMessage, resendTransport, smtpTransport } from '../src/index.ts';
+import {
+  memoryTransport,
+  type OutboundMessage,
+  resendTransport,
+  smtpTransport,
+  transportFromEnv,
+} from '../src/index.ts';
 
 const html = '<!DOCTYPE html><html lang="en"><body><p>Hello <b>Mika</b></p></body></html>';
 const message: OutboundMessage = {
@@ -103,5 +109,13 @@ describe('memory transport', () => {
     const transport = memoryTransport();
     await transport.send(message);
     expect(transport.sent[0]?.html).toBe(html);
+  });
+});
+
+describe('transport from the environment', () => {
+  it('reads the TB_ settings', () => {
+    expect(transportFromEnv({ TB_MAIL_TRANSPORT: 'memory' })).toBeTruthy();
+    expect(() => transportFromEnv({})).toThrow('TB_SMTP_URL is not set');
+    expect(() => transportFromEnv({ TB_MAIL_TRANSPORT: 'resend' })).toThrow('TB_RESEND_API_KEY is not set');
   });
 });

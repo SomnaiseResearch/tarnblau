@@ -190,6 +190,12 @@ describe('renderLetter', () => {
     expect(output).not.toContain('class="btn');
   });
 
+  it('sets the request reference of a letter in monospace', () => {
+    const value = typeset('Referenz TB-7Q2K-9XRT im Betreff', { legal: true }).value;
+    expect(value).toContain('class="m"');
+    expect(value).toContain('>TB-7Q2K-9XRT</span>');
+  });
+
   it('keeps citations together and lets addresses break after @', () => {
     expect(typeset('nach Art. 17 DSGVO und Art. 21 Abs. 2', { legal: true }).value).toBe(
       'nach <span style="white-space:nowrap">Art. 17 DSGVO</span> und <span style="white-space:nowrap">Art. 21</span> <span style="white-space:nowrap">Abs. 2</span>',
