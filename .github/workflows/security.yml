@@ -31,6 +31,9 @@ jobs:
           persist-credentials: false
       - name: Reject credential-bearing URIs across reachable history
         run: python .github/scripts/check_history_credential_uris.py
+      # The broker catalog is public reference data. Its web form URLs (OneTrust UUIDs) and old evidence quotes
+      # (Cloudflare e-mail protection codes) trip generic detectors, so those paths are excluded here; the Trivy
+      # secret scan below still covers them in the current tree.
       - name: Scan every reachable commit without credential verification
         uses: trufflesecurity/trufflehog@363923b901c911a9164f50b6c423f47c15372b1c # v3.97.4
         with:
@@ -38,7 +41,9 @@ jobs:
           base: ""
           head: ${{ github.sha }}
           version: 3.97.4
-          extra_args: --no-verification --results=verified,unknown,unverified --exclude-detectors=URI
+          extra_args: >-
+            --no-verification --results=verified,unknown,unverified --exclude-detectors=URI
+            --exclude-paths=.github/trufflehog-exclude-paths.txt
 
   secrets:
     name: Repository secret scan

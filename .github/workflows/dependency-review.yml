@@ -22,7 +22,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Dependency review needs GitHub Advanced Security on private repositories. Until the repository is public,
+      # the job audits the whole lockfile instead (high and critical advisories; Trivy covers critical ones too).
       - name: Review dependency changes
+        if: ${{ !github.event.repository.private }}
         uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
           fail-on-severity: moderate
+      - name: Audit locked dependencies (private repository)
+        if: ${{ github.event.repository.private }}
+        run: npm audit --package-lock-only --audit-level=high

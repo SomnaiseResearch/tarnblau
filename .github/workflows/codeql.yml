@@ -33,6 +33,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Code scanning needs GitHub Advanced Security on private repositories. There the results stay in the job
+      # and check_sarif.py fails it on any error or warning, so the gate holds before the repository is public.
+      - name: Check repository visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: echo "private=$(gh api "repos/$REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
       - name: Initialize CodeQL
         uses: github/codeql-action/init@b96794f015dfd88f77b49b1c93e0fa7110f94c63 # v4.38.0
         with:
@@ -43,3 +51,9 @@ jobs:
         uses: github/codeql-action/analyze@b96794f015dfd88f77b49b1c93e0fa7110f94c63 # v4.38.0
         with:
           category: "/language:${{ matrix.language }}"
+          upload: ${{ steps.visibility.outputs.private == 'true' && 'never' || 'always' }}
+          upload-database: ${{ steps.visibility.outputs.private != 'true' }}
+          output: sarif-results
+      - name: Fail on findings (private repository)
+        if: steps.visibility.outputs.private == 'true'
+        run: python3 .github/scripts/check_sarif.py sarif-results
