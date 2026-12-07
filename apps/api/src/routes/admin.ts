@@ -1,5 +1,5 @@
-import { findReference, referenceTail, replyLabels } from '@forget-me/core';
-import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, profiles, requests } from '@forget-me/db';
+import { findReference, referenceTail, replyLabels } from '@tarnblau/core';
+import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, profiles, requests } from '@tarnblau/db';
 import {
   AccountError,
   audit,
@@ -11,7 +11,7 @@ import {
   QUEUES,
   removeIdentifier,
   revokeAuthorization,
-} from '@forget-me/platform';
+} from '@tarnblau/platform';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';

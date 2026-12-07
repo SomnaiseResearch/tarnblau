@@ -1,4 +1,4 @@
-# Vergissmich catalog monitor
+# Tarnblau catalog monitor
 
 Checks the broker catalog against the outside world once a day:
 
@@ -23,7 +23,7 @@ The operator console lists paused brokers and failing checks. Background: [ADR 5
 | `FM_MONITOR_BROKERS` | | Comma-separated broker ids to check only those |
 | `FM_MONITOR_ONCE` | `0` | `1` runs once and exits |
 | `FM_MONITOR_HOST_DELAY_MS`, `FM_MONITOR_WORKERS` | `2000`, `8` | Pause between requests to one host, hosts checked in parallel |
-| `FM_PUBLIC_ORIGIN` | | Contact URL in the user agent `ForgetMeCatalogMonitor/0.1 (+...)` |
+| `FM_PUBLIC_ORIGIN` | | Contact URL in the user agent `TarnblauCatalogMonitor/0.1 (+...)` |
 
 ## Development
 

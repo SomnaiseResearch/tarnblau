@@ -1,5 +1,5 @@
-import { users } from '@forget-me/db';
-import { audit, digestUnsubscribeValid } from '@forget-me/platform';
+import { users } from '@tarnblau/db';
+import { audit, digestUnsubscribeValid } from '@tarnblau/platform';
 import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { ApiEnv } from '../context.ts';

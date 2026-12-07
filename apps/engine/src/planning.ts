@@ -1,7 +1,7 @@
-import { transferBasis } from '@forget-me/catalog';
-import { addMonths, isCreditBureau, type PlannedRequest, planRequests, uuidv7 } from '@forget-me/core';
-import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@forget-me/db';
-import { currentAuthorization, loadSubject, QUEUES } from '@forget-me/platform';
+import { transferBasis } from '@tarnblau/catalog';
+import { addMonths, isCreditBureau, type PlannedRequest, planRequests, uuidv7 } from '@tarnblau/core';
+import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
+import { currentAuthorization, loadSubject, QUEUES } from '@tarnblau/platform';
 import { and, asc, eq, inArray, lte } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { latestRequest, recordEvent } from './state.ts';

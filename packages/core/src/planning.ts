@@ -6,7 +6,7 @@ import {
   euCountries,
   type IdentifierKind,
   transferBasis,
-} from '@forget-me/catalog';
+} from '@tarnblau/catalog';
 import { type LetterLanguage, letterLanguages } from './letters/types.ts';
 import type { PostalAddress } from './normalize.ts';
 

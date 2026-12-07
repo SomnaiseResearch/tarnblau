@@ -4,7 +4,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-use forget_me_vault::{config, http, log};
+use tarnblau_vault::{config, http, log};
 use serde_json::json;
 
 fn main() -> ExitCode {
@@ -89,7 +89,7 @@ async fn shutdown() {
     let _ = interrupt.await;
 }
 
-/// `forget-me-vault healthcheck`: exits 0 when the local vault answers /healthz. Used by the container healthcheck,
+/// `tarnblau-vault healthcheck`: exits 0 when the local vault answers /healthz. Used by the container healthcheck,
 /// because the distroless image has no shell or curl.
 fn healthcheck() -> ExitCode {
     let bind = std::env::var("FM_VAULT_BIND").unwrap_or_else(|_| config::DEFAULT_BIND.to_owned());

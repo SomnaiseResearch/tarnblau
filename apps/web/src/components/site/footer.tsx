@@ -1,4 +1,4 @@
-import { countryNames, countrySlugs } from '@forget-me/catalog';
+import { countryNames, countrySlugs } from '@tarnblau/catalog';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';

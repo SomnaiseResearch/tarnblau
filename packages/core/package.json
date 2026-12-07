@@ -1,5 +1,5 @@
 {
-  "name": "@forget-me/core",
+  "name": "@tarnblau/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@forget-me/catalog": "0.1.0",
+    "@tarnblau/catalog": "0.1.0",
     "libphonenumber-js": "1.13.18",
     "zod": "4.6.7"
   }

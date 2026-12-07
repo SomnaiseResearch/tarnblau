@@ -30,7 +30,7 @@ const children = services.map(([name, args, color]) => {
   return child;
 });
 
-const web = spawn('npm', ['run', 'dev', '--workspace', '@forget-me/web'], { stdio: 'inherit' });
+const web = spawn('npm', ['run', 'dev', '--workspace', '@tarnblau/web'], { stdio: 'inherit' });
 children.push(web);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

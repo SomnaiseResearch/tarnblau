@@ -7,7 +7,7 @@ import {
   eeaCountries,
   euCountries,
   residenceCountries,
-} from '@forget-me/catalog';
+} from '@tarnblau/catalog';
 import type { Locale } from '@/i18n/routing';
 
 const gdpr = new Set<string>([...euCountries, ...eeaCountries]);

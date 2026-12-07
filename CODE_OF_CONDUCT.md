@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We pledge to make participation in the Vergissmich community a harassment-free
+We pledge to make participation in the Tarnblau community a harassment-free
 experience for everyone, regardless of age, body size, visible or invisible
 disability, ethnicity, sex characteristics, gender identity and expression,
 level of experience, education, socioeconomic status, nationality, personal

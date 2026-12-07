@@ -8,7 +8,7 @@ const input = {
   country: 'DE' as const,
   california: false,
   includeNewBrokers: true,
-  agent: { name: 'Somnaise Research', address: 'Example Street 1, 12345 Example City, Germany', brand: 'Vergissmich' },
+  agent: { name: 'Somnaise Research', address: 'Example Street 1, 12345 Example City, Germany', brand: 'Tarnblau' },
   locale: 'de' as const,
 };
 
@@ -73,9 +73,7 @@ describe('authorization', () => {
     const text = authorizationText('de', own);
     expect(text.title).toBe('Bestätigung');
     expect(text.paragraphs.join(' ')).not.toContain('bevollmächtige');
-    expect(text.paragraphs.join(' ')).toContain(
-      'Ich betreibe Forget Me selbst'.replace('Forget Me', input.agent.brand),
-    );
+    expect(text.paragraphs.join(' ')).toContain('Ich betreibe Tarnblau selbst'.replace('Tarnblau', input.agent.brand));
   });
 
   it('records how the document was signed', () => {

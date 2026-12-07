@@ -1,4 +1,4 @@
-import type { IdentifierKind } from '@forget-me/catalog';
+import type { IdentifierKind } from '@tarnblau/catalog';
 
 export const letterLanguages = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl'] as const;
 export type LetterLanguage = (typeof letterLanguages)[number];
@@ -10,7 +10,7 @@ export type LetterKind = 'request' | 'followup' | 'identity-reply';
  */
 export interface Agent {
   name: string;
-  /** Name of the service as the person knows it, for example "Vergissmich"; the operator's name when not set. */
+  /** Name of the service as the person knows it, for example "Tarnblau"; the operator's name when not set. */
   brand?: string;
   address: string;
   email: string;

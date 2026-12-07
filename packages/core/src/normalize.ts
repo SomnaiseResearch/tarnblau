@@ -1,4 +1,4 @@
-import type { Country } from '@forget-me/catalog';
+import type { Country } from '@tarnblau/catalog';
 import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js';
 
 /** Canonical forms used for blind indexes and duplicate detection. */

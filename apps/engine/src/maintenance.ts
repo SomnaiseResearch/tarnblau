@@ -1,6 +1,6 @@
-import { addMonths } from '@forget-me/core';
-import { auditEvents, enqueue, identifiers, jobs, messages, users } from '@forget-me/db';
-import { cleanupExpired, QUEUES } from '@forget-me/platform';
+import { addMonths } from '@tarnblau/core';
+import { auditEvents, enqueue, identifiers, jobs, messages, users } from '@tarnblau/db';
+import { cleanupExpired, QUEUES } from '@tarnblau/platform';
 import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { dueProfiles } from './planning.ts';

@@ -1,6 +1,6 @@
-import { messages } from '@forget-me/db';
-import { memoryLogger, type Vault } from '@forget-me/platform';
-import { createTestPlatform } from '@forget-me/platform/testing';
+import { messages } from '@tarnblau/db';
+import { memoryLogger, type Vault } from '@tarnblau/platform';
+import { createTestPlatform } from '@tarnblau/platform/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { afterIngestFrom, drainInbox, type InboxClient } from '../src/imap.ts';

@@ -1,4 +1,4 @@
-import { countrySlugs } from '@forget-me/catalog';
+import { countrySlugs } from '@tarnblau/catalog';
 import type { MetadataRoute } from 'next';
 import { getPathname } from '@/i18n/navigation';
 import { type Locale, routing } from '@/i18n/routing';

@@ -1,6 +1,6 @@
-import { type CaseOutcome, type ReplyLabel, replyLabels } from '@forget-me/core';
-import type { Job, JobHandler } from '@forget-me/db';
-import { QUEUES } from '@forget-me/platform';
+import { type CaseOutcome, type ReplyLabel, replyLabels } from '@tarnblau/core';
+import type { Job, JobHandler } from '@tarnblau/db';
+import { QUEUES } from '@tarnblau/platform';
 import { composeFollowup, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';

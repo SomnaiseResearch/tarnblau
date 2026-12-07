@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { brokersFor, type Country } from '@forget-me/catalog';
-import { uuidv7 } from '@forget-me/core';
-import { authorizations, type Db, profiles } from '@forget-me/db';
-import { AUTHORIZATION_VERSION, type DrawnSignature, renderAuthorizationPdf } from '@forget-me/documents';
-import { decryptField, decryptFieldBytes, encryptField } from '@forget-me/security';
+import { brokersFor, type Country } from '@tarnblau/catalog';
+import { uuidv7 } from '@tarnblau/core';
+import { authorizations, type Db, profiles } from '@tarnblau/db';
+import { AUTHORIZATION_VERSION, type DrawnSignature, renderAuthorizationPdf } from '@tarnblau/documents';
+import { decryptField, decryptFieldBytes, encryptField } from '@tarnblau/security';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { AccountError } from './accounts.ts';
 import { agentFrom, type Config } from './config.ts';

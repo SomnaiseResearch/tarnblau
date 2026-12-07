@@ -1,5 +1,5 @@
-import type { Broker } from '@forget-me/catalog';
-import { requestReference, TERMS_VERSION, uuidv7 } from '@forget-me/core';
+import type { Broker } from '@tarnblau/catalog';
+import { requestReference, TERMS_VERSION, uuidv7 } from '@tarnblau/core';
 import {
   auditEvents,
   authorizations,
@@ -10,8 +10,8 @@ import {
   messages,
   requests,
   users,
-} from '@forget-me/db';
-import { visibleText } from '@forget-me/mail/testing';
+} from '@tarnblau/db';
+import { visibleText } from '@tarnblau/mail/testing';
 import {
   addIdentifier,
   digestUnsubscribeUrl,
@@ -22,9 +22,9 @@ import {
   type OutboundContent,
   QUEUES,
   SYSTEM_SUBJECT,
-} from '@forget-me/platform';
-import { createTestPlatform } from '@forget-me/platform/testing';
-import { base32Decode, hotp } from '@forget-me/security';
+} from '@tarnblau/platform';
+import { createTestPlatform } from '@tarnblau/platform/testing';
+import { base32Decode, hotp } from '@tarnblau/security';
 import { desc, eq, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -147,7 +147,7 @@ describe('sign-up and sign-in', () => {
       code: await lastCode(),
     });
     expect(verified.body).toEqual({ status: 'signed-in' });
-    expect(client.cookie).toMatch(/^fm_session=/);
+    expect(client.cookie).toMatch(/^tb_session=/);
     const session = await client.call('GET', '/api/auth/session');
     expect(session.body.user).toMatchObject({ email: 'mika@example.org', verified: true, mfa: false, locale: 'de' });
   });
@@ -182,7 +182,7 @@ describe('sign-up and sign-in', () => {
     const response = await client.call('GET', '/api/profile');
     expect(response.status).toBe(200);
     const header = response.headers.get('set-cookie') ?? '';
-    expect(header).toMatch(/^fm_session=/);
+    expect(header).toMatch(/^tb_session=/);
     const maxAge = Number(/Max-Age=(\d+)/.exec(header)?.[1]);
     expect(maxAge).toBeGreaterThan(14 * 86_400 - 120);
     expect(maxAge).toBeLessThanOrEqual(14 * 86_400);
@@ -199,7 +199,7 @@ describe('sign-up and sign-in', () => {
       locale: 'en',
     });
     expect(result).toMatchObject({ status: 202, body: { status: 'verification-sent' } });
-    expect((await lastMail()).subject).toBe('Registrierungsversuch bei Vergissmich');
+    expect((await lastMail()).subject).toBe('Registrierungsversuch bei Tarnblau');
   });
 
   it('rejects weak passwords, cross-origin writes and wrong credentials', async () => {
@@ -459,7 +459,7 @@ describe('mail that matched no request', () => {
     const mailId = uuidv7();
     const content: InboundContent = {
       from: 'privacy@other-domain.example',
-      to: ['support@vergissmich.example'],
+      to: ['support@tarnblau.example'],
       cc: [],
       subject: `Your request ${reference}`,
       text: 'We have deleted the data.',
@@ -483,7 +483,7 @@ describe('mail that matched no request', () => {
     const shown = await operator.call('GET', `/api/admin/messages/${mailId}`);
     expect(shown.body).toMatchObject({ subject: `Your request ${reference}`, reference });
     expect(
-      (await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference: 'FM-0000-0000' })).status,
+      (await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference: 'TB-0000-0000' })).status,
     ).toBe(422);
     const assigned = await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference });
     expect(assigned).toMatchObject({ status: 202, body: { status: 'assigned', caseId } });

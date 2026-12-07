@@ -26,8 +26,8 @@ COPY packages/security/package.json packages/security/
 
 FROM manifests AS server-deps
 RUN npm ci --omit=dev --no-audit --no-fund \
-      --workspace @forget-me/api --workspace @forget-me/engine \
-      --workspace @forget-me/dispatcher --workspace @forget-me/inbound
+      --workspace @tarnblau/api --workspace @tarnblau/engine \
+      --workspace @tarnblau/dispatcher --workspace @tarnblau/inbound
 
 FROM manifests AS build-deps
 RUN npm ci --include=dev --no-audit --no-fund
@@ -37,7 +37,7 @@ FROM build-deps AS web-build
 ARG FM_SOURCE_REVISION=
 ENV FM_SOURCE_REVISION=${FM_SOURCE_REVISION}
 COPY . .
-RUN npm run build --workspace @forget-me/web
+RUN npm run build --workspace @tarnblau/web
 
 FROM base AS server
 COPY --from=server-deps /app/node_modules ./node_modules

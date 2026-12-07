@@ -1,6 +1,6 @@
 # Governance
 
-Vergissmich is an open-source project stewarded through the [SomnaiseResearch GitHub organisation](https://github.com/SomnaiseResearch).
+Tarnblau is an open-source project stewarded through the [SomnaiseResearch GitHub organisation](https://github.com/SomnaiseResearch).
 This file governs the source tree. A hosted service operated by Somnaise Research, its commercial terms and its
 production infrastructure are not governed by this repository.
 

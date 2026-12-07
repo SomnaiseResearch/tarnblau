@@ -1,11 +1,11 @@
-import { catalogStats } from '@forget-me/catalog';
+import { catalogStats } from '@tarnblau/catalog';
 import pkg from '../../package.json' with { type: 'json' };
 
 /** Site-wide settings. Brand and origin are fixed at build time; operator details are read at request time. */
 export const site = {
-  brand: process.env.FM_BRAND_NAME ?? 'Vergissmich',
+  brand: process.env.FM_BRAND_NAME ?? 'Tarnblau',
   origin: (process.env.FM_PUBLIC_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, ''),
-  github: 'https://github.com/SomnaiseResearch/forget-me',
+  github: 'https://github.com/SomnaiseResearch/tarnblau',
   organization: 'Somnaise Research',
   license: 'Apache-2.0',
   letterLanguages: 7,

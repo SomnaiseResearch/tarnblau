@@ -1,6 +1,6 @@
-import type { Broker } from '@forget-me/catalog';
-import type { Db } from '@forget-me/db';
-import type { Config, Logger, Vault } from '@forget-me/platform';
+import type { Broker } from '@tarnblau/catalog';
+import type { Db } from '@tarnblau/db';
+import type { Config, Logger, Vault } from '@tarnblau/platform';
 
 /** Everything an engine handler needs. Injected so tests can run against PGlite with a fixed clock. */
 export interface EngineContext {

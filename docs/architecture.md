@@ -1,6 +1,6 @@
 # Architecture
 
-Vergissmich is a set of small services around one Postgres database. The web app and the API serve people; the engine,
+Tarnblau is a set of small services around one Postgres database. The web app and the API serve people; the engine,
 the dispatcher and the inbound service do the work in the background; the vault holds the master keys; the catalog
 monitor keeps an eye on the brokers.
 

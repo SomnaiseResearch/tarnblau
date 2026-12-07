@@ -1,6 +1,6 @@
-import { addMonths, type CaseOutcome, planRequests, responseDeadline, uuidv7 } from '@forget-me/core';
-import { cases, type Db, enqueue, profiles, requests } from '@forget-me/db';
-import { loadSubject, QUEUES } from '@forget-me/platform';
+import { addMonths, type CaseOutcome, planRequests, responseDeadline, uuidv7 } from '@tarnblau/core';
+import { cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
+import { loadSubject, QUEUES } from '@tarnblau/platform';
 import { eq } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { excludedBrokers, pausedBrokers } from './planning.ts';

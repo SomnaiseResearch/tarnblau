@@ -1,4 +1,4 @@
-import type { MailSettings } from '@forget-me/mail/html';
+import type { MailSettings } from '@tarnblau/mail/html';
 import { z } from 'zod';
 
 /**
@@ -8,10 +8,10 @@ import { z } from 'zod';
 const schema = z
   .object({
     FM_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    DATABASE_URL: z.string().min(1).default('postgres://forgetme:forgetme@localhost:55432/forgetme'),
+    DATABASE_URL: z.string().min(1).default('postgres://tarnblau:tarnblau@localhost:55432/tarnblau'),
     FM_PUBLIC_ORIGIN: z.url().default('http://localhost:3000'),
-    FM_BRAND_NAME: z.string().min(1).max(60).default('Vergissmich'),
-    FM_OPERATOR_NAME: z.string().min(1).max(160).default('Vergissmich (local development)'),
+    FM_BRAND_NAME: z.string().min(1).max(60).default('Tarnblau'),
+    FM_OPERATOR_NAME: z.string().min(1).max(160).default('Tarnblau (local development)'),
     FM_OPERATOR_ADDRESS: z.string().min(1).max(300).default('Address not configured'),
     FM_OPERATOR_EMAIL: z.email().default('privacy@localhost.test'),
     FM_OPERATOR_WEBSITE: z.url().optional(),

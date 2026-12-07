@@ -1,4 +1,4 @@
-import { countryNames, countrySlugs } from '@forget-me/catalog';
+import { countryNames, countrySlugs } from '@tarnblau/catalog';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';

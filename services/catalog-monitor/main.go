@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const productToken = "ForgetMeCatalogMonitor"
+const productToken = "TarnblauCatalogMonitor"
 
 type config struct {
 	databaseURL string
@@ -42,7 +42,7 @@ func loadConfig() config {
 		pauseAfter:  number("FM_MONITOR_PAUSE_AFTER", 2),
 		httpChecks:  env("FM_MONITOR_HTTP", "1") == "1",
 		once:        env("FM_MONITOR_ONCE", "0") == "1",
-		contact:     env("FM_PUBLIC_ORIGIN", "https://github.com/SomnaiseResearch/forget-me"),
+		contact:     env("FM_PUBLIC_ORIGIN", "https://github.com/SomnaiseResearch/tarnblau"),
 		hostDelay:   time.Duration(number("FM_MONITOR_HOST_DELAY_MS", 2000)) * time.Millisecond,
 		workers:     number("FM_MONITOR_WORKERS", 8),
 		only:        idSet(os.Getenv("FM_MONITOR_BROKERS")),

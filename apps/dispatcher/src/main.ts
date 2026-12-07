@@ -1,14 +1,14 @@
 import { hostname } from 'node:os';
-import { connect, runWorker } from '@forget-me/db';
-import { transportFromEnv } from '@forget-me/mail';
-import { createLogger, loadConfig, QUEUES, Vault } from '@forget-me/platform';
-import { serviceKeysFromEnv } from '@forget-me/security';
+import { connect, runWorker } from '@tarnblau/db';
+import { transportFromEnv } from '@tarnblau/mail';
+import { createLogger, loadConfig, QUEUES, Vault } from '@tarnblau/platform';
+import { serviceKeysFromEnv } from '@tarnblau/security';
 import { type DispatcherContext, sendMessage } from './send.ts';
 
 /** Dispatcher service: delivers queued messages through the configured mail transport. Scale it horizontally. */
 const config = loadConfig();
 const logger = createLogger('dispatcher');
-const database = connect(config.DATABASE_URL, { application: 'forget-me-dispatcher' });
+const database = connect(config.DATABASE_URL, { application: 'tarnblau-dispatcher' });
 const ctx: DispatcherContext = {
   db: database.db,
   vault: new Vault(database.db, serviceKeysFromEnv()),

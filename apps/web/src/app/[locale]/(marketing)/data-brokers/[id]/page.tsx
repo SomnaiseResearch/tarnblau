@@ -6,7 +6,7 @@ import {
   dataCategoryLabels,
   identifierLabels,
   transferBasis,
-} from '@forget-me/catalog';
+} from '@tarnblau/catalog';
 import { ArrowRightIcon, ExternalLinkIcon, MailIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';

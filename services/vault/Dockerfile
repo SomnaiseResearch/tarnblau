@@ -11,11 +11,11 @@ RUN mkdir src && echo 'fn main() {}' > src/main.rs && touch src/lib.rs && cargo 
 COPY src ./src
 COPY examples ./examples
 COPY testdata ./testdata
-RUN cargo test --release --locked && cargo build --release --locked --bin forget-me-vault
+RUN cargo test --release --locked && cargo build --release --locked --bin tarnblau-vault
 
 FROM ${RUNTIME_IMAGE}
-COPY --from=build /src/target/release/forget-me-vault /usr/local/bin/forget-me-vault
+COPY --from=build /src/target/release/tarnblau-vault /usr/local/bin/tarnblau-vault
 ENV FM_VAULT_BIND=0.0.0.0:4010
 EXPOSE 4010
 USER nonroot
-ENTRYPOINT ["/usr/local/bin/forget-me-vault"]
+ENTRYPOINT ["/usr/local/bin/tarnblau-vault"]

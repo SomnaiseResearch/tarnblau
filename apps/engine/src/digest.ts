@@ -1,4 +1,4 @@
-import { caseEvents, type Db, users } from '@forget-me/db';
+import { caseEvents, type Db, users } from '@tarnblau/db';
 import {
   type IconName,
   type MailSettings,
@@ -7,8 +7,8 @@ import {
   type SiteLocale,
   siteLocale,
   siteUrl,
-} from '@forget-me/mail';
-import { digestUnsubscribeUrl, mailSettings, queueNotification, userEmail } from '@forget-me/platform';
+} from '@tarnblau/mail';
+import { digestUnsubscribeUrl, mailSettings, queueNotification, userEmail } from '@tarnblau/platform';
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
 

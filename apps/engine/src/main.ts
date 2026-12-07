@@ -1,8 +1,8 @@
 import { hostname } from 'node:os';
-import { brokerById, brokers } from '@forget-me/catalog';
-import { connect, enqueue, runMigrations, runWorker } from '@forget-me/db';
-import { createLogger, loadConfig, QUEUES, Vault } from '@forget-me/platform';
-import { serviceKeysFromEnv } from '@forget-me/security';
+import { brokerById, brokers } from '@tarnblau/catalog';
+import { connect, enqueue, runMigrations, runWorker } from '@tarnblau/db';
+import { createLogger, loadConfig, QUEUES, Vault } from '@tarnblau/platform';
+import { serviceKeysFromEnv } from '@tarnblau/security';
 import type { EngineContext } from './context.ts';
 import { engineHandlers } from './handlers.ts';
 
@@ -12,7 +12,7 @@ import { engineHandlers } from './handlers.ts';
  */
 const config = loadConfig();
 const logger = createLogger('engine');
-const database = connect(config.DATABASE_URL, { application: 'forget-me-engine' });
+const database = connect(config.DATABASE_URL, { application: 'tarnblau-engine' });
 if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const vault = new Vault(database.db, serviceKeysFromEnv());
 const ctx: EngineContext = {

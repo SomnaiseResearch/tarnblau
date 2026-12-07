@@ -15,11 +15,11 @@ import {
 
 const raw = [
   'From: Privacy Team <privacy@broker.example>',
-  'To: r-abcdefghijklmnopqrst@in.vergissmich.example',
-  'Subject: Re: Erasure request · FM-ABCD-EFGH',
+  'To: r-abcdefghijklmnopqrst@in.tarnblau.example',
+  'Subject: Re: Erasure request · TB-ABCD-EFGH',
   'Message-ID: <reply-1@broker.example>',
-  'In-Reply-To: <req-1@vergissmich.example>',
-  'References: <req-1@vergissmich.example>',
+  'In-Reply-To: <req-1@tarnblau.example>',
+  'References: <req-1@tarnblau.example>',
   'Authentication-Results: mx.example; dkim=pass header.d=broker.example; spf=pass; dmarc=pass',
   'Content-Type: text/plain; charset=utf-8',
   '',
@@ -31,14 +31,14 @@ describe('inbound parsing', () => {
   it('parses raw mail with threading and authentication results', async () => {
     const mail = await parseRawMail(raw);
     expect(mail.from).toBe('privacy@broker.example');
-    expect(mail.to).toEqual(['r-abcdefghijklmnopqrst@in.vergissmich.example']);
-    expect(mail.inReplyTo).toBe('<req-1@vergissmich.example>');
-    expect(mail.references).toEqual(['<req-1@vergissmich.example>']);
+    expect(mail.to).toEqual(['r-abcdefghijklmnopqrst@in.tarnblau.example']);
+    expect(mail.inReplyTo).toBe('<req-1@tarnblau.example>');
+    expect(mail.references).toEqual(['<req-1@tarnblau.example>']);
     expect(mail.text).toBe('Your data has been deleted.');
     expect(mail.authentication).toEqual({ dkim: 'pass', dmarc: 'pass', spf: 'pass' });
-    expect(replyTokenFrom(mail.to, 'in.vergissmich.example')).toBe('abcdefghijklmnopqrst');
+    expect(replyTokenFrom(mail.to, 'in.tarnblau.example')).toBe('abcdefghijklmnopqrst');
     expect(replyTokenFrom(mail.to, 'other.example')).toBeNull();
-    expect(replyAddress('abcdefghijklmnopqrst', 'in.vergissmich.example')).toBe(mail.to[0]);
+    expect(replyAddress('abcdefghijklmnopqrst', 'in.tarnblau.example')).toBe(mail.to[0]);
   });
 
   it('decodes character references once and never throws on bad ones', () => {
@@ -63,17 +63,17 @@ describe('inbound parsing', () => {
     expect((await parseRawMail(fixture('dsn-postfix-failed.eml'))).delivery).toEqual({
       action: 'failed',
       status: '5.1.1',
-      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ab@letters.forgetme.test>',
+      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ab@letters.tarnblau.test>',
     });
     expect((await parseRawMail(fixture('dsn-gmail-delayed.eml'))).delivery).toEqual({
       action: 'delayed',
       status: '4.4.1',
-      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ac@letters.forgetme.test>',
+      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ac@letters.tarnblau.test>',
     });
     expect((await parseRawMail(fixture('dsn-exchange-failed.eml'))).delivery).toEqual({
       action: 'failed',
       status: '5.1.10',
-      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ad@letters.forgetme.test>',
+      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ad@letters.tarnblau.test>',
     });
     expect((await parseRawMail(raw)).delivery).toBeNull();
   });
@@ -85,17 +85,17 @@ describe('inbound parsing', () => {
     const mail = fromResendReceived({
       object: 'email',
       from: 'Privacy <privacy@broker.example>',
-      to: ['r-abcdefghijklmnopqrst@in.vergissmich.example'],
+      to: ['r-abcdefghijklmnopqrst@in.tarnblau.example'],
       subject: 'Re: x',
       text: null,
       html: '<div>No data found</div>',
-      headers: { 'In-Reply-To': '<req-1@vergissmich.example>' },
+      headers: { 'In-Reply-To': '<req-1@tarnblau.example>' },
       authentication: { dkim: 'pass', dmarc: 'pass' },
       attachments: [],
     });
     expect(mail.from).toBe('privacy@broker.example');
     expect(mail.text).toBe('No data found');
-    expect(mail.inReplyTo).toBe('<req-1@vergissmich.example>');
+    expect(mail.inReplyTo).toBe('<req-1@tarnblau.example>');
     expect(mail.authentication.dmarc).toBe('pass');
   });
 });
@@ -126,7 +126,7 @@ describe('webhook signatures', () => {
   it('records messages in the memory transport', async () => {
     const transport = memoryTransport();
     await transport.send({
-      from: { name: 'Vergissmich', address: 'requests@vergissmich.example' },
+      from: { name: 'Tarnblau', address: 'requests@tarnblau.example' },
       to: ['privacy@broker.example'],
       subject: 's',
       text: 't',

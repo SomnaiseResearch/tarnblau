@@ -24,7 +24,7 @@ export function connect(
   const pool = new pg.Pool({
     connectionString: url,
     max: options.max ?? 10,
-    application_name: options.application ?? 'forget-me',
+    application_name: options.application ?? 'tarnblau',
     idleTimeoutMillis: 30_000,
   });
   const db = drizzle(pool, { schema }) as unknown as Db;

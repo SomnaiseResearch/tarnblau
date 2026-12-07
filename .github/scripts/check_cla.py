@@ -13,7 +13,7 @@ import urllib.request
 from typing import Final
 
 CLA_VERSION: Final = "1.0"
-ACCEPTANCE: Final = f"I have read and agree to the Vergissmich CLA v{CLA_VERSION}."
+ACCEPTANCE: Final = f"I have read and agree to the Tarnblau CLA v{CLA_VERSION}."
 STATUS_CONTEXT: Final = "CLA / acceptance"
 EXEMPT_AUTHORS: Final = frozenset({"dependabot[bot]"})
 # Marks the one reminder this workflow posts, so a pull request never collects a

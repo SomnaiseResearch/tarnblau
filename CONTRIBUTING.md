@@ -1,4 +1,4 @@
-# Contributing to Vergissmich
+# Contributing to Tarnblau
 
 Thank you for helping people get their data back. Bug fixes, tests, documentation, translations, catalog entries and
 well-bounded features are all welcome.
@@ -10,7 +10,7 @@ All participation follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report vuln
 
 - **Add or correct a data broker.** The most valuable contribution for many people. See [Catalog entries](#catalog-entries).
 - **Translate.** Interface strings live in `apps/web/messages/{en,de}.json`, letters in `packages/core/src/letters/`.
-- **Pick an issue** labelled [`good first issue`](https://github.com/SomnaiseResearch/forget-me/labels/good%20first%20issue).
+- **Pick an issue** labelled [`good first issue`](https://github.com/SomnaiseResearch/tarnblau/labels/good%20first%20issue).
 
 Small fixes can go straight to a pull request. Open an issue or discussion first for a new dependency, a new external
 service, a schema change, a change to what is sent to brokers, or a legal claim.
@@ -53,7 +53,7 @@ npm run lint             # Biome: lint and format
 npm run typecheck        # every workspace
 npm test                 # Vitest, PGlite in-process Postgres, no Docker needed
 npm run catalog:check    # validates every broker file and the generated bundle
-npm run build --workspace @forget-me/web
+npm run build --workspace @tarnblau/web
 ```
 
 ## Repository layout
@@ -88,7 +88,7 @@ editor picks up `packages/catalog/schema/broker.schema.json`). Rules:
   address is valid even when the company prefers a form.
 - Summaries and notes in English and German, neutral and factual, without en or em dashes.
 - Respect `robots.txt` when you research, and never submit forms, create accounts or contact brokers for research.
-- After editing, run `npm run build --workspace @forget-me/catalog` and commit the regenerated bundle.
+- After editing, run `npm run build --workspace @tarnblau/catalog` and commit the regenerated bundle.
 
 ## Engineering standards
 

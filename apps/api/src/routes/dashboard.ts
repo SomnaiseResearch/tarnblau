@@ -1,6 +1,6 @@
-import type { Broker } from '@forget-me/catalog';
-import { caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@forget-me/db';
-import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@forget-me/platform';
+import type { Broker } from '@tarnblau/catalog';
+import { caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
+import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { type ApiEnv, ApiError } from '../context.ts';

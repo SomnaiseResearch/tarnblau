@@ -1,4 +1,4 @@
-import type { Db } from '@forget-me/db';
+import type { Db } from '@tarnblau/db';
 import {
   type MailSettings,
   type NoticeMail,
@@ -7,8 +7,8 @@ import {
   type SiteLocale,
   siteLocale,
   siteUrl,
-} from '@forget-me/mail/html';
-import { type Config, mailSettings, queueNotification, type Vault } from '@forget-me/platform';
+} from '@tarnblau/mail/html';
+import { type Config, mailSettings, queueNotification, type Vault } from '@tarnblau/platform';
 
 /**
  * Account e-mails in German and English, as HTML with a plain-text alternative of the same content. No tracking,

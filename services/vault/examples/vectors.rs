@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use forget_me_vault::keys::KeyRing;
+use tarnblau_vault::keys::KeyRing;
 use serde_json::json;
 use zeroize::Zeroizing;
 

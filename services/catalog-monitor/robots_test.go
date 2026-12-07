@@ -13,12 +13,12 @@ Disallow: /private
 Allow: /private/ok
 Disallow: /*.pdf$
 
-User-agent: ForgetMeCatalogMonitor
+User-agent: TarnblauCatalogMonitor
 User-agent: other
 Disallow: /forms
 Allow: /forms/opt-out
 `
-	named := parseRobots(body, "ForgetMeCatalogMonitor")
+	named := parseRobots(body, "TarnblauCatalogMonitor")
 	for path, want := range map[string]bool{
 		"/":                   true,
 		"/forms":              false,

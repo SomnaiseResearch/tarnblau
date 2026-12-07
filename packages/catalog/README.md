@@ -1,6 +1,6 @@
 # Broker catalog
 
-Every data broker Vergissmich knows is one JSON file in [`brokers/`](brokers). The schema lives in
+Every data broker Tarnblau knows is one JSON file in [`brokers/`](brokers). The schema lives in
 [`src/schema.ts`](src/schema.ts); editors pick up [`schema/broker.schema.json`](schema/broker.schema.json) for
 completion and validation.
 
@@ -62,7 +62,7 @@ completion and validation.
 ## Commands
 
 ```console
-npm run build --workspace @forget-me/catalog   # validate and regenerate generated/catalog.json and the JSON Schema
+npm run build --workspace @tarnblau/catalog   # validate and regenerate generated/catalog.json and the JSON Schema
 npm run catalog:check                          # what CI runs: fails on invalid files or an outdated bundle
 ```
 

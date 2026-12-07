@@ -58,7 +58,7 @@ try {
 
 if (check) {
   if (current !== bundle || currentSchema !== jsonSchema) {
-    console.error('generated/catalog.json is out of date. Run `npm run build --workspace @forget-me/catalog`.');
+    console.error('generated/catalog.json is out of date. Run `npm run build --workspace @tarnblau/catalog`.');
     process.exit(1);
   }
   console.log(`Catalog OK: ${brokers.length} brokers.`);

@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@forget-me/core';
+import { TERMS_VERSION } from '@tarnblau/core';
 import {
   auditEvents,
   authorizations,
@@ -9,7 +9,7 @@ import {
   requests,
   sessions,
   users,
-} from '@forget-me/db';
+} from '@tarnblau/db';
 import {
   audit,
   authorizationDocument,
@@ -22,7 +22,7 @@ import {
   type OutboundContent,
   replaceRecoveryCodes,
   userEmail,
-} from '@forget-me/platform';
+} from '@tarnblau/platform';
 import {
   decryptField,
   encryptField,
@@ -32,7 +32,7 @@ import {
   totpUri,
   verifyPassword,
   verifyTotp,
-} from '@forget-me/security';
+} from '@tarnblau/security';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -295,7 +295,7 @@ export const accountRoutes = new Hono<ApiEnv>()
         createdAt: row.createdAt,
       })),
     };
-    c.header('Content-Disposition', 'attachment; filename="forget-me-export.json"');
+    c.header('Content-Disposition', 'attachment; filename="tarnblau-export.json"');
     return c.json(exported);
   })
   .delete('/', async (c) => {

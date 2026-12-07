@@ -1,5 +1,5 @@
-import { createTestDb } from '@forget-me/db/testing';
-import { KeyRing, LocalCustodian } from '@forget-me/security';
+import { createTestDb } from '@tarnblau/db/testing';
+import { KeyRing, LocalCustodian } from '@tarnblau/security';
 import { loadConfig } from './config.ts';
 import { Vault } from './vault.ts';
 

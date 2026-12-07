@@ -11,7 +11,7 @@ services:
     environment:
       FM_MAIL_TLS: self-signed
     volumes:
-      - mail_ca:/run/forget-me/mail-ca
+      - mail_ca:/run/tarnblau/mail-ca
 
   mail-certs:
     environment:
@@ -19,9 +19,9 @@ services:
 
   inbound:
     environment:
-      NODE_EXTRA_CA_CERTS: /run/forget-me/mail-ca/ca.pem
+      NODE_EXTRA_CA_CERTS: /run/tarnblau/mail-ca/ca.pem
     volumes:
-      - mail_ca:/run/forget-me/mail-ca:ro
+      - mail_ca:/run/tarnblau/mail-ca:ro
     depends_on:
       mail:
         condition: service_healthy

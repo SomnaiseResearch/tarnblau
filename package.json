@@ -1,5 +1,5 @@
 {
-  "name": "forget-me",
+  "name": "tarnblau",
   "version": "0.1.0",
   "private": true,
   "description": "Open-source, EU-first service that removes personal data from data brokers automatically.",
@@ -20,10 +20,10 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "catalog:check": "npm run check --workspace @forget-me/catalog",
+    "catalog:check": "npm run check --workspace @tarnblau/catalog",
     "emails:preview": "node --disable-warning=ExperimentalWarning scripts/email-preview.ts",
-    "db:generate": "npm run generate --workspace @forget-me/db",
-    "db:migrate": "npm run migrate --workspace @forget-me/db",
+    "db:generate": "npm run generate --workspace @tarnblau/db",
+    "db:migrate": "npm run migrate --workspace @tarnblau/db",
     "keys": "node --no-warnings packages/security/src/cli/generate-keys.ts",
     "dev:infra": "docker compose -f compose.dev.yaml up -d"
   },

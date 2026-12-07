@@ -1,13 +1,13 @@
-import { brokerById, brokers } from '@forget-me/catalog';
-import { connect, runMigrations } from '@forget-me/db';
-import { createLogger, loadConfig, Vault } from '@forget-me/platform';
-import { serviceKeysFromEnv } from '@forget-me/security';
 import { serve } from '@hono/node-server';
+import { brokerById, brokers } from '@tarnblau/catalog';
+import { connect, runMigrations } from '@tarnblau/db';
+import { createLogger, loadConfig, Vault } from '@tarnblau/platform';
+import { serviceKeysFromEnv } from '@tarnblau/security';
 import { createApp } from './app.ts';
 
 const config = loadConfig();
 const logger = createLogger('api');
-const database = connect(config.DATABASE_URL, { application: 'forget-me-api' });
+const database = connect(config.DATABASE_URL, { application: 'tarnblau-api' });
 if (process.env.FM_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const app = createApp({
   db: database.db,

@@ -36,7 +36,7 @@ const config: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, '../../'),
   reactStrictMode: true,
   poweredByHeader: false,
-  transpilePackages: ['@forget-me/catalog'],
+  transpilePackages: ['@tarnblau/catalog'],
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

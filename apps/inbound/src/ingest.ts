@@ -1,7 +1,7 @@
-import { emailDomain, uuidv7 } from '@forget-me/core';
-import { type Db, enqueue, messages } from '@forget-me/db';
-import { type InboundMail, replyTokenFrom } from '@forget-me/mail';
-import { encryptContent, inboundHeaders, type Logger, QUEUES, SYSTEM_SUBJECT, type Vault } from '@forget-me/platform';
+import { emailDomain, uuidv7 } from '@tarnblau/core';
+import { type Db, enqueue, messages } from '@tarnblau/db';
+import { type InboundMail, replyTokenFrom } from '@tarnblau/mail';
+import { encryptContent, inboundHeaders, type Logger, QUEUES, SYSTEM_SUBJECT, type Vault } from '@tarnblau/platform';
 import { and, eq, inArray } from 'drizzle-orm';
 
 export interface InboundContext {

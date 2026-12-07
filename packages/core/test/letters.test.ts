@@ -20,9 +20,9 @@ const context = {
     { kind: 'address' as const, value: 'Musterweg 1, 72762 Reutlingen, DE' },
   ],
   agent: {
-    name: 'Vergissmich',
+    name: 'Tarnblau',
     address: 'Example Street 1, 12345 Example City',
-    email: 'requests@vergissmich.example',
+    email: 'requests@tarnblau.example',
   },
   requestDate: new Date('2026-11-03T10:00:00Z'),
 };
@@ -45,7 +45,7 @@ describe('composeLetter', () => {
         const letter = composeLetter(kind, jurisdiction, language, context);
         expect(letter.subject).toContain(context.reference);
         expect(letter.text).toContain('Mika Muster');
-        expect(letter.text).toContain('requests@vergissmich.example');
+        expect(letter.text).toContain('requests@tarnblau.example');
         expect(`${letter.subject}${letter.text}`).not.toMatch(/\{\w+\}/);
         expect(`${letter.subject}${letter.text}`).not.toMatch(/[–—]/);
         if (kind === 'request') {
@@ -140,11 +140,11 @@ describe('composeLetter', () => {
   });
 
   it('speaks in the voice of the person, names the transmitting service and needs no gender', () => {
-    const withBrand = { ...context, agent: { ...context.agent, brand: 'Vergissmich' } };
+    const withBrand = { ...context, agent: { ...context.agent, brand: 'Tarnblau' } };
     for (const [jurisdiction, language] of combos) {
       for (const kind of ['request', 'followup', 'identity-reply'] as LetterKind[]) {
         const { text } = composeLetter(kind, jurisdiction, language, withBrand);
-        expect(text, `${jurisdiction}/${language}/${kind}`).toContain('Vergissmich');
+        expect(text, `${jurisdiction}/${language}/${kind}`).toContain('Tarnblau');
         // The closing names the person, not the service.
         const signature = text.slice(text.lastIndexOf('Mika Muster'));
         expect(signature.startsWith('Mika Muster\n'), `${jurisdiction}/${language}/${kind}`).toBe(true);
@@ -197,16 +197,16 @@ describe('composeLetter', () => {
       expect(id.endsWith(referenceTail(reference)!)).toBe(true);
       expect(findReference(`AW: Löschantrag · ${reference.toLowerCase()} (Ticket 123)`)).toBe(reference);
     }
-    expect(referenceTail('FM-0000-1111')).toBeNull();
-    // Letters sent before the rename carry FM- and are still found.
-    expect(findReference('Re: Antrag · FM-7K3Q-9XPA')).toBe('FM-7K3Q-9XPA');
-    expect(referenceTail('FM-7K3Q-9XPA')).toBe(referenceTail('VM-7K3Q-9XPA'));
+    expect(referenceTail('TB-0000-1111')).toBeNull();
+    // Only the TB prefix is a reference; similar codes of other senders are not.
+    expect(findReference('Re: Antrag · XY-7K3Q-9XPA')).toBeNull();
+    expect(referenceTail('VM-7K3Q-9XPA')).toBeNull();
     expect(findReference('no reference here')).toBeNull();
   });
 
   it('formats the reference from the random part of the id', () => {
     expect(requestReference('0193a5b2-7c00-7abc-8def-0123456789ab')).toMatch(
-      /^VM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/,
+      /^TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/,
     );
   });
 });

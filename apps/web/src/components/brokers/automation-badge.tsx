@@ -1,4 +1,4 @@
-import type { AutomationMode } from '@forget-me/catalog';
+import type { AutomationMode } from '@tarnblau/catalog';
 import { useTranslations } from 'next-intl';
 import { PixelIcon } from '@/components/pixel/pixel-icon';
 import { cn } from '@/lib/utils';

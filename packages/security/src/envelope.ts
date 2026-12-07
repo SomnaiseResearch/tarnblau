@@ -18,6 +18,8 @@ const TAG_BYTES = 16;
 export const KEY_BYTES = 32;
 const KEY_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
+// Domain separation labels. They keep the project's first name on purpose: they are part of the stored format, and
+// changing them would make every existing ciphertext and blind index unreadable.
 const DEK_CONTEXT = 'forget-me:dek:v1:';
 const FIELD_CONTEXT = 'forget-me:field:v1:';
 const INDEX_CONTEXT = 'forget-me:blind-index:v1:';

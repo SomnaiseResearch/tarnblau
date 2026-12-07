@@ -8,9 +8,9 @@ import {
   type RequestSnapshot,
   responseDeadline,
   senderMatchesDomains,
-} from '@forget-me/core';
-import { cases, type Db, enqueue, messages, profiles, requests } from '@forget-me/db';
-import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@forget-me/platform';
+} from '@tarnblau/core';
+import { cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
+import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
 import { and, asc, eq } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { applyTransition, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';

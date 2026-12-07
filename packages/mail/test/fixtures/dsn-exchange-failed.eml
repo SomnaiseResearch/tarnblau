@@ -1,5 +1,5 @@
 From: Microsoft Outlook <postmaster@broker.onmicrosoft.com>
-To: <requests@letters.forgetme.test>
+To: <requests@letters.tarnblau.test>
 Subject: Undeliverable: Erasure request
 Message-ID: <ndr-3@AM0PR01MB1234.eurprd01.prod.outlook.com>
 Content-Type: multipart/report; report-type=delivery-status;
@@ -37,8 +37,8 @@ Diagnostic-Code: smtp;550 5.1.10 RESOLVER.ADR.RecipientNotFound; Recipient not f
 --_000_ndr
 Content-Type: message/rfc822
 
-Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ad@letters.forgetme.test>
-From: Vergissmich <requests@letters.forgetme.test>
+Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ad@letters.tarnblau.test>
+From: Tarnblau <requests@letters.tarnblau.test>
 To: <privacy@broker.example>
 Subject: Erasure request
 

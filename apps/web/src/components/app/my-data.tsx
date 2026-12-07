@@ -1,6 +1,6 @@
 'use client';
 
-import type { Country } from '@forget-me/catalog';
+import type { Country } from '@tarnblau/catalog';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';

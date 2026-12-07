@@ -7,12 +7,12 @@ import { memoryTransport, type OutboundMessage, resendTransport, smtpTransport }
 
 const html = '<!DOCTYPE html><html lang="en"><body><p>Hello <b>Mika</b></p></body></html>';
 const message: OutboundMessage = {
-  from: { name: 'Vergissmich\r\nBcc: attacker@example.org', address: 'hello@vergissmich.example' },
+  from: { name: 'Tarnblau\r\nBcc: attacker@example.org', address: 'hello@tarnblau.example' },
   to: ['mika@example.org'],
   subject: 'Your code\r\nBcc: attacker@example.org',
   text: 'Hello Mika',
   html,
-  messageId: '<m1@vergissmich.example>',
+  messageId: '<m1@tarnblau.example>',
   headers: { 'Auto-Submitted': 'auto-generated\r\nBcc: attacker@example.org' },
   idempotencyKey: 'm1',
 };
@@ -88,7 +88,7 @@ describe('resend transport', () => {
     expect(body.html).toBe(html);
     expect(body.text).toBe('Hello Mika');
     expect(body.subject).toBe('Your code Bcc: attacker@example.org');
-    expect(body.from).toBe('"Vergissmich Bcc: attacker@example.org" <hello@vergissmich.example>');
+    expect(body.from).toBe('"Tarnblau Bcc: attacker@example.org" <hello@tarnblau.example>');
     expect((body.headers as Record<string, string>)['Auto-Submitted']).toBe('auto-generated Bcc: attacker@example.org');
   });
 

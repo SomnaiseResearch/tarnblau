@@ -1,6 +1,6 @@
-import { type EngineAction, type Transition, uuidv7 } from '@forget-me/core';
-import { caseEvents, cases, type Db, enqueue, requests } from '@forget-me/db';
-import { QUEUES } from '@forget-me/platform';
+import { type EngineAction, type Transition, uuidv7 } from '@tarnblau/core';
+import { caseEvents, cases, type Db, enqueue, requests } from '@tarnblau/db';
+import { QUEUES } from '@tarnblau/platform';
 import { eq } from 'drizzle-orm';
 
 export type CaseRow = typeof cases.$inferSelect;

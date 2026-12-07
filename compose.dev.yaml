@@ -1,18 +1,18 @@
 # Infrastructure for local development: Postgres and Mailpit (catches every e-mail, web UI on :8025).
 # Start with `docker compose -f compose.dev.yaml up -d`, then `npm run dev`.
-name: forget-me-dev
+name: tarnblau-dev
 
 services:
   postgres:
     image: postgres:17.6-alpine
     environment:
-      POSTGRES_USER: forgetme
-      POSTGRES_PASSWORD: forgetme
-      POSTGRES_DB: forgetme
+      POSTGRES_USER: tarnblau
+      POSTGRES_PASSWORD: tarnblau
+      POSTGRES_DB: tarnblau
     ports: ["127.0.0.1:55432:5432"]
     volumes: [postgres:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U forgetme -d forgetme"]
+      test: ["CMD-SHELL", "pg_isready -U tarnblau -d tarnblau"]
       interval: 3s
       timeout: 3s
       retries: 20

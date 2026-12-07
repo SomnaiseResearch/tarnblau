@@ -1,6 +1,6 @@
-import { uuidv7 } from '@forget-me/core';
-import { type Db, enqueue, messages } from '@forget-me/db';
-import { decryptJson, encryptJson } from '@forget-me/security';
+import { uuidv7 } from '@tarnblau/core';
+import { type Db, enqueue, messages } from '@tarnblau/db';
+import { decryptJson, encryptJson } from '@tarnblau/security';
 import { eq } from 'drizzle-orm';
 import { QUEUES } from './queues.ts';
 import type { Vault } from './vault.ts';

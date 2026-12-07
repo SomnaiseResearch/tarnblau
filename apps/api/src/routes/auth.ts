@@ -1,5 +1,5 @@
-import { TERMS_VERSION } from '@forget-me/core';
-import { users } from '@forget-me/db';
+import { TERMS_VERSION } from '@tarnblau/core';
+import { users } from '@tarnblau/db';
 import {
   AccountError,
   addIdentifier,
@@ -17,7 +17,7 @@ import {
   SESSION_IDLE_MS,
   useRecoveryCode,
   userEmail,
-} from '@forget-me/platform';
+} from '@tarnblau/platform';
 import {
   decoyPasswordHash,
   decryptField,
@@ -27,7 +27,7 @@ import {
   passwordProblem,
   verifyPassword,
   verifyTotp,
-} from '@forget-me/security';
+} from '@tarnblau/security';
 import { eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';

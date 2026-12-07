@@ -1,6 +1,6 @@
 # GDPR documentation for operators
 
-Whoever runs an instance of Vergissmich is the controller for the personal data it processes. These documents describe
+Whoever runs an instance of Tarnblau is the controller for the personal data it processes. These documents describe
 what the software does so that an operator can complete their own records. They are templates, not legal advice:
 review them with your data protection officer or a lawyer before you accept real users.
 

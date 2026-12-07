@@ -1,4 +1,4 @@
-import { categories, categoryLabels, countryNames, countrySlugs } from '@forget-me/catalog';
+import { categories, categoryLabels, countryNames, countrySlugs } from '@tarnblau/catalog';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { BrokerDirectory, type DirectoryEntry } from '@/components/brokers/directory';

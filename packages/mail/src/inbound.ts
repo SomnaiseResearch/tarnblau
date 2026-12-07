@@ -282,7 +282,7 @@ export function verifySvix(
 
 /**
  * Verifies the generic inbound endpoint used by mail relays (Postfix pipe, Cloudflare Email Workers):
- * header `x-forget-me-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body">`.
+ * header `x-tarnblau-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body">`.
  */
 export function verifyRelaySignature(
   secret: string,

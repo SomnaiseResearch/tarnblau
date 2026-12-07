@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
-import { normalizeEmail, uuidv7 } from '@forget-me/core';
-import { auditEvents, type Db, oneTimeCodes, rateLimits, recoveryCodes, sessions, users } from '@forget-me/db';
+import { normalizeEmail, uuidv7 } from '@tarnblau/core';
+import { auditEvents, type Db, oneTimeCodes, rateLimits, recoveryCodes, sessions, users } from '@tarnblau/db';
 import {
   constantTimeEqual,
   decryptField,
@@ -9,7 +9,7 @@ import {
   hashToken,
   randomDigits,
   randomToken,
-} from '@forget-me/security';
+} from '@tarnblau/security';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { Vault } from './vault.ts';
 

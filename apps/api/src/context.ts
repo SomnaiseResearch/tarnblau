@@ -1,6 +1,6 @@
-import type { Broker } from '@forget-me/catalog';
-import type { Db } from '@forget-me/db';
-import type { Config, Logger, Session, User, Vault } from '@forget-me/platform';
+import type { Broker } from '@tarnblau/catalog';
+import type { Db } from '@tarnblau/db';
+import type { Config, Logger, Session, User, Vault } from '@tarnblau/platform';
 
 /** Dependencies of the HTTP API, injected so tests can use PGlite and a fixed clock. */
 export interface ApiDeps {

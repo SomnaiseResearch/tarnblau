@@ -1,4 +1,4 @@
-import { slugify } from '@forget-me/catalog';
+import { slugify } from '@tarnblau/catalog';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 

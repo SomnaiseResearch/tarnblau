@@ -1,6 +1,6 @@
 'use client';
 
-import { type Country, countryNames, residenceCountries } from '@forget-me/catalog';
+import { type Country, countryNames, residenceCountries } from '@tarnblau/catalog';
 import { CheckIcon, Loader2Icon, PlusIcon, Trash2Icon } from 'lucide-react';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';

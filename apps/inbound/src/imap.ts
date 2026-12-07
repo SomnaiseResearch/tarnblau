@@ -1,4 +1,4 @@
-import { parseRawMail } from '@forget-me/mail';
+import { parseRawMail } from '@tarnblau/mail';
 import { ImapFlow } from 'imapflow';
 import { type InboundContext, ingestMail } from './ingest.ts';
 

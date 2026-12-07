@@ -1,4 +1,4 @@
-import { catalogStats } from '@forget-me/catalog';
+import { catalogStats } from '@tarnblau/catalog';
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { type ApiDeps, type ApiEnv, ApiError } from './context.ts';

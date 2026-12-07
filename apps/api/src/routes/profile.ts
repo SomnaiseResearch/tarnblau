@@ -4,10 +4,10 @@ import {
   identifierKinds as detailKinds,
   residenceCountries,
   transferBasis,
-} from '@forget-me/catalog';
-import { isCreditBureau, planRequests } from '@forget-me/core';
-import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@forget-me/db';
-import { AUTHORIZATION_VERSION, authorizationText } from '@forget-me/documents';
+} from '@tarnblau/catalog';
+import { isCreditBureau, planRequests } from '@tarnblau/core';
+import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@tarnblau/db';
+import { AUTHORIZATION_VERSION, authorizationText } from '@tarnblau/documents';
 import {
   AccountError,
   addIdentifier,
@@ -29,7 +29,7 @@ import {
   setOptionalKinds,
   signAuthorization,
   userEmail,
-} from '@forget-me/platform';
+} from '@tarnblau/platform';
 import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';

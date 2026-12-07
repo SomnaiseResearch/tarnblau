@@ -1,5 +1,5 @@
-import { authorizations, type Db, enqueue, type Job, messages, PostponeJob, profiles } from '@forget-me/db';
-import { type MailTransport, type OutboundMessage, PermanentMailError, RateLimitedError } from '@forget-me/mail';
+import { authorizations, type Db, enqueue, type Job, messages, PostponeJob, profiles } from '@tarnblau/db';
+import { type MailTransport, type OutboundMessage, PermanentMailError, RateLimitedError } from '@tarnblau/mail';
 import {
   authorizationDocument,
   type Config,
@@ -9,7 +9,7 @@ import {
   QUEUES,
   rateLimit,
   type Vault,
-} from '@forget-me/platform';
+} from '@tarnblau/platform';
 import { and, eq, inArray } from 'drizzle-orm';
 
 export interface DispatcherContext {

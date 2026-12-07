@@ -1,4 +1,4 @@
-import { auditEvents, dataKeys, identifiers, messages, users } from '@forget-me/db';
+import { auditEvents, dataKeys, identifiers, messages, users } from '@tarnblau/db';
 import {
   addIdentifier,
   createUser,
@@ -6,8 +6,8 @@ import {
   memoryLogger,
   queueNotification,
   saveProfile,
-} from '@forget-me/platform';
-import { createTestPlatform } from '@forget-me/platform/testing';
+} from '@tarnblau/platform';
+import { createTestPlatform } from '@tarnblau/platform/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EngineContext } from '../src/context.ts';
@@ -108,9 +108,9 @@ describe('retention sweep', () => {
 
     const failed = await queueNotification(t.db, t.vault, {
       userId: active,
-      messageIdDomain: 'vergissmich.example',
+      messageIdDomain: 'tarnblau.example',
       content: {
-        from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
+        from: { name: 'Tarnblau', address: 'hello@tarnblau.example' },
         to: ['active@example.org'],
         replyTo: null,
         subject: 'Your code',
@@ -123,9 +123,9 @@ describe('retention sweep', () => {
     await t.db.update(messages).set({ status: 'failed' }).where(eq(messages.id, failed.id));
     const orphan = await queueNotification(t.db, t.vault, {
       userId: null,
-      messageIdDomain: 'vergissmich.example',
+      messageIdDomain: 'tarnblau.example',
       content: {
-        from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
+        from: { name: 'Tarnblau', address: 'hello@tarnblau.example' },
         to: ['gone@example.org'],
         replyTo: null,
         subject: 'Your account was deleted',

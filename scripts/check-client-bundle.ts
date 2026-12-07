@@ -1,7 +1,7 @@
 /**
  * Fails when the built website or app uses browser storage (localStorage, sessionStorage, IndexedDB). The privacy
  * notice promises that the browser keeps nothing but the session cookie; dependencies could break that promise
- * unnoticed, so CI checks the built client after `npm run build --workspace @forget-me/web`.
+ * unnoticed, so CI checks the built client after `npm run build --workspace @tarnblau/web`.
  *
  * Usage: node scripts/check-client-bundle.ts [apps/web/.next/static]
  */

@@ -1,4 +1,4 @@
-import { type Category, categories, categoryDescriptions, categoryLabels } from '@forget-me/catalog';
+import { type Category, categories, categoryDescriptions, categoryLabels } from '@tarnblau/catalog';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';

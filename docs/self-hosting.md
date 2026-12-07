@@ -1,6 +1,6 @@
 # Self-hosting
 
-Vergissmich runs as a Docker Compose stack: Caddy terminates TLS, the web app, the API and the inbound service sit behind
+Tarnblau runs as a Docker Compose stack: Caddy terminates TLS, the web app, the API and the inbound service sit behind
 it, and the engine and dispatcher workers scale horizontally. Postgres and the app containers sit on internal networks:
 only Caddy (for HTTPS certificates), the dispatcher (to send mail), the inbound service (to poll IMAP) and the optional
 [mail server](#your-own-mail-server-profile-mail) can reach the internet. The app containers run read-only, without
@@ -23,8 +23,8 @@ flowchart LR
 ## Requirements
 
 - A Linux server in the EU with Docker Engine and Compose v2, ports 80 and 443 open, 2 vCPU and 4 GB RAM to start.
-- A domain for the site (for example `vergissmich.example`) and a second domain or subdomain that receives replies
-  (`FM_INBOUND_DOMAIN`, for example `in.vergissmich.example`, with an MX record pointing at your mail provider).
+- A domain for the site (for example `tarnblau.example`) and a second domain or subdomain that receives replies
+  (`FM_INBOUND_DOMAIN`, for example `in.tarnblau.example`, with an MX record pointing at your mail provider).
 - A mail provider that can send through SMTP or the Resend API. Received mail comes through a signed webhook or an IMAP
   mailbox at the provider, or from [your own mail server](#your-own-mail-server-profile-mail), which keeps replies off
   third-party servers. Check the provider's data processing agreement and where it stores message content and logs.
@@ -32,8 +32,8 @@ flowchart LR
 ## Install
 
 ```console
-git clone https://github.com/SomnaiseResearch/forget-me.git
-cd forget-me
+git clone https://github.com/SomnaiseResearch/tarnblau.git
+cd tarnblau
 cp .env.example .env
 docker run --rm -v "$PWD:/app" -w /app node:24-bookworm-slim node --disable-warning=ExperimentalWarning packages/security/src/cli/generate-keys.ts >> .env
 ```
@@ -43,8 +43,8 @@ Edit `.env`:
 | Variable | Value |
 | --- | --- |
 | `FM_ENV` | `production` (the services refuse to start with incomplete settings) |
-| `FM_SITE_ADDRESS` | your domain, for example `vergissmich.example`; Caddy obtains certificates automatically |
-| `FM_PUBLIC_ORIGIN` | `https://vergissmich.example` |
+| `FM_SITE_ADDRESS` | your domain, for example `tarnblau.example`; Caddy obtains certificates automatically |
+| `FM_PUBLIC_ORIGIN` | `https://tarnblau.example` |
 | `POSTGRES_PASSWORD` | a long random password |
 | `FM_OPERATOR_*` | the legal entity that sends requests: name, postal address, privacy e-mail, phone and register details for the imprint; name, address, `FM_OPERATOR_REGISTER` and `FM_OPERATOR_REPRESENTATIVE` also appear in the footer of every e-mail |
 | `FM_REQUESTS_FROM`, `FM_ACCOUNT_FROM` | sender addresses on a domain with SPF, DKIM and DMARC set up at your provider |
@@ -149,7 +149,7 @@ and can be scaled the same way; its unwrap cap then counts per replica. Each rep
 The `catalog-monitor` service checks the broker catalog once a day: whether each privacy mail domain still has a mail
 server (MX, or an address record), and whether websites, opt-out forms and sources still answer. It reads
 `robots.txt` first, sends one request at a time per host with a pause in between and identifies itself as
-`ForgetMeCatalogMonitor/0.1 (+FM_PUBLIC_ORIGIN)`. An automated broker whose mail domain fails twice in a row is paused
+`TarnblauCatalogMonitor/0.1 (+FM_PUBLIC_ORIGIN)`. An automated broker whose mail domain fails twice in a row is paused
 (`FM_MONITOR_PAUSE_AFTER`, 0 disables pausing) and resumed once mail works again. Pauses set by operators are never
 touched, and a broker an operator resumes stays resumed. Results are listed under "Catalog health" in the operator
 console.
@@ -163,10 +163,10 @@ console.
 
 ## Receiving replies
 
-- **Resend:** create a webhook to `https://vergissmich.example/inbound/resend` for `email.received`, `email.delivered`,
+- **Resend:** create a webhook to `https://tarnblau.example/inbound/resend` for `email.received`, `email.delivered`,
   `email.bounced` and `email.failed`, and set `FM_RESEND_WEBHOOK_SECRET` and `FM_RESEND_INBOUND_KEY`.
 - **Own relay** (Postfix pipe, Cloudflare Email Workers, ...): POST the raw message to `/inbound/relay` with the header
-  `x-forget-me-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t." + body>` using `FM_INBOUND_RELAY_SECRET`.
+  `x-tarnblau-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t." + body>` using `FM_INBOUND_RELAY_SECRET`.
 - **IMAP:** set `FM_IMAP_URL=imaps://user:password@imap.example.org`; the inbound service polls the inbox every minute
   and deletes each message once it is stored encrypted (`FM_IMAP_AFTER_INGEST=move` moves it to `Processed`
   instead). Several `inbound` replicas may poll the same mailbox: the database keeps one copy of each mail, identified
@@ -213,7 +213,7 @@ every night.
 - Inbound port 25 reachable from the internet. Some hosters block it by default; netcup's firewall, for example,
   ["blocks incoming and outgoing SMTP connections by default"](https://www.netcup.com/en/helpcenter/documentation/server/firewall)
   (accessed 2026-12-07). Outbound port 25 is not needed.
-- A host name for the MX, for example `mx1.vergissmich.example`, with an A record to the server and the reverse DNS (PTR)
+- A host name for the MX, for example `mx1.tarnblau.example`, with an A record to the server and the reverse DNS (PTR)
   of the server's IPv4 address set to the same name. The profile listens on IPv4 only; publish no AAAA record for it.
 - Ports 80 and 443 reaching Caddy, which obtains the certificate of the MX host.
 - About 1 GB of memory for the container (`mem_limit`); docker-mailserver needs at least 512 MB without ClamAV
@@ -229,14 +229,14 @@ every night.
 
    ```dotenv
    COMPOSE_PROFILES=mail
-   FM_MAIL_HOSTNAME=mx1.vergissmich.example
+   FM_MAIL_HOSTNAME=mx1.tarnblau.example
    FM_CADDYFILE=Caddyfile.mail
-   FM_MTA_STS_HOSTS=mta-sts.in.vergissmich.example, mta-sts.letters.vergissmich.example, mta-sts.account.vergissmich.example
+   FM_MTA_STS_HOSTS=mta-sts.in.tarnblau.example, mta-sts.letters.tarnblau.example, mta-sts.account.tarnblau.example
    FM_IMAP_URL=imaps://replies%40${FM_INBOUND_DOMAIN}:${FM_MAIL_IMAP_PASSWORD}@${FM_MAIL_HOSTNAME}:993
    ```
 
    `COMPOSE_PROFILES` makes every `docker compose` command include the profile. If the sender domains receive mail
-   somewhere else, also set `FM_MAIL_RECEIVE_SENDERS=0` and list only `mta-sts.in.vergissmich.example` in
+   somewhere else, also set `FM_MAIL_RECEIVE_SENDERS=0` and list only `mta-sts.in.tarnblau.example` in
    `FM_MTA_STS_HOSTS`.
 4. Start: `docker compose up -d`. On the first start the mail server waits until `mail-certs` has copied the
    certificate from Caddy (`docker compose logs mail-certs mail`).
@@ -244,31 +244,31 @@ every night.
    fully qualified HELO name and a sender domain that resolves:
 
    ```console
-   swaks --server mx1.vergissmich.example --tls --helo check.vergissmich.example --from postmaster@vergissmich.example --to postmaster@in.vergissmich.example
-   swaks --server mx1.vergissmich.example --tls --helo check.vergissmich.example --from postmaster@vergissmich.example --to someone@example.org
+   swaks --server mx1.tarnblau.example --tls --helo check.tarnblau.example --from postmaster@tarnblau.example --to postmaster@in.tarnblau.example
+   swaks --server mx1.tarnblau.example --tls --helo check.tarnblau.example --from postmaster@tarnblau.example --to someone@example.org
    ```
 
    The first must be accepted (`250`), the second must end with `554 5.7.1 <someone@example.org>: Relay access denied`.
 
 ### DNS records
 
-Replace `vergissmich.example` with your domain and `203.0.113.25` with the server's IPv4 address. The layout keeps
+Replace `tarnblau.example` with your domain and `203.0.113.25` with the server's IPv4 address. The layout keeps
 replies (`in.`), letters (`letters.`) and account mail (`account.`) on their own subdomains, so each has its own
 reputation and DMARC rollout. The DKIM and SPF records of `letters.` and `account.` come from your mail provider.
 
 | Name | Type | Value | Purpose |
 | --- | --- | --- | --- |
-| `mx1.vergissmich.example` | A | `203.0.113.25` | The MX host (`FM_MAIL_HOSTNAME`) |
-| PTR of `203.0.113.25` | PTR | `mx1.vergissmich.example` | Set at the hoster; must match the A record |
-| `in.vergissmich.example` | MX | `10 mx1.vergissmich.example` | Replies to `r-<token>@` and the report addresses |
-| `letters.vergissmich.example`, `account.vergissmich.example` | MX | `10 mx1.vergissmich.example` | Answers to the sender addresses (skip with `FM_MAIL_RECEIVE_SENDERS=0`) |
-| `in.vergissmich.example`, `mx1.vergissmich.example` | TXT | `v=spf1 -all` | These names never send mail |
-| `letters.vergissmich.example`, `account.vergissmich.example` | TXT | your provider's SPF record | They send through the provider |
-| `_dmarc.in.vergissmich.example` | TXT | `v=DMARC1; p=reject; rua=mailto:dmarc@in.vergissmich.example` | The inbound domain never sends |
-| `_dmarc.letters.vergissmich.example`, `_dmarc.account.vergissmich.example` | TXT | `v=DMARC1; p=none; rua=mailto:dmarc@in.vergissmich.example` | Then `quarantine`, then `reject` once the reports show only aligned mail |
-| `_mta-sts.in.vergissmich.example` (and `letters.`, `account.`) | TXT | `v=STSv1; id=20261207T120000Z` | Change the id whenever the policy changes |
-| `mta-sts.in.vergissmich.example` (and `letters.`, `account.`) | A or CNAME | your server | Caddy serves the MTA-STS policy |
-| `_smtp._tls.in.vergissmich.example` (and `letters.`, `account.`) | TXT | `v=TLSRPTv1; rua=mailto:tlsrpt@in.vergissmich.example` | TLS reports from sending servers |
+| `mx1.tarnblau.example` | A | `203.0.113.25` | The MX host (`FM_MAIL_HOSTNAME`) |
+| PTR of `203.0.113.25` | PTR | `mx1.tarnblau.example` | Set at the hoster; must match the A record |
+| `in.tarnblau.example` | MX | `10 mx1.tarnblau.example` | Replies to `r-<token>@` and the report addresses |
+| `letters.tarnblau.example`, `account.tarnblau.example` | MX | `10 mx1.tarnblau.example` | Answers to the sender addresses (skip with `FM_MAIL_RECEIVE_SENDERS=0`) |
+| `in.tarnblau.example`, `mx1.tarnblau.example` | TXT | `v=spf1 -all` | These names never send mail |
+| `letters.tarnblau.example`, `account.tarnblau.example` | TXT | your provider's SPF record | They send through the provider |
+| `_dmarc.in.tarnblau.example` | TXT | `v=DMARC1; p=reject; rua=mailto:dmarc@in.tarnblau.example` | The inbound domain never sends |
+| `_dmarc.letters.tarnblau.example`, `_dmarc.account.tarnblau.example` | TXT | `v=DMARC1; p=none; rua=mailto:dmarc@in.tarnblau.example` | Then `quarantine`, then `reject` once the reports show only aligned mail |
+| `_mta-sts.in.tarnblau.example` (and `letters.`, `account.`) | TXT | `v=STSv1; id=20261207T120000Z` | Change the id whenever the policy changes |
+| `mta-sts.in.tarnblau.example` (and `letters.`, `account.`) | A or CNAME | your server | Caddy serves the MTA-STS policy |
+| `_smtp._tls.in.tarnblau.example` (and `letters.`, `account.`) | TXT | `v=TLSRPTv1; rua=mailto:tlsrpt@in.tarnblau.example` | TLS reports from sending servers |
 
 The three MTA-STS records of `letters.` and `account.` only belong here while this server receives their mail. With
 `FM_MAIL_RECEIVE_SENDERS=0`, publish them for `in.` only, or the policy would point senders at the wrong MX. The
@@ -305,16 +305,16 @@ Receiving needs no warm-up. Sending does, whoever sends: a new domain and its le
   [for five days](https://www.postfix.org/postconf.5.html#maximal_queue_lifetime) by default), so a short outage
   delays replies but loses none.
 - Alert 14 days before the certificate expires:
-  `openssl s_client -connect mx1.vergissmich.example:25 -starttls smtp </dev/null | openssl x509 -noout -enddate`.
+  `openssl s_client -connect mx1.tarnblau.example:25 -starttls smtp </dev/null | openssl x509 -noout -enddate`.
   Caddy renews it and the mail server reloads it on its own.
 - Watch the free space of the disk that holds the `mail_data` and `pgdata` volumes.
 - Replies must not pile up. The inbound service logs `imap poll` with the number of stored messages, and
-  `docker compose exec mail doveadm mailbox status -u replies@in.vergissmich.example messages INBOX` should stay near 0.
+  `docker compose exec mail doveadm mailbox status -u replies@in.tarnblau.example messages INBOX` should stay near 0.
 - Read the DMARC and TLS reports weekly. They arrive in the `reports@` mailbox, which nothing else reads:
 
   ```console
-  docker compose exec mail doveadm -f table fetch -u reports@in.vergissmich.example 'uid date.received hdr.from hdr.subject' mailbox INBOX all
-  docker compose exec -T mail doveadm -f tab fetch -u reports@in.vergissmich.example text mailbox INBOX uid 1 | tail -n +2 > report.eml
+  docker compose exec mail doveadm -f table fetch -u reports@in.tarnblau.example 'uid date.received hdr.from hdr.subject' mailbox INBOX all
+  docker compose exec -T mail doveadm -f tab fetch -u reports@in.tarnblau.example text mailbox INBOX uid 1 | tail -n +2 > report.eml
   ```
 
 - `docker compose logs mail` shows the mail log. Docker keeps at most two files of 1 MB of it, and docker-mailserver
@@ -342,7 +342,7 @@ Mailpit as in the normal local test, the mail server presents a certificate from
 service trusts that CA.
 
 ```dotenv
-FM_MAIL_HOSTNAME=mx.forgetme.test
+FM_MAIL_HOSTNAME=mx.tarnblau.test
 FM_MAIL_SMTP_ADDRESS=127.0.0.1
 FM_MAIL_SMTP_PORT=2525
 FM_SMTP_URL=smtp://mailpit:1025
@@ -376,7 +376,7 @@ the inbound service matches it within a minute.
 Make a user an operator to see the review console:
 
 ```console
-docker compose exec postgres psql -U forgetme -d forgetme -c "update users set role = 'operator' where id = '<user id>';"
+docker compose exec postgres psql -U tarnblau -d tarnblau -c "update users set role = 'operator' where id = '<user id>';"
 ```
 
 ## Backups and restores
@@ -388,21 +388,21 @@ hold its data key have expired (`FM_RETENTION_KEY_BACKUP_DAYS`), and that backup
 - Back up the data daily without the `keystore` schema, and keep these backups for `FM_RETENTION_BACKUP_DAYS`:
 
   ```console
-  docker compose exec -T postgres pg_dump -U forgetme -Fc --exclude-schema=keystore forgetme > forgetme-data.dump
+  docker compose exec -T postgres pg_dump -U tarnblau -Fc --exclude-schema=keystore tarnblau > tarnblau-data.dump
   ```
 
 - Back up the `keystore` schema on its own, keep these backups only for `FM_RETENTION_KEY_BACKUP_DAYS` (a few days)
   and store them apart from the data backups:
 
   ```console
-  docker compose exec -T postgres pg_dump -U forgetme -Fc --schema=keystore forgetme > forgetme-keys.dump
+  docker compose exec -T postgres pg_dump -U tarnblau -Fc --schema=keystore tarnblau > tarnblau-keys.dump
   ```
 
 - Never keep a full dump with both schemas longer than the key backups. The wrapped data keys in it stay readable as
   long as the vault's master keys exist.
 - Back up the master keys (`FM_MASTER_KEYS`) and the index key (`FM_INDEX_KEY`) apart from both, in your secret
   store. Without them no backup can be read; with them and a key backup, every account in it can.
-- Restore both dumps into an empty database (`pg_restore -d forgetme forgetme-keys.dump`, then the data dump) and test
+- Restore both dumps into an empty database (`pg_restore -d tarnblau tarnblau-keys.dump`, then the data dump) and test
   this regularly. Deleting expired backups is part of the backup job; set its retention to the two values above.
 
 ## Updates

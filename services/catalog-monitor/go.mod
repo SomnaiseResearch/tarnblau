@@ -1,4 +1,4 @@
-module github.com/SomnaiseResearch/forget-me/services/catalog-monitor
+module github.com/SomnaiseResearch/tarnblau/services/catalog-monitor
 
 go 1.25.0
 

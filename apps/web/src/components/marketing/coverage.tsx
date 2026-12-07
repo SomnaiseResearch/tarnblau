@@ -1,4 +1,4 @@
-import { brokers, type Category, categories, categoryDescriptions, categoryLabels } from '@forget-me/catalog';
+import { brokers, type Category, categories, categoryDescriptions, categoryLabels } from '@tarnblau/catalog';
 import { ArrowRightIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';

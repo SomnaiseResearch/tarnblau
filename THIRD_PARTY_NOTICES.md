@@ -1,6 +1,6 @@
 # Third-party notices
 
-Vergissmich depends on open-source packages listed in `package-lock.json` and `services/vault/Cargo.lock`, each under
+Tarnblau depends on open-source packages listed in `package-lock.json` and `services/vault/Cargo.lock`, each under
 its own license. The following
 material is redistributed in this repository.
 

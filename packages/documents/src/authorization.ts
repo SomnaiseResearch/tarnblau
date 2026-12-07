@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { type Country, countryNames, type Locale } from '@forget-me/catalog';
+import { type Country, countryNames, type Locale } from '@tarnblau/catalog';
 import PDFDocument from 'pdfkit';
 
 /**

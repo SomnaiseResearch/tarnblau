@@ -1,4 +1,4 @@
-import { type Country, type IdentifierKind as DetailKind, identifierKinds } from '@forget-me/catalog';
+import { type Country, type IdentifierKind as DetailKind, identifierKinds } from '@tarnblau/catalog';
 import {
   addressKey,
   normalizeAdvertisingId,
@@ -10,9 +10,9 @@ import {
   type Subject,
   type SubjectIdentifier,
   uuidv7,
-} from '@forget-me/core';
-import { type Db, type IdentifierKind, identifiers, profiles } from '@forget-me/db';
-import { decryptJson, encryptJson } from '@forget-me/security';
+} from '@tarnblau/core';
+import { type Db, type IdentifierKind, identifiers, profiles } from '@tarnblau/db';
+import { decryptJson, encryptJson } from '@tarnblau/security';
 import { and, eq } from 'drizzle-orm';
 import { AccountError } from './accounts.ts';
 import type { Vault } from './vault.ts';

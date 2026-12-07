@@ -69,7 +69,7 @@ jobs:
       - name: Build the website and app
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-        run: npm run build --workspace @forget-me/web
+        run: npm run build --workspace @tarnblau/web
       - name: Check that the client uses no browser storage
         run: node --disable-warning=ExperimentalWarning scripts/check-client-bundle.ts
 
@@ -84,13 +84,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the server image
-        run: docker build --target server --tag forget-me/server:ci .
+        run: docker build --target server --tag tarnblau/server:ci .
       - name: Build the web image
-        run: docker build --target web --tag forget-me/web:ci .
+        run: docker build --target web --tag tarnblau/web:ci .
       - name: Build the vault image (runs the Rust tests)
-        run: docker build --tag forget-me/vault:ci services/vault
+        run: docker build --tag tarnblau/vault:ci services/vault
       - name: Build the catalog monitor image (runs go vet and the Go tests)
-        run: docker build --file services/catalog-monitor/Dockerfile --tag forget-me/catalog-monitor:ci .
+        run: docker build --file services/catalog-monitor/Dockerfile --tag tarnblau/catalog-monitor:ci .
       - name: Check Go formatting
         run: |
           set -euo pipefail
@@ -106,7 +106,7 @@ jobs:
       - name: Scan the server image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: forget-me/server:ci
+          image-ref: tarnblau/server:ci
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true
@@ -116,7 +116,7 @@ jobs:
       - name: Scan the catalog monitor image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: forget-me/catalog-monitor:ci
+          image-ref: tarnblau/catalog-monitor:ci
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true
@@ -126,7 +126,7 @@ jobs:
       - name: Scan the vault image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: forget-me/vault:ci
+          image-ref: tarnblau/vault:ci
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true
@@ -136,7 +136,7 @@ jobs:
       - name: Scan the web image for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: forget-me/web:ci
+          image-ref: tarnblau/web:ci
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true

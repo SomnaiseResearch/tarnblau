@@ -13,7 +13,7 @@ export interface EnqueueOptions {
 }
 
 /** Channel for LISTEN/NOTIFY wake-ups; workers also poll, so a lost notification only adds latency. */
-export const JOBS_CHANNEL = 'fm_jobs';
+export const JOBS_CHANNEL = 'tb_jobs';
 
 /** Adds a job. Returns false when a job with the same unique key is already waiting. */
 export async function enqueue(

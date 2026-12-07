@@ -380,7 +380,7 @@ export function Settings({ brand }: { brand: string }) {
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.href = url;
-                    link.download = 'forget-me-export.json';
+                    link.download = 'tarnblau-export.json';
                     link.click();
                     URL.revokeObjectURL(url);
                   })

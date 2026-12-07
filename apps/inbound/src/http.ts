@@ -1,4 +1,4 @@
-import { fromResendReceived, parseRawMail, verifyRelaySignature, verifySvix } from '@forget-me/mail';
+import { fromResendReceived, parseRawMail, verifyRelaySignature, verifySvix } from '@tarnblau/mail';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deliveryEvent, type InboundContext, ingestMail } from './ingest.ts';
@@ -21,7 +21,7 @@ export function inboundApp(ctx: InboundContext, options: InboundHttpOptions): Ho
   app.post('/inbound/relay', async (c) => {
     if (!options.relaySecret) return c.json({ error: 'not-configured' }, 404);
     const body = Buffer.from(await c.req.arrayBuffer());
-    if (!verifyRelaySignature(options.relaySecret, c.req.header('x-forget-me-signature'), body)) {
+    if (!verifyRelaySignature(options.relaySecret, c.req.header('x-tarnblau-signature'), body)) {
       return c.json({ error: 'invalid-signature' }, 401);
     }
     const result = await ingestMail(ctx, await parseRawMail(body));

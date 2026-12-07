@@ -1,4 +1,4 @@
-import type { Broker } from '@forget-me/catalog';
+import type { Broker } from '@tarnblau/catalog';
 import type { Subject } from '../src/index.ts';
 
 export function broker(overrides: Partial<Broker> & { id: string }): Broker {

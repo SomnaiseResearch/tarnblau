@@ -1,5 +1,5 @@
-import { normalizeEmail } from '@forget-me/core';
-import { rateLimit, resolveSession } from '@forget-me/platform';
+import { normalizeEmail } from '@tarnblau/core';
+import { rateLimit, resolveSession } from '@tarnblau/platform';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { z } from 'zod';
@@ -90,7 +90,7 @@ export function emailKey(c: Context<ApiEnv>, email: string): string {
 }
 
 export function cookieName(c: Context<ApiEnv>): string {
-  return c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://') ? '__Host-fm_session' : 'fm_session';
+  return c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://') ? '__Host-tb_session' : 'tb_session';
 }
 
 export function setSessionCookie(c: Context<ApiEnv>, token: string, maxAgeSeconds: number) {

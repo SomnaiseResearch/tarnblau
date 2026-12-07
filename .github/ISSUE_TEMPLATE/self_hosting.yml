@@ -1,5 +1,5 @@
 name: Self-hosting problem
-description: Trouble running Vergissmich on your own infrastructure.
+description: Trouble running Tarnblau on your own infrastructure.
 labels: ["self-hosting"]
 body:
   - type: markdown

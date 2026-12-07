@@ -8,7 +8,7 @@
 # Local test without a real mail provider: add `--profile local-mail` and set FM_SMTP_URL=smtp://mailpit:1025.
 # Own mail server for broker replies (docker-mailserver): add `--profile mail`, see docs/self-hosting.md; local test
 # of it: `-f compose.yaml -f compose.mail-test.yaml --profile mail --profile local-mail`.
-name: forget-me
+name: tarnblau
 
 x-hardening: &hardening
   read_only: true
@@ -25,11 +25,11 @@ x-hardening: &hardening
 
 x-server: &server
   <<: *hardening
-  image: ${FM_SERVER_IMAGE:-forget-me/server:local}
+  image: ${FM_SERVER_IMAGE:-tarnblau/server:local}
   build: { context: ., target: server }
   env_file: ["${FM_ENV_FILE:-.env}"]
   environment: &server-env
-    DATABASE_URL: postgres://forgetme:${POSTGRES_PASSWORD:-forgetme}@postgres:5432/forgetme
+    DATABASE_URL: postgres://tarnblau:${POSTGRES_PASSWORD:-tarnblau}@postgres:5432/tarnblau
     FM_MIGRATE_ON_START: "0"
     # Data keys are wrapped and unwrapped by the vault; the master keys from the env file are blanked here.
     FM_VAULT_URL: http://vault:4010
@@ -47,20 +47,20 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     environment:
-      POSTGRES_USER: forgetme
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forgetme}
-      POSTGRES_DB: forgetme
+      POSTGRES_USER: tarnblau
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tarnblau}
+      POSTGRES_DB: tarnblau
     volumes: [pgdata:/var/lib/postgresql/data]
     networks: [internal]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U forgetme -d forgetme"]
+      test: ["CMD-SHELL", "pg_isready -U tarnblau -d tarnblau"]
       interval: 5s
       timeout: 3s
       retries: 20
 
   vault:
     <<: *hardening
-    image: ${FM_VAULT_IMAGE:-forget-me/vault:local}
+    image: ${FM_VAULT_IMAGE:-tarnblau/vault:local}
     build: { context: services/vault }
     # The only container with the key encryption keys: no database, no internet, reachable only by the services.
     environment:
@@ -69,7 +69,7 @@ services:
       FM_VAULT_TOKEN: ${FM_VAULT_TOKEN:?run npm run keys and add FM_VAULT_TOKEN to the env file}
     networks: [vault]
     healthcheck:
-      test: ["CMD", "/usr/local/bin/forget-me-vault", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/tarnblau-vault", "healthcheck"]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -140,12 +140,12 @@ services:
 
   catalog-monitor:
     <<: *hardening
-    image: ${FM_MONITOR_IMAGE:-forget-me/catalog-monitor:local}
+    image: ${FM_MONITOR_IMAGE:-tarnblau/catalog-monitor:local}
     build: { context: ., dockerfile: services/catalog-monitor/Dockerfile }
     # Checks mail domains and broker pages once a day and pauses automated brokers without a mail server.
     # It gets the database and the internet, but no keys and no env file.
     environment:
-      DATABASE_URL: postgres://forgetme:${POSTGRES_PASSWORD:-forgetme}@postgres:5432/forgetme
+      DATABASE_URL: postgres://tarnblau:${POSTGRES_PASSWORD:-tarnblau}@postgres:5432/tarnblau
       FM_PUBLIC_ORIGIN: ${FM_PUBLIC_ORIGIN:-http://localhost}
       FM_MONITOR_INTERVAL_HOURS: ${FM_MONITOR_INTERVAL_HOURS:-24}
       FM_MONITOR_PAUSE_AFTER: ${FM_MONITOR_PAUSE_AFTER:-2}
@@ -157,14 +157,14 @@ services:
 
   web:
     <<: *hardening
-    image: ${FM_WEB_IMAGE:-forget-me/web:local}
+    image: ${FM_WEB_IMAGE:-tarnblau/web:local}
     build: { context: ., target: web, args: { FM_SOURCE_REVISION: "${FM_SOURCE_REVISION:-}" } }
     # Only what the website needs: no keys, no database credentials.
     environment:
       FM_API_ORIGIN: http://api:4001
       FM_ENV: ${FM_ENV:-production}
       FM_PUBLIC_ORIGIN: ${FM_PUBLIC_ORIGIN:-http://localhost}
-      FM_BRAND_NAME: ${FM_BRAND_NAME:-Vergissmich}
+      FM_BRAND_NAME: ${FM_BRAND_NAME:-Tarnblau}
       FM_PUBLIC_SIGNUP: ${FM_PUBLIC_SIGNUP:-}
       FM_OPERATOR_NAME: ${FM_OPERATOR_NAME:-}
       FM_OPERATOR_ADDRESS: ${FM_OPERATOR_ADDRESS:-}
@@ -273,7 +273,7 @@ services:
     image: ghcr.io/docker-mailserver/docker-mailserver:17.0.0-r7@sha256:b53507295f768ecaed4a2568a3cf4398cb28ce7a6e5c65f7c2f8be2c8bf56eb8
     hostname: ${FM_MAIL_HOSTNAME:-}
     # deploy/mail/start.sh renders the configuration from the variables below, then starts docker-mailserver.
-    command: ["/bin/bash", "/opt/forget-me/mail/start.sh"]
+    command: ["/bin/bash", "/opt/tarnblau/mail/start.sh"]
     restart: unless-stopped
     stop_grace_period: 60s
     # docker-mailserver rewrites its configuration in the root file system at start, so it cannot run read-only.
@@ -331,11 +331,11 @@ services:
     ports:
       - "${FM_MAIL_SMTP_ADDRESS:-0.0.0.0}:${FM_MAIL_SMTP_PORT:-25}:25"
     volumes:
-      - ./deploy/mail:/opt/forget-me/mail:ro
+      - ./deploy/mail:/opt/tarnblau/mail:ro
       - mail_config:/tmp/docker-mailserver
       - mail_data:/var/mail
       - mail_state:/var/mail-state
-      - mail_tls:/run/forget-me/mail-tls:ro
+      - mail_tls:/run/tarnblau/mail-tls:ro
     networks:
       mail-edge: {}
       mail:
@@ -353,7 +353,7 @@ services:
   mail-certs:
     profiles: [mail]
     image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
-    entrypoint: ["/bin/sh", "/opt/forget-me/mail/certs.sh"]
+    entrypoint: ["/bin/sh", "/opt/tarnblau/mail/certs.sh"]
     command: []
     restart: unless-stopped
     read_only: true
@@ -366,7 +366,7 @@ services:
       FM_MAIL_CERT_ISSUER: ${FM_MAIL_CERT_ISSUER:-acme}
       FM_MAIL_TLS: ${FM_MAIL_TLS:-caddy}
     volumes:
-      - ./deploy/mail:/opt/forget-me/mail:ro
+      - ./deploy/mail:/opt/tarnblau/mail:ro
       - caddy_data:/caddy:ro
       - mail_tls:/out
     logging:

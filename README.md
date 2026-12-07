@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/assets/mark.svg" width="88" height="88" alt="Vergissmich mark">
+  <img src="docs/assets/mark.svg" width="88" height="88" alt="Tarnblau mark">
 </p>
 
-<h1 align="center">Vergissmich</h1>
+<h1 align="center">Tarnblau</h1>
 
 <p align="center">
   <strong>Removes your personal data from data brokers. Automatically, repeatedly, in the open.</strong>
 </p>
 
 <p align="center">
-  Enter your details once and sign one authorisation. Vergissmich sends GDPR erasure requests to every relevant data
+  Enter your details once and sign one authorisation. Tarnblau sends GDPR erasure requests to every relevant data
   broker, answers their questions, follows up after the deadline and repeats everything every few months.
 </p>
 
@@ -22,22 +22,22 @@
   &nbsp;·&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/SomnaiseResearch/forget-me/discussions">Discuss</a>
+  <a href="https://github.com/SomnaiseResearch/tarnblau/discussions">Discuss</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/SomnaiseResearch/forget-me/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SomnaiseResearch/forget-me/ci.yml?branch=main&label=CI&style=flat-square"></a>
-  <a href="https://github.com/SomnaiseResearch/forget-me/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/SomnaiseResearch/forget-me/codeql.yml?branch=main&label=CodeQL&style=flat-square"></a>
-  <a href="https://github.com/SomnaiseResearch/forget-me/actions/workflows/security.yml"><img alt="Security scan" src="https://img.shields.io/github/actions/workflow/status/SomnaiseResearch/forget-me/security.yml?branch=main&label=security&style=flat-square"></a>
+  <a href="https://github.com/SomnaiseResearch/tarnblau/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/SomnaiseResearch/tarnblau/ci.yml?branch=main&label=CI&style=flat-square"></a>
+  <a href="https://github.com/SomnaiseResearch/tarnblau/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://img.shields.io/github/actions/workflow/status/SomnaiseResearch/tarnblau/codeql.yml?branch=main&label=CodeQL&style=flat-square"></a>
+  <a href="https://github.com/SomnaiseResearch/tarnblau/actions/workflows/security.yml"><img alt="Security scan" src="https://img.shields.io/github/actions/workflow/status/SomnaiseResearch/tarnblau/security.yml?branch=main&label=security&style=flat-square"></a>
   <a href="LICENSE"><img alt="Apache-2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-2f5fdb?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/landing.png" width="860" alt="The Vergissmich website with the pixel night scene">
+  <img src="docs/assets/landing.png" width="860" alt="The Tarnblau website with the pixel night scene">
 </p>
 
 > [!WARNING]
-> Vergissmich is pre-1.0. The broker catalog is being re-verified, and an operator must review the legal texts before
+> Tarnblau is pre-1.0. The broker catalog is being re-verified, and an operator must review the legal texts before
 > accepting real users. Never point a development setup at real brokers: the default configuration sends all mail to
 > a local Mailpit inbox.
 
@@ -80,8 +80,8 @@ can be replaced by an implementation in another language. Details in [docs/archi
 Requirements: Node.js 24, npm and Docker.
 
 ```console
-git clone https://github.com/SomnaiseResearch/forget-me.git
-cd forget-me
+git clone https://github.com/SomnaiseResearch/tarnblau.git
+cd tarnblau
 npm ci
 cp .env.example .env && npm run --silent keys >> .env
 npm run dev:infra   # Postgres and Mailpit
@@ -123,5 +123,5 @@ issue with `/claim`, sign off your commits (`git commit -s`) and accept the [CLA
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The Vergissmich name, mark and pixel illustrations are
+Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The Tarnblau name, mark and pixel illustrations are
 covered by the [trademark policy](TRADEMARKS.md). Stewarded by [Somnaise Research](https://github.com/SomnaiseResearch).

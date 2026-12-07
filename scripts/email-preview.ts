@@ -8,9 +8,9 @@ import {
   type LetterContext,
   type LetterKind,
   type LetterLanguage,
-} from '@forget-me/core';
-import { renderAuthorizationPdf } from '@forget-me/documents';
-import { escapeHtml, type MailSettings, renderLetter } from '@forget-me/mail';
+} from '@tarnblau/core';
+import { renderAuthorizationPdf } from '@tarnblau/documents';
+import { escapeHtml, type MailSettings, renderLetter } from '@tarnblau/mail';
 import { accountMail, accountMailKinds } from '../apps/api/src/mails.ts';
 import { type DigestCounts, digestMail } from '../apps/engine/src/digest.ts';
 
@@ -39,17 +39,17 @@ const out = values.out
   : join(root, '.runtime', 'email-previews');
 
 const settings: MailSettings = {
-  brand: values.brand ?? 'Vergissmich',
-  origin: 'https://vergissmich.example',
+  brand: values.brand ?? 'Tarnblau',
+  origin: 'https://tarnblau.example',
   operator: {
     name: 'Beispiel Datenschutz GmbH',
     address: 'Musterweg 2, 10115 Berlin, Deutschland',
     legal: ['Amtsgericht Berlin-Charlottenburg, HRB 123456 B', 'Geschäftsführung: Erika Beispiel'],
   },
 };
-const sender = { account: 'hello@vergissmich.example', requests: 'requests@vergissmich.example' };
+const sender = { account: 'hello@tarnblau.example', requests: 'requests@tarnblau.example' };
 const code = '48213907';
-const reference = 'VM-7Q2K-9XRT';
+const reference = 'TB-7Q2K-9XRT';
 
 interface Preview {
   group: string;
@@ -195,8 +195,8 @@ const variants: Array<[Jurisdiction, LetterLanguage, string]> = [
 const agent = {
   name: settings.operator.name,
   address: settings.operator.address,
-  email: 'privacy@vergissmich.example',
-  website: 'https://vergissmich.example',
+  email: 'privacy@tarnblau.example',
+  website: 'https://tarnblau.example',
   brand: settings.brand,
 };
 const kinds: LetterKind[] = ['request', 'followup', 'identity-reply'];

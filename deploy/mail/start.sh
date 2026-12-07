@@ -12,15 +12,15 @@
 set -euo pipefail
 
 readonly CONFIG_DIR=/tmp/docker-mailserver
-readonly STATIC_DIR=/opt/forget-me/mail
-readonly CADDY_TLS_DIR=/run/forget-me/mail-tls
-readonly CA_EXPORT_DIR=/run/forget-me/mail-ca
+readonly STATIC_DIR=/opt/tarnblau/mail
+readonly CADDY_TLS_DIR=/run/tarnblau/mail-tls
+readonly CA_EXPORT_DIR=/run/tarnblau/mail-ca
 # Mailbox limits: the replies mailbox is drained every poll, the reports mailbox only by the daily expunge.
 readonly REPLIES_QUOTA=2G
 readonly REPORTS_QUOTA=200M
 readonly REPORTS_KEEP_DAYS=90
 
-log() { printf '%s forget-me mail: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
+log() { printf '%s tarnblau mail: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 die() {
   log "error: $*"
   exit 1
@@ -82,7 +82,7 @@ hash_password() {
 
 MAIL_HOSTNAME=${FM_MAIL_HOSTNAME:-}
 MAIL_HOSTNAME=${MAIL_HOSTNAME,,}
-is_domain "${MAIL_HOSTNAME}" || die "set FM_MAIL_HOSTNAME to the host name of the MX, for example mx1.vergissmich.example"
+is_domain "${MAIL_HOSTNAME}" || die "set FM_MAIL_HOSTNAME to the host name of the MX, for example mx1.tarnblau.example"
 [[ $(hostname -f) == "${MAIL_HOSTNAME}" ]] || log "warning: container host name $(hostname -f) differs from FM_MAIL_HOSTNAME"
 
 INBOUND_DOMAIN=${FM_INBOUND_DOMAIN:-}
@@ -151,7 +151,7 @@ done | write_if_changed "${CONFIG_DIR}/postfix-receive-access.cf"
 
 {
   printf '# Rendered by deploy/mail/start.sh. Change the FM_* variables instead of this file.\n'
-  printf 'header_checks = pcre:/etc/postfix/maps/header_checks.pcre, pcre:%s/fm-header-checks.pcre\n' "${CONFIG_DIR}"
+  printf 'header_checks = pcre:/etc/postfix/maps/header_checks.pcre, pcre:%s/tb-header-checks.pcre\n' "${CONFIG_DIR}"
   # A milter that fails must not let unverified mail through: answer 4xx, senders retry.
   printf 'milter_default_action = tempfail\n'
   printf 'smtpd_tls_received_header = yes\n'
@@ -169,7 +169,7 @@ done | write_if_changed "${CONFIG_DIR}/postfix-receive-access.cf"
   printf 'smtpd_client_recipient_rate_limit = 300\n'
 } | write_if_changed "${CONFIG_DIR}/postfix-main.cf"
 
-write_if_changed "${CONFIG_DIR}/fm-header-checks.pcre" <"${STATIC_DIR}/header-checks.pcre"
+write_if_changed "${CONFIG_DIR}/tb-header-checks.pcre" <"${STATIC_DIR}/header-checks.pcre"
 write_if_changed "${CONFIG_DIR}/dovecot.cf" <"${STATIC_DIR}/dovecot.cf"
 write_if_changed "${CONFIG_DIR}/user-patches.sh" <"${STATIC_DIR}/user-patches.sh"
 
@@ -204,7 +204,7 @@ case ${TLS_MODE} in
       (
         umask 077
         cd "${tls_dir}"
-        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 90 -subj '/CN=Vergissmich local test CA' \
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 90 -subj '/CN=Tarnblau local test CA' \
           -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
           -keyout ca-key.pem -out ca.pem 2>/dev/null
         openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=${MAIL_HOSTNAME}" \

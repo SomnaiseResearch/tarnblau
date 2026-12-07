@@ -16,6 +16,8 @@ pub const KEY_BYTES: usize = 32;
 const NONCE_BYTES: usize = 12;
 const TAG_BYTES: usize = 16;
 const FORMAT_VERSION: u8 = 1;
+// Part of the stored format, so it keeps the project's first name; it must match DEK_CONTEXT in
+// packages/security/src/envelope.ts.
 const DEK_CONTEXT: &str = "forget-me:dek:v1:";
 
 /// A 256-bit key that is wiped from memory when it is dropped.

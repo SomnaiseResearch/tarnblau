@@ -84,7 +84,7 @@ const COMMON = new Set([
   'willkommen1',
   'sommer2026!',
   'winter2026!',
-  'forgetme123',
+  'tarnblau123',
   'admin12345',
 ]);
 

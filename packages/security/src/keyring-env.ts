@@ -10,7 +10,7 @@ import { BlindIndex, CryptoError, KEY_BYTES, KeyRing } from './envelope.ts';
  * - `FM_MASTER_KEY_ID`: the active key id.
  * - `FM_INDEX_KEY` (or `FM_INDEX_KEY_FILE`): base64url secret for blind indexes.
  *
- * `npm run keys --workspace @forget-me/security` prints a fresh set.
+ * `npm run keys --workspace @tarnblau/security` prints a fresh set.
  */
 export function keyRingFromEnv(env: NodeJS.ProcessEnv = process.env): KeyRing {
   const keysJson = readSecret(env, 'FM_MASTER_KEYS');
@@ -18,7 +18,7 @@ export function keyRingFromEnv(env: NodeJS.ProcessEnv = process.env): KeyRing {
   const activeKeyId = env.FM_MASTER_KEY_ID?.trim();
   if (!keysJson || !indexKey || !activeKeyId) {
     throw new CryptoError(
-      'FM_MASTER_KEYS, FM_MASTER_KEY_ID and FM_INDEX_KEY must be set (run `npm run keys --workspace @forget-me/security`)',
+      'FM_MASTER_KEYS, FM_MASTER_KEY_ID and FM_INDEX_KEY must be set (run `npm run keys --workspace @tarnblau/security`)',
     );
   }
   let parsed: unknown;

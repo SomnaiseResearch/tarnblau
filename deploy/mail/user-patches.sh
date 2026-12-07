@@ -16,6 +16,6 @@ postconf -M# submissions/inet 2>/dev/null || true
 # abuse mail) are deleted after FM_REPORTS_KEEP_DAYS days, every night.
 if [[ -n ${FM_REPORTS_ACCOUNT:-} ]]; then
   printf '17 3 * * * root /usr/bin/doveadm expunge -u %s mailbox "*" savedbefore %sd\n' \
-    "${FM_REPORTS_ACCOUNT}" "${FM_REPORTS_KEEP_DAYS:-90}" >/etc/cron.d/forget-me-reports
-  chmod 644 /etc/cron.d/forget-me-reports
+    "${FM_REPORTS_ACCOUNT}" "${FM_REPORTS_KEEP_DAYS:-90}" >/etc/cron.d/tarnblau-reports
+  chmod 644 /etc/cron.d/tarnblau-reports
 fi

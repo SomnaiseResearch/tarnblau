@@ -15,7 +15,7 @@ for (const [activeKeyId, subject] of [
   ['k2027a', 'user:with_allowed-chars'],
 ] as const) {
   const ring = new KeyRing({ keys, activeKeyId, indexKey: Buffer.alloc(32, 0x33) });
-  const bytes = createHash('sha256').update(`forget-me test data key for ${subject}`).digest();
+  const bytes = createHash('sha256').update(`tarnblau test data key for ${subject}`).digest();
   cases.push({
     subject,
     key: bytes.toString('base64url'),

@@ -13,7 +13,7 @@ const MIGRATION_LOCK = 7_366_112;
  * connection under a Postgres advisory lock: the first one migrates, the others wait and then find nothing to do.
  */
 export async function runMigrations(url: string): Promise<void> {
-  const client = new pg.Client({ connectionString: url, application_name: 'forget-me-migrate' });
+  const client = new pg.Client({ connectionString: url, application_name: 'tarnblau-migrate' });
   await client.connect();
   try {
     await client.query('select pg_advisory_lock($1)', [MIGRATION_LOCK]);

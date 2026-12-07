@@ -1,4 +1,4 @@
-import { type Broker, categoryLabels } from '@forget-me/catalog';
+import { type Broker, categoryLabels } from '@tarnblau/catalog';
 import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';

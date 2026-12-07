@@ -42,7 +42,9 @@ with committed vectors (`services/vault/testdata`).
 
 ## Formats
 
-All formats start with a version byte (`0x01`) so that they can evolve.
+All formats start with a version byte (`0x01`) so that they can evolve. The `forget-me:` prefix of the associated
+data and HKDF labels comes from the project's first name and stays: it is part of the format, and changing it would
+make existing ciphertexts and blind indexes unreadable.
 
 **Wrapped data key**
 

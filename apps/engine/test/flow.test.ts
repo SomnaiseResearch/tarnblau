@@ -1,7 +1,7 @@
-import type { Broker } from '@forget-me/catalog';
-import { caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@forget-me/db';
-import { memoryTransport, parseRawMail } from '@forget-me/mail';
-import { mailProblems, visibleText } from '@forget-me/mail/testing';
+import type { Broker } from '@tarnblau/catalog';
+import { caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
+import { memoryTransport, parseRawMail } from '@tarnblau/mail';
+import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import {
   addIdentifier,
   createUser,
@@ -11,8 +11,8 @@ import {
   saveProfile,
   setOptionalKinds,
   signAuthorization,
-} from '@forget-me/platform';
-import { createTestPlatform } from '@forget-me/platform/testing';
+} from '@tarnblau/platform';
+import { createTestPlatform } from '@tarnblau/platform/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
@@ -107,7 +107,7 @@ async function brokerReply(index: number, body: string, extra: string[] = []) {
 function deliveryFailure(messageId: string): string {
   return [
     'From: MAILER-DAEMON@mail.provider.example (Mail Delivery System)',
-    'To: requests@letters.forgetme.test',
+    'To: requests@letters.tarnblau.test',
     'Subject: Undelivered Mail Returned to Sender',
     `Message-ID: <dsn-${messageId.slice(1, 13)}@mail.provider.example>`,
     'MIME-Version: 1.0',
@@ -130,7 +130,7 @@ function deliveryFailure(messageId: string): string {
     '--dsn',
     'Content-Type: text/rfc822-headers',
     '',
-    'From: Vergissmich <requests@letters.forgetme.test>',
+    'From: Tarnblau <requests@letters.tarnblau.test>',
     `Message-ID: ${messageId}`,
     '',
     '--dsn--',
@@ -205,7 +205,7 @@ describe('automatic removal flow', () => {
     });
     expect(transport.sent).toHaveLength(4);
     const [alpha, beta] = [...transport.sent].sort((a, b) => a.to[0]!.localeCompare(b.to[0]!));
-    expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · VM-/);
+    expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · TB-/);
     expect(beta!.subject).toMatch(/^Erasure request under Article 17 GDPR/);
     expect(alpha!.text).toContain('Musterweg 1, 72762 Reutlingen');
     expect(alpha!.text).toContain('Weitere Namen: Mika Altname');
@@ -309,7 +309,7 @@ describe('automatic removal flow', () => {
     const beforeIdentity = transport.sent.length;
     const identity = transport.sent.at(-1)!;
     expect(identity.to).toEqual(['privacy@beta.example']);
-    expect(identity.subject).toMatch(/^Re: Erasure request · VM-/);
+    expect(identity.subject).toMatch(/^Re: Erasure request · TB-/);
     expect(identity.text).toContain('Article 12(6) GDPR');
     expect(identity.inReplyTo).toMatch(/^<reply-/);
     expect(identity.attachments?.[0]?.filename).toBe('authorisation.pdf');

@@ -1,5 +1,5 @@
-import { type Db, dataKeys } from '@forget-me/db';
-import type { BlindIndex, DataKey, KeyCustodian, ServiceKeys } from '@forget-me/security';
+import { type Db, dataKeys } from '@tarnblau/db';
+import type { BlindIndex, DataKey, KeyCustodian, ServiceKeys } from '@tarnblau/security';
 import { eq, ne } from 'drizzle-orm';
 
 /**

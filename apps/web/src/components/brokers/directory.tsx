@@ -1,6 +1,6 @@
 'use client';
 
-import { type Category, type Country, categoryLabels, countryNames } from '@forget-me/catalog';
+import { type Category, type Country, categoryLabels, countryNames } from '@tarnblau/catalog';
 import { SearchIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useDeferredValue, useMemo, useState } from 'react';

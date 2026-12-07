@@ -1,11 +1,11 @@
-import type { MailSettings } from '@forget-me/mail';
-import { mailProblems, visibleText } from '@forget-me/mail/testing';
+import type { MailSettings } from '@tarnblau/mail';
+import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import { describe, expect, it } from 'vitest';
 import { type AccountMailKind, accountMail, accountMailKinds } from '../src/mails.ts';
 
 const settings: MailSettings = {
-  brand: 'Vergissmich',
-  origin: 'https://vergissmich.example',
+  brand: 'Tarnblau',
+  origin: 'https://tarnblau.example',
   operator: { name: 'Example Operator GmbH', address: 'Example Street 1, 10115 Berlin' },
 };
 const code = '48213907';
@@ -52,20 +52,20 @@ describe('account mails', () => {
 
   it('links to the translated pages of the website', () => {
     const exists = accountMail('account-exists', 'de', settings);
-    expect(exists.html).toContain('href="https://vergissmich.example/de/anmelden"');
-    expect(exists.html).toContain('href="https://vergissmich.example/de/passwort-zuruecksetzen"');
-    expect(exists.html).toContain('href="https://vergissmich.example/de/datenschutz"');
-    expect(exists.html).toContain('href="https://vergissmich.example/de/impressum"');
+    expect(exists.html).toContain('href="https://tarnblau.example/de/anmelden"');
+    expect(exists.html).toContain('href="https://tarnblau.example/de/passwort-zuruecksetzen"');
+    expect(exists.html).toContain('href="https://tarnblau.example/de/datenschutz"');
+    expect(exists.html).toContain('href="https://tarnblau.example/de/impressum"');
     const changed = accountMail('password-changed', 'en', settings);
-    expect(changed.html).toContain('href="https://vergissmich.example/en/reset-password"');
-    expect(changed.text).toContain('Reset your password: https://vergissmich.example/en/reset-password');
+    expect(changed.html).toContain('href="https://tarnblau.example/en/reset-password"');
+    expect(changed.text).toContain('Reset your password: https://tarnblau.example/en/reset-password');
   });
 
   it('takes the brand from the settings and escapes it', () => {
     const mail = accountMail('verify', 'en', { ...settings, brand: '<script>alert(1)</script> Erase' }, code);
     expect(mail.html).not.toContain('<script>');
     expect(mail.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; Erase');
-    expect(mail.html).not.toContain('Vergissmich');
+    expect(mail.html).not.toContain('Tarnblau');
     expect(mail.text).toContain('<script>alert(1)</script> Erase');
   });
 

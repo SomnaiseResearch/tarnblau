@@ -19,8 +19,8 @@ import {
 import { mailProblems, visibleText } from '../src/testing.ts';
 
 const settings: MailSettings = {
-  brand: 'Vergissmich',
-  origin: 'https://vergissmich.example/',
+  brand: 'Tarnblau',
+  origin: 'https://tarnblau.example/',
   operator: { name: 'Example Operator GmbH', address: 'Example Street 1, 10115 Berlin', legal: ['HRB 1'] },
 };
 
@@ -37,7 +37,7 @@ const notice: NoticeMail = {
     { type: 'paragraph', text: 'Hello, here is your code:' },
     { type: 'code', code: '48213907', label: 'Your code · Valid for 15 minutes' },
     { type: 'note', text: 'Do not share this code.' },
-    { type: 'button', label: 'Open your dashboard', href: 'https://vergissmich.example/en/app' },
+    { type: 'button', label: 'Open your dashboard', href: 'https://tarnblau.example/en/app' },
     { type: 'rule' },
     { type: 'paragraph', tone: 'muted', text: ['Or ', { text: 'reset your password', href: 'https://x.example/r' }] },
     {
@@ -50,7 +50,7 @@ const notice: NoticeMail = {
     },
   ],
   reason: 'You get this because you signed up.',
-  action: { label: 'Turn off the weekly summary', href: 'https://vergissmich.example/en/app/settings' },
+  action: { label: 'Turn off the weekly summary', href: 'https://tarnblau.example/en/app/settings' },
 };
 
 describe('escaping', () => {
@@ -64,8 +64,8 @@ describe('escaping', () => {
   });
 
   it('allows only web and mail links', () => {
-    expect(safeUrl('https://vergissmich.example/en/app?a=1&b=2')).toBe('https://vergissmich.example/en/app?a=1&b=2');
-    expect(safeUrl('mailto:privacy@vergissmich.example')).toBe('mailto:privacy@vergissmich.example');
+    expect(safeUrl('https://tarnblau.example/en/app?a=1&b=2')).toBe('https://tarnblau.example/en/app?a=1&b=2');
+    expect(safeUrl('mailto:privacy@tarnblau.example')).toBe('mailto:privacy@tarnblau.example');
     expect(safeUrl('javascript:alert(1)')).toBe('#');
     expect(safeUrl('https://x.example/" onclick="alert(1)')).toBe('#');
   });
@@ -113,11 +113,11 @@ describe('renderNotice', () => {
     }
     expect(visible).toContain('48213907');
     expect(mail.text).toContain('    48213907');
-    expect(mail.text).toContain('Open your dashboard: https://vergissmich.example/en/app');
+    expect(mail.text).toContain('Open your dashboard: https://tarnblau.example/en/app');
     expect(mail.text).toContain('Or reset your password (https://x.example/r)');
     expect(mail.text).toContain('3  Replies · Read and sorted');
-    expect(mail.text).toContain('Privacy notice: https://vergissmich.example/en/privacy');
-    expect(mail.text).toContain('Turn off the weekly summary: https://vergissmich.example/en/app/settings');
+    expect(mail.text).toContain('Privacy notice: https://tarnblau.example/en/privacy');
+    expect(mail.text).toContain('Turn off the weekly summary: https://tarnblau.example/en/app/settings');
   });
 
   it('hides the preview line and keeps the code out of it', () => {
@@ -144,9 +144,9 @@ describe('renderNotice', () => {
 describe('renderLetter', () => {
   const letter = {
     language: 'de',
-    subject: 'Antrag auf Löschung nach Art. 17 DSGVO · FM-7Q2K-9XRT',
+    subject: 'Antrag auf Löschung nach Art. 17 DSGVO · TB-7Q2K-9XRT',
     title: 'Antrag auf Löschung nach Art. 17 DSGVO',
-    reference: 'FM-7Q2K-9XRT',
+    reference: 'TB-7Q2K-9XRT',
     blocks: [
       { kind: 'paragraph' as const, text: 'Sehr geehrte Damen und Herren,' },
       { kind: 'list' as const, items: [{ marker: '1.', text: 'alle Daten zu <script>x</script> löschen' }] },
@@ -157,12 +157,12 @@ describe('renderLetter', () => {
           { label: 'E-Mail:', value: 'mika.muster@example.org' },
         ],
       },
-      { kind: 'paragraph' as const, text: 'Bitte behalten Sie die Referenz FM-7Q2K-9XRT im Betreff bei.' },
+      { kind: 'paragraph' as const, text: 'Bitte behalten Sie die Referenz TB-7Q2K-9XRT im Betreff bei.' },
       {
         kind: 'signature' as const,
         closing: 'Mit freundlichen Grüßen',
         lines: ['Example Operator GmbH', 'im Auftrag von Mika Muster'],
-        contact: ['Example Street 1', 'privacy@vergissmich.example', 'https://vergissmich.example'],
+        contact: ['Example Street 1', 'privacy@tarnblau.example', 'https://tarnblau.example'],
       },
     ],
     recipient: { name: 'Beispiel Daten GmbH', address: 'datenschutz@beispiel-daten.example' },
@@ -176,16 +176,16 @@ describe('renderLetter', () => {
   it('escapes personal data and links only the sender contact details', () => {
     expect(output).not.toContain('<script>');
     expect(output).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
-    expect(output).toContain('href="mailto:privacy@vergissmich.example"');
-    expect(output).toContain('href="https://vergissmich.example"');
+    expect(output).toContain('href="mailto:privacy@tarnblau.example"');
+    expect(output).toContain('href="https://tarnblau.example"');
     expect(output.match(/<a /g)).toHaveLength(2);
   });
 
   it('shows letterhead, recipient and reference without colours of a marketing mail', () => {
     const visible = visibleText(output);
-    expect(visible).toContain('Vergissmich');
+    expect(visible).toContain('Tarnblau');
     expect(visible).toContain('Beispiel Daten GmbH');
-    expect(visible).toContain('FM-7Q2K-9XRT');
+    expect(visible).toContain('TB-7Q2K-9XRT');
     expect(output).not.toContain(':#2f5fdb;border-radius:8px');
     expect(output).not.toContain('class="btn');
   });

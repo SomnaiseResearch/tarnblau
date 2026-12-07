@@ -1,6 +1,6 @@
 'use client';
 
-import { categoryLabels } from '@forget-me/catalog';
+import { categoryLabels } from '@tarnblau/catalog';
 import { ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';

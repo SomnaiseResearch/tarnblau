@@ -1,4 +1,4 @@
-import type { IdentifierKind } from '@forget-me/catalog';
+import type { IdentifierKind } from '@tarnblau/catalog';
 import {
   composeLetter,
   detailKindsFor,
@@ -9,10 +9,10 @@ import {
   type LetterLanguage,
   requestReference,
   type SubjectIdentifier,
-} from '@forget-me/core';
-import { cases, type Db, messages, profiles, requests } from '@forget-me/db';
-import { replyAddress } from '@forget-me/mail';
-import { type FormalLetter, renderLetter } from '@forget-me/mail/html';
+} from '@tarnblau/core';
+import { cases, type Db, messages, profiles, requests } from '@tarnblau/db';
+import { replyAddress } from '@tarnblau/mail';
+import { type FormalLetter, renderLetter } from '@tarnblau/mail/html';
 import {
   agentFrom,
   type Config,
@@ -23,8 +23,8 @@ import {
   messageContent,
   type OutboundContent,
   queueOutbound,
-} from '@forget-me/platform';
-import { randomMailToken } from '@forget-me/security';
+} from '@tarnblau/platform';
+import { randomMailToken } from '@tarnblau/security';
 import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
 import { loadRequest, recordEvent } from './state.ts';

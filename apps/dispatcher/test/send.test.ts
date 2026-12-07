@@ -1,8 +1,8 @@
-import { messages } from '@forget-me/db';
-import { memoryTransport } from '@forget-me/mail';
-import { createUser, memoryLogger, type OutboundContent, queueNotification } from '@forget-me/platform';
-import { createTestPlatform } from '@forget-me/platform/testing';
-import { encryptJson } from '@forget-me/security';
+import { messages } from '@tarnblau/db';
+import { memoryTransport } from '@tarnblau/mail';
+import { createUser, memoryLogger, type OutboundContent, queueNotification } from '@tarnblau/platform';
+import { createTestPlatform } from '@tarnblau/platform/testing';
+import { encryptJson } from '@tarnblau/security';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../src/send.ts';
@@ -13,7 +13,7 @@ const transport = memoryTransport();
 let userId: string;
 
 const content = (overrides: Partial<OutboundContent> = {}): OutboundContent => ({
-  from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
+  from: { name: 'Tarnblau', address: 'hello@tarnblau.example' },
   to: ['mika@example.org'],
   replyTo: null,
   subject: 'Your password was changed',
@@ -50,7 +50,7 @@ describe('sendMessage', () => {
     const row = await queueNotification(t.db, t.vault, {
       userId,
       content: content({ html }),
-      messageIdDomain: 'vergissmich.example',
+      messageIdDomain: 'tarnblau.example',
     });
     expect(await sendMessage(ctx, row.id)).toBe('sent');
     const sent = transport.sent.at(-1)!;
@@ -63,7 +63,7 @@ describe('sendMessage', () => {
     const row = await queueNotification(t.db, t.vault, {
       userId,
       content: content(),
-      messageIdDomain: 'vergissmich.example',
+      messageIdDomain: 'tarnblau.example',
     });
     // Rewrite the row with content exactly as the previous version stored it: no html key at all.
     const legacy = content();

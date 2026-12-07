@@ -1,4 +1,4 @@
-# Vergissmich vault
+# Tarnblau vault
 
 The vault is the only process that holds the key encryption keys (KEKs). The API, engine, dispatcher and inbound
 service ask it to create, unwrap and re-wrap per-person data keys; they never see a KEK. The vault has no database
@@ -24,7 +24,7 @@ cargo test                                         # unit, HTTP and cross-langua
 cargo clippy --all-targets -- -D warnings
 cargo run --example vectors > testdata/rust-vectors.json   # vectors for packages/security
 node packages/security/scripts/vault-vectors.ts    # from the repository root: vectors for this crate
-docker build -t forget-me/vault services/vault     # from the repository root; runs the tests as part of the build
+docker build -t tarnblau/vault services/vault     # from the repository root; runs the tests as part of the build
 ```
 
 The toolchain is pinned in `rust-toolchain.toml`. Test vectors use fixed, public test keys only.

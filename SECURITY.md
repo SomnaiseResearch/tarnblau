@@ -1,16 +1,16 @@
 # Security policy
 
-Vergissmich stores personal data so that it can ask others to delete theirs. We treat every report seriously.
+Tarnblau stores personal data so that it can ask others to delete theirs. We treat every report seriously.
 
 ## Supported versions
 
-Vergissmich is pre-1.0 software. Security fixes go to `main` and to the latest release; older snapshots receive no
+Tarnblau is pre-1.0 software. Security fixes go to `main` and to the latest release; older snapshots receive no
 guaranteed backports.
 
 ## Report a vulnerability privately
 
 Do not disclose a suspected vulnerability in an issue, discussion, pull request, public fork or demo deployment.
-Use GitHub's [private vulnerability reporting](https://github.com/SomnaiseResearch/forget-me/security/advisories/new).
+Use GitHub's [private vulnerability reporting](https://github.com/SomnaiseResearch/tarnblau/security/advisories/new).
 
 Include, where it is safe:
 

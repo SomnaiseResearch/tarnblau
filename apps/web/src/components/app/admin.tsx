@@ -1,6 +1,6 @@
 'use client';
 
-import { type Country, countryNames, residenceCountries } from '@forget-me/catalog';
+import { type Country, countryNames, residenceCountries } from '@tarnblau/catalog';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -177,7 +177,7 @@ function UnmatchedPanel({ id, onDone }: { id: string; onDone: () => void }) {
           <Input
             value={value}
             onChange={(event) => setReference(event.target.value)}
-            placeholder="VM-XXXX-XXXX"
+            placeholder="TB-XXXX-XXXX"
             className="w-40 font-mono"
           />
         </label>

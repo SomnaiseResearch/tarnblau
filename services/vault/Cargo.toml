@@ -1,10 +1,10 @@
 [package]
-name = "forget-me-vault"
+name = "tarnblau-vault"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
-description = "Key custody service for Vergissmich: holds the key encryption keys and wraps and unwraps data keys."
+description = "Key custody service for Tarnblau: holds the key encryption keys and wraps and unwraps data keys."
 publish = false
 
 [dependencies]

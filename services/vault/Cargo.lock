@@ -160,7 +160,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "forget-me-vault"
+name = "tarnblau-vault"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",

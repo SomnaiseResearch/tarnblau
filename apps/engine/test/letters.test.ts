@@ -5,20 +5,20 @@ import {
   type LetterKind,
   type LetterLanguage,
   letterLanguages,
-} from '@forget-me/core';
-import { htmlToText, type MailSettings, renderLetter, renderLetterBody } from '@forget-me/mail';
-import { mailProblems, visibleText } from '@forget-me/mail/testing';
+} from '@tarnblau/core';
+import { htmlToText, type MailSettings, renderLetter, renderLetterBody } from '@tarnblau/mail';
+import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import { describe, expect, it } from 'vitest';
 
 const settings: MailSettings = {
-  brand: 'Vergissmich',
-  origin: 'https://vergissmich.example',
+  brand: 'Tarnblau',
+  origin: 'https://tarnblau.example',
   operator: { name: 'Example Operator GmbH', address: 'Example Street 1, 10115 Berlin', legal: ['HRB 1'] },
 };
 const flat = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 const context = {
-  reference: 'FM-7Q2K-9XRT',
+  reference: 'TB-7Q2K-9XRT',
   brokerName: 'Example Data',
   subjectName: 'Mika Muster',
   identifiers: [
@@ -29,8 +29,8 @@ const context = {
   agent: {
     name: 'Example Operator GmbH',
     address: 'Example Street 1, 10115 Berlin',
-    email: 'requests@vergissmich.example',
-    website: 'https://vergissmich.example',
+    email: 'requests@tarnblau.example',
+    website: 'https://tarnblau.example',
   },
   requestDate: new Date('2026-11-03T10:00:00Z'),
 };

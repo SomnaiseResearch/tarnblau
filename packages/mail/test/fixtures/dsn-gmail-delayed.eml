@@ -1,5 +1,5 @@
 From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>
-To: requests@letters.forgetme.test
+To: requests@letters.tarnblau.test
 Subject: Delivery Status Notification (Delay)
 Message-ID: <dsn-2@mx.google.com>
 Content-Type: multipart/report; boundary="b2"; report-type=delivery-status
@@ -21,10 +21,10 @@ Status: 4.4.1
 --b2
 Content-Type: message/rfc822
 
-From: Vergissmich <requests@letters.forgetme.test>
+From: Tarnblau <requests@letters.tarnblau.test>
 To: privacy@broker.example
 Subject: Reminder
-Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ac@letters.forgetme.test>
+Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ac@letters.tarnblau.test>
 
 Body text of the reminder.
 --b2--

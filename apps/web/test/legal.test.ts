@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { TERMS_VERSION } from '@forget-me/core';
+import { TERMS_VERSION } from '@tarnblau/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LEGAL_FLAGS, LEGAL_SETTINGS, legalSettings, missingLegalSettings, signupOpen } from '../src/lib/site.ts';
 

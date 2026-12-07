@@ -1,7 +1,7 @@
-import { connect } from '@forget-me/db';
-import { createLogger, loadConfig, Vault } from '@forget-me/platform';
-import { serviceKeysFromEnv } from '@forget-me/security';
 import { serve } from '@hono/node-server';
+import { connect } from '@tarnblau/db';
+import { createLogger, loadConfig, Vault } from '@tarnblau/platform';
+import { serviceKeysFromEnv } from '@tarnblau/security';
 import { inboundApp } from './http.ts';
 import { afterIngestFrom, pollImap } from './imap.ts';
 import type { InboundContext } from './ingest.ts';
@@ -9,7 +9,7 @@ import type { InboundContext } from './ingest.ts';
 /** Inbound service: receives broker replies and provider delivery events. */
 const config = loadConfig();
 const logger = createLogger('inbound');
-const database = connect(config.DATABASE_URL, { application: 'forget-me-inbound' });
+const database = connect(config.DATABASE_URL, { application: 'tarnblau-inbound' });
 const ctx: InboundContext = {
   db: database.db,
   vault: new Vault(database.db, serviceKeysFromEnv()),
