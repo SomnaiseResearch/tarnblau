@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { markFlowerRows } from '../src/html/pixels.ts';
+import { color } from '../src/html/theme.ts';
 import { typeset } from '../src/html/typeset.ts';
 import {
   escapeHtml,
@@ -200,6 +201,45 @@ describe('renderLetter', () => {
       '<span style="white-space:nowrap">privacy</span>@<wbr><span style="white-space:nowrap">mail</span><wbr>.<span style="white-space:nowrap">a-very-long-company-name</span>.example.',
     );
     expect(typeset('E-Mail-Adresse').value).toBe('<span style="white-space:nowrap">E-Mail-Adresse</span>');
+  });
+});
+
+describe('colours', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
+    const linear = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
+  };
+  const contrast = (a: string, b: string) => {
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (light! + 0.05) / (dark! + 0.05);
+  };
+
+  it('keep every text at a contrast of at least 4.5:1, in light and in dark mode', () => {
+    const pairs: Array<[string, string, string]> = [
+      ['body', color.foreground, color.card],
+      ['muted', color.mutedForeground, color.card],
+      ['muted on the page and tiles', color.mutedForeground, color.muted],
+      ['muted on the success tile', color.mutedForeground, color.successSoft],
+      ['success on its tile', color.leaf600, color.successSoft],
+      ['link', color.primary, color.card],
+      ['link on the page', color.primary, color.muted],
+      ['button', '#ffffff', color.primary],
+      ['eyebrow', color.petal300, color.pillBackground],
+      ['highlight and dateline', color.ink300, color.ink950],
+      ['code', color.sun300, color.ink900],
+      ['code label', color.petal300, color.ink900],
+      ['note', color.foreground, color.petal50],
+      ['reference', color.ink900, color.muted],
+      ['dark text', color.accent, color.ink800],
+      ['dark muted', color.ink300, color.ink800],
+      ['dark link', color.petal300, color.ink800],
+      ['dark muted on tiles and sheet', color.ink300, color.ink900],
+      ['dark success', color.darkSuccessText, color.darkSuccess],
+      ['dark muted on the success tile', color.ink300, color.darkSuccess],
+      ['dark footer', color.ink300, color.ink950],
+    ];
+    for (const [name, text, background] of pairs) expect(contrast(text, background), name).toBeGreaterThanOrEqual(4.5);
   });
 });
 
