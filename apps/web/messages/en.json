@@ -245,7 +245,7 @@
   },
   "howItWorks": {
     "metaTitle": "How {brand} works: automatic data broker removal step by step",
-    "metaDescription": "What happens after you sign up: one authorisation, requests in the broker's language, replies sorted automatically, reminders and repeat rounds.",
+    "metaDescription": "What happens after you sign up: one authorisation, requests in the broker's language or in English, replies sorted automatically, reminders and repeat rounds.",
     "eyebrow": "How it works",
     "title": "How {brand} works",
     "lead": "From sign-up to the first confirmations: what happens, which rules apply and what you never have to do yourself.",
@@ -259,9 +259,9 @@
       {
         "title": "You enter your details once",
         "body": [
-          "We ask for your full name, any former names, your country of residence and the e-mail addresses, postal addresses and phone numbers you want removed. Every e-mail address is confirmed with a code before we use it, so nobody can file requests about an address they do not own.",
-          "Some brokers need more to find you, for example a date of birth or a link to your listing. These details are optional and only go to the brokers that need them.",
-          "We never ask for identity documents, bank details or social security numbers."
+          "We ask for your full name, your country of residence and the e-mail addresses, postal addresses and phone numbers you want removed. Every e-mail address is confirmed with a code before we use it. We cannot check names, postal addresses or phone numbers, so you may only enter your own (see the terms).",
+          "Some brokers need more to find you, for example a date of birth or a link to your listing. These details are optional. A broker receives them only if it states that it needs them or, if you allow it, that they help.",
+          "We never ask for identity documents or social security numbers."
         ]
       },
       {
@@ -273,27 +273,27 @@
       {
         "title": "Requests go out",
         "body": [
-          "For every broker that concerns your country, we write an erasure request and an objection to direct marketing in the broker's language. Each request contains only the details that broker needs to find you, plus the signed authorisation. Every letter gets its own reply address, so answers end up in the right case."
+          "For every broker that concerns your country, we write an erasure request and an objection to direct marketing, in the broker's language where we have a letter for it and in English otherwise. Each request contains the details that broker states it needs to find you, plus the signed authorisation. Every letter gets its own reply address, so answers end up in the right case."
         ]
       },
       {
-        "title": "Replies are handled for you",
+        "title": "Replies are sorted for you",
         "body": [
-          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. If a broker asks for an ID copy, we answer with your authorisation and the rule that limits such requests (Article 12(6) GDPR). Anything unclear goes to our team, not to you.",
-          "If a broker stays silent past the one month deadline, it receives a reminder. Continued silence is recorded, so you have the evidence for a complaint to the data protection authority."
+          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. If a broker asks for an ID copy, we send it your authorisation and a standard note. If a reply cannot be sorted automatically, a team member checks what it is about and forwards it to you when a decision is needed.",
+          "If a broker stays silent past the deadline (one month, or up to three months if it extends with reasons), it receives a reminder. Continued silence is recorded, so you have the evidence for a complaint to the data protection authority."
         ]
       },
       {
         "title": "Everything repeats",
         "body": [
-          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker. New brokers added to the catalog are included automatically unless you turn that off."
+          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker whose last round has finished. Requests that are with our team or that a broker refused repeat only once they are settled or you ask for it. New brokers added to the catalog are included automatically unless you turn that off."
         ]
       },
       {
         "title": "The legal basis",
         "body": [
-          "In the EU and the EEA you have the right to erasure (Article 17 GDPR) and to object to direct marketing (Article 21). Controllers must respond within one month (Article 12(3)) and must tell recipients about the erasure (Article 19). You may use a representative, and a controller may ask for more information only if it has reasonable doubts about your identity (Article 12(6)).",
-          "The United Kingdom has the same rights under the UK GDPR, Switzerland under the Federal Act on Data Protection, and California under the CCPA, which explicitly provides for authorised agents."
+          "In the EU and the EEA you have the right to erasure (Article 17 GDPR) and to object to direct marketing (Article 21). Controllers must respond within one month (Article 12(3)) and must tell recipients about the erasure (Article 19). Under German law you can use a representative for this. A controller may check the authorisation and may ask for more information if it has reasonable doubts about the identity of the person making the request (Article 12(6)).",
+          "The United Kingdom has the same rights under the UK GDPR and Switzerland comparable rights under the Federal Act on Data Protection. In California the CCPA gives rights to deletion and to opt out and explicitly provides for authorised agents; for registered data brokers the state also runs the DROP deletion platform."
         ]
       },
       {
@@ -315,26 +315,26 @@
       {
         "title": "A key for every person",
         "body": [
-          "Your profile, your identifiers, your authorisation and every letter and reply are encrypted with a data key that belongs to you alone (AES-256-GCM). That key is itself encrypted with a master key that is never stored in the database, so a copy of the database is useless on its own.",
+          "Your name, date of birth, identifiers, authorisation and every letter and reply are encrypted with a data key that is used only for your account (AES-256-GCM). Some details stay readable so the service can work: your country, which brokers your cases concern, their status and dates. The data key is encrypted with a master key that is never stored in the database, so a copy of the database alone does not reveal your name, your contact details or the content of letters and replies.",
           "Each value is bound to its place in the database, so encrypted data cannot be moved to another account. Master keys can be rotated without downtime."
         ]
       },
       {
         "title": "Deleting means deleting",
         "body": [
-          "When you delete your account, we delete your data and destroy your data key at once. Remaining encrypted copies can no longer be read. Requests that were already sent stay with the recipients, who must handle them under the law."
+          "When you delete your account, we delete your data and your data key at once. Encrypted copies in our backups are deleted within the period given in the privacy notice and can no longer be read once the key backup has expired. Requests that were already sent stay with the recipients, who must handle them under the law."
         ]
       },
       {
         "title": "Only what is needed",
         "body": [
-          "Each broker receives only the details it needs to find you. The authorisation PDF that goes with every request contains your name, your country and the signing time, but no contact details. We never ask for identity documents."
+          "Each broker receives the details it states it needs to find you; other details only if you allow it. The authorisation PDF that goes with every request contains your name, your country, the signing time and a reference, but none of your contact details. We never ask for identity documents."
         ]
       },
       {
         "title": "Sign-in security",
         "body": [
-          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest, expire after two weeks without use and after 30 days at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
+          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest and end 14 days after sign-in at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
         ]
       },
       {
@@ -346,13 +346,13 @@
       {
         "title": "Limited, logged access",
         "body": [
-          "Most replies are sorted automatically. When a reply is unclear, a member of our team looks at it to decide the next step. Every such access is written to an audit log, and you see the events of your account in your data export."
+          "Replies are sorted automatically when the rules are clear. When a reply is unclear, a member of our team sorts it or forwards it to you. Every such access is written to an audit log, and you see the events of your account in your data export."
         ]
       },
       {
         "title": "Retention",
         "body": [
-          "Letter texts are removed 400 days after sending and reply texts 180 days after receipt, while dates, states and checksums remain for your history. Account e-mails with codes are deleted right after delivery. You can export everything at any time."
+          "Letter texts are removed 400 days after they were written and reply texts 180 days after receipt, while dates, states and checksums remain for your history. The content of account e-mails is removed from our system right after sending; our e-mail provider keeps delivery records for the period given in the privacy notice. You can export your data at any time."
         ]
       },
       {
@@ -364,7 +364,7 @@
     ],
     "neverTitle": "What we never do",
     "never": [
-      "Sell or share your data with anyone except the brokers you want removed",
+      "Sell your data or share it with anyone other than the brokers you want removed and the providers that host the service and deliver its mail on our behalf",
       "Show ads or use your data for marketing",
       "Use your data to train AI models",
       "Ask for identity documents or bank details"
@@ -372,7 +372,7 @@
   },
   "openSource": {
     "metaTitle": "{brand} is open source",
-    "metaDescription": "The complete {brand} service is free software under the Apache License 2.0: audit the code, self-host it with Docker or help improve the data broker catalog.",
+    "metaDescription": "The {brand} software is open source under the Apache License 2.0: audit the code, self-host it with Docker or help improve the data broker catalog.",
     "eyebrow": "Open source",
     "title": "Open source, from the letters to the catalog",
     "lead": "{brand} is free software under the Apache License 2.0. You can read every line, run your own instance and help us cover more data brokers.",
@@ -392,7 +392,7 @@
       {
         "title": "Self-hosting",
         "body": [
-          "You can run {brand} for yourself, your family or your organisation with Docker. You need a server, a domain, a mail provider for sending and receiving and about fifteen minutes. As an operator you become the controller for the data you process and must adapt the legal texts."
+          "You can run {brand} for yourself, your family or your organisation with Docker. You need a server, a domain and a mail provider for sending and receiving. As an operator you become the controller for the data you process and must adapt the legal texts. If you file requests for people other than yourself, your family, neighbours or people close to you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first."
         ]
       },
       {
@@ -404,7 +404,7 @@
       {
         "title": "How to contribute",
         "body": [
-          "Report a broker that is missing or out of date, translate the interface, improve the letters or the reply classifier, or pick an issue labelled good first issue. Contributions are signed off under the Developer Certificate of Origin."
+          "Report a broker that is missing or out of date, translate the interface, improve the letters or the reply classifier, or pick an issue labelled good first issue. Contributions are signed off under the Developer Certificate of Origin and require acceptance of our Contributor License Agreement."
         ]
       }
     ],
