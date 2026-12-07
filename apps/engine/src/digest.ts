@@ -8,7 +8,7 @@ import {
   siteLocale,
   siteUrl,
 } from '@forget-me/mail';
-import { mailSettings, queueNotification, userEmail } from '@forget-me/platform';
+import { digestUnsubscribeUrl, mailSettings, queueNotification, userEmail } from '@forget-me/platform';
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
 
@@ -204,6 +204,7 @@ export function digestMail(
   locale: string,
   settings: MailSettings,
   period: { from: Date; to: Date },
+  unsubscribeUrl?: string,
 ): RenderedMail {
   const lang = siteLocale(locale);
   const t = texts[lang];
@@ -237,7 +238,8 @@ export function digestMail(
         { type: 'paragraph', tone: 'muted', text: t.privacy },
       ],
       reason: t.reason,
-      action: { label: t.action, href: siteUrl(settings.origin, lang, 'settings') },
+      // Without a login: the signed one-click link; the settings page is the fallback for previews.
+      action: { label: t.action, href: unsubscribeUrl ?? siteUrl(settings.origin, lang, 'settings') },
     },
     settings,
   );
@@ -288,7 +290,8 @@ export async function sendDigests(ctx: EngineContext, limit = 200): Promise<numb
     const counts = digestCounts(rows);
     await (db as Db).update(users).set({ digestSentAt: now }).where(eq(users.id, user.id));
     if (!ORDER.some((key) => counts[key] > 0)) continue;
-    const mail = digestMail(counts, user.locale, settings, { from, to: now });
+    const unsubscribeUrl = digestUnsubscribeUrl(settings.origin, vault, user.id);
+    const mail = digestMail(counts, user.locale, settings, { from, to: now }, unsubscribeUrl);
     await queueNotification(db, vault, {
       userId: user.id,
       messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? messageIdDomain(config),
@@ -302,6 +305,7 @@ export async function sendDigests(ctx: EngineContext, limit = 200): Promise<numb
         inReplyTo: null,
         references: [],
         attachAuthorization: null,
+        unsubscribeUrl,
       },
     });
     sent++;

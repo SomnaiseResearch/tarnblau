@@ -134,7 +134,7 @@ The legal basis is Art. 6(1)(b) GDPR for handling the replies and Art. 6(1)(f) G
 
 We send you the e-mails the service needs: confirmation codes and notices about your requests (Art. 6(1)(b) GDPR); security notices, for example after a password change or when someone tries to create an account with your address (Art. 6(1)(f) GDPR; our legitimate interest is protecting your account); and, after you delete your account, one confirmation of the deletion (Art. 6(1)(c) GDPR together with Art. 12(3) GDPR).
 
-**Weekly summary.** If the weekly summary is switched on in your settings, we send you an e-mail once a week, and only when something happened, with the number of new answers, sent requests, reminders and cases with our team. It contains no broker names and no reply texts. The legal basis is Art. 6(1)(b) GDPR. You can switch it off at any time in your settings. It is switched on when you create your account.
+**Weekly summary.** If the weekly summary is switched on in your settings, we send you an e-mail once a week, and only when something happened, with the number of new answers, sent requests, reminders and cases with our team. It contains no broker names and no reply texts. The legal basis is Art. 6(1)(b) GDPR. You can switch it off at any time in your settings or with the link in every summary, without signing in. It is switched on when you create your account.
 
 We remove the content of these e-mails from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails. Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
 

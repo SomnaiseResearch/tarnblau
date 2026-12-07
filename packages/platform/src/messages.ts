@@ -19,6 +19,8 @@ export interface OutboundContent {
   inReplyTo: string | null;
   references: string[];
   attachAuthorization: string | null;
+  /** One-click unsubscribe link (RFC 8058), sent as List-Unsubscribe with the weekly summary. */
+  unsubscribeUrl?: string;
 }
 
 /** Encrypted body of an inbound message. */

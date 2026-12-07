@@ -2,7 +2,7 @@ import type { Broker } from '@forget-me/catalog';
 import { TERMS_VERSION } from '@forget-me/core';
 import { dataKeys, jobs, messages, users } from '@forget-me/db';
 import { visibleText } from '@forget-me/mail/testing';
-import { memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
+import { digestUnsubscribeUrl, memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
 import { base32Decode, hotp } from '@forget-me/security';
 import { desc, eq, isNotNull } from 'drizzle-orm';
@@ -343,6 +343,34 @@ describe('onboarding', () => {
     const summary = await client.call('GET', '/api/dashboard/summary');
     expect(summary.body.profile.status).toBe('active');
     expect((await client.call('GET', '/api/admin/review')).status).toBe(403);
+  });
+});
+
+describe('one-click unsubscribe', () => {
+  it('turns off the weekly summary with a signed link and nothing else', async () => {
+    const client = await signedIn('summary@example.org');
+    const session = await client.call('GET', '/api/auth/session');
+    const userId: string = session.body.user.id;
+    const url = new URL(digestUnsubscribeUrl('http://localhost:3000', t.vault, userId));
+    const path = `${url.pathname}${url.search}`;
+    const anonymous = new Client();
+    const shown = await anonymous.call('GET', path);
+    expect(shown.status).toBe(200);
+    expect(shown.headers.get('content-security-policy')).toContain("form-action 'self'");
+    const page = await (await app.request(path)).text();
+    expect(page).toContain('<html lang="de">');
+    expect(page).toContain('Wöchentliche Zusammenfassung abschalten');
+    expect((await t.db.select().from(users).where(eq(users.id, userId)))[0]!.notifyDigest).toBe(true);
+    // The mail client's one-click POST has no Origin header and no session.
+    const response = await app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'List-Unsubscribe=One-Click',
+    });
+    expect(response.status).toBe(200);
+    expect((await t.db.select().from(users).where(eq(users.id, userId)))[0]!.notifyDigest).toBe(false);
+    const forged = await app.request(`/api/unsubscribe/digest?u=${userId}&t=${'A'.repeat(43)}`, { method: 'POST' });
+    expect(forged.status).toBe(404);
   });
 });
 

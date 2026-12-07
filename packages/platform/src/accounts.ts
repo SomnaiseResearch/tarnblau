@@ -313,6 +313,7 @@ export type AuditAction =
   | 'account.mfa-enabled'
   | 'account.mfa-disabled'
   | 'account.export'
+  | 'account.digest-disabled'
   | 'account.deleted'
   | 'profile.activated'
   | 'profile.updated'
@@ -347,4 +348,18 @@ export async function audit(
     targetId: entry.targetId ?? null,
     meta: entry.meta ?? null,
   });
+}
+
+/**
+ * One-click unsubscribe from the weekly summary (RFC 8058): a link signed with a keyed hash of the account id, so
+ * nobody can turn off the summary of someone else and no login is needed.
+ */
+export function digestUnsubscribeUrl(origin: string, vault: Pick<Vault, 'index'>, userId: string): string {
+  const token = vault.index('unsubscribe.digest', userId).toString('base64url');
+  return `${origin.replace(/\/$/, '')}/api/unsubscribe/digest?u=${userId}&t=${token}`;
+}
+
+export function digestUnsubscribeValid(vault: Pick<Vault, 'index'>, userId: string, token: string): boolean {
+  if (!/^[0-9a-f-]{36}$/.test(userId) || !/^[A-Za-z0-9_-]{20,100}$/.test(token)) return false;
+  return constantTimeEqual(vault.index('unsubscribe.digest', userId).toString('base64url'), token);
 }

@@ -284,7 +284,10 @@ describe('automatic removal flow', () => {
     const digest = transport.sent.slice(before).find((m) => m.subject.startsWith('Deine Woche'));
     expect(digest?.to).toEqual(['mika@example.org']);
     expect(digest?.text).toContain('Löschung bestätigt');
-    expect(digest?.text).toContain('http://localhost:3000/de/app/einstellungen');
+    // The opt-out is a signed one-click link, also offered to mail clients as List-Unsubscribe.
+    expect(digest?.text).toMatch(/http:\/\/localhost:3000\/api\/unsubscribe\/digest\?u=[0-9a-f-]{36}&t=[\w-]+/);
+    expect(digest?.headers?.['List-Unsubscribe']).toMatch(/^<http:\/\/localhost:3000\/api\/unsubscribe\/digest\?/);
+    expect(digest?.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(digest?.text).not.toContain('alpha');
     expect(mailProblems(digest!.html!, { lang: 'de' })).toEqual([]);
     expect(visibleText(digest!.html!)).toContain('Löschung bestätigt');

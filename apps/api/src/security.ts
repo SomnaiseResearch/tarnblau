@@ -7,13 +7,22 @@ import { type ApiEnv, ApiError } from './context.ts';
 
 const MAX_BODY = 64 * 1024;
 
-/** Response headers for a JSON API that never renders HTML. */
+/**
+ * Response headers for a JSON API. The only HTML it renders is the unsubscribe confirmation, which may use its own
+ * inline styles and post its form to itself, nothing else.
+ */
 export const securityHeaders: MiddlewareHandler<ApiEnv> = async (c, next) => {
   await next();
+  const page = c.res.headers.get('content-type')?.startsWith('text/html') ?? false;
   c.header('Cache-Control', 'no-store');
   c.header('X-Content-Type-Options', 'nosniff');
   c.header('Referrer-Policy', 'no-referrer');
-  c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  c.header(
+    'Content-Security-Policy',
+    page
+      ? "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
+      : "default-src 'none'; frame-ancestors 'none'",
+  );
   c.header('Cross-Origin-Resource-Policy', 'same-origin');
   if (c.get('deps').config.FM_PUBLIC_ORIGIN.startsWith('https://')) {
     c.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');

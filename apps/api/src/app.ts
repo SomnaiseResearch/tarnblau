@@ -7,6 +7,7 @@ import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
 import { dashboardRoutes } from './routes/dashboard.ts';
 import { profileRoutes } from './routes/profile.ts';
+import { confirmUnsubscribe, showUnsubscribe } from './routes/unsubscribe.ts';
 import { clientKey, sameOrigin, securityHeaders } from './security.ts';
 
 /** The public JSON API used by the web app. Mounted under /api behind the reverse proxy. */
@@ -22,6 +23,10 @@ export function createApp(deps: ApiDeps): Hono<ApiEnv> {
     await deps.db.execute(sql`select 1`);
     return c.body(null, 204);
   });
+  // Signed one-click unsubscribe links: registered before the CSRF guard, because mail clients POST without an
+  // Origin header and the signature already proves the request.
+  app.get('/api/unsubscribe/digest', showUnsubscribe);
+  app.post('/api/unsubscribe/digest', confirmUnsubscribe);
   app.use('/api/*', clientKey, sameOrigin);
   app.get('/api/catalog/stats', (c) => c.json(catalogStats()));
   app.route('/api/auth', authRoutes);

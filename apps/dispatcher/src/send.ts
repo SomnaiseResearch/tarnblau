@@ -101,7 +101,19 @@ export async function sendMessage(
       messageId: message.messageIdHeader,
       inReplyTo: content.inReplyTo ?? undefined,
       references: content.references.length ? content.references : undefined,
-      headers: message.kind === 'notification' ? { 'Auto-Submitted': 'auto-generated' } : undefined,
+      headers:
+        message.kind === 'notification'
+          ? {
+              'Auto-Submitted': 'auto-generated',
+              // One-click unsubscribe (RFC 8058) for the weekly summary.
+              ...(content.unsubscribeUrl
+                ? {
+                    'List-Unsubscribe': `<${content.unsubscribeUrl}>`,
+                    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                  }
+                : {}),
+            }
+          : undefined,
       attachments: attachment,
       idempotencyKey: message.id,
     });
