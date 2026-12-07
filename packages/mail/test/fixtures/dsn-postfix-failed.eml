@@ -1,0 +1,52 @@
+Return-Path: <>
+From: MAILER-DAEMON@mail.provider.example (Mail Delivery System)
+Subject: Undelivered Mail Returned to Sender
+To: requests@letters.forgetme.test
+Auto-Submitted: auto-replied
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=delivery-status;
+	boundary="ABC123/mail.provider.example"
+Message-Id: <20261207120000.ABC123@mail.provider.example>
+
+This is a MIME-encapsulated message.
+
+--ABC123/mail.provider.example
+Content-Description: Notification
+Content-Type: text/plain; charset=us-ascii
+
+This is the mail system at host mail.provider.example.
+
+I'm sorry to have to inform you that your message could not
+be delivered to one or more recipients.
+
+<privacy@broker.example>: host mx.broker.example said: 550 5.1.1
+    <privacy@broker.example>: Recipient address rejected: User unknown
+
+--ABC123/mail.provider.example
+Content-Description: Delivery report
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail.provider.example
+X-Postfix-Queue-ID: ABC123
+Arrival-Date: Mon,  7 Dec 2026 12:00:00 +0100 (CET)
+
+Final-Recipient: rfc822; privacy@broker.example
+Original-Recipient: rfc822;privacy@broker.example
+Action: failed
+Status: 5.1.1
+Remote-MTA: dns; mx.broker.example
+Diagnostic-Code: smtp; 550 5.1.1 <privacy@broker.example>: Recipient address
+    rejected: User unknown
+
+--ABC123/mail.provider.example
+Content-Description: Undelivered Message Headers
+Content-Type: text/rfc822-headers
+
+From: Forget Me <requests@letters.forgetme.test>
+To: privacy@broker.example
+Subject: Erasure request · FM-ABCD-EFGH
+Message-ID:
+ <0193a5b2-7c00-7abc-8def-0123456789ab@letters.forgetme.test>
+Date: Mon, 07 Dec 2026 11:59:00 +0100
+
+--ABC123/mail.provider.example--

@@ -522,6 +522,7 @@
     "letters": "Schreiben und Antworten",
     "outbound": "Von uns gesendet",
     "inbound": "Antwort des Brokers",
+    "bounceNotice": "Unzustellbarkeitsmeldung",
     "purged": "Der Text wurde nach Ablauf der Aufbewahrungsfrist entfernt.",
     "showText": "Text anzeigen",
     "hideText": "Text ausblenden",

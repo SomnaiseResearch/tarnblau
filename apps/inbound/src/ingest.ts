@@ -12,11 +12,20 @@ export interface InboundContext {
   now: () => Date;
 }
 
-export type IngestResult = { status: 'matched' | 'unmatched' | 'duplicate'; messageId: string | null };
+export type IngestResult = {
+  status: 'matched' | 'unmatched' | 'duplicate' | 'bounce';
+  messageId: string | null;
+};
+
+type MessageRow = typeof messages.$inferSelect;
+
+/** Outbound states a delivery failure may still change; later ones (bounced, failed) stay as they are. */
+const UNSETTLED = ['queued', 'sending', 'sent', 'delivered'] as const;
 
 /**
  * Stores a received mail and queues it for classification. Replies are matched through the per-message reply
- * address (unguessable token) or, failing that, through In-Reply-To/References against our Message-IDs.
+ * address (unguessable token) or, failing that, through In-Reply-To/References against our Message-IDs. A delivery
+ * status notification about one of our messages is stored as a bounce of that message instead and never classified.
  * Unmatched mail is kept encrypted with the system key for a short time so an operator can look at it.
  */
 export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promise<IngestResult> {
@@ -28,9 +37,21 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
       .where(and(eq(messages.direction, 'inbound'), eq(messages.messageIdHeader, mail.messageId)));
     if (duplicate) return { status: 'duplicate', messageId: duplicate.id };
   }
-  const token = replyTokenFrom([...mail.to, ...mail.cc], ctx.inboundDomain);
-  let origin: typeof messages.$inferSelect | undefined;
-  if (token) [origin] = await db.select().from(messages).where(eq(messages.replyToken, token));
+  let origin: MessageRow | undefined;
+  let via: 'report' | 'token' | 'thread' | 'none' = 'none';
+  const reported = mail.delivery?.originalMessageId;
+  if (reported) {
+    [origin] = await db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.direction, 'outbound'), eq(messages.messageIdHeader, reported)));
+    if (origin) via = 'report';
+  }
+  const token = origin ? null : replyTokenFrom([...mail.to, ...mail.cc], ctx.inboundDomain);
+  if (token) {
+    [origin] = await db.select().from(messages).where(eq(messages.replyToken, token));
+    if (origin) via = 'token';
+  }
   if (!origin) {
     const ids = [mail.inReplyTo, ...mail.references].filter((id): id is string => !!id);
     if (ids.length) {
@@ -38,8 +59,10 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
         .select()
         .from(messages)
         .where(and(eq(messages.direction, 'outbound'), inArray(messages.messageIdHeader, ids)));
+      if (origin) via = 'thread';
     }
   }
+  const bounce = via === 'report';
   const userId = origin?.userId ?? null;
   const id = uuidv7(ctx.now().getTime());
   const key = await (userId ? vault.get(userId) : vault.ensure(SYSTEM_SUBJECT));
@@ -56,30 +79,57 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
     attachments: mail.attachments,
   };
   const dmarcFailed = mail.authentication.dmarc === 'fail';
-  await db.transaction(async (tx) => {
+  const failed = bounce && mail.delivery?.action === 'failed';
+  const stored = await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
-    await t.insert(messages).values({
-      id,
-      userId,
-      caseId: origin?.caseId ?? null,
-      requestId: origin?.requestId ?? null,
-      direction: 'inbound',
-      kind: origin ? 'broker-reply' : 'unmatched',
-      status: dmarcFailed || !origin ? 'review' : 'received',
-      messageIdHeader: mail.messageId,
-      inReplyTo: mail.inReplyTo,
-      senderDomain: mail.from ? emailDomain(mail.from) : null,
-      receivedAt: ctx.now(),
-      ...encryptContent(vault, key, id, content),
-    });
-    if (origin) await enqueue(t, QUEUES.classifyReply, { messageId: id }, { uniqueKey: `classify:${id}` });
+    // The unique index on inbound Message-IDs makes this idempotent when two pollers fetch the same mail.
+    const inserted = await t
+      .insert(messages)
+      .values({
+        id,
+        userId,
+        caseId: origin?.caseId ?? null,
+        requestId: origin?.requestId ?? null,
+        direction: 'inbound',
+        kind: bounce ? 'bounce' : origin ? 'broker-reply' : 'unmatched',
+        status: bounce ? 'received' : dmarcFailed || !origin ? 'review' : 'received',
+        messageIdHeader: mail.messageId,
+        inReplyTo: mail.inReplyTo,
+        senderDomain: mail.from ? emailDomain(mail.from) : null,
+        receivedAt: ctx.now(),
+        ...encryptContent(vault, key, id, content),
+      })
+      .onConflictDoNothing()
+      .returning({ id: messages.id });
+    if (!inserted.length) return false;
+    if (failed && origin) {
+      const marked = await t
+        .update(messages)
+        .set({ status: 'bounced' })
+        .where(and(eq(messages.id, origin.id), inArray(messages.status, [...UNSETTLED])))
+        .returning({ id: messages.id });
+      if (marked.length && origin.kind !== 'notification') {
+        await enqueue(t, QUEUES.messageEvent, { messageId: origin.id, event: 'bounced' });
+      }
+    } else if (origin && !bounce) {
+      await enqueue(t, QUEUES.classifyReply, { messageId: id }, { uniqueKey: `classify:${id}` });
+    }
+    return true;
   });
+  if (!stored) {
+    const [existing] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.direction, 'inbound'), eq(messages.messageIdHeader, mail.messageId ?? '')));
+    return { status: 'duplicate', messageId: existing?.id ?? null };
+  }
   ctx.logger.info('inbound mail stored', {
-    message: id,
+    messageId: id,
     matched: !!origin,
-    via: token ? 'token' : origin ? 'thread' : 'none',
+    via,
+    ...(bounce ? { action: mail.delivery?.action ?? null, status: mail.delivery?.status ?? null } : {}),
   });
-  return { status: origin ? 'matched' : 'unmatched', messageId: id };
+  return { status: bounce ? 'bounce' : origin ? 'matched' : 'unmatched', messageId: id };
 }
 
 /** Maps a provider delivery event (by provider message id) to the engine's message events. */

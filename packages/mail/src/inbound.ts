@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { type AddressObject, simpleParser } from 'mailparser';
+import { type AddressObject, type ParsedMail, simpleParser } from 'mailparser';
 
 /** A received e-mail, normalized from raw MIME or from a provider's JSON. */
 export interface InboundMail {
@@ -15,9 +15,65 @@ export interface InboundMail {
   headers: Record<string, string>;
   attachments: Array<{ filename: string | null; contentType: string; size: number }>;
   authentication: { dkim: string | null; dmarc: string | null; spf: string | null };
+  /** Set when the mail is a delivery status notification (RFC 3464) about a message we sent. */
+  delivery?: DeliveryReport | null;
+}
+
+/** The parts of a delivery status notification the inbound service acts on. */
+export interface DeliveryReport {
+  /** "failed" if any recipient failed for good, else "delayed" if any is delayed, else the first action reported. */
+  action: 'failed' | 'delayed' | 'delivered' | 'relayed' | 'expanded' | null;
+  /** First status code of the worst action, for example "5.1.1". */
+  status: string | null;
+  /** Message-ID of the message the report is about, with angle brackets. */
+  originalMessageId: string | null;
 }
 
 const MAX_TEXT = 200_000;
+const REPORT_TYPES = new Set(['delivery-status', 'global-delivery-status']);
+const ORIGINAL_PARTS = new Set(['message/rfc822', 'text/rfc822-headers', 'message/global', 'message/global-headers']);
+const ACTIONS = ['failed', 'delayed', 'delivered', 'relayed', 'expanded'] as const;
+
+/** The header block of an attached message, unfolded enough to read one Message-ID. */
+function messageIdOf(part: Buffer): string | null {
+  const text = part.subarray(0, 64 * 1024).toString('utf8');
+  const end = text.search(/\r?\n\r?\n/);
+  const headers = end === -1 ? text : text.slice(0, end);
+  return /^message-id:\s*(<[^<>\s]{1,500}>)/im.exec(headers)?.[1] ?? null;
+}
+
+/**
+ * Reads a delivery status notification: a multipart/report of type delivery-status. mailparser puts the
+ * machine-readable status fields into the text and the returned message (or its headers) into the attachments.
+ */
+export function deliveryReport(parsed: Pick<ParsedMail, 'headers' | 'text' | 'attachments'>): DeliveryReport | null {
+  const type = parsed.headers.get('content-type') as { value?: string; params?: Record<string, string> } | undefined;
+  const reportType = type?.params?.['report-type']?.toLowerCase() ?? '';
+  if (type?.value?.toLowerCase() !== 'multipart/report' || !REPORT_TYPES.has(reportType)) return null;
+  const found: Array<{ action: (typeof ACTIONS)[number]; status: string | null }> = [];
+  let pending: (typeof ACTIONS)[number] | null = null;
+  let status: string | null = null;
+  for (const line of (parsed.text ?? '').split(/\r?\n/)) {
+    const field = /^(action|status):\s*(\S+)/i.exec(line.trim());
+    if (!field) continue;
+    const value = field[2]!.toLowerCase();
+    if (field[1]!.toLowerCase() === 'action') {
+      if (pending) found.push({ action: pending, status });
+      pending = (ACTIONS as readonly string[]).includes(value) ? (value as (typeof ACTIONS)[number]) : null;
+      status = null;
+    } else if (/^[245]\.\d{1,3}\.\d{1,3}$/.test(value)) {
+      status = value;
+    }
+  }
+  if (pending) found.push({ action: pending, status });
+  const worst = found.find((r) => r.action === 'failed') ?? found.find((r) => r.action === 'delayed') ?? found[0];
+  const original = parsed.attachments.find((part) => ORIGINAL_PARTS.has(part.contentType.toLowerCase()));
+  return {
+    action: worst?.action ?? null,
+    status: worst?.status ?? null,
+    originalMessageId: original ? messageIdOf(original.content) : null,
+  };
+}
 
 function addresses(value: AddressObject | AddressObject[] | undefined): string[] {
   const list = Array.isArray(value) ? value : value ? [value] : [];
@@ -135,6 +191,7 @@ export async function parseRawMail(raw: Buffer | string): Promise<InboundMail> {
       size: a.size,
     })),
     authentication: authenticationResults(headers['authentication-results']),
+    delivery: deliveryReport(parsed),
   };
 }
 

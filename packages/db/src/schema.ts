@@ -328,7 +328,7 @@ export const messages = pgTable(
     requestId: uuid('request_id').references(() => requests.id, { onDelete: 'cascade' }),
     direction: text('direction', { enum: ['outbound', 'inbound'] }).notNull(),
     kind: text('kind', {
-      enum: ['request', 'followup', 'identity-reply', 'broker-reply', 'notification', 'unmatched'],
+      enum: ['request', 'followup', 'identity-reply', 'broker-reply', 'notification', 'unmatched', 'bounce'],
     }).notNull(),
     status: text('status', {
       enum: ['queued', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'received', 'classified', 'review'],
@@ -341,6 +341,7 @@ export const messages = pgTable(
     recipientDomain: text('recipient_domain'),
     senderDomain: text('sender_domain'),
     contentEnc: bytea('content_enc'),
+    /** Keyed HMAC-SHA256 of the content (blind-index key, purpose messages.content), never a plain hash. */
     contentSha256: text('content_sha256'),
     classification: jsonb('classification').$type<{
       label: string;
@@ -359,6 +360,10 @@ export const messages = pgTable(
     index('messages_case_idx').on(t.caseId, t.createdAt),
     index('messages_status_idx').on(t.direction, t.status),
     index('messages_message_id_idx').on(t.messageIdHeader),
+    // One row per received mail, also when two inbound replicas poll the same mailbox at once.
+    uniqueIndex('messages_inbound_message_id_unique')
+      .on(t.messageIdHeader)
+      .where(sql`${t.direction} = 'inbound' and ${t.messageIdHeader} is not null`),
     index('messages_provider_idx').on(t.provider, t.providerId),
   ],
 );

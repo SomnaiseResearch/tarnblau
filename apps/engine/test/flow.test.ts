@@ -61,6 +61,8 @@ const catalog = [
     removal: { ...broker('gamma').removal, email: null, formUrl: 'https://gamma.example/form' },
   }),
   broker('uk-only', { jurisdictions: ['GB'] }),
+  broker('delta'),
+  broker('epsilon'),
 ];
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
@@ -96,6 +98,40 @@ async function brokerReply(index: number, body: string, extra: string[] = []) {
     'Content-Type: text/plain; charset=utf-8',
   ];
   return ingestMail(inbound, await parseRawMail([...headers, '', body].join('\r\n')));
+}
+
+/** A Postfix-style delivery status notification that returns the headers of one of our messages. */
+function deliveryFailure(messageId: string): string {
+  return [
+    'From: MAILER-DAEMON@mail.provider.example (Mail Delivery System)',
+    'To: requests@letters.forgetme.test',
+    'Subject: Undelivered Mail Returned to Sender',
+    `Message-ID: <dsn-${messageId.slice(1, 13)}@mail.provider.example>`,
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
+    '',
+    '--dsn',
+    'Content-Type: text/plain; charset=us-ascii',
+    '',
+    'Your message could not be delivered.',
+    '',
+    '--dsn',
+    'Content-Type: message/delivery-status',
+    '',
+    'Reporting-MTA: dns; mail.provider.example',
+    '',
+    'Final-Recipient: rfc822; privacy@broker.example',
+    'Action: failed',
+    'Status: 5.1.1',
+    '',
+    '--dsn',
+    'Content-Type: text/rfc822-headers',
+    '',
+    'From: Forget Me <requests@letters.forgetme.test>',
+    `Message-ID: ${messageId}`,
+    '',
+    '--dsn--',
+  ].join('\r\n');
 }
 
 let userId: string;
@@ -159,8 +195,10 @@ describe('automatic removal flow', () => {
       alpha: 'awaiting-reply',
       beta: 'awaiting-reply',
       gamma: 'action-needed',
+      delta: 'awaiting-reply',
+      epsilon: 'awaiting-reply',
     });
-    expect(transport.sent).toHaveLength(2);
+    expect(transport.sent).toHaveLength(4);
     const [alpha, beta] = [...transport.sent].sort((a, b) => a.to[0]!.localeCompare(b.to[0]!));
     expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · FM-/);
     expect(beta!.subject).toMatch(/^Erasure request under Article 17 GDPR/);
@@ -195,6 +233,44 @@ describe('automatic removal flow', () => {
     expect(queued).toHaveLength(1);
     const stored = await t.db.select().from(messages).where(eq(messages.direction, 'inbound'));
     expect(stored[0]!.contentEnc!.toString('utf8')).not.toContain('gelöscht');
+  });
+
+  it("sends a reply from a domain that is not the broker's to operator review", async () => {
+    const original = transport.sent.find((m) => m.to[0] === 'privacy@delta.example')!;
+    const raw = [
+      'From: Support <help@evil-delta.example>',
+      `To: ${original.replyTo}`,
+      `Subject: Re: ${original.subject}`,
+      'Message-ID: <foreign-1@evil-delta.example>',
+      `In-Reply-To: ${original.messageId}`,
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'Guten Tag,\n\nIhre Daten wurden vollständig gelöscht.',
+    ].join('\r\n');
+    expect((await ingestMail(inbound, await parseRawMail(raw))).status).toBe('matched');
+    await drain();
+    const [row] = await t.db.select().from(cases).where(eq(cases.brokerId, 'delta'));
+    expect(row).toMatchObject({ status: 'action-needed', outcome: null });
+    const [reply] = await t.db
+      .select()
+      .from(messages)
+      .where(eq(messages.messageIdHeader, '<foreign-1@evil-delta.example>'));
+    expect(reply).toMatchObject({ status: 'review' });
+  });
+
+  it('marks a letter failed when a delivery status notification reports it as undeliverable', async () => {
+    const original = transport.sent.find((m) => m.to[0] === 'privacy@epsilon.example')!;
+    const result = await ingestMail(inbound, await parseRawMail(deliveryFailure(original.messageId!)));
+    expect(result.status).toBe('bounce');
+    await drain();
+    const [row] = await t.db.select().from(cases).where(eq(cases.brokerId, 'epsilon'));
+    expect(row).toMatchObject({ status: 'action-needed' });
+    const [request] = await t.db.select().from(requests).where(eq(requests.caseId, row!.id));
+    expect(request).toMatchObject({ status: 'failed' });
+    const [letter] = await t.db.select().from(messages).where(eq(messages.messageIdHeader, original.messageId!));
+    expect(letter).toMatchObject({ status: 'bounced' });
+    const [report] = await t.db.select().from(messages).where(eq(messages.id, result.messageId!));
+    expect(report).toMatchObject({ kind: 'bounce', status: 'received', requestId: request!.id, classification: null });
   });
 
   it('sends one weekly digest with counts when something happened', async () => {
@@ -270,6 +346,15 @@ describe('automatic removal flow', () => {
     expect(result.status).toBe('unmatched');
     const [row] = await t.db.select().from(messages).where(eq(messages.id, result.messageId!));
     expect(row).toMatchObject({ status: 'review', userId: null, kind: 'unmatched' });
+  });
+
+  it('ignores a delivery failure report for a request that is already settled', async () => {
+    const original = transport.sent.find((m) => m.to[0] === 'privacy@alpha.example')!;
+    const [before] = await t.db.select().from(cases).where(eq(cases.brokerId, 'alpha'));
+    expect((await ingestMail(inbound, await parseRawMail(deliveryFailure(original.messageId!)))).status).toBe('bounce');
+    await drain();
+    const [after] = await t.db.select().from(cases).where(eq(cases.brokerId, 'alpha'));
+    expect(after).toMatchObject({ status: before!.status, outcome: before!.outcome });
   });
 
   it('stops sending after the authorisation is revoked', async () => {

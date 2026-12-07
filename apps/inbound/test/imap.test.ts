@@ -111,6 +111,34 @@ describe('IMAP polling', () => {
     expect(await storedCount('flaky-2')).toBe(1);
   });
 
+  it('stores a mail once when two pollers fetch it at the same time', async () => {
+    const first = inbox([{ uid: 41, source: raw('race-1') }]);
+    const second = inbox([{ uid: 41, source: raw('race-1') }]);
+    const results = await Promise.all([
+      drainInbox(ctx, first.client, 'delete'),
+      drainInbox(ctx, second.client, 'delete'),
+    ]);
+    expect(results.map((r) => r.failed)).toEqual([0, 0]);
+    expect(await storedCount('race-1')).toBe(1);
+    expect([...first.calls.deleted, ...second.calls.deleted]).toEqual([[41], [41]]);
+  });
+
+  it('lets the database refuse a second copy of a received mail', async () => {
+    const row = (id: string, direction: 'inbound' | 'outbound') => ({
+      id,
+      userId: null,
+      direction,
+      kind: direction === 'inbound' ? ('unmatched' as const) : ('notification' as const),
+      status: 'received' as const,
+      messageIdHeader: '<same@broker.example>',
+    });
+    await t.db.insert(messages).values(row('01938a00-0000-7000-8000-000000000001', 'inbound'));
+    await expect(
+      t.db.insert(messages).values(row('01938a00-0000-7000-8000-000000000002', 'inbound')),
+    ).rejects.toThrow();
+    await t.db.insert(messages).values(row('01938a00-0000-7000-8000-000000000003', 'outbound'));
+  });
+
   it('touches nothing when the inbox is empty', async () => {
     const { client, calls } = inbox([]);
     expect(await drainInbox(ctx, client, 'delete')).toEqual({ stored: 0, failed: 0 });

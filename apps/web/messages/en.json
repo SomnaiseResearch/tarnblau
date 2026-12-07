@@ -522,6 +522,7 @@
     "letters": "Letters and replies",
     "outbound": "Sent by us",
     "inbound": "Reply from the broker",
+    "bounceNotice": "Delivery failure notice",
     "purged": "The text was removed after the retention period.",
     "showText": "Show text",
     "hideText": "Hide text",

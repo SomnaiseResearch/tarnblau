@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   fromResendReceived,
@@ -55,6 +56,26 @@ describe('inbound parsing', () => {
       htmlToText(html);
       expect(performance.now() - started).toBeLessThan(500);
     }
+  });
+
+  it('reads delivery status notifications about our own messages', async () => {
+    const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+    expect((await parseRawMail(fixture('dsn-postfix-failed.eml'))).delivery).toEqual({
+      action: 'failed',
+      status: '5.1.1',
+      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ab@letters.forgetme.test>',
+    });
+    expect((await parseRawMail(fixture('dsn-gmail-delayed.eml'))).delivery).toEqual({
+      action: 'delayed',
+      status: '4.4.1',
+      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ac@letters.forgetme.test>',
+    });
+    expect((await parseRawMail(fixture('dsn-exchange-failed.eml'))).delivery).toEqual({
+      action: 'failed',
+      status: '5.1.10',
+      originalMessageId: '<0193a5b2-7c00-7abc-8def-0123456789ad@letters.forgetme.test>',
+    });
+    expect((await parseRawMail(raw)).delivery).toBeNull();
   });
 
   it('converts HTML bodies and Resend JSON', () => {

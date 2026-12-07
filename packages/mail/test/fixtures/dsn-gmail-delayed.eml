@@ -1,0 +1,30 @@
+From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>
+To: requests@letters.forgetme.test
+Subject: Delivery Status Notification (Delay)
+Message-ID: <dsn-2@mx.google.com>
+Content-Type: multipart/report; boundary="b2"; report-type=delivery-status
+
+--b2
+Content-Type: text/plain; charset="UTF-8"
+
+Delivery to privacy@broker.example is delayed.
+
+--b2
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; googlemail.com
+
+Final-Recipient: rfc822; privacy@broker.example
+Action: delayed
+Status: 4.4.1
+
+--b2
+Content-Type: message/rfc822
+
+From: Forget Me <requests@letters.forgetme.test>
+To: privacy@broker.example
+Subject: Reminder
+Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ac@letters.forgetme.test>
+
+Body text of the reminder.
+--b2--

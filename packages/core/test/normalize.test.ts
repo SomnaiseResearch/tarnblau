@@ -5,6 +5,7 @@ import {
   normalizeEmail,
   normalizePhone,
   normalizeProfileUrl,
+  senderMatchesDomains,
   uuidv7,
 } from '../src/index.ts';
 
@@ -36,5 +37,30 @@ describe('normalization', () => {
     const b = uuidv7(1_700_000_000_001);
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(a < b).toBe(true);
+  });
+});
+
+describe('senderMatchesDomains', () => {
+  const domains = ['www.broker.example', 'privacy.example', null];
+
+  it("accepts the broker's domains and their subdomains", () => {
+    expect(senderMatchesDomains('dpo@broker.example', domains)).toBe(true);
+    expect(senderMatchesDomains('noreply@mail.broker.example', domains)).toBe(true);
+    expect(senderMatchesDomains('Team@PRIVACY.EXAMPLE.', domains)).toBe(true);
+  });
+
+  it('rejects look-alikes, other domains and missing senders', () => {
+    expect(senderMatchesDomains('dpo@evil-broker.example', domains)).toBe(false);
+    expect(senderMatchesDomains('dpo@broker.example.evil.example', domains)).toBe(false);
+    expect(senderMatchesDomains('support@ticketing.example', domains)).toBe(false);
+    expect(senderMatchesDomains('', domains)).toBe(false);
+    expect(senderMatchesDomains(null, domains)).toBe(false);
+    expect(senderMatchesDomains('no-at-sign', domains)).toBe(false);
+    expect(senderMatchesDomains('dpo@example', ['example'])).toBe(false);
+  });
+
+  it('compares internationalised domains in their ASCII form', () => {
+    expect(senderMatchesDomains('info@bücher.example', ['xn--bcher-kva.example'])).toBe(true);
+    expect(senderMatchesDomains('info@xn--bcher-kva.example', ['bücher.example'])).toBe(true);
   });
 });

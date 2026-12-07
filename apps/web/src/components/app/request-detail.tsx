@@ -35,11 +35,12 @@ function Message({ message }: { message: Detail['messages'][number] }) {
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const inbound = message.direction === 'inbound';
+  const bounce = message.kind === 'bounce';
   return (
     <li className="rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={`eyebrow ${inbound ? 'text-success' : 'text-primary'}`}>
-          {inbound ? t('inbound') : t('outbound')}
+        <span className={`eyebrow ${bounce ? 'text-destructive' : inbound ? 'text-success' : 'text-primary'}`}>
+          {bounce ? t('bounceNotice') : inbound ? t('inbound') : t('outbound')}
         </span>
         <time className="text-xs text-muted-foreground">{formatDateTime(message.createdAt, locale, true)}</time>
       </div>

@@ -2,10 +2,12 @@ import {
   type CaseSnapshot,
   type Classification,
   classifyReply,
+  emailDomain,
   onDeadline,
   onReply,
   type RequestSnapshot,
   responseDeadline,
+  senderMatchesDomains,
 } from '@forget-me/core';
 import { cases, type Db, enqueue, messages, profiles, requests } from '@forget-me/db';
 import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@forget-me/platform';
@@ -80,6 +82,11 @@ export async function onMessageEvent(
     return;
   }
   if (event === 'failed' || event === 'bounced') {
+    // A late or forged bounce must not reopen a request the broker has already answered or that is closed.
+    if (!['queued', 'sent', 'delivered', 'overdue'].includes(request.status)) {
+      ctx.logger.warn('delivery failure for a settled request ignored', { requestId: request.id, event });
+      return;
+    }
     await db.transaction(async (tx) => {
       const t = tx as unknown as Db;
       await t.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
@@ -96,6 +103,24 @@ export async function onMessageEvent(
 function authenticationProblem(message: typeof messages.$inferSelect, content: InboundContent): boolean {
   const results = (content.headers['authentication-results'] ?? '').toLowerCase();
   return /dmarc=fail/.test(results) || message.status === 'review';
+}
+
+/**
+ * Domains a genuine reply from the broker comes from: its website, its privacy mailbox and every domain a letter of
+ * this request went to. Ticketing systems on other domains are possible, so a mismatch means review, not rejection.
+ */
+function brokerDomains(
+  ctx: EngineContext,
+  brokerId: string,
+  sent: Array<{ recipientDomain: string | null }>,
+): string[] {
+  const broker = ctx.brokerById.get(brokerId);
+  const domains = sent.map((row) => row.recipientDomain).filter((domain): domain is string => !!domain);
+  if (broker) {
+    domains.push(new URL(broker.website).hostname);
+    if (broker.removal.email) domains.push(emailDomain(broker.removal.email));
+  }
+  return domains;
 }
 
 /**
@@ -135,7 +160,14 @@ export async function classifyInbound(
         { from: content.from, subject: content.subject, text: content.text, headers: content.headers },
         sentText,
       );
-  if (!override && authenticationProblem(message, content) && classification.label !== 'auto-reply') {
+  // A reply address can leak (forwarded letters, ticket systems), so only mail that passes DMARC and comes from one of
+  // the broker's own domains changes a case automatically. Everything else waits for an operator.
+  const foreignSender = !senderMatchesDomains(content.from, brokerDomains(ctx, loaded.case.brokerId, sent));
+  if (
+    !override &&
+    (authenticationProblem(message, content) || foreignSender) &&
+    classification.label !== 'auto-reply'
+  ) {
     classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
   }
   if (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') {

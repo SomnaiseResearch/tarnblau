@@ -17,6 +17,34 @@ export function emailDomain(email: string): string {
   return email.slice(email.lastIndexOf('@') + 1).toLowerCase();
 }
 
+/** A host name in lower-case ASCII (punycode) without trailing dots, or null if it is not a dotted host name. */
+function asciiHost(value: string): string | null {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '.') end--;
+  const trimmed = value.slice(0, end).trim();
+  if (!trimmed || /[\s/:@?#]/.test(trimmed)) return null;
+  try {
+    const host = new URL(`http://${trimmed}`).hostname;
+    return host.includes('.') ? host : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a sender address belongs to one of a broker's domains: the same domain or a subdomain of it. Only known
+ * domains are compared, never public suffixes, so `evil-broker.example` does not match `broker.example`.
+ */
+export function senderMatchesDomains(sender: string | null | undefined, domains: readonly (string | null)[]): boolean {
+  const at = sender?.lastIndexOf('@') ?? -1;
+  const host = sender && at > 0 ? asciiHost(sender.slice(at + 1)) : null;
+  if (!host) return false;
+  return domains.some((domain) => {
+    const known = domain ? asciiHost(domain.startsWith('www.') ? domain.slice(4) : domain) : null;
+    return !!known && (host === known || host.endsWith(`.${known}`));
+  });
+}
+
 /** Parses a phone number into E.164 using the residence country as default region. */
 export function normalizePhone(input: string, country: Country): string | null {
   const region = country.length === 2 ? (country as CountryCode) : undefined;

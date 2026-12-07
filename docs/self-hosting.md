@@ -144,7 +144,9 @@ console.
   `x-forget-me-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t." + body>` using `FM_INBOUND_RELAY_SECRET`.
 - **IMAP:** set `FM_IMAP_URL=imaps://user:password@imap.example.org`; the inbound service polls the inbox every minute
   and deletes each message once it is stored encrypted (`FM_IMAP_AFTER_INGEST=move` moves it to `Processed`
-  instead). Replicas do not coordinate polling, so keep a single `inbound` replica while `FM_IMAP_URL` is set.
+  instead). Several `inbound` replicas may poll the same mailbox: the database keeps one copy of each mail, identified
+  by its Message-ID. Delivery status notifications about our own letters are recognised and mark the letter as
+  bounced, so a letter that never arrived goes to operator review instead of waiting for its deadline.
 - **Own mail server:** the Compose profile `mail`, described in the next section.
 
 ## Your own mail server (profile `mail`)
