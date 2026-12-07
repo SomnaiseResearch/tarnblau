@@ -48,7 +48,7 @@ describe('weekly digest', () => {
         expect(mail.html).toContain(`href="https://forgetme.example${settingsPath}"`);
         expect(mail.html).toContain(`href="https://forgetme.example/${locale}/app"`);
         expect(mail.text).toContain(`https://forgetme.example${settingsPath}`);
-        expect(`${mail.subject}${mail.text}`).not.toMatch(/[–—]/);
+        expect(`${mail.subject}${mail.text}`).not.toMatch(/[\u2013\u2014]/);
         const visible = flat(visibleText(mail.html));
         for (const line of mail.text.split('\n').filter((value) => value.length > 25 && !value.includes('http'))) {
           expect(visible).toContain(flat(line.replace(/^ *\d+ {2}(.*) · (.*)$/, '$1 $2')));

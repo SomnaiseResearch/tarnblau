@@ -72,7 +72,7 @@ describe('classifyReply', () => {
     const sent =
       'On behalf of Mika Muster we request that you:\n1. erase all personal data you hold about them without undue delay (Article 17 GDPR);\nA copy of an identity document is not needed to erase data that you can already match.';
     const pasted =
-      'On behalf of Mika Muster we request that you:\n1.\terase all personal data you hold about them without undue delay (Article 17 GDPR);\nA copy of an identity  document is not needed to erase data that you can already match.';
+      'On behalf of Mika Muster we request that you:\n1.\terase all personal data you hold about them without undue delay (Article\u00a017 GDPR);\nA copy of an identity  document is not needed to erase data that you can already match.';
     expect(stripQuoted(pasted, sent)).toBe('');
     expect(classifyReply(reply(pasted), sent).label).toBe('unknown');
   });

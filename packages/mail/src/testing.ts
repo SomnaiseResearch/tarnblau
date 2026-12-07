@@ -33,8 +33,8 @@ export function visibleText(html: string): string {
       if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
       return ENTITIES[name.toLowerCase()] ?? match;
     })
-    .replace(/͏/g, '')
-    .replace(/[ \t ]+/g, ' ')
+    .replace(/\u034f/g, '')
+    .replace(/[ \t\u00a0]+/g, ' ')
     .replace(/ *\n[\s]*/g, '\n')
     .trim();
 }
@@ -76,8 +76,8 @@ export function mailProblems(html: string, options: { lang: string; maxBytes?: n
     if (!/href="(https?:\/\/|mailto:)/i.test(href)) problems.push(`unexpected link ${href}`);
   }
   if (!/<div class="preheader" style="display:none;/.test(html)) problems.push('missing hidden preheader');
-  if (/[–—]/.test(visibleText(html))) problems.push('copy contains an en or em dash');
-  if (/[–—]/.test(html.match(/<div class="preheader"[\s\S]*?<\/div>/)?.[0] ?? '')) {
+  if (/[\u2013\u2014]/.test(visibleText(html))) problems.push('copy contains an en or em dash');
+  if (/[\u2013\u2014]/.test(html.match(/<div class="preheader"[\s\S]*?<\/div>/)?.[0] ?? '')) {
     problems.push('preheader contains an en or em dash');
   }
   return problems;

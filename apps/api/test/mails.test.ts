@@ -20,7 +20,7 @@ describe('account mails', () => {
         expect(mail.subject.length).toBeGreaterThan(5);
         expect(mail.subject).not.toContain(code);
         expect(mail.text).toContain(locale === 'de' ? 'Datenschutzhinweise:' : 'Privacy notice:');
-        expect(mail.text).not.toMatch(/[–—]/);
+        expect(mail.text).not.toMatch(/[\u2013\u2014]/);
         const visible = visibleText(mail.html);
         // The text alternative carries the same content as the HTML.
         for (const line of mail.text.split('\n').filter((value) => value.length > 30 && !value.includes('http'))) {
