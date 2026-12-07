@@ -17,8 +17,9 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
   recovery code digests, session digests with shortened user agent, one-time code digests, security log entries.
 - **Legal basis:** Art. 6(1)(b) GDPR; security log Art. 6(1)(f).
 - **Recipients:** hosting provider; mail provider for account e-mails.
-- **Retention:** until account deletion; sessions 14 days idle and 30 days absolute; codes 15 minutes; account e-mail
-  content deleted right after delivery.
+- **Retention:** until account deletion; unconfirmed sign-ups 7 days; sessions 14 days idle and 30 days absolute;
+  codes one day after they expire; account e-mail content until the mail provider accepted it (see
+  [retention.md](retention.md)).
 
 ## 3. Protection profile and authorisation
 
@@ -36,7 +37,8 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
 - **Data:** letters and replies (encrypted), case states, dates, provider ids, classification results.
 - **Legal basis:** Art. 6(1)(b) GDPR.
 - **Recipients:** data brokers; operators for undecided replies (access logged).
-- **Retention:** letter texts 400 days, reply texts 180 days after creation; metadata until account deletion.
+- **Retention:** letter texts 400 days after they were written, reply texts 180 days after receipt; unassigned mail
+  30 days; metadata until account deletion.
 
 ## 5. Support
 
@@ -47,4 +49,34 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
 
 - **Purpose:** protect accounts and the service. **Data:** keyed hashes of IP and e-mail addresses in rate-limit
   windows; audit log of account and operator events without content.
-- **Legal basis:** Art. 6(1)(f) GDPR. **Retention:** rate-limit windows one day; audit log until account deletion.
+- **Legal basis:** Art. 6(1)(f) GDPR. **Retention:** rate-limit windows one day; security log entries the number of
+  months set in the privacy notice (see [retention.md](retention.md)).
+
+## 7. Decisions to record
+
+- **Free plan.** Data of users on the free plan is processed only to provide the service and to meet legal
+  requirements, not for advertising, analytics or other purposes (relevant for Section 312(1a) sentence 2 BGB).
+- **Data protection officer.** Whether a data protection officer is appointed and why (Art. 37 GDPR, Section 38 BDSG),
+  including the outcome of the [DPIA screening](dpia-screening.md).
+- **Broker staff and other people named in replies (Art. 6(1)(f) GDPR).** Interest: exercising and documenting the
+  users' data protection rights. Necessity: the replies are needed to show users the outcome and to follow up.
+  Balancing: the data comes from the broker's own business correspondence, is used only for the case, is stored
+  encrypted, and reply texts are deleted after 180 days, unassigned mail after 30 days. Information: the public
+  section of the privacy notice for these people (Art. 14(5)(b) GDPR). To be confirmed with legal advice.
+- **Automatic sorting of replies (Art. 22 GDPR).** Fixed text rules sort replies; no learning model is involved. They
+  close a case after a confirmed deletion, a no-data answer or a block-list entry, send a standard reply to a first
+  identity question and record refusals. The sorting does not evaluate the person and has no legal effect on them;
+  unclear replies go to staff, and users can ask for a human check. To be confirmed with legal advice.
+
+## 8. Transfers per broker country
+
+| Country of the broker | Basis |
+| --- | --- |
+| United Kingdom | Adequacy decision (EU) 2021/1772, renewed by Implementing Decision (EU) 2025/2574 |
+| Switzerland | Adequacy decision 2000/518/EC |
+| Canada | Adequacy decision 2002/2/EC, for brokers subject to PIPEDA |
+| Israel | Adequacy decision 2011/61/EU |
+| United States | Adequacy decision (EU) 2023/1795, only for brokers on the Data Privacy Framework List |
+| All other countries, and US brokers not on that list | No adequacy decision and no safeguards: send only with the user's explicit consent after information about the risks (Art. 49(1)(a) GDPR) or leave these brokers out; to be confirmed with legal advice |
+
+Requests to brokers count as transfers in every repeat round.
