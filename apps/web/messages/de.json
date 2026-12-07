@@ -695,6 +695,8 @@
     "signOutDevice": "Abmelden",
     "authorization": "Vollmacht",
     "authorizationSigned": "Unterschrieben am {date}",
+    "authorizationOutdated": "Es gibt eine neue Fassung der Vollmacht ({version}). Bis du sie unterschreibst, gilt deine bisherige Vollmacht weiter.",
+    "authorizationRenew": "Neue Fassung lesen und unterschreiben",
     "downloadPdf": "PDF herunterladen",
     "pause": "Anträge pausieren",
     "resume": "Anträge fortsetzen",

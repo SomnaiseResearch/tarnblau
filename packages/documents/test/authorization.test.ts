@@ -38,6 +38,27 @@ describe('authorization', () => {
     expect(authorizationText('en', input).paragraphs.join(' ')).not.toContain('This copy is issued for');
   });
 
+  it('puts the article before country names that need one', () => {
+    const first = (locale: 'de' | 'en', country: 'US' | 'CH' | 'GB' | 'NL' | 'DE') =>
+      authorizationText(locale, { ...input, country }).paragraphs[0]!;
+    expect(first('de', 'US')).toContain('mit Wohnsitz in den Vereinigten Staaten,');
+    expect(first('de', 'CH')).toContain('mit Wohnsitz in der Schweiz,');
+    expect(first('de', 'GB')).toContain('mit Wohnsitz im Vereinigten Königreich,');
+    expect(first('de', 'DE')).toContain('mit Wohnsitz in Deutschland,');
+    expect(first('en', 'US')).toContain('resident in the United States,');
+    expect(first('en', 'NL')).toContain('resident in the Netherlands,');
+    expect(first('en', 'DE')).toContain('resident in Germany,');
+  });
+
+  it('promises nothing after revocation that the service does not do', () => {
+    const de = authorizationText('de', input).paragraphs.join(' ');
+    expect(de).toContain('schreibt den Datenhändlern nicht mehr');
+    expect(de).not.toContain('nicht mehr für mich handelt');
+    const en = authorizationText('en', input).paragraphs.join(' ');
+    expect(en).toContain('no longer writes to data brokers');
+    expect(en).not.toContain('no longer acts for me');
+  });
+
   it('renders a PDF', async () => {
     const pdf = await renderAuthorizationPdf(input);
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');

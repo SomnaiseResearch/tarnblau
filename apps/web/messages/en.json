@@ -695,6 +695,8 @@
     "signOutDevice": "Sign out",
     "authorization": "Authorisation",
     "authorizationSigned": "Signed on {date}",
+    "authorizationOutdated": "There is a new version of the authorisation ({version}). Until you sign it, your current authorisation stays in effect.",
+    "authorizationRenew": "Read and sign the new version",
     "downloadPdf": "Download PDF",
     "pause": "Pause requests",
     "resume": "Resume requests",

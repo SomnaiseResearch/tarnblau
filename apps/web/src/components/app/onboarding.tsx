@@ -709,7 +709,8 @@ function Coverage({
   );
 }
 
-function Authorize({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+/** The authorisation text and the typed signature; also used in the settings to sign a new version. */
+export function Authorize({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const t = useTranslations('onboarding');
   const locale = useLocale();
   const { data } = useSWR<{ title: string; subtitle: string; paragraphs: string[]; expectedName: string }>(

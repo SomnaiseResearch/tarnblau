@@ -21,7 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { useRouter } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
 import { formatDateTime, useProfile, useSession } from './hooks';
-import { ThirdCountryConsent } from './onboarding';
+import { Authorize, ThirdCountryConsent } from './onboarding';
 
 interface Account {
   email: string;
@@ -166,6 +166,7 @@ export function Settings({ brand }: { brand: string }) {
   const { dialog, confirm } = useReauth();
   const [passwords, setPasswords] = useState({ current: '', next: '' });
   const [deleteText, setDeleteText] = useState('');
+  const [renewing, setRenewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const act = async (task: () => Promise<unknown>, done?: string) => {
     setBusy(true);
@@ -306,6 +307,24 @@ export function Settings({ brand }: { brand: string }) {
               <p className="text-sm text-muted-foreground">
                 {s('authorizationSigned', { date: formatDateTime(profile.authorization.signedAt, locale) })}
               </p>
+              {profile.authorization.version !== profile.authorizationVersion ? (
+                <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm">
+                  <p>{s('authorizationOutdated', { version: profile.authorizationVersion })}</p>
+                  {renewing ? (
+                    <Authorize
+                      onBack={() => setRenewing(false)}
+                      onDone={() => {
+                        setRenewing(false);
+                        void refreshProfile();
+                      }}
+                    />
+                  ) : (
+                    <Button variant="outline" onClick={() => setRenewing(true)}>
+                      {s('authorizationRenew')}
+                    </Button>
+                  )}
+                </div>
+              ) : null}
               <div className="flex flex-wrap gap-3">
                 <Button asChild variant="outline">
                   <a href="/api/profile/authorization/pdf">

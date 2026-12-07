@@ -7,7 +7,7 @@ import {
 } from '@forget-me/catalog';
 import { planRequests } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@forget-me/db';
-import { authorizationText } from '@forget-me/documents';
+import { AUTHORIZATION_VERSION, authorizationText } from '@forget-me/documents';
 import {
   AccountError,
   addIdentifier,
@@ -112,6 +112,8 @@ export const profileRoutes = new Hono<ApiEnv>()
         signedAt: authorization.signedAt,
         documentSha256: authorization.documentSha256,
       },
+      // A newer text of the authorisation: the signed one stays valid until the person signs the new one.
+      authorizationVersion: AUTHORIZATION_VERSION,
     });
   })
   .put('/', async (c) => {

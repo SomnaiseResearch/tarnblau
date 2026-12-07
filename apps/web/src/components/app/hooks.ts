@@ -95,6 +95,8 @@ export interface ProfileResponse {
   } | null;
   identifiers: Identifier[];
   authorization: { id: string; version: string; signedAt: string; documentSha256: string } | null;
+  /** The current version of the authorisation text; differs from `authorization.version` after a change. */
+  authorizationVersion: string;
 }
 
 export function useProfile() {
