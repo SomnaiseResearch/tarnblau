@@ -2,8 +2,9 @@
 
 import { Loader2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useSession } from '@/components/app/hooks';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,15 @@ import { api, useErrorMessage } from '@/lib/api';
 type AuthStatus = {
   status: 'signed-in' | 'mfa-required' | 'verification-required' | 'verification-sent' | 'reset-sent';
 };
+
+/** Someone who is already signed in and opens sign-in or sign-up goes straight to their account. */
+function useAccountWhenSignedIn() {
+  const router = useRouter();
+  const { data } = useSession();
+  useEffect(() => {
+    if (data?.user.verified) router.replace('/app');
+  }, [data, router]);
+}
 
 function Heading({ title, lead }: { title: string; lead?: ReactNode }) {
   return (
@@ -148,6 +158,7 @@ export function SignupForm({ brand }: { brand: string }) {
   const [password, setPassword] = useState('');
   const [adult, setAdult] = useState(false);
   const { busy, error, run } = useSubmit();
+  useAccountWhenSignedIn();
   const finish = (result: AuthStatus) => {
     if (result.status === 'mfa-required') setStep('mfa');
     else router.push('/app/onboarding');
@@ -238,6 +249,7 @@ export function SignupForm({ brand }: { brand: string }) {
 export function LoginForm() {
   const t = useTranslations('auth');
   const router = useRouter();
+  useAccountWhenSignedIn();
   const [step, setStep] = useState<'form' | 'code' | 'mfa'>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
