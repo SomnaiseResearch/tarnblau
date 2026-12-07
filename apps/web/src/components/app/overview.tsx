@@ -14,7 +14,7 @@ function Stat({ label, value, icon, tone }: { label: string; value: number; icon
   return (
     <div className="flex flex-col justify-between gap-4 rounded-xl border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-sm hyphens-auto break-words text-muted-foreground">{label}</p>
+        <p className="min-w-0 text-sm text-wrap hyphens-auto break-words text-muted-foreground">{label}</p>
         <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
           <PixelIcon name={icon} size={16} />
         </span>

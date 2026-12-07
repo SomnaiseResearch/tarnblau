@@ -33,7 +33,7 @@ export function MyData() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{t('data')}</h1>
-      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] 2xl:gap-8">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-8">
         <section className="rounded-xl border bg-card p-6">
           <About
             values={values}

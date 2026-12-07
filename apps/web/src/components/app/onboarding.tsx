@@ -24,11 +24,18 @@ function Steps({ step }: { step: Step }) {
   const t = useTranslations('onboarding');
   const labels = [t('step1'), t('step2'), t('step3'), t('step4')];
   return (
-    <ol className="mb-10 grid grid-cols-4 gap-2">
+    <ol className="mb-10 grid grid-cols-4 gap-2 2xl:sticky 2xl:top-10 2xl:mb-0 2xl:grid-cols-1 2xl:gap-1 2xl:self-start">
       {labels.map((label, index) => (
-        <li key={label} className="space-y-2">
-          <span className={cn('block h-1.5', index <= step ? 'bg-primary' : 'bg-border')} />
-          <span className={cn('eyebrow block text-[10px]', index === step ? 'text-primary' : 'text-muted-foreground')}>
+        <li key={label} className="space-y-2 2xl:flex 2xl:items-center 2xl:gap-4 2xl:space-y-0">
+          <span
+            className={cn('block h-1.5 2xl:h-10 2xl:w-1.5 2xl:shrink-0', index <= step ? 'bg-primary' : 'bg-border')}
+          />
+          <span
+            className={cn(
+              'eyebrow block text-[10px] 2xl:text-xs',
+              index === step ? 'text-primary' : 'text-muted-foreground',
+            )}
+          >
             {String(index + 1).padStart(2, '0')} {label}
           </span>
         </li>
@@ -282,7 +289,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
     });
   const group = (kinds: Identifier['kind'][]) => list.filter((item) => kinds.includes(item.kind));
   return (
-    <div className="space-y-8">
+    <div className="@container space-y-8">
       <p className="text-muted-foreground">{t('detailsLead')}</p>
       <section className="space-y-3">
         <h2 className="font-semibold">{t('emails')}</h2>
@@ -293,7 +300,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
           ))}
         </ul>
         <form
-          className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          className="flex flex-col gap-2 @xl:flex-row @xl:items-center"
           onSubmit={(event) => {
             event.preventDefault();
             add({ kind: work ? 'workEmail' : 'email', value: email }, () => setEmail(''));
@@ -323,7 +330,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
           ))}
         </ul>
         <form
-          className="grid gap-2 sm:grid-cols-[2fr_1fr_1.4fr_auto]"
+          className="grid gap-2 @xl:grid-cols-[2fr_1fr_1.4fr_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             add({ kind: 'address', value: { ...address, country } }, () =>
@@ -641,24 +648,26 @@ export function Onboarding() {
     }
   }, [data, loaded]);
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="mb-8 text-3xl font-semibold">{t('title')}</h1>
+    <div className="mx-auto max-w-3xl 2xl:grid 2xl:max-w-5xl 2xl:grid-cols-[13rem_minmax(0,1fr)] 2xl:gap-x-14">
+      <h1 className="mb-8 text-3xl font-semibold 2xl:col-span-2">{t('title')}</h1>
       {step < 4 ? <Steps step={step} /> : null}
-      {step === 0 ? <About values={values} setValues={setValues} onNext={() => setStep(1)} /> : null}
-      {step === 1 ? <Details onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
-      {step === 2 ? (
-        <Coverage values={values} setValues={setValues} onBack={() => setStep(1)} onNext={() => setStep(3)} />
-      ) : null}
-      {step === 3 ? (
-        <Authorize
-          onBack={() => setStep(2)}
-          onDone={() => {
-            void refreshSession();
-            setStep(4);
-          }}
-        />
-      ) : null}
-      {step === 4 ? <Done /> : null}
+      <div className={cn('min-w-0', step === 4 && '2xl:col-span-2')}>
+        {step === 0 ? <About values={values} setValues={setValues} onNext={() => setStep(1)} /> : null}
+        {step === 1 ? <Details onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
+        {step === 2 ? (
+          <Coverage values={values} setValues={setValues} onBack={() => setStep(1)} onNext={() => setStep(3)} />
+        ) : null}
+        {step === 3 ? (
+          <Authorize
+            onBack={() => setStep(2)}
+            onDone={() => {
+              void refreshSession();
+              setStep(4);
+            }}
+          />
+        ) : null}
+        {step === 4 ? <Done /> : null}
+      </div>
     </div>
   );
 }
