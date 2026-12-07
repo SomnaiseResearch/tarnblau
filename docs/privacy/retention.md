@@ -1,24 +1,24 @@
 # Retention
 
-These are the periods the privacy notice states. Values in `{{...}}` are operator settings that the privacy notice
-shows as placeholders until they are configured. Entries marked "planned" are promised in the privacy notice but not
-yet removed automatically; build them before the notice goes live.
+These are the periods the privacy notice states. Values in `{{...}}` are operator settings (`FM_RETENTION_*`, see
+docs/self-hosting.md); in production the legal pages refuse to render until they are set. Entries marked "planned"
+are not removed automatically yet.
 
 | Data | Kept | Removed by |
 | --- | --- | --- |
 | Rate-limit entries | 1 day | Engine sweep (`cleanupExpired`) |
-| Sign-ups that are never confirmed | 7 days | Planned engine sweep |
-| E-mail addresses added to a profile but never confirmed | 30 days | Planned engine sweep |
+| Sign-ups that are never confirmed | 7 days | Engine sweep, together with the data key |
+| E-mail addresses added to a profile but never confirmed | 30 days | Engine sweep |
 | Sessions | Until they expire (14 days idle, 30 days absolute; the cookie lasts 14 days from sign-in) | Engine sweep |
 | One-time codes | 1 day after they expire (they expire after 15 minutes) | Engine sweep |
-| Account e-mails (content) | Until the mail provider accepted them; immediately if delivery finally fails | Dispatcher after sending; purge after a final failure is planned |
+| Account e-mails (content) | Until the mail provider accepted them; immediately if delivery finally fails | Dispatcher after sending or after the final failure; the confirmation of an account deletion leaves no row at all |
 | Delivery records at the mail provider | `{{retention.mailProviderDays}}` days | Mail provider settings |
 | Letter texts (outgoing) | 400 days after they were written | Engine retention sweep (`apps/engine/src/maintenance.ts`) |
 | Reply texts (incoming) | 180 days after receipt | Engine retention sweep |
 | Copies of incoming mail at the inbound provider or on the own mail server (profile `mail`) | Deleted right after they are stored | Inbound service: IMAP messages are expunged once stored (`FM_IMAP_AFTER_INGEST=move` keeps them in `Processed` instead); deleting at a webhook provider through its API is planned |
 | Dates, states and hashes of letters and replies | Until account deletion | Cascading delete |
-| Mail to reply addresses that cannot be assigned, including replies after account deletion | 30 days, completely | Engine sweep removes the content after 30 days; deleting the rows is planned |
-| Security log | `{{retention.securityLogMonths}}` months after the event | Planned sweep; today until account deletion |
+| Mail to reply addresses that cannot be assigned, including replies after account deletion | 30 days, completely | Engine sweep deletes the rows |
+| Security log | `FM_RETENTION_SECURITY_LOG_MONTHS` months after the event (default 12) | Engine sweep |
 | Technical logs of the servers (may contain account IDs) | `{{retention.serverLogDays}}` days | Container log rotation |
 | Access logs of the reverse proxy or hosting provider | `{{retention.accessLogDays}}` days | Proxy or hosting configuration |
 | Messages to the operator | `{{retention.supportMonths}}` months after the matter is closed | Operator |

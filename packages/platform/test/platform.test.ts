@@ -239,6 +239,15 @@ describe('profiles, identifiers and the authorisation', () => {
   });
 });
 
+describe('configuration', () => {
+  it('treats empty variables as unset and refuses an incomplete production setup', () => {
+    const config = loadConfig({ FM_ENV: 'test', FM_OPERATOR_NAME: '', FM_RETENTION_SECURITY_LOG_MONTHS: ' ' });
+    expect(config.FM_OPERATOR_NAME).toBe('Forget Me (local development)');
+    expect(config.FM_RETENTION_SECURITY_LOG_MONTHS).toBe(12);
+    expect(() => loadConfig({ FM_ENV: 'production', FM_OPERATOR_NAME: '' })).toThrow(/FM_OPERATOR_NAME/);
+  });
+});
+
 describe('mail settings', () => {
   it('passes brand, origin and operator details to the HTML mails', () => {
     const config = loadConfig({

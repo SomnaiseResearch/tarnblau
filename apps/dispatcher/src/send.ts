@@ -24,6 +24,20 @@ export interface DispatcherContext {
 }
 
 /**
+ * The provider's error, kept in clear for operators, without the e-mail addresses that SMTP replies often quote
+ * ("550 5.1.1 <name@example.org>: Recipient address rejected").
+ */
+export function errorText(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text
+    .slice(0, 2000)
+    .split(/(\s+)/)
+    .map((part) => (part.includes('@') ? '[address]' : part))
+    .join('')
+    .slice(0, 500);
+}
+
+/**
  * Delivers one stored message. Before sending, it re-checks that the person's authorisation is still valid,
  * because a revocation between composing and sending must stop the letter.
  */
@@ -93,6 +107,11 @@ export async function sendMessage(
     });
     const sentAt = ctx.now();
     await db.transaction(async (tx) => {
+      // System mail without an owner (the confirmation after an account deletion) leaves no trace once sent.
+      if (message.kind === 'notification' && !message.userId) {
+        await tx.delete(messages).where(eq(messages.id, messageId));
+        return;
+      }
       // Account mail (codes, notices) is not needed after delivery: drop its content right away.
       const purge = message.kind === 'notification' ? { contentEnc: null, contentPurgedAt: sentAt } : {};
       await tx
@@ -119,9 +138,11 @@ export async function sendMessage(
     const lastAttempt = job ? job.attempts >= job.maxAttempts : false;
     if (permanent || lastAttempt) {
       await db.transaction(async (tx) => {
+        // Account mail that finally failed is never needed again: its content goes at once.
+        const purge = message.kind === 'notification' ? { contentEnc: null, contentPurgedAt: ctx.now() } : {};
         await tx
           .update(messages)
-          .set({ status: 'failed', lastError: (error as Error).message.slice(0, 500) })
+          .set({ status: 'failed', lastError: errorText(error), ...purge })
           .where(eq(messages.id, messageId));
         await enqueue(tx as unknown as Db, QUEUES.messageEvent, { messageId, event: 'failed' });
       });
@@ -130,7 +151,7 @@ export async function sendMessage(
     }
     await db
       .update(messages)
-      .set({ status: 'queued', lastError: (error as Error).message.slice(0, 500) })
+      .set({ status: 'queued', lastError: errorText(error) })
       .where(eq(messages.id, messageId));
     throw error;
   }

@@ -62,9 +62,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       const planned = await scheduleCycles(ctx);
       if (now - lastSweep > 3600_000) {
         lastSweep = now;
-        const { purged } = await sweepRetention(ctx);
+        const { purged, deleted } = await sweepRetention(ctx);
         const digests = await sendDigests(ctx);
-        ctx.logger.info('hourly maintenance', { purged, digests });
+        ctx.logger.info('hourly maintenance', { purged, deleted, digests });
       }
       if (now - lastRotation > 6 * 3600_000) {
         lastRotation = now;
