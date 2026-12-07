@@ -78,6 +78,25 @@ describe('legal settings', () => {
     expect(legalSettings('en').values['retention.securityLogMonths']).toBe('12');
     expect(legalSettings('en').flags.has('vsbg.notWilling')).toBe(true);
   });
+
+  it('names the days the mail provider keeps delivery records, or that it keeps them while the domain is set up', () => {
+    const retention = (flags: Set<string>) => [...flags].filter((flag) => flag.startsWith('retention.'));
+    vi.stubEnv('TB_RETENTION_MAIL_PROVIDER_DAYS', '31');
+    const days = legalSettings('de');
+    expect(days.values['retention.mailProviderDays']).toBe('31');
+    expect(retention(days.flags)).toEqual(['retention.mailProviderForDays']);
+    vi.stubEnv('TB_RETENTION_MAIL_PROVIDER_DAYS', 'domain');
+    const domain = legalSettings('de');
+    expect(domain.values['retention.mailProviderDays']).toBeNull();
+    expect(retention(domain.flags)).toEqual(['retention.mailProviderWhileDomain']);
+    expect(missingLegalSettings()).not.toContain('TB_RETENTION_MAIL_PROVIDER_DAYS');
+    for (const locale of ['de', 'en']) {
+      const privacy = documents.find((doc) => doc.name === `${locale}/privacy.md`)!.body;
+      for (const flag of ['retention.mailProviderForDays', 'retention.mailProviderWhileDomain']) {
+        expect(privacy.split(`<!-- if ${flag} -->`)).toHaveLength(3);
+      }
+    }
+  });
 });
 
 describe('sign-up switch', () => {

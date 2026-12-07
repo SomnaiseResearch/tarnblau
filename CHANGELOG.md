@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `TB_RETENTION_MAIL_PROVIDER_DAYS=domain` for mail providers that keep delivery records for as long as the sending
+  domain is set up with them; the privacy notice then says so instead of naming a number of days.
 - Fully automatic removal: one authorisation, letters in seven languages for the GDPR plus UK GDPR, the Swiss FADP and
   the CCPA, automatic answers to identity requests, reminders after the statutory deadline and repeat rounds every 2,
   3 or 6 months.
