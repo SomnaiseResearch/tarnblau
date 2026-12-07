@@ -160,7 +160,7 @@ export function SignupForm({ brand }: { brand: string }) {
         event.preventDefault();
         if (!adult) return;
         void run(async () => {
-          await api('/api/auth/signup', { body: { email, password, locale } });
+          await api('/api/auth/signup', { body: { email, password, locale, acceptTerms: true, adult } });
           setStep('code');
         });
       }}
@@ -390,5 +390,21 @@ export function ResetForm() {
         {t('back')}
       </Link>
     </form>
+  );
+}
+
+/** Shown instead of the form while public sign-up is closed (FM_PUBLIC_SIGNUP). */
+export function SignupClosed({ brand }: { brand: string }) {
+  const t = useTranslations('auth');
+  return (
+    <div className="space-y-5">
+      <Heading title={t('signupClosedTitle')} lead={t('signupClosedText', { brand })} />
+      <p className="text-sm text-muted-foreground">
+        {t('haveAccount')}{' '}
+        <Link href="/login" className="font-medium text-primary hover:underline">
+          {t('loginSubmit')}
+        </Link>
+      </p>
+    </div>
   );
 }

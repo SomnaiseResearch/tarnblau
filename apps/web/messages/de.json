@@ -456,7 +456,9 @@
     "resetConfirm": "Neues Passwort setzen",
     "consent": "Mit „Konto erstellen“ schließt du mit uns einen Vertrag über die Nutzung von {brand} zu unseren <terms>AGB</terms>. Wie wir deine Daten verarbeiten, erklären die <privacy>Datenschutzhinweise</privacy>.",
     "adult": "Ich bin mindestens 18 Jahre alt.",
-    "back": "Zurück"
+    "back": "Zurück",
+    "signupClosedTitle": "Die Registrierung ist noch nicht geöffnet",
+    "signupClosedText": "{brand} nimmt gerade keine neuen Konten an. Bestehende Konten funktionieren wie gewohnt weiter."
   },
   "errors": {
     "generic": "Etwas ist schiefgegangen. Bitte versuch es noch einmal.",
@@ -479,7 +481,8 @@
     "signed-out": "Bitte melde dich erneut an.",
     "too-many-identifiers": "Du hast die maximale Anzahl an Einträgen erreicht.",
     "mfa-not-pending": "Bitte starte die Einrichtung neu.",
-    "authorization-missing": "Bitte unterschreib zuerst die Vollmacht."
+    "authorization-missing": "Bitte unterschreib zuerst die Vollmacht.",
+    "signup-closed": "Die Registrierung ist noch nicht geöffnet."
   },
   "app": {
     "overview": "Übersicht",

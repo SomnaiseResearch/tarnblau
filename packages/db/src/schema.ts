@@ -64,6 +64,11 @@ export const users = pgTable('users', {
   totpLastCounter: bigint('totp_last_counter', { mode: 'number' }),
   notifyDigest: boolean('notify_digest').notNull().default(true),
   digestSentAt: at('digest_sent_at'),
+  /** Version, time and language of the terms accepted at sign-up, and when the person confirmed being of age. */
+  termsVersion: text('terms_version'),
+  termsAcceptedAt: at('terms_accepted_at'),
+  termsLocale: text('terms_locale'),
+  adultConfirmedAt: at('adult_confirmed_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

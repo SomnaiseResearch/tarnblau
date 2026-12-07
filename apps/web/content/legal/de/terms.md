@@ -123,7 +123,7 @@ Wir sind bereit, an Streitbeilegungsverfahren vor der Universalschlichtungsstell
 
 Du gibst auf der Registrierungsseite deine E-Mail-Adresse und ein Passwort ein und wählst „Konto erstellen“. Bis dahin kannst du deine Eingaben in den Feldern jederzeit prüfen und ändern. Danach bestätigen wir den Eingang per E-Mail mit einem Bestätigungscode. Mit der Eingabe dieses Codes ist der Vertrag geschlossen.
 
-Wir speichern, welche Fassung dieser AGB du wann akzeptiert hast. Die bei deiner Registrierung geltende Fassung schicken wir dir außerdem per E-Mail. Die aktuelle Fassung mit ihrem Datum findest du jederzeit auf dieser Seite, frühere Fassungen unter {{origin}}/de/agb/fassungen. Mit der Druck- oder Speicherfunktion deines Browsers kannst du sie sichern.
+Wir speichern, welche Fassung dieser AGB du wann akzeptiert hast. Die aktuelle Fassung mit ihrem Datum findest du jederzeit auf dieser Seite, frühere Fassungen schicken wir dir auf Anfrage. Mit der Druck- oder Speicherfunktion deines Browsers kannst du sie sichern.
 
 Du kannst den Vertrag auf Deutsch oder Englisch schließen. Diese AGB gibt es in beiden Sprachen; beide Fassungen sind gleichermaßen verbindlich. Einem Verhaltenskodex haben wir uns nicht unterworfen.
 

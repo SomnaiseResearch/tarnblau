@@ -123,7 +123,7 @@ We are willing to take part in dispute resolution proceedings before the Univers
 
 You enter your e-mail address and a password on the sign-up page and select “Create account”. Until then you can check and correct your entries in the form fields at any time. We then confirm receipt by e-mail with a confirmation code. The contract is concluded when you enter this code.
 
-We store which version of these terms you accepted and when. We also send you the version that applies when you sign up by e-mail. The current version, with its date, is always available on this page, and earlier versions at {{origin}}/en/terms/versions. You can keep a copy with your browser's print or save function.
+We store which version of these terms you accepted and when. The current version, with its date, is always available on this page, and we send you earlier versions on request. You can keep a copy with your browser's print or save function.
 
 You can conclude the contract in German or English. These terms are available in both languages, and both versions are equally binding. We have not signed up to any code of conduct.
 

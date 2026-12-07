@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@forget-me/core';
 import { users } from '@forget-me/db';
 import {
   AccountError,
@@ -12,6 +13,7 @@ import {
   issueCode,
   loadProfile,
   MFA_STAGE_MS,
+  publicSignup,
   SESSION_IDLE_MS,
   useRecoveryCode,
   userEmail,
@@ -50,14 +52,24 @@ async function startSession(c: Context<ApiEnv>, user: typeof users.$inferSelect)
 /** Sign-up, verification, sign-in with optional TOTP, password reset. Responses never reveal whether an account exists. */
 export const authRoutes = new Hono<ApiEnv>()
   .post('/signup', async (c) => {
-    const input = await body(c, z.object({ email, password, locale }));
+    const { config: settings } = c.get('deps');
+    if (!publicSignup(settings)) throw new ApiError(403, 'signup-closed');
+    const input = await body(
+      c,
+      z.object({ email, password, locale, acceptTerms: z.literal(true), adult: z.literal(true) }),
+    );
     await limit(c, 'signup-ip', c.get('clientKey'), 10, 3600);
     await limit(c, 'signup-email', emailKey(c, input.email), 3, 3600);
     const problem = passwordProblem(input.password, [input.email.split('@')[0] ?? '']);
     if (problem) throw new ApiError(422, `password-${problem}`);
     const { db, vault, config } = c.get('deps');
     try {
-      const user = await createUser(db, vault, input);
+      const user = await createUser(db, vault, {
+        email: input.email,
+        password: input.password,
+        locale: input.locale,
+        accepted: { termsVersion: TERMS_VERSION, at: c.get('deps').now() },
+      });
       const codeValue = await issueCode(db, vault, user.id, 'verify-email');
       await sendAccountMail(db, vault, config, {
         userId: user.id,

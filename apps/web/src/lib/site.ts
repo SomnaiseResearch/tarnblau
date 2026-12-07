@@ -20,6 +20,15 @@ function setting(name: string): string | null {
   return value ? value : null;
 }
 
+/**
+ * Whether anybody may create an account (FM_PUBLIC_SIGNUP). Off in production unless enabled, because filing requests
+ * for others may be a legal service under the RDG; the API enforces the same rule.
+ */
+export function signupOpen(): boolean {
+  const value = setting('FM_PUBLIC_SIGNUP');
+  return value ? value === '1' : process.env.FM_ENV !== 'production';
+}
+
 /** Operator details for the imprint, privacy notice and terms. Unset values are shown as placeholders. */
 export function operator() {
   return {

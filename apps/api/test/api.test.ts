@@ -1,10 +1,11 @@
 import type { Broker } from '@forget-me/catalog';
+import { TERMS_VERSION } from '@forget-me/core';
 import { dataKeys, jobs, messages, users } from '@forget-me/db';
 import { visibleText } from '@forget-me/mail/testing';
 import { memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
 import { base32Decode, hotp } from '@forget-me/security';
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 
@@ -84,9 +85,17 @@ async function lastCode(): Promise<string> {
   return (await lastMail()).text.match(/\b(\d{8})\b/)![1]!;
 }
 
+/** What the sign-up form sends with every account: the accepted terms and the confirmed age. */
+const consent = { acceptTerms: true, adult: true } as const;
+
 async function signedIn(email: string) {
   const client = new Client();
-  await client.call('POST', '/api/auth/signup', { email, password: 'lange sichere passphrase', locale: 'de' });
+  await client.call('POST', '/api/auth/signup', {
+    ...consent,
+    email,
+    password: 'lange sichere passphrase',
+    locale: 'de',
+  });
   const result = await client.call('POST', '/api/auth/verify', { email, code: await lastCode() });
   expect(result.body).toEqual({ status: 'signed-in' });
   return client;
@@ -96,6 +105,7 @@ describe('sign-up and sign-in', () => {
   it('verifies the address with a code and starts a session', async () => {
     const client = new Client();
     const signup = await client.call('POST', '/api/auth/signup', {
+      ...consent,
       email: 'Mika@Example.org',
       password: 'lange sichere passphrase',
       locale: 'de',
@@ -121,9 +131,34 @@ describe('sign-up and sign-in', () => {
     expect(session.body.user).toMatchObject({ email: 'mika@example.org', verified: true, mfa: false, locale: 'de' });
   });
 
+  it('stores the accepted terms version and the confirmed age, and needs both', async () => {
+    const client = new Client();
+    const missing = await client.call('POST', '/api/auth/signup', {
+      email: 'terms@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'en',
+    });
+    expect(missing.status).toBe(422);
+    await client.call('POST', '/api/auth/signup', {
+      ...consent,
+      email: 'terms@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'en',
+    });
+    const [row] = await t.db
+      .select()
+      .from(users)
+      .where(isNotNull(users.termsAcceptedAt))
+      .orderBy(desc(users.createdAt))
+      .limit(1);
+    expect(row).toMatchObject({ termsVersion: TERMS_VERSION, termsLocale: 'en' });
+    expect(row!.adultConfirmedAt).toEqual(row!.termsAcceptedAt);
+  });
+
   it('answers a duplicate sign-up like a new one and mails the owner instead', async () => {
     const client = new Client();
     const result = await client.call('POST', '/api/auth/signup', {
+      ...consent,
       email: 'mika@example.org',
       password: 'andere sichere passphrase',
       locale: 'en',
@@ -135,8 +170,14 @@ describe('sign-up and sign-in', () => {
   it('rejects weak passwords, cross-origin writes and wrong credentials', async () => {
     const client = new Client();
     expect(
-      (await client.call('POST', '/api/auth/signup', { email: 'weak@example.org', password: 'short', locale: 'en' }))
-        .body,
+      (
+        await client.call('POST', '/api/auth/signup', {
+          ...consent,
+          email: 'weak@example.org',
+          password: 'short',
+          locale: 'en',
+        })
+      ).body,
     ).toEqual({
       error: 'password-too-short',
     });
@@ -168,6 +209,7 @@ describe('sign-up and sign-in', () => {
     for (let i = 0; i < 11; i++) {
       last = (
         await client.call('POST', '/api/auth/signup', {
+          ...consent,
           email: `burst${i}@example.org`,
           password: 'lange sichere passphrase',
           locale: 'en',

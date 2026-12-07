@@ -1,6 +1,6 @@
 export * from './accounts.ts';
 export * from './authorizations.ts';
-export { agentFrom, type Config, loadConfig, mailSettings } from './config.ts';
+export { agentFrom, type Config, loadConfig, mailSettings, publicSignup } from './config.ts';
 export { createLogger, type LogFields, type Logger, memoryLogger } from './logger.ts';
 export * from './messages.ts';
 export { QUEUES } from './queues.ts';

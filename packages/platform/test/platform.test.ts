@@ -19,6 +19,7 @@ import {
   mailSettings,
   messageContent,
   type OutboundContent,
+  publicSignup,
   queueNotification,
   queueOutbound,
   rateLimit,
@@ -245,6 +246,13 @@ describe('configuration', () => {
     expect(config.FM_OPERATOR_NAME).toBe('Forget Me (local development)');
     expect(config.FM_RETENTION_SECURITY_LOG_MONTHS).toBe(12);
     expect(() => loadConfig({ FM_ENV: 'production', FM_OPERATOR_NAME: '' })).toThrow(/FM_OPERATOR_NAME/);
+  });
+
+  it('keeps public sign-up closed in production unless it is enabled', () => {
+    expect(publicSignup({ FM_ENV: 'production', FM_PUBLIC_SIGNUP: undefined })).toBe(false);
+    expect(publicSignup({ FM_ENV: 'production', FM_PUBLIC_SIGNUP: '1' })).toBe(true);
+    expect(publicSignup({ FM_ENV: 'development', FM_PUBLIC_SIGNUP: undefined })).toBe(true);
+    expect(publicSignup({ FM_ENV: 'test', FM_PUBLIC_SIGNUP: '0' })).toBe(false);
   });
 });
 

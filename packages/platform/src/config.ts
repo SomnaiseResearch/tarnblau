@@ -28,6 +28,8 @@ const schema = z
       .enum(['0', '1'])
       .default('0')
       .transform((v) => v === '1'),
+    // Public sign-up. Off in production unless set: it may be a legal service under the RDG (docs/self-hosting.md).
+    FM_PUBLIC_SIGNUP: z.enum(['0', '1']).optional(),
     // Months after which entries of the security log (audit_events) are deleted; the privacy notice states it.
     FM_RETENTION_SECURITY_LOG_MONTHS: z.coerce.number().int().min(1).max(120).default(12),
   })
@@ -51,6 +53,11 @@ const schema = z
   });
 
 export type Config = z.infer<typeof schema>;
+
+/** Whether anybody may create an account: on by default outside production, off in production unless enabled. */
+export function publicSignup(config: Pick<Config, 'FM_ENV' | 'FM_PUBLIC_SIGNUP'>): boolean {
+  return config.FM_PUBLIC_SIGNUP ? config.FM_PUBLIC_SIGNUP === '1' : config.FM_ENV !== 'production';
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // Compose passes unset variables as empty strings; treat them as missing, so defaults and production checks apply.

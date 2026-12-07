@@ -456,7 +456,9 @@
     "resetConfirm": "Set new password",
     "consent": "By selecting “Create account” you enter into a contract with us for the use of {brand} under our <terms>terms</terms>. Our <privacy>privacy notice</privacy> explains how we process your data.",
     "adult": "I am at least 18 years old.",
-    "back": "Back"
+    "back": "Back",
+    "signupClosedTitle": "Sign-up is not open yet",
+    "signupClosedText": "{brand} does not accept new accounts at the moment. Existing accounts keep working as usual."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -479,7 +481,8 @@
     "signed-out": "Please sign in again.",
     "too-many-identifiers": "You reached the maximum number of entries.",
     "mfa-not-pending": "Start the setup again.",
-    "authorization-missing": "Please sign the authorisation first."
+    "authorization-missing": "Please sign the authorisation first.",
+    "signup-closed": "Sign-up is not open yet."
   },
   "app": {
     "overview": "Overview",

@@ -37,7 +37,13 @@ export class AccountError extends Error {
 export async function createUser(
   db: Db,
   vault: Vault,
-  input: { email: string; password: string; locale: string },
+  input: {
+    email: string;
+    password: string;
+    locale: string;
+    /** Terms version and time the person accepted them, with the confirmation of being of age (sign-up form). */
+    accepted?: { termsVersion: string; at: Date };
+  },
 ): Promise<User> {
   const email = normalizeEmail(input.email);
   if (!email) throw new AccountError('invalid-email');
@@ -56,6 +62,14 @@ export async function createUser(
         emailEnc: encryptField(key, `users.email:${id}`, email),
         passwordHash,
         locale: input.locale === 'de' ? 'de' : 'en',
+        ...(input.accepted
+          ? {
+              termsVersion: input.accepted.termsVersion,
+              termsAcceptedAt: input.accepted.at,
+              termsLocale: input.locale === 'de' ? 'de' : 'en',
+              adultConfirmedAt: input.accepted.at,
+            }
+          : {}),
       })
       .returning();
     return user!;

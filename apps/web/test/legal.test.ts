@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { TERMS_VERSION } from '@forget-me/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LEGAL_FLAGS, LEGAL_SETTINGS, legalSettings, missingLegalSettings } from '../src/lib/site.ts';
+import { LEGAL_FLAGS, LEGAL_SETTINGS, legalSettings, missingLegalSettings, signupOpen } from '../src/lib/site.ts';
 
 const root = new URL('../content/legal/', import.meta.url);
 const documents = readdirSync(root).flatMap((locale) =>
@@ -26,6 +27,15 @@ describe('legal texts', () => {
       open = isIf;
     }
     expect(open).toBe(false);
+  });
+});
+
+describe('terms version', () => {
+  it('matches the date of the terms that sign-ups accept', () => {
+    for (const locale of ['de', 'en']) {
+      const terms = documents.find((doc) => doc.name === `${locale}/terms.md`)!;
+      expect(terms.body).toMatch(new RegExp(`^updated: ${TERMS_VERSION}$`, 'm'));
+    }
   });
 });
 
@@ -65,5 +75,22 @@ describe('legal settings', () => {
     expect(legalSettings('en').values['hosting.location']).toBe('Germany, France');
     expect(legalSettings('en').values['retention.securityLogMonths']).toBe('12');
     expect(legalSettings('en').flags.has('vsbg.notWilling')).toBe(true);
+  });
+});
+
+describe('sign-up switch', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is closed in production unless enabled, and open elsewhere', () => {
+    vi.stubEnv('FM_PUBLIC_SIGNUP', '');
+    vi.stubEnv('FM_ENV', 'production');
+    expect(signupOpen()).toBe(false);
+    vi.stubEnv('FM_PUBLIC_SIGNUP', '1');
+    expect(signupOpen()).toBe(true);
+    vi.stubEnv('FM_PUBLIC_SIGNUP', '');
+    vi.stubEnv('FM_ENV', 'development');
+    expect(signupOpen()).toBe(true);
+    vi.stubEnv('FM_PUBLIC_SIGNUP', '0');
+    expect(signupOpen()).toBe(false);
   });
 });

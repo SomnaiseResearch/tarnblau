@@ -100,7 +100,12 @@ following, and have a lawyer review the result:
 - **Accessibility.** Assess whether the Barrierefreiheitsstärkungsgesetz (BFSG) applies to you or whether you are exempt
   as a micro-enterprise, and complete the accessibility statement with the result of an accessibility check.
 - **Legal services.** If you file requests for people other than yourself, your family, neighbours or people close to
-  you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first.
+  you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first. Until then,
+  public sign-up stays closed in production; `FM_PUBLIC_SIGNUP=1` opens it.
+- **Changes to the terms.** The terms promise an e-mail at least six weeks before a change takes effect and, for
+  changes that need consent, a question at the next sign-in. Send that e-mail yourself; the consent question is not
+  built yet, so change the terms only in ways that do not need consent until it is. The accepted version is stored
+  per account (`TERMS_VERSION` in `packages/core/src/legal.ts`, which must match the `updated` date of the terms).
 
 The legal texts read these values from the environment of the `web` container at request time. Outside production a
 missing value shows as "not configured" on the page. With `FM_ENV=production`, the legal pages fail until every
