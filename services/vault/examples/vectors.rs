@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use tarnblau_vault::keys::KeyRing;
 use serde_json::json;
+use tarnblau_vault::keys::KeyRing;
 use zeroize::Zeroizing;
 
 fn main() {

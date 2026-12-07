@@ -31,11 +31,12 @@ _REVIEWED_HISTORY_FIXTURES: Final = frozenset(
     }
 )
 # The documented local development database (compose.dev.yaml, .env.example, the config default): a throwaway account
-# "tarnblau" with the same password on loopback or the Compose service name. Compose files may also interpolate the
-# password from the environment with that account's default.
-_DEV_DATABASE_ACCOUNTS: Final = frozenset({("tarnblau", "tarnblau")})
+# with the same password on loopback or the Compose service name, "tarnblau" now and "forgetme" in commits made before
+# the project was renamed. Compose files may also interpolate the password from the environment with that default.
+_DEV_DATABASE_USERS: Final = frozenset({"tarnblau", "forgetme"})
+_DEV_DATABASE_ACCOUNTS: Final = frozenset((user, user) for user in _DEV_DATABASE_USERS)
 _DEV_DATABASE_HOSTS: Final = frozenset({"localhost", "127.0.0.1", "postgres"})
-_INTERPOLATED_PASSWORD_RE: Final = re.compile(r"^\$\{[A-Z][A-Z0-9_]*(?::-tarnblau)?\}$")
+_INTERPOLATED_PASSWORD_RE: Final = re.compile(r"^\$\{[A-Z][A-Z0-9_]*(?::-(?:tarnblau|forgetme))?\}$")
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,7 @@ def _is_documented_dev_default(username: str, password: str, host: str) -> bool:
         return False
     if (username, password) in _DEV_DATABASE_ACCOUNTS:
         return True
-    return username == "tarnblau" and _INTERPOLATED_PASSWORD_RE.match(password) is not None
+    return username in _DEV_DATABASE_USERS and _INTERPOLATED_PASSWORD_RE.match(password) is not None
 
 
 def find_violations(patch: str) -> list[Violation]:
