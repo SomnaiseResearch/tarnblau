@@ -34,6 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/imprint',
     '/privacy',
     '/terms',
+    '/accessibility',
   ] as const;
   for (const href of statics) pages.push(...entry(() => href, { priority: href === '/' ? 1 : 0.7 }));
   for (const broker of activeBrokers()) {
