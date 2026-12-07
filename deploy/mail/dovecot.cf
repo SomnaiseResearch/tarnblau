@@ -1,0 +1,7 @@
+# Forget Me (deploy/mail/dovecot.cf): IMAPS on port 993 only, reachable on the internal Compose network "mail". The
+# plaintext IMAP listener (143) is switched off; no IMAP port is published.
+service imap-login {
+  inet_listener imap {
+    port = 0
+  }
+}

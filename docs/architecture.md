@@ -44,6 +44,7 @@ flowchart TB
 | `inbound` | Signed relay and Resend webhooks, optional IMAP polling; matches replies to requests and queues `reply.classify` | replicas behind Caddy |
 | `catalog-monitor` (Go) | Once a day: checks that every privacy mail domain still has a mail server and that websites, opt-out forms and sources answer (robots.txt first). Pauses automated brokers whose mail domain is gone after repeated failures and lifts its own pauses when mail works again; results appear in the operator console. | one instance; replicas skip a run another one holds |
 | `vault` (Rust) | Holds the key encryption keys; creates, unwraps and re-wraps data keys for the other services. No database access. See [encryption](security/encryption.md#the-vault-service). | replicas, as it keeps no state (the unwrap cap counts per replica) |
+| `mail` (optional, docker-mailserver) | Compose profile `mail`: the MX for broker replies, which the inbound service reads over IMAPS and deletes once stored; optionally a DKIM-signing submission server that relays through the provider. Never delivers to recipient servers itself. See [self-hosting](self-hosting.md#your-own-mail-server-profile-mail) and [ADR 6](adr/0006-own-mail-server-for-receiving.md). | one instance; a second MX on another host for redundancy |
 
 ## The job queue
 

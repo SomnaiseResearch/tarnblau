@@ -1,0 +1,33 @@
+# Edge proxy with the optional mail profile (FM_CADDYFILE=Caddyfile.mail): everything in Caddyfile, plus the TLS
+# certificate of the MX host, which the mail-certs service hands to the mail server, and the MTA-STS policy of the
+# domains that receive mail. See docs/self-hosting.md ("Your own mail server").
+import Caddyfile
+
+# Only for the certificate: RSA, which older sending servers support as well, from a fixed issuer, so the path that
+# mail-certs copies from stays the same. FM_MAIL_CERT_ISSUER=internal uses Caddy's local CA for tests.
+{$FM_MAIL_HOSTNAME} {
+	tls {
+		key_type rsa2048
+		issuer {$FM_MAIL_CERT_ISSUER:acme}
+	}
+	header -Server
+	respond 404
+}
+
+# MTA-STS (RFC 8461): sending servers that support it deliver to FM_MAIL_HOSTNAME only over verified TLS. Start with
+# mode "testing", switch to "enforce" once the TLS reports are clean.
+{$FM_MTA_STS_HOSTS} {
+	tls {
+		issuer {$FM_MAIL_CERT_ISSUER:acme}
+	}
+	header -Server
+	@policy path /.well-known/mta-sts.txt
+	header @policy Content-Type "text/plain; charset=utf-8"
+	respond @policy <<POLICY
+		version: STSv1
+		mode: {$FM_MTA_STS_MODE:testing}
+		mx: {$FM_MAIL_HOSTNAME}
+		max_age: {$FM_MTA_STS_MAX_AGE:86400}
+		POLICY 200
+	respond 404
+}

@@ -2,17 +2,68 @@ import { parseRawMail } from '@forget-me/mail';
 import { ImapFlow } from 'imapflow';
 import { type InboundContext, ingestMail } from './ingest.ts';
 
+/** What happens to a message in the mailbox once it is stored: deleted (default) or moved to "Processed". */
+export type AfterIngest = 'delete' | 'move';
+
+/** Reads `FM_IMAP_AFTER_INGEST`. */
+export function afterIngestFrom(value: string | undefined): AfterIngest {
+  if (value === undefined || value === '' || value === 'delete') return 'delete';
+  if (value === 'move') return 'move';
+  throw new Error(`FM_IMAP_AFTER_INGEST must be "delete" or "move", not "${value}"`);
+}
+
+/** The part of ImapFlow that {@link drainInbox} needs. */
+export interface InboxClient {
+  fetch(range: { seen: false }, query: { uid: true; source: true }): AsyncIterable<{ uid: number; source?: Buffer }>;
+  messageDelete(range: number[], options: { uid: true }): Promise<unknown>;
+  messageMove(range: number[], destination: string, options: { uid: true }): Promise<unknown>;
+  mailboxCreate(path: string): Promise<unknown>;
+}
+
 /**
- * Polls a mailbox over IMAP, for self-hosters whose provider has no inbound webhook. Each fetched message is
- * stored and then moved to the "Processed" folder (created if missing), so nothing is processed twice.
+ * Stores every unseen message of the selected mailbox, then deletes the stored ones (or moves them to "Processed"),
+ * so replies with personal data do not pile up on the mail server. Fetching does not mark messages as seen: one that
+ * fails to store stays in the inbox for the next poll and does not hold up the others.
+ */
+export async function drainInbox(
+  ctx: InboundContext,
+  client: InboxClient,
+  afterIngest: AfterIngest,
+): Promise<{ stored: number; failed: number }> {
+  const stored: number[] = [];
+  let failed = 0;
+  for await (const message of client.fetch({ seen: false }, { uid: true, source: true })) {
+    if (!message.source) continue;
+    try {
+      await ingestMail(ctx, await parseRawMail(message.source));
+      stored.push(message.uid);
+    } catch (error) {
+      failed += 1;
+      ctx.logger.error('imap message not stored, retrying with the next poll', { uid: message.uid, error });
+    }
+  }
+  // IMAP commands may only run once the fetch above has finished.
+  if (stored.length && afterIngest === 'delete') {
+    await client.messageDelete(stored, { uid: true });
+  } else if (stored.length) {
+    await client.mailboxCreate('Processed').catch(() => undefined);
+    await client.messageMove(stored, 'Processed', { uid: true });
+  }
+  return { stored: stored.length, failed };
+}
+
+/**
+ * Polls a mailbox over IMAP: the own mail server of the Compose profile "mail", or a provider without an inbound
+ * webhook. Run it in one inbound replica only; replicas do not coordinate.
  */
 export async function pollImap(
   ctx: InboundContext,
   url: string,
   signal: AbortSignal,
-  intervalMs = 60_000,
+  options: { intervalMs?: number; afterIngest?: AfterIngest } = {},
 ): Promise<void> {
   const parsed = new URL(url);
+  const intervalMs = options.intervalMs ?? 60_000;
   while (!signal.aborted) {
     const client = new ImapFlow({
       host: parsed.hostname,
@@ -25,16 +76,8 @@ export async function pollImap(
       await client.connect();
       const lock = await client.getMailboxLock('INBOX');
       try {
-        const uids: number[] = [];
-        for await (const message of client.fetch({ seen: false }, { uid: true, source: true })) {
-          if (!message.source) continue;
-          await ingestMail(ctx, await parseRawMail(message.source));
-          uids.push(message.uid);
-        }
-        if (uids.length) {
-          await client.mailboxCreate('Processed').catch(() => undefined);
-          await client.messageMove(uids, 'Processed', { uid: true });
-        }
+        const result = await drainInbox(ctx, client, options.afterIngest ?? 'delete');
+        if (result.stored || result.failed) ctx.logger.info('imap poll', result);
       } finally {
         lock.release();
       }

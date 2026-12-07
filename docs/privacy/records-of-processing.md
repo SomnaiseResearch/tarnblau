@@ -35,7 +35,8 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
 - **Purpose:** send erasure requests and objections, follow up, and document the outcome.
 - **Data:** letters and replies (encrypted), case states, dates, provider ids, classification results.
 - **Legal basis:** Art. 6(1)(b) GDPR.
-- **Recipients:** data brokers; operators for undecided replies (access logged).
+- **Recipients:** data brokers; operators for undecided replies (access logged). Replies arrive at the mail provider,
+  or with the profile `mail` on the operator's own server, which deletes them once they are stored.
 - **Retention:** letter texts 400 days, reply texts 180 days after creation; metadata until account deletion.
 
 ## 5. Support

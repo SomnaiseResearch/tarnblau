@@ -3,7 +3,7 @@ import { createLogger, loadConfig, Vault } from '@forget-me/platform';
 import { serviceKeysFromEnv } from '@forget-me/security';
 import { serve } from '@hono/node-server';
 import { inboundApp } from './http.ts';
-import { pollImap } from './imap.ts';
+import { afterIngestFrom, pollImap } from './imap.ts';
 import type { InboundContext } from './ingest.ts';
 
 /** Inbound service: receives broker replies and provider delivery events. */
@@ -27,7 +27,11 @@ const port = Number(process.env.PORT ?? 4002);
 const server = serve({ fetch: app.fetch, port, hostname: process.env.FM_BIND ?? '127.0.0.1' }, () =>
   logger.info('inbound listening', { port }),
 );
-if (process.env.FM_IMAP_URL) void pollImap(ctx, process.env.FM_IMAP_URL, controller.signal);
+if (process.env.FM_IMAP_URL) {
+  void pollImap(ctx, process.env.FM_IMAP_URL, controller.signal, {
+    afterIngest: afterIngestFrom(process.env.FM_IMAP_AFTER_INGEST),
+  });
+}
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     controller.abort();

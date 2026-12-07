@@ -27,3 +27,9 @@ All notable changes to this project are documented here. The format follows
   night band, letters to brokers in a sober letterhead with exactly the words of the plain-text letter. No images,
   no remote content, one progressive style block; `npm run emails:preview` renders every mail and can send them to
   Mailpit.
+- Optional Compose profile `mail` (docker-mailserver 17): an own MX for broker replies that the inbound service reads
+  over IMAPS, with SPF, DKIM and DMARC checks, MTA-STS and a certificate from Caddy; optionally a DKIM-signing
+  submission server for the dispatcher that relays through the provider. `compose.mail-test.yaml` tests it locally
+  with Mailpit, and `npm run keys -- --mail` creates its logins.
+- The inbound service deletes polled IMAP messages once they are stored (`FM_IMAP_AFTER_INGEST=move` keeps them in
+  `Processed`), and one message that fails no longer holds up the others.
