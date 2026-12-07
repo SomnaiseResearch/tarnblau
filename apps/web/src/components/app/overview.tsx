@@ -24,6 +24,13 @@ function Stat({ label, value, icon, tone }: { label: string; value: number; icon
   );
 }
 
+/**
+ * Columns of both overview rows, so the cards line up. Up to 2xl the right column gets more room to keep the stat
+ * labels on one or two lines.
+ */
+const rows =
+  'grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]';
+
 /** Bars for the last 30 days: requests sent and confirmations received. The chart grows with its card. */
 function History({ history }: { history: Summary['history'] }) {
   const t = useTranslations('app');
@@ -124,7 +131,7 @@ export function Overview() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-6">
+      <div className={rows}>
         <section className="relative flex flex-col overflow-hidden rounded-2xl bg-ink-900 p-7 text-white xl:p-8">
           <div className="pixel-grid absolute inset-0 opacity-60" aria-hidden="true" />
           <div className="relative flex flex-1 flex-col">
@@ -158,7 +165,7 @@ export function Overview() {
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-6">
+      <div className={rows}>
         <History history={data.history} />
         <section className="rounded-xl border bg-card p-5 xl:p-6">
           <div className="flex items-center justify-between">
@@ -171,7 +178,7 @@ export function Overview() {
           </div>
           {data.recent.length ? (
             <ol className="mt-4 divide-y">
-              {data.recent.slice(0, 6).map((event) => (
+              {data.recent.slice(0, 8).map((event) => (
                 <li
                   key={event.id}
                   className="flex items-start justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0"

@@ -128,7 +128,10 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
-/** Operator queue: cases that need a person. Opening a case is written to the audit log. */
+/**
+ * Operator queue: cases that need a person. Opening a case is written to the audit log. From xl the unmatched mail
+ * and the catalog health sit in a column next to the queue instead of below it.
+ */
 export function Admin() {
   const t = useTranslations('admin');
   const { data, mutate } = useSWR<Review>('/api/admin/review', fetcher, { refreshInterval: 30_000 });
@@ -140,7 +143,7 @@ export function Admin() {
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
         <p className="mt-1 text-muted-foreground">{t('lead')}</p>
       </div>
-      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] 2xl:gap-8">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] 2xl:gap-8">
         <div className="min-w-0">
           {data.cases.length ? (
             <ul className="overflow-hidden rounded-xl border bg-card">
