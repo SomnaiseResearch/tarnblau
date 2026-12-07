@@ -36,6 +36,19 @@ All notable changes to this project are documented here. The format follows
 - Delivery status notifications about our letters are recognised: a letter that bounced is marked as such and its case
   goes to operator review instead of waiting for the deadline. The case page shows them as delivery failure notices.
 - Received mail is stored once per Message-ID (unique index), so several inbound replicas may poll the same mailbox.
+- Requests to brokers established in the EU or the EEA, the United Kingdom or Switzerland invoke the law of the
+  broker's seat, wherever the person lives; UK and Swiss requests for people in the EU add that the GDPR may apply as
+  well (Art. 3(2) GDPR). From the second round on, requests refer to the earlier one and keep the objection in force.
+- A "needs you" status: when a broker asks for its form or for an authorisation on paper (Section 174 BGB and its
+  equivalents), the person sees it at once with the broker's e-mail, form and address; the weekly summary leads with
+  such cases.
+- Operators can read mail that matched no request (logged) and assign it by the reference of our letter, and can
+  handle abuse reports: find the accounts that entered a detail through its keyed index, remove it there and revoke an
+  account's authorisation (`docs/support/abuse.md`).
+- Consent to changed terms: the app asks for it with a notice until the person agrees, and records version and time.
+- Credit bureaus are written to only when the person switches them on (migration 0007).
+- A draft data protection impact assessment (`docs/privacy/dpia.md`).
+- The open source page names the version and, with `FM_SOURCE_REVISION`, the commit an instance runs.
 
 ### Security
 
@@ -68,6 +81,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Deadlines end after their last day, moved past weekends and holidays most EU countries share (Regulation No
+  1182/71), so a reminder never claims an expired period too early; Swiss requests get 30 days, and an identity
+  question restarts the period from our answer.
+- Authorisation 2026-12-3 no longer promises a notice to brokers after revocation or passing on later replies; it
+  names countries with their article, and the PDF is tagged with language and title for screen readers. The settings
+  offer a newer version for signing; the signed one stays valid until then.
+- Pages of catalog entries that are not verified yet no longer promise automatic requests, and pages of brokers without
+  an EU adequacy decision say that requests need explicit consent.
+- Operator retries follow the person's exclusions, third-country consent and credit bureau choice.
+- Navigation regions and close buttons are named in the page language.
+- The backup guide keeps the data keys out of the data backups, as the privacy notice promises.
 - Log fields named `message`, `level`, `service` or `time` no longer replace the line's own keys; they are written as
   `field_message` and so on.
 - The session cookie is renewed whenever the session is extended, so it lasts 14 days after the last use.
