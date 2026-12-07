@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { fetcher } from '@/lib/api';
+import { api, fetcher } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { eventKey, formatDateTime } from './hooks';
 import { CaseBadge } from './status-badge';
@@ -105,6 +105,38 @@ function SelfService({ removal }: { removal: NonNullable<Detail['broker']>['remo
   );
 }
 
+/** A refusal is shown as it is; a new request goes out only when the person asks for it. */
+function Refused({ caseId, onDone }: { caseId: string; onDone: () => void }) {
+  const t = useTranslations('app');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-5 lg:col-span-2 3xl:col-span-3">
+      <h2 className="font-semibold">{t('refusedTitle')}</h2>
+      <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">{t('refusedText')}</p>
+      {sent ? (
+        <p className="text-sm font-medium text-success">{t('refusedRepeated')}</p>
+      ) : (
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void api(`/api/dashboard/cases/${caseId}/repeat`, { body: {} })
+              .then(() => {
+                setSent(true);
+                onDone();
+              })
+              .finally(() => setBusy(false));
+          }}
+        >
+          {t('refusedRepeat')}
+        </Button>
+      )}
+    </section>
+  );
+}
+
 /**
  * One broker case: its status, the timeline and every letter and reply. The broker description sits under the name;
  * on very wide screens it moves into a third column, level with the timeline and letter cards.
@@ -113,7 +145,7 @@ export function RequestDetail({ id }: { id: string }) {
   const t = useTranslations('app');
   const events = useTranslations('events');
   const locale = useLocale() as Locale;
-  const { data } = useSWR<Detail>(`/api/dashboard/cases/${id}`, fetcher, { refreshInterval: 30_000 });
+  const { data, mutate } = useSWR<Detail>(`/api/dashboard/cases/${id}`, fetcher, { refreshInterval: 30_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
   const selfService = data.case.status === 'action-needed' && data.broker?.automation === 'assisted';
   return (
@@ -139,6 +171,9 @@ export function RequestDetail({ id }: { id: string }) {
         )}
       >
         {selfService && data.broker ? <SelfService removal={data.broker.removal} /> : null}
+        {data.case.status === 'completed' && data.case.outcome === 'rejected' ? (
+          <Refused caseId={data.case.id} onDone={() => void mutate()} />
+        ) : null}
         {data.broker ? (
           <div className="space-y-3 lg:col-span-2 3xl:row-start-1 3xl:mt-10 3xl:rounded-xl 3xl:border 3xl:bg-card 3xl:p-6 3xl:[grid-column:3]">
             <p className="max-w-[70ch] text-muted-foreground 3xl:text-sm 3xl:leading-relaxed">

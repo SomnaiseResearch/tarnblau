@@ -1,5 +1,5 @@
-import { caseEvents, cases, messages, profiles, requests } from '@forget-me/db';
-import { type InboundContent, messageContent, type OutboundContent } from '@forget-me/platform';
+import { caseEvents, cases, enqueue, messages, profiles, requests } from '@forget-me/db';
+import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@forget-me/platform';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { type ApiEnv, ApiError } from '../context.ts';
@@ -164,4 +164,17 @@ export const dashboardRoutes = new Hono<ApiEnv>()
         }),
       ),
     });
+  })
+  // A refused request is not repeated on our own; the person may start a new round here.
+  .post('/cases/:id/repeat', async (c) => {
+    const { db } = c.get('deps');
+    const user = c.get('user');
+    const [row] = await db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.id, c.req.param('id')), eq(cases.userId, user.id)));
+    if (!row) throw new ApiError(404, 'not-found');
+    if (row.status !== 'completed' || row.outcome !== 'rejected') throw new ApiError(409, 'not-refused');
+    await enqueue(db, QUEUES.caseRound, { caseId: row.id }, { uniqueKey: `round:${row.id}:${row.round + 1}` });
+    return c.json({ status: 'queued' }, 202);
   });

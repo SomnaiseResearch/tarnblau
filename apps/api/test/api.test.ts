@@ -343,6 +343,8 @@ describe('onboarding', () => {
     const summary = await client.call('GET', '/api/dashboard/summary');
     expect(summary.body.profile.status).toBe('active');
     expect((await client.call('GET', '/api/admin/review')).status).toBe(403);
+    const missing = await client.call('POST', '/api/dashboard/cases/01938a00-0000-7000-8000-00000000abcd/repeat', {});
+    expect(missing.status).toBe(404);
   });
 });
 

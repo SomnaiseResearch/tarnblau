@@ -173,6 +173,7 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
     excluded: await excludedBrokers(db, row.userId),
     paused: await pausedBrokers(db),
     allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
+    thirdCountryConsent: !!profile.thirdCountryConsentAt,
   });
   const plan = planned[0];
   const previous = await latestRequest(db, caseId);

@@ -30,6 +30,12 @@ describe('onReply', () => {
     expect(t.actions).toContainEqual({ type: 'schedule-next-round', at: new Date('2027-03-06T12:00:00Z') });
   });
 
+  it('shows a refusal and does not repeat it on its own', () => {
+    const t = onReply(base, { label: 'rejected', confidence: 0.85, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(t.case).toMatchObject({ status: 'completed', outcome: 'rejected', nextActionAt: null });
+    expect(t.actions.some((action) => action.type === 'schedule-next-round')).toBe(false);
+  });
+
   it('answers the first identity request itself and escalates the second', () => {
     const first = onReply(base, { label: 'identity-required', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     expect(first.actions).toEqual([{ type: 'send-identity-reply' }]);

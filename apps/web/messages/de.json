@@ -536,7 +536,11 @@
     "selfServicePost": "Postanschrift",
     "selfServiceAuthorization": "Vollmacht herunterladen",
     "statSelfService": "Nur Formular oder Post",
-    "selfServiceCount": "{count, plural, one {# Broker nimmt} other {# Broker nehmen}} nur ein Formular oder einen Brief an, die du selbst schicken kannst."
+    "selfServiceCount": "{count, plural, one {# Broker nimmt} other {# Broker nehmen}} nur ein Formular oder einen Brief an, die du selbst schicken kannst.",
+    "refusedTitle": "Der Broker hat den Antrag abgelehnt",
+    "refusedText": "Wir zeigen dir die Antwort, wie sie ist, und wiederholen einen abgelehnten Antrag nicht von uns aus, weil eine Ablehnung auf einem rechtlichen Grund beruhen kann, den ein neuer Antrag nicht ändert. Wenn du meinst, dass die Ablehnung nicht greift, kannst du den Antrag erneut stellen.",
+    "refusedRepeat": "Antrag erneut stellen",
+    "refusedRepeated": "Der Antrag geht gleich noch einmal raus."
   },
   "status": {
     "queued": "Wird vorbereitet",

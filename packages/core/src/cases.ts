@@ -162,15 +162,14 @@ export function onReply(
       event: event('reply.form-required'),
     };
   }
-  // rejected
-  const next = addMonths(now, options.intervalMonths);
+  // Refused: shown to the person as it is and not repeated on our own; the person can start it again from the
+  // case page (a refusal may rest on a legal ground that a repeat would not change).
   return {
-    case: { status: 'completed', outcome: 'rejected', nextActionAt: next },
+    case: { status: 'completed', outcome: 'rejected', nextActionAt: null },
     request: { status: 'closed', outcome: 'rejected', closedAt: now },
     actions: [
       { type: 'review', reason: 'rejected' },
       { type: 'notify', event: 'completed' },
-      { type: 'schedule-next-round', at: next },
     ],
     event: event('case.rejected'),
   };

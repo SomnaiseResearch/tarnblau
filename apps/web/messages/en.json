@@ -536,7 +536,11 @@
     "selfServicePost": "Postal address",
     "selfServiceAuthorization": "Download your authorisation",
     "statSelfService": "Form or post only",
-    "selfServiceCount": "{count, plural, one {# broker accepts} other {# brokers accept}} only a form or a letter, which you can send yourself."
+    "selfServiceCount": "{count, plural, one {# broker accepts} other {# brokers accept}} only a form or a letter, which you can send yourself.",
+    "refusedTitle": "The broker refused the request",
+    "refusedText": "We show you the answer as it is and do not repeat a refused request on our own, because a refusal may rest on a legal ground that a new request would not change. If you think the refusal does not apply, you can send the request again.",
+    "refusedRepeat": "Send the request again",
+    "refusedRepeated": "The request goes out again shortly."
   },
   "status": {
     "queued": "Being prepared",
