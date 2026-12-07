@@ -130,7 +130,7 @@ function deliveryFailure(messageId: string): string {
     '--dsn',
     'Content-Type: text/rfc822-headers',
     '',
-    'From: Forget Me <requests@letters.forgetme.test>',
+    'From: Vergissmich <requests@letters.forgetme.test>',
     `Message-ID: ${messageId}`,
     '',
     '--dsn--',

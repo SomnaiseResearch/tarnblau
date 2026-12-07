@@ -39,9 +39,9 @@ Then there is repetition. A broker can obtain your data again from a source afte
 
 A service acts in your name on the basis of your authorisation. The European Data Protection Board confirms that a third party can make a request on behalf of the person concerned. National rules on representation determine how the authorisation has to be shown. [EDPB Guidelines 01/2022, paragraphs 80 and 81](https://www.edpb.europa.eu/system/files/documents/2023-04/edpb_guidelines_202201_data_subject_rights_access_v2_en.pdf) A company must also handle requests made through third-party portals in good time, although it has to make sure that the third party is acting legitimately on your behalf. [EDPB Guidelines 01/2022, paragraphs 88 to 90](https://www.edpb.europa.eu/system/files/documents/2023-04/edpb_guidelines_202201_data_subject_rights_access_v2_en.pdf)
 
-This is how it works with Forget Me: you enter your details once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer.
+This is how it works with {{brand}}: you enter your details once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer.
 
-Forget Me is open source under the Apache License 2.0. You can review the code and also run the service yourself, for example for yourself or your family. The [open source page](/en/open-source) has more on this.
+{{brand}} is open source under the Apache License 2.0. You can review the code and also run the service yourself, for example for yourself or your family. The [open source page](/en/open-source) has more on this.
 
 ## What no service can do
 

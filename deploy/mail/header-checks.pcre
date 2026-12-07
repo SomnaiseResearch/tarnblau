@@ -1,4 +1,4 @@
-# Forget Me (deploy/mail/header-checks.pcre), applied to mail arriving on port 25 before the milters run. Only our own
+# Vergissmich (deploy/mail/header-checks.pcre), applied to mail arriving on port 25 before the milters run. Only our own
 # OpenDKIM and OpenDMARC may state authentication results: copies that a sender brings along are removed, so the
 # inbound service never acts on a forged "dmarc=pass".
 /^Authentication-Results:/ IGNORE

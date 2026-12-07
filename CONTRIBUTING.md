@@ -1,4 +1,4 @@
-# Contributing to Forget Me
+# Contributing to Vergissmich
 
 Thank you for helping people get their data back. Bug fixes, tests, documentation, translations, catalog entries and
 well-bounded features are all welcome.

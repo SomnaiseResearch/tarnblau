@@ -82,7 +82,7 @@ hash_password() {
 
 MAIL_HOSTNAME=${FM_MAIL_HOSTNAME:-}
 MAIL_HOSTNAME=${MAIL_HOSTNAME,,}
-is_domain "${MAIL_HOSTNAME}" || die "set FM_MAIL_HOSTNAME to the host name of the MX, for example mx1.forgetme.example"
+is_domain "${MAIL_HOSTNAME}" || die "set FM_MAIL_HOSTNAME to the host name of the MX, for example mx1.vergissmich.example"
 [[ $(hostname -f) == "${MAIL_HOSTNAME}" ]] || log "warning: container host name $(hostname -f) differs from FM_MAIL_HOSTNAME"
 
 INBOUND_DOMAIN=${FM_INBOUND_DOMAIN:-}
@@ -204,7 +204,7 @@ case ${TLS_MODE} in
       (
         umask 077
         cd "${tls_dir}"
-        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 90 -subj '/CN=Forget Me local test CA' \
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 90 -subj '/CN=Vergissmich local test CA' \
           -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
           -keyout ca-key.pem -out ca.pem 2>/dev/null
         openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=${MAIL_HOSTNAME}" \

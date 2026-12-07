@@ -1,6 +1,6 @@
 # Self-hosting
 
-Forget Me runs as a Docker Compose stack: Caddy terminates TLS, the web app, the API and the inbound service sit behind
+Vergissmich runs as a Docker Compose stack: Caddy terminates TLS, the web app, the API and the inbound service sit behind
 it, and the engine and dispatcher workers scale horizontally. Postgres and the app containers sit on internal networks:
 only Caddy (for HTTPS certificates), the dispatcher (to send mail), the inbound service (to poll IMAP) and the optional
 [mail server](#your-own-mail-server-profile-mail) can reach the internet. The app containers run read-only, without
@@ -23,8 +23,8 @@ flowchart LR
 ## Requirements
 
 - A Linux server in the EU with Docker Engine and Compose v2, ports 80 and 443 open, 2 vCPU and 4 GB RAM to start.
-- A domain for the site (for example `forgetme.example`) and a second domain or subdomain that receives replies
-  (`FM_INBOUND_DOMAIN`, for example `in.forgetme.example`, with an MX record pointing at your mail provider).
+- A domain for the site (for example `vergissmich.example`) and a second domain or subdomain that receives replies
+  (`FM_INBOUND_DOMAIN`, for example `in.vergissmich.example`, with an MX record pointing at your mail provider).
 - A mail provider that can send through SMTP or the Resend API. Received mail comes through a signed webhook or an IMAP
   mailbox at the provider, or from [your own mail server](#your-own-mail-server-profile-mail), which keeps replies off
   third-party servers. Check the provider's data processing agreement and where it stores message content and logs.
@@ -43,8 +43,8 @@ Edit `.env`:
 | Variable | Value |
 | --- | --- |
 | `FM_ENV` | `production` (the services refuse to start with incomplete settings) |
-| `FM_SITE_ADDRESS` | your domain, for example `forgetme.example`; Caddy obtains certificates automatically |
-| `FM_PUBLIC_ORIGIN` | `https://forgetme.example` |
+| `FM_SITE_ADDRESS` | your domain, for example `vergissmich.example`; Caddy obtains certificates automatically |
+| `FM_PUBLIC_ORIGIN` | `https://vergissmich.example` |
 | `POSTGRES_PASSWORD` | a long random password |
 | `FM_OPERATOR_*` | the legal entity that sends requests: name, postal address, privacy e-mail, phone and register details for the imprint; name, address, `FM_OPERATOR_REGISTER` and `FM_OPERATOR_REPRESENTATIVE` also appear in the footer of every e-mail |
 | `FM_REQUESTS_FROM`, `FM_ACCOUNT_FROM` | sender addresses on a domain with SPF, DKIM and DMARC set up at your provider |
@@ -162,7 +162,7 @@ console.
 
 ## Receiving replies
 
-- **Resend:** create a webhook to `https://forgetme.example/inbound/resend` for `email.received`, `email.delivered`,
+- **Resend:** create a webhook to `https://vergissmich.example/inbound/resend` for `email.received`, `email.delivered`,
   `email.bounced` and `email.failed`, and set `FM_RESEND_WEBHOOK_SECRET` and `FM_RESEND_INBOUND_KEY`.
 - **Own relay** (Postfix pipe, Cloudflare Email Workers, ...): POST the raw message to `/inbound/relay` with the header
   `x-forget-me-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t." + body>` using `FM_INBOUND_RELAY_SECRET`.
@@ -212,7 +212,7 @@ every night.
 - Inbound port 25 reachable from the internet. Some hosters block it by default; netcup's firewall, for example,
   ["blocks incoming and outgoing SMTP connections by default"](https://www.netcup.com/en/helpcenter/documentation/server/firewall)
   (accessed 2026-12-07). Outbound port 25 is not needed.
-- A host name for the MX, for example `mx1.forgetme.example`, with an A record to the server and the reverse DNS (PTR)
+- A host name for the MX, for example `mx1.vergissmich.example`, with an A record to the server and the reverse DNS (PTR)
   of the server's IPv4 address set to the same name. The profile listens on IPv4 only; publish no AAAA record for it.
 - Ports 80 and 443 reaching Caddy, which obtains the certificate of the MX host.
 - About 1 GB of memory for the container (`mem_limit`); docker-mailserver needs at least 512 MB without ClamAV
@@ -228,14 +228,14 @@ every night.
 
    ```dotenv
    COMPOSE_PROFILES=mail
-   FM_MAIL_HOSTNAME=mx1.forgetme.example
+   FM_MAIL_HOSTNAME=mx1.vergissmich.example
    FM_CADDYFILE=Caddyfile.mail
-   FM_MTA_STS_HOSTS=mta-sts.in.forgetme.example, mta-sts.letters.forgetme.example, mta-sts.account.forgetme.example
+   FM_MTA_STS_HOSTS=mta-sts.in.vergissmich.example, mta-sts.letters.vergissmich.example, mta-sts.account.vergissmich.example
    FM_IMAP_URL=imaps://replies%40${FM_INBOUND_DOMAIN}:${FM_MAIL_IMAP_PASSWORD}@${FM_MAIL_HOSTNAME}:993
    ```
 
    `COMPOSE_PROFILES` makes every `docker compose` command include the profile. If the sender domains receive mail
-   somewhere else, also set `FM_MAIL_RECEIVE_SENDERS=0` and list only `mta-sts.in.forgetme.example` in
+   somewhere else, also set `FM_MAIL_RECEIVE_SENDERS=0` and list only `mta-sts.in.vergissmich.example` in
    `FM_MTA_STS_HOSTS`.
 4. Start: `docker compose up -d`. On the first start the mail server waits until `mail-certs` has copied the
    certificate from Caddy (`docker compose logs mail-certs mail`).
@@ -243,31 +243,31 @@ every night.
    fully qualified HELO name and a sender domain that resolves:
 
    ```console
-   swaks --server mx1.forgetme.example --tls --helo check.forgetme.example --from postmaster@forgetme.example --to postmaster@in.forgetme.example
-   swaks --server mx1.forgetme.example --tls --helo check.forgetme.example --from postmaster@forgetme.example --to someone@example.org
+   swaks --server mx1.vergissmich.example --tls --helo check.vergissmich.example --from postmaster@vergissmich.example --to postmaster@in.vergissmich.example
+   swaks --server mx1.vergissmich.example --tls --helo check.vergissmich.example --from postmaster@vergissmich.example --to someone@example.org
    ```
 
    The first must be accepted (`250`), the second must end with `554 5.7.1 <someone@example.org>: Relay access denied`.
 
 ### DNS records
 
-Replace `forgetme.example` with your domain and `203.0.113.25` with the server's IPv4 address. The layout keeps
+Replace `vergissmich.example` with your domain and `203.0.113.25` with the server's IPv4 address. The layout keeps
 replies (`in.`), letters (`letters.`) and account mail (`account.`) on their own subdomains, so each has its own
 reputation and DMARC rollout. The DKIM and SPF records of `letters.` and `account.` come from your mail provider.
 
 | Name | Type | Value | Purpose |
 | --- | --- | --- | --- |
-| `mx1.forgetme.example` | A | `203.0.113.25` | The MX host (`FM_MAIL_HOSTNAME`) |
-| PTR of `203.0.113.25` | PTR | `mx1.forgetme.example` | Set at the hoster; must match the A record |
-| `in.forgetme.example` | MX | `10 mx1.forgetme.example` | Replies to `r-<token>@` and the report addresses |
-| `letters.forgetme.example`, `account.forgetme.example` | MX | `10 mx1.forgetme.example` | Answers to the sender addresses (skip with `FM_MAIL_RECEIVE_SENDERS=0`) |
-| `in.forgetme.example`, `mx1.forgetme.example` | TXT | `v=spf1 -all` | These names never send mail |
-| `letters.forgetme.example`, `account.forgetme.example` | TXT | your provider's SPF record | They send through the provider |
-| `_dmarc.in.forgetme.example` | TXT | `v=DMARC1; p=reject; rua=mailto:dmarc@in.forgetme.example` | The inbound domain never sends |
-| `_dmarc.letters.forgetme.example`, `_dmarc.account.forgetme.example` | TXT | `v=DMARC1; p=none; rua=mailto:dmarc@in.forgetme.example` | Then `quarantine`, then `reject` once the reports show only aligned mail |
-| `_mta-sts.in.forgetme.example` (and `letters.`, `account.`) | TXT | `v=STSv1; id=20261207T120000Z` | Change the id whenever the policy changes |
-| `mta-sts.in.forgetme.example` (and `letters.`, `account.`) | A or CNAME | your server | Caddy serves the MTA-STS policy |
-| `_smtp._tls.in.forgetme.example` (and `letters.`, `account.`) | TXT | `v=TLSRPTv1; rua=mailto:tlsrpt@in.forgetme.example` | TLS reports from sending servers |
+| `mx1.vergissmich.example` | A | `203.0.113.25` | The MX host (`FM_MAIL_HOSTNAME`) |
+| PTR of `203.0.113.25` | PTR | `mx1.vergissmich.example` | Set at the hoster; must match the A record |
+| `in.vergissmich.example` | MX | `10 mx1.vergissmich.example` | Replies to `r-<token>@` and the report addresses |
+| `letters.vergissmich.example`, `account.vergissmich.example` | MX | `10 mx1.vergissmich.example` | Answers to the sender addresses (skip with `FM_MAIL_RECEIVE_SENDERS=0`) |
+| `in.vergissmich.example`, `mx1.vergissmich.example` | TXT | `v=spf1 -all` | These names never send mail |
+| `letters.vergissmich.example`, `account.vergissmich.example` | TXT | your provider's SPF record | They send through the provider |
+| `_dmarc.in.vergissmich.example` | TXT | `v=DMARC1; p=reject; rua=mailto:dmarc@in.vergissmich.example` | The inbound domain never sends |
+| `_dmarc.letters.vergissmich.example`, `_dmarc.account.vergissmich.example` | TXT | `v=DMARC1; p=none; rua=mailto:dmarc@in.vergissmich.example` | Then `quarantine`, then `reject` once the reports show only aligned mail |
+| `_mta-sts.in.vergissmich.example` (and `letters.`, `account.`) | TXT | `v=STSv1; id=20261207T120000Z` | Change the id whenever the policy changes |
+| `mta-sts.in.vergissmich.example` (and `letters.`, `account.`) | A or CNAME | your server | Caddy serves the MTA-STS policy |
+| `_smtp._tls.in.vergissmich.example` (and `letters.`, `account.`) | TXT | `v=TLSRPTv1; rua=mailto:tlsrpt@in.vergissmich.example` | TLS reports from sending servers |
 
 The three MTA-STS records of `letters.` and `account.` only belong here while this server receives their mail. With
 `FM_MAIL_RECEIVE_SENDERS=0`, publish them for `in.` only, or the policy would point senders at the wrong MX. The
@@ -304,16 +304,16 @@ Receiving needs no warm-up. Sending does, whoever sends: a new domain and its le
   [for five days](https://www.postfix.org/postconf.5.html#maximal_queue_lifetime) by default), so a short outage
   delays replies but loses none.
 - Alert 14 days before the certificate expires:
-  `openssl s_client -connect mx1.forgetme.example:25 -starttls smtp </dev/null | openssl x509 -noout -enddate`.
+  `openssl s_client -connect mx1.vergissmich.example:25 -starttls smtp </dev/null | openssl x509 -noout -enddate`.
   Caddy renews it and the mail server reloads it on its own.
 - Watch the free space of the disk that holds the `mail_data` and `pgdata` volumes.
 - Replies must not pile up. The inbound service logs `imap poll` with the number of stored messages, and
-  `docker compose exec mail doveadm mailbox status -u replies@in.forgetme.example messages INBOX` should stay near 0.
+  `docker compose exec mail doveadm mailbox status -u replies@in.vergissmich.example messages INBOX` should stay near 0.
 - Read the DMARC and TLS reports weekly. They arrive in the `reports@` mailbox, which nothing else reads:
 
   ```console
-  docker compose exec mail doveadm -f table fetch -u reports@in.forgetme.example 'uid date.received hdr.from hdr.subject' mailbox INBOX all
-  docker compose exec -T mail doveadm -f tab fetch -u reports@in.forgetme.example text mailbox INBOX uid 1 | tail -n +2 > report.eml
+  docker compose exec mail doveadm -f table fetch -u reports@in.vergissmich.example 'uid date.received hdr.from hdr.subject' mailbox INBOX all
+  docker compose exec -T mail doveadm -f tab fetch -u reports@in.vergissmich.example text mailbox INBOX uid 1 | tail -n +2 > report.eml
   ```
 
 - `docker compose logs mail` shows the mail log. Docker keeps at most two files of 1 MB of it, and docker-mailserver

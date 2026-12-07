@@ -44,4 +44,4 @@ A confirmation applies to the address and the database the company names. [How t
 
 ## If a service sends the requests for you
 
-With Forget Me, you enter your current address and any former addresses under which companies might list you once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer. Messages that have already been delivered stay with the recipient.
+With {{brand}}, you enter your current address and any former addresses under which companies might list you once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer. Messages that have already been delivered stay with the recipient.

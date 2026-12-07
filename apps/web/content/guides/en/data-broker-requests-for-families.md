@@ -42,4 +42,4 @@ With older children, it is worth deciding together which listings should go. For
 
 After moving out, you can give your former address so the company can find your listing. Other residents decide about their own listings. Check whether the company also needs your current address for your request or whether it can reply by e-mail. [More on erasure requests after a move](/en/guides/erasure-requests-after-moving).
 
-If you use a service such as Forget Me, each adult enters their own details and signs their own authorisation. The service then sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Each person sees the brokers' answers in their own dashboard.
+If you use a service such as {{brand}}, each adult enters their own details and signs their own authorisation. The service then sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Each person sees the brokers' answers in their own dashboard.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Forget Me is pre-1.0. This roadmap states direction, not dates.
+Vergissmich is pre-1.0. This roadmap states direction, not dates.
 
 ## Now
 

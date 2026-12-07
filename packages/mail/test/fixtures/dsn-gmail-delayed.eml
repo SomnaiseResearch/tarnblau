@@ -21,7 +21,7 @@ Status: 4.4.1
 --b2
 Content-Type: message/rfc822
 
-From: Forget Me <requests@letters.forgetme.test>
+From: Vergissmich <requests@letters.forgetme.test>
 To: privacy@broker.example
 Subject: Reminder
 Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ac@letters.forgetme.test>

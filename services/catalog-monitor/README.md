@@ -1,4 +1,4 @@
-# Forget Me catalog monitor
+# Vergissmich catalog monitor
 
 Checks the broker catalog against the outside world once a day:
 

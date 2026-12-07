@@ -5,8 +5,8 @@ source code. It does not grant permission to use project names, logos, service
 marks, or other brand identity except as required for reasonable and customary
 description of the origin of the work.
 
-"Forget Me", the pixel forget-me-not mark, the pixel illustrations (courier pigeon, mailbox, night scene,
-flowers) and the related visual identity identify the Forget Me project and services.
+"Vergissmich", the pixel forget-me-not mark, the pixel illustrations (courier pigeon, mailbox, night scene,
+flowers) and the related visual identity identify the Vergissmich project and services.
 
 You may use the names truthfully to:
 
@@ -18,7 +18,7 @@ You may use the names truthfully to:
 Do not use the marks in a way that suggests sponsorship, endorsement,
 certification, or official status when none exists. A materially modified
 distribution or hosted service should use a distinct product name and state the
-relationship clearly, for example: "Based on the Forget Me open-source
+relationship clearly, for example: "Based on the Vergissmich open-source
 project."
 
 Do not reuse the project logo or application icon as the primary identity of a

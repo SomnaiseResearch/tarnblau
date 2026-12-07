@@ -38,7 +38,7 @@ Diagnostic-Code: smtp;550 5.1.10 RESOLVER.ADR.RecipientNotFound; Recipient not f
 Content-Type: message/rfc822
 
 Message-ID: <0193a5b2-7c00-7abc-8def-0123456789ad@letters.forgetme.test>
-From: Forget Me <requests@letters.forgetme.test>
+From: Vergissmich <requests@letters.forgetme.test>
 To: <privacy@broker.example>
 Subject: Erasure request
 

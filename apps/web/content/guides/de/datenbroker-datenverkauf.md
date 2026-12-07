@@ -46,4 +46,4 @@ Verlange an jeder Stelle die Löschung und widersprich der Nutzung für Werbung.
 
 Bewahre jede Antwort auf. Sie zeigt dir später, welche Stelle welche Angabe gelöscht hat, und hilft dir, falls dieselbe Adresse wieder auftaucht.
 
-Wenn dir das bei vielen Brokern zu aufwendig ist, kann ein Dienst die Anträge übernehmen. Bei Forget Me trägst du deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate, weil Broker Daten später erneut erhalten können. Im Dashboard siehst du die Antwort jedes Brokers.
+Wenn dir das bei vielen Brokern zu aufwendig ist, kann ein Dienst die Anträge übernehmen. Bei {{brand}} trägst du deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate, weil Broker Daten später erneut erhalten können. Im Dashboard siehst du die Antwort jedes Brokers.

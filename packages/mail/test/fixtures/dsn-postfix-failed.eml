@@ -42,7 +42,7 @@ Diagnostic-Code: smtp; 550 5.1.1 <privacy@broker.example>: Recipient address
 Content-Description: Undelivered Message Headers
 Content-Type: text/rfc822-headers
 
-From: Forget Me <requests@letters.forgetme.test>
+From: Vergissmich <requests@letters.forgetme.test>
 To: privacy@broker.example
 Subject: Erasure request · FM-ABCD-EFGH
 Message-ID:

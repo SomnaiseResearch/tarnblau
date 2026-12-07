@@ -1,10 +1,10 @@
 # Security policy
 
-Forget Me stores personal data so that it can ask others to delete theirs. We treat every report seriously.
+Vergissmich stores personal data so that it can ask others to delete theirs. We treat every report seriously.
 
 ## Supported versions
 
-Forget Me is pre-1.0 software. Security fixes go to `main` and to the latest release; older snapshots receive no
+Vergissmich is pre-1.0 software. Security fixes go to `main` and to the latest release; older snapshots receive no
 guaranteed backports.
 
 ## Report a vulnerability privately

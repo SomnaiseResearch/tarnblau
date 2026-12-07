@@ -108,9 +108,9 @@ describe('retention sweep', () => {
 
     const failed = await queueNotification(t.db, t.vault, {
       userId: active,
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
       content: {
-        from: { name: 'Forget Me', address: 'hello@forget-me.example' },
+        from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
         to: ['active@example.org'],
         replyTo: null,
         subject: 'Your code',
@@ -123,9 +123,9 @@ describe('retention sweep', () => {
     await t.db.update(messages).set({ status: 'failed' }).where(eq(messages.id, failed.id));
     const orphan = await queueNotification(t.db, t.vault, {
       userId: null,
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
       content: {
-        from: { name: 'Forget Me', address: 'hello@forget-me.example' },
+        from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
         to: ['gone@example.org'],
         replyTo: null,
         subject: 'Your account was deleted',

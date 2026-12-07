@@ -8,7 +8,7 @@ const input = {
   country: 'DE' as const,
   california: false,
   includeNewBrokers: true,
-  agent: { name: 'Somnaise Research', address: 'Example Street 1, 12345 Example City, Germany', brand: 'Forget Me' },
+  agent: { name: 'Somnaise Research', address: 'Example Street 1, 12345 Example City, Germany', brand: 'Vergissmich' },
   locale: 'de' as const,
 };
 

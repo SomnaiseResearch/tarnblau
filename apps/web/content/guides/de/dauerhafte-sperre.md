@@ -46,4 +46,4 @@ Du kannst ausdrücklich verlangen, dass auch der Eintrag in der Sperrdatei gelö
 
 ## Wenn ein Dienst für dich anfragt
 
-Bei Forget Me trägst du deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche gegen Direktwerbung, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. Im Dashboard siehst du die Antwort jedes Brokers, also auch, ob er eine Löschung, eine Sperre oder beides bestätigt hat. Wie du eine solche Antwort liest, erklärt der Ratgeber [Gelöscht, gesperrt oder ausgeblendet?](/de/ratgeber/loeschbestaetigung-pruefen)
+Bei {{brand}} trägst du deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche gegen Direktwerbung, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. Im Dashboard siehst du die Antwort jedes Brokers, also auch, ob er eine Löschung, eine Sperre oder beides bestätigt hat. Wie du eine solche Antwort liest, erklärt der Ratgeber [Gelöscht, gesperrt oder ausgeblendet?](/de/ratgeber/loeschbestaetigung-pruefen)

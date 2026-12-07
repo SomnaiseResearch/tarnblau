@@ -39,9 +39,9 @@ Dazu kommt die Wiederholung. Ein Broker kann deine Daten nach einer Löschung sp
 
 Ein Dienst handelt mit deiner Vollmacht in deinem Namen. Der Europäische Datenschutzausschuss bestätigt, dass ein Dritter einen Antrag im Namen der betroffenen Person stellen kann. Die Anforderungen an den Nachweis richten sich nach dem nationalen Vertretungsrecht. [EDSA-Leitlinien 01/2022, Rn. 80 und 81](https://www.edpb.europa.eu/system/files/documents/2025-09/edpb_guidelines_202201_data_subject_rights_access_v2_de.pdf) Auch Anträge über Portale von Drittanbietern muss ein Unternehmen rechtzeitig bearbeiten. Es muss aber sicherstellen, dass der Dritte rechtmäßig für dich handelt. [EDSA-Leitlinien 01/2022, Rn. 88 bis 90](https://www.edpb.europa.eu/system/files/documents/2025-09/edpb_guidelines_202201_data_subject_rights_access_v2_de.pdf)
 
-Bei Forget Me sieht das so aus: Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Ablauf der Frist und wiederholt die Anträge alle 2, 3 oder 6 Monate. In deinem Dashboard siehst du die Antwort jedes Brokers.
+Bei {{brand}} sieht das so aus: Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Ablauf der Frist und wiederholt die Anträge alle 2, 3 oder 6 Monate. In deinem Dashboard siehst du die Antwort jedes Brokers.
 
-Forget Me ist Open Source unter der Apache License 2.0. Du kannst den Code prüfen und den Dienst auch selbst betreiben, etwa für dich oder deine Familie. Mehr dazu steht auf der Seite [Open Source](/de/open-source).
+{{brand}} ist Open Source unter der Apache License 2.0. Du kannst den Code prüfen und den Dienst auch selbst betreiben, etwa für dich oder deine Familie. Mehr dazu steht auf der Seite [Open Source](/de/open-source).
 
 ## Was kein Dienst kann
 

@@ -80,7 +80,7 @@ export default async function GuidePage({ params }: Props) {
           <article
             className="prose-content max-w-3xl"
             // biome-ignore lint/security/noDangerouslySetInnerHtml: Markdown from our own repository, rendered at build time
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(guide.body) }}
+            dangerouslySetInnerHTML={{ __html: renderMarkdown(guide.body, { brand: site.brand }) }}
           />
           <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-2xl bg-ink-900 p-6 text-white">

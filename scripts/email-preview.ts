@@ -39,15 +39,15 @@ const out = values.out
   : join(root, '.runtime', 'email-previews');
 
 const settings: MailSettings = {
-  brand: values.brand ?? 'Forget Me',
-  origin: 'https://forgetme.example',
+  brand: values.brand ?? 'Vergissmich',
+  origin: 'https://vergissmich.example',
   operator: {
     name: 'Beispiel Datenschutz GmbH',
     address: 'Musterweg 2, 10115 Berlin, Deutschland',
     legal: ['Amtsgericht Berlin-Charlottenburg, HRB 123456 B', 'Geschäftsführung: Erika Beispiel'],
   },
 };
-const sender = { account: 'hello@forgetme.example', requests: 'requests@forgetme.example' };
+const sender = { account: 'hello@vergissmich.example', requests: 'requests@vergissmich.example' };
 const code = '48213907';
 const reference = 'FM-7Q2K-9XRT';
 
@@ -194,8 +194,8 @@ const variants: Array<[Jurisdiction, LetterLanguage, string]> = [
 const agent = {
   name: settings.operator.name,
   address: settings.operator.address,
-  email: 'privacy@forgetme.example',
-  website: 'https://forgetme.example',
+  email: 'privacy@vergissmich.example',
+  website: 'https://vergissmich.example',
 };
 const kinds: LetterKind[] = ['request', 'followup', 'identity-reply'];
 for (const [jurisdiction, language, who] of variants) {

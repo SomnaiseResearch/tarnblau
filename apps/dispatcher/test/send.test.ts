@@ -13,7 +13,7 @@ const transport = memoryTransport();
 let userId: string;
 
 const content = (overrides: Partial<OutboundContent> = {}): OutboundContent => ({
-  from: { name: 'Forget Me', address: 'hello@forget-me.example' },
+  from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
   to: ['mika@example.org'],
   replyTo: null,
   subject: 'Your password was changed',
@@ -50,7 +50,7 @@ describe('sendMessage', () => {
     const row = await queueNotification(t.db, t.vault, {
       userId,
       content: content({ html }),
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
     });
     expect(await sendMessage(ctx, row.id)).toBe('sent');
     const sent = transport.sent.at(-1)!;
@@ -63,7 +63,7 @@ describe('sendMessage', () => {
     const row = await queueNotification(t.db, t.vault, {
       userId,
       content: content(),
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
     });
     // Rewrite the row with content exactly as the previous version stored it: no html key at all.
     const legacy = content();

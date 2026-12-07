@@ -46,4 +46,4 @@ So think about what matters more to you: that nothing at all is stored about you
 
 ## If a service sends the requests for you
 
-With Forget Me, you enter your details once and sign an authorisation. The service sends erasure requests and objections to direct marketing, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer, including whether it confirmed an erasure, a block or both. The guide [Deleted, blocked or hidden?](/en/guides/read-erasure-confirmation) explains how to read such a reply.
+With {{brand}}, you enter your details once and sign an authorisation. The service sends erasure requests and objections to direct marketing, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer, including whether it confirmed an erasure, a block or both. The guide [Deleted, blocked or hidden?](/en/guides/read-erasure-confirmation) explains how to read such a reply.

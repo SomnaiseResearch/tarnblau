@@ -1,4 +1,4 @@
-# Forget Me vault
+# Vergissmich vault
 
 The vault is the only process that holds the key encryption keys (KEKs). The API, engine, dispatcher and inbound
 service ask it to create, unwrap and re-wrap per-person data keys; they never see a KEK. The vault has no database

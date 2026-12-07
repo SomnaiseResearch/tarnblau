@@ -40,8 +40,8 @@ describe('one-time passwords', () => {
   });
 
   it('builds an otpauth URI and random codes', () => {
-    expect(totpUri({ secret: 'ABC', account: 'a@b.c', issuer: 'Forget Me' })).toBe(
-      'otpauth://totp/Forget%20Me%3Aa%40b.c?secret=ABC&issuer=Forget+Me&algorithm=SHA1&digits=6&period=30',
+    expect(totpUri({ secret: 'ABC', account: 'a@b.c', issuer: 'Vergissmich' })).toBe(
+      'otpauth://totp/Vergissmich%3Aa%40b.c?secret=ABC&issuer=Vergissmich&algorithm=SHA1&digits=6&period=30',
     );
     expect(randomDigits(8)).toMatch(/^\d{8}$/);
     expect(randomMailToken()).toMatch(/^[a-z2-7]{20}$/);

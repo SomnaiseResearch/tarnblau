@@ -76,10 +76,10 @@ describe('classifyReply', () => {
   it('does not act on the quoted copy of our own request', () => {
     const sent =
       'On behalf of Mika Muster we request that you:\n1. erase all personal data you hold about them without undue delay (Article 17 GDPR);\nA copy of an identity document is not needed to erase data.';
-    const text = `Ok.\n\nOn Tue, 3 Nov 2026 at 10:00, Forget Me <requests@forget-me.example> wrote:\n> ${sent.replaceAll('\n', '\n> ')}`;
+    const text = `Ok.\n\nOn Tue, 3 Nov 2026 at 10:00, Vergissmich <requests@vergissmich.example> wrote:\n> ${sent.replaceAll('\n', '\n> ')}`;
     expect(stripQuoted(text, sent)).toBe('Ok.');
     expect(classifyReply(reply(text), sent).label).toBe('unknown');
-    const outlook = `Noted\n\nFrom: Forget Me <requests@forget-me.example>\nSent: Tuesday\nSubject: Erasure request\n\n${sent}`;
+    const outlook = `Noted\n\nFrom: Vergissmich <requests@vergissmich.example>\nSent: Tuesday\nSubject: Erasure request\n\n${sent}`;
     expect(classifyReply(reply(outlook), sent).label).toBe('unknown');
   });
 

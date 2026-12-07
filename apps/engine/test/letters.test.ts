@@ -11,8 +11,8 @@ import { mailProblems, visibleText } from '@forget-me/mail/testing';
 import { describe, expect, it } from 'vitest';
 
 const settings: MailSettings = {
-  brand: 'Forget Me',
-  origin: 'https://forgetme.example',
+  brand: 'Vergissmich',
+  origin: 'https://vergissmich.example',
   operator: { name: 'Example Operator GmbH', address: 'Example Street 1, 10115 Berlin', legal: ['HRB 1'] },
 };
 const flat = (value: string) => value.replace(/\s+/g, ' ').trim();
@@ -29,8 +29,8 @@ const context = {
   agent: {
     name: 'Example Operator GmbH',
     address: 'Example Street 1, 10115 Berlin',
-    email: 'requests@forgetme.example',
-    website: 'https://forgetme.example',
+    email: 'requests@vergissmich.example',
+    website: 'https://vergissmich.example',
   },
   requestDate: new Date('2026-11-03T10:00:00Z'),
 };

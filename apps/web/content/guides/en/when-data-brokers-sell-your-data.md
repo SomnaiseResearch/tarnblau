@@ -46,4 +46,4 @@ At each step, ask for erasure and object to the use of your data for marketing. 
 
 Keep every reply. Later, the replies show you which company erased which details, and they help if the same address turns up again.
 
-If this becomes too much work with many brokers, a service can take over the requests. With Forget Me, you enter your details once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months, because brokers can obtain data again later. Your dashboard shows each broker's answer.
+If this becomes too much work with many brokers, a service can take over the requests. With {{brand}}, you enter your details once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months, because brokers can obtain data again later. Your dashboard shows each broker's answer.

@@ -1,8 +1,8 @@
-# Forget Me Contributor License Agreement
+# Vergissmich Contributor License Agreement
 
 Version 1.0 · 2026-12-06
 
-This Contributor License Agreement ("Agreement") applies to each contribution you submit to the Forget Me repository
+This Contributor License Agreement ("Agreement") applies to each contribution you submit to the Vergissmich repository
 (the "Project"). It is additional to the per-commit Developer Certificate of Origin. It does not transfer ownership of
 your contribution.
 
@@ -27,7 +27,7 @@ By accepting this Agreement, you agree that:
 To accept, the pull-request author posts this exact standalone comment on the pull request:
 
 ```text
-I have read and agree to the Forget Me CLA v1.0.
+I have read and agree to the Vergissmich CLA v1.0.
 ```
 
 The repository's CLA workflow verifies that comment with GitHub's built-in token and binds the status to the exact head

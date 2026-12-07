@@ -162,7 +162,7 @@ describe('profiles, identifiers and the authorisation', () => {
     const row = await queueNotification(t.db, t.vault, {
       userId: user.id,
       content: {
-        from: { name: 'Forget Me', address: 'hello@forget-me.example' },
+        from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
         to: ['mail@example.org'],
         replyTo: null,
         subject: 'Your code',
@@ -171,9 +171,9 @@ describe('profiles, identifiers and the authorisation', () => {
         references: [],
         attachAuthorization: null,
       },
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
     });
-    expect(row.messageIdHeader).toBe(`<${row.id}@forget-me.example>`);
+    expect(row.messageIdHeader).toBe(`<${row.id}@vergissmich.example>`);
     const [stored] = await t.db.select().from(messages).where(eq(messages.id, row.id));
     expect(stored!.contentEnc!.toString('utf8')).not.toContain('12345678');
     expect((await messageContent(t.vault, stored!))?.subject).toBe('Your code');
@@ -195,7 +195,7 @@ describe('profiles, identifiers and the authorisation', () => {
     const row = await queueNotification(t.db, t.vault, {
       userId: user.id,
       content: {
-        from: { name: 'Forget Me', address: 'hello@forget-me.example' },
+        from: { name: 'Vergissmich', address: 'hello@vergissmich.example' },
         to: ['html@example.org'],
         replyTo: null,
         subject: 'Your code',
@@ -205,7 +205,7 @@ describe('profiles, identifiers and the authorisation', () => {
         references: [],
         attachAuthorization: null,
       },
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
     });
     const [stored] = await t.db.select().from(messages).where(eq(messages.id, row.id));
     expect(stored!.contentEnc!.toString('utf8')).not.toContain('<html');
@@ -219,9 +219,9 @@ describe('profiles, identifiers and the authorisation', () => {
       locale: 'en',
     });
     const content = {
-      from: { name: 'Forget Me', address: 'requests@forget-me.example' },
+      from: { name: 'Vergissmich', address: 'requests@vergissmich.example' },
       to: ['privacy@broker.example'],
-      replyTo: 'r-abcdefghijklmnopqrst@in.forget-me.example',
+      replyTo: 'r-abcdefghijklmnopqrst@in.vergissmich.example',
       subject: 'Erasure request',
       text: 'Please erase the data of Erika Mustermann.',
       inReplyTo: null,
@@ -232,7 +232,7 @@ describe('profiles, identifiers and the authorisation', () => {
       userId: user.id,
       kind: 'request',
       content,
-      messageIdDomain: 'forget-me.example',
+      messageIdDomain: 'vergissmich.example',
     });
     const plain = createHash('sha256').update(JSON.stringify(content)).digest('hex');
     expect(letter.contentSha256).toBe(t.vault.index('messages.content', JSON.stringify(content)).toString('hex'));
@@ -243,7 +243,7 @@ describe('profiles, identifiers and the authorisation', () => {
 describe('configuration', () => {
   it('treats empty variables as unset and refuses an incomplete production setup', () => {
     const config = loadConfig({ FM_ENV: 'test', FM_OPERATOR_NAME: '', FM_RETENTION_SECURITY_LOG_MONTHS: ' ' });
-    expect(config.FM_OPERATOR_NAME).toBe('Forget Me (local development)');
+    expect(config.FM_OPERATOR_NAME).toBe('Vergissmich (local development)');
     expect(config.FM_RETENTION_SECURITY_LOG_MONTHS).toBe(12);
     expect(() => loadConfig({ FM_ENV: 'production', FM_OPERATOR_NAME: '' })).toThrow(/FM_OPERATOR_NAME/);
   });

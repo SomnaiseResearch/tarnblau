@@ -42,4 +42,4 @@ A simple table helps: company, address, date of the request, date and content of
 
 ## If a service sends the requests for you
 
-With Forget Me, you enter all the e-mail addresses, postal addresses and phone numbers you want removed once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer.
+With {{brand}}, you enter all the e-mail addresses, postal addresses and phone numbers you want removed once and sign an authorisation. The service sends erasure requests and objections, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows each broker's answer.

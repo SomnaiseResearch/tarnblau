@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { type DigestCounts, digestCounts, digestMail, digestPeriod } from '../src/digest.ts';
 
 const settings: MailSettings = {
-  brand: 'Forget Me',
-  origin: 'https://forgetme.example',
+  brand: 'Vergissmich',
+  origin: 'https://vergissmich.example',
   operator: { name: 'Example Operator GmbH', address: 'Example Street 1, 10115 Berlin', legal: ['HRB 1'] },
 };
 const period = { from: new Date('2026-11-30T07:00:00Z'), to: new Date('2026-12-07T07:00:00Z') };
@@ -47,9 +47,9 @@ describe('weekly digest', () => {
         // An odd number of tiles ends with one tile across the row.
         expect(mail.html.match(/<td class="tile [^"]*" width="48%"/g)?.length ?? 0).toBe(tiles % 2 ? tiles - 1 : tiles);
         const settingsPath = locale === 'de' ? '/de/app/einstellungen' : '/en/app/settings';
-        expect(mail.html).toContain(`href="https://forgetme.example${settingsPath}"`);
-        expect(mail.html).toContain(`href="https://forgetme.example/${locale}/app"`);
-        expect(mail.text).toContain(`https://forgetme.example${settingsPath}`);
+        expect(mail.html).toContain(`href="https://vergissmich.example${settingsPath}"`);
+        expect(mail.html).toContain(`href="https://vergissmich.example/${locale}/app"`);
+        expect(mail.text).toContain(`https://vergissmich.example${settingsPath}`);
         expect(`${mail.subject}${mail.text}`).not.toMatch(/[\u2013\u2014]/);
         const visible = flat(visibleText(mail.html));
         for (const line of mail.text.split('\n').filter((value) => value.length > 25 && !value.includes('http'))) {
@@ -61,21 +61,21 @@ describe('weekly digest', () => {
 
   it('links replies and deletions in one sentence, because deletions are among the replies', () => {
     const en = digestMail({ ...none, replies: 3, deleted: 2 }, 'en', settings, period);
-    expect(en.subject).toBe('Your week with Forget Me: 3 new replies');
+    expect(en.subject).toBe('Your week with Vergissmich: 3 new replies');
     expect(en.text).toContain(
       'Hello, 3 replies from brokers came in this week, and 2 of them confirm that your data is deleted or blocked.',
     );
     const de = digestMail({ ...none, replies: 1, deleted: 1 }, 'de', settings, period);
-    expect(de.subject).toBe('Deine Woche bei Forget Me: 1 neue Antwort');
+    expect(de.subject).toBe('Deine Woche bei Vergissmich: 1 neue Antwort');
     expect(de.text).toContain('Sie bestätigt, dass deine Daten gelöscht oder gesperrt sind.');
     const quiet = digestMail({ ...none, sent: 14 }, 'en', settings, period);
-    expect(quiet.subject).toBe('Your week with Forget Me: 14 requests sent');
+    expect(quiet.subject).toBe('Your week with Vergissmich: 14 requests sent');
     expect(quiet.text).toContain('Hello, here’s what happened this week. You don’t need to do anything.');
   });
 
   it('leads with brokers that wait for the person and never says there is nothing to do then', () => {
     const de = digestMail({ ...none, you: 2, replies: 2 }, 'de', settings, period);
-    expect(de.subject).toBe('Deine Woche bei Forget Me: 2 Broker warten auf dich');
+    expect(de.subject).toBe('Deine Woche bei Vergissmich: 2 Broker warten auf dich');
     expect(de.text).toContain('2 Broker warten auf dich. Was du tun kannst, steht im Dashboard.');
     expect(de.text).not.toContain('Du musst nichts tun.');
     const en = digestMail({ ...none, you: 1 }, 'en', settings, period);

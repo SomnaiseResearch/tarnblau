@@ -1,6 +1,6 @@
 # Broker catalog
 
-Every data broker Forget Me knows is one JSON file in [`brokers/`](brokers). The schema lives in
+Every data broker Vergissmich knows is one JSON file in [`brokers/`](brokers). The schema lives in
 [`src/schema.ts`](src/schema.ts); editors pick up [`schema/broker.schema.json`](schema/broker.schema.json) for
 completion and validation.
 

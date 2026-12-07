@@ -52,4 +52,4 @@ A marketing block applies at the company that set it up. For marketing from all 
 
 If a company ignores an objection it has confirmed, you can lodge a complaint with a data protection authority. [Article 77 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng)
 
-With Forget Me, you enter your details once and sign an authorisation. The service sends erasure requests and objections to direct marketing to the brokers, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows what each broker replied.
+With {{brand}}, you enter your details once and sign an authorisation. The service sends erasure requests and objections to direct marketing to the brokers, answers identity questions, sends a reminder after the deadline and repeats the requests every 2, 3 or 6 months. Your dashboard shows what each broker replied.

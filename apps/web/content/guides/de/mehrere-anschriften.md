@@ -44,4 +44,4 @@ Eine Bestätigung gilt für die Anschrift und den Bestand, die der Anbieter nenn
 
 ## Wenn ein Dienst für dich anfragt
 
-Bei Forget Me trägst du deine aktuelle Anschrift und frühere Anschriften, unter denen Anbieter dich führen könnten, einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. In deinem Dashboard siehst du die Antwort jedes Brokers. Bereits zugestellte Nachrichten liegen beim jeweiligen Empfänger.
+Bei {{brand}} trägst du deine aktuelle Anschrift und frühere Anschriften, unter denen Anbieter dich führen könnten, einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. In deinem Dashboard siehst du die Antwort jedes Brokers. Bereits zugestellte Nachrichten liegen beim jeweiligen Empfänger.

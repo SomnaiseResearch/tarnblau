@@ -189,7 +189,7 @@ describe('sign-up and sign-in', () => {
       locale: 'en',
     });
     expect(result).toMatchObject({ status: 202, body: { status: 'verification-sent' } });
-    expect((await lastMail()).subject).toBe('Registrierungsversuch bei Forget Me');
+    expect((await lastMail()).subject).toBe('Registrierungsversuch bei Vergissmich');
   });
 
   it('rejects weak passwords, cross-origin writes and wrong credentials', async () => {
@@ -433,7 +433,7 @@ describe('mail that matched no request', () => {
     const mailId = uuidv7();
     const content: InboundContent = {
       from: 'privacy@other-domain.example',
-      to: ['support@forget-me.example'],
+      to: ['support@vergissmich.example'],
       cc: [],
       subject: `Your request ${reference}`,
       text: 'We have deleted the data.',

@@ -15,11 +15,11 @@ import {
 
 const raw = [
   'From: Privacy Team <privacy@broker.example>',
-  'To: r-abcdefghijklmnopqrst@in.forget-me.example',
+  'To: r-abcdefghijklmnopqrst@in.vergissmich.example',
   'Subject: Re: Erasure request · FM-ABCD-EFGH',
   'Message-ID: <reply-1@broker.example>',
-  'In-Reply-To: <req-1@forget-me.example>',
-  'References: <req-1@forget-me.example>',
+  'In-Reply-To: <req-1@vergissmich.example>',
+  'References: <req-1@vergissmich.example>',
   'Authentication-Results: mx.example; dkim=pass header.d=broker.example; spf=pass; dmarc=pass',
   'Content-Type: text/plain; charset=utf-8',
   '',
@@ -31,14 +31,14 @@ describe('inbound parsing', () => {
   it('parses raw mail with threading and authentication results', async () => {
     const mail = await parseRawMail(raw);
     expect(mail.from).toBe('privacy@broker.example');
-    expect(mail.to).toEqual(['r-abcdefghijklmnopqrst@in.forget-me.example']);
-    expect(mail.inReplyTo).toBe('<req-1@forget-me.example>');
-    expect(mail.references).toEqual(['<req-1@forget-me.example>']);
+    expect(mail.to).toEqual(['r-abcdefghijklmnopqrst@in.vergissmich.example']);
+    expect(mail.inReplyTo).toBe('<req-1@vergissmich.example>');
+    expect(mail.references).toEqual(['<req-1@vergissmich.example>']);
     expect(mail.text).toBe('Your data has been deleted.');
     expect(mail.authentication).toEqual({ dkim: 'pass', dmarc: 'pass', spf: 'pass' });
-    expect(replyTokenFrom(mail.to, 'in.forget-me.example')).toBe('abcdefghijklmnopqrst');
+    expect(replyTokenFrom(mail.to, 'in.vergissmich.example')).toBe('abcdefghijklmnopqrst');
     expect(replyTokenFrom(mail.to, 'other.example')).toBeNull();
-    expect(replyAddress('abcdefghijklmnopqrst', 'in.forget-me.example')).toBe(mail.to[0]);
+    expect(replyAddress('abcdefghijklmnopqrst', 'in.vergissmich.example')).toBe(mail.to[0]);
   });
 
   it('decodes character references once and never throws on bad ones', () => {
@@ -85,17 +85,17 @@ describe('inbound parsing', () => {
     const mail = fromResendReceived({
       object: 'email',
       from: 'Privacy <privacy@broker.example>',
-      to: ['r-abcdefghijklmnopqrst@in.forget-me.example'],
+      to: ['r-abcdefghijklmnopqrst@in.vergissmich.example'],
       subject: 'Re: x',
       text: null,
       html: '<div>No data found</div>',
-      headers: { 'In-Reply-To': '<req-1@forget-me.example>' },
+      headers: { 'In-Reply-To': '<req-1@vergissmich.example>' },
       authentication: { dkim: 'pass', dmarc: 'pass' },
       attachments: [],
     });
     expect(mail.from).toBe('privacy@broker.example');
     expect(mail.text).toBe('No data found');
-    expect(mail.inReplyTo).toBe('<req-1@forget-me.example>');
+    expect(mail.inReplyTo).toBe('<req-1@vergissmich.example>');
     expect(mail.authentication.dmarc).toBe('pass');
   });
 });
@@ -126,7 +126,7 @@ describe('webhook signatures', () => {
   it('records messages in the memory transport', async () => {
     const transport = memoryTransport();
     await transport.send({
-      from: { name: 'Forget Me', address: 'requests@forget-me.example' },
+      from: { name: 'Vergissmich', address: 'requests@vergissmich.example' },
       to: ['privacy@broker.example'],
       subject: 's',
       text: 't',

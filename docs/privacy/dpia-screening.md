@@ -1,7 +1,7 @@
 # DPIA screening (Article 35 GDPR)
 
 A data protection impact assessment is required when processing is likely to result in a high risk. Criteria from the
-EDPB guidelines on DPIAs that may apply to an instance of Forget Me:
+EDPB guidelines on DPIAs that may apply to an instance of Vergissmich:
 
 | Criterion | Assessment |
 | --- | --- |

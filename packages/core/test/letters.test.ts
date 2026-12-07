@@ -19,7 +19,11 @@ const context = {
     { kind: 'email' as const, value: 'mika@example.org' },
     { kind: 'address' as const, value: 'Musterweg 1, 72762 Reutlingen, DE' },
   ],
-  agent: { name: 'Forget Me', address: 'Example Street 1, 12345 Example City', email: 'requests@forget-me.example' },
+  agent: {
+    name: 'Vergissmich',
+    address: 'Example Street 1, 12345 Example City',
+    email: 'requests@vergissmich.example',
+  },
   requestDate: new Date('2026-11-03T10:00:00Z'),
 };
 
@@ -41,7 +45,7 @@ describe('composeLetter', () => {
         const letter = composeLetter(kind, jurisdiction, language, context);
         expect(letter.subject).toContain(context.reference);
         expect(letter.text).toContain('Mika Muster');
-        expect(letter.text).toContain('requests@forget-me.example');
+        expect(letter.text).toContain('requests@vergissmich.example');
         expect(`${letter.subject}${letter.text}`).not.toMatch(/\{\w+\}/);
         expect(`${letter.subject}${letter.text}`).not.toMatch(/[–—]/);
         if (kind === 'request') {

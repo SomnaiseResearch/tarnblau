@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/assets/mark.svg" width="88" height="88" alt="Forget Me mark">
+  <img src="docs/assets/mark.svg" width="88" height="88" alt="Vergissmich mark">
 </p>
 
-<h1 align="center">Forget Me</h1>
+<h1 align="center">Vergissmich</h1>
 
 <p align="center">
   <strong>Removes your personal data from data brokers. Automatically, repeatedly, in the open.</strong>
 </p>
 
 <p align="center">
-  Enter your details once and sign one authorisation. Forget Me sends GDPR erasure requests to every relevant data
+  Enter your details once and sign one authorisation. Vergissmich sends GDPR erasure requests to every relevant data
   broker, answers their questions, follows up after the deadline and repeats everything every few months.
 </p>
 
@@ -33,11 +33,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/landing.png" width="860" alt="The Forget Me website with the pixel night scene">
+  <img src="docs/assets/landing.png" width="860" alt="The Vergissmich website with the pixel night scene">
 </p>
 
 > [!WARNING]
-> Forget Me is pre-1.0. The broker catalog is being re-verified, and an operator must review the legal texts before
+> Vergissmich is pre-1.0. The broker catalog is being re-verified, and an operator must review the legal texts before
 > accepting real users. Never point a development setup at real brokers: the default configuration sends all mail to
 > a local Mailpit inbox.
 
@@ -123,5 +123,5 @@ issue with `/claim`, sign off your commits (`git commit -s`) and accept the [CLA
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The Forget Me name, mark and pixel illustrations are
+Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The Vergissmich name, mark and pixel illustrations are
 covered by the [trademark policy](TRADEMARKS.md). Stewarded by [Somnaise Research](https://github.com/SomnaiseResearch).

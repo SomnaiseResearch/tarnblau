@@ -52,4 +52,4 @@ Eine Werbesperre wirkt bei dem Unternehmen, das sie eingerichtet hat. Für Werbu
 
 Hält sich ein Unternehmen trotz bestätigtem Widerspruch nicht daran, kannst du dich bei einer Datenschutzaufsichtsbehörde beschweren. [Art. 77 DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu)
 
-Bei Forget Me trägst du deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt den Brokern Löschanträge und Widersprüche gegen Direktwerbung, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. In deinem Dashboard siehst du, was jeder Broker geantwortet hat.
+Bei {{brand}} trägst du deine Angaben einmal ein und unterschreibst eine Vollmacht. Der Dienst schickt den Brokern Löschanträge und Widersprüche gegen Direktwerbung, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. In deinem Dashboard siehst du, was jeder Broker geantwortet hat.

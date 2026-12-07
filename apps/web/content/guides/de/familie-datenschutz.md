@@ -42,4 +42,4 @@ Bei älteren Kindern lohnt es sich, gemeinsam zu entscheiden, welche Einträge v
 
 Nach einem Auszug kannst du die frühere Anschrift für die Suche nach deinem Eintrag angeben. Andere Bewohner entscheiden über ihre eigenen Einträge. Prüfe, ob der Anbieter für deine Anfrage auch die aktuelle Anschrift braucht oder per E-Mail antworten kann. [Mehr zu Löschanfragen nach einem Umzug](/de/ratgeber/mehrere-anschriften).
 
-Wenn ihr einen Dienst wie Forget Me nutzt, trägt jede erwachsene Person ihre eigenen Angaben ein und unterschreibt ihre eigene Vollmacht. Der Dienst schickt dann Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. Jede Person sieht die Antworten der Broker in ihrem eigenen Dashboard.
+Wenn ihr einen Dienst wie {{brand}} nutzt, trägt jede erwachsene Person ihre eigenen Angaben ein und unterschreibt ihre eigene Vollmacht. Der Dienst schickt dann Löschanträge und Widersprüche, beantwortet Rückfragen zur Identität, erinnert nach Fristablauf und wiederholt die Anträge alle 2, 3 oder 6 Monate. Jede Person sieht die Antworten der Broker in ihrem eigenen Dashboard.

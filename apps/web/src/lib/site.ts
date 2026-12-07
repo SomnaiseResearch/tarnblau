@@ -3,7 +3,7 @@ import pkg from '../../package.json' with { type: 'json' };
 
 /** Site-wide settings. Brand and origin are fixed at build time; operator details are read at request time. */
 export const site = {
-  brand: process.env.FM_BRAND_NAME ?? 'Forget Me',
+  brand: process.env.FM_BRAND_NAME ?? 'Vergissmich',
   origin: (process.env.FM_PUBLIC_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, ''),
   github: 'https://github.com/SomnaiseResearch/forget-me',
   organization: 'Somnaise Research',
