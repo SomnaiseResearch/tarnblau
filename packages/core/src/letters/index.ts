@@ -143,6 +143,7 @@ export function composeLetter(
     date: context.requestDate ? formatDate(context.requestDate, texts.dateLocale) : '',
     identifiers: identifierLines(context, texts.labels),
     agent: context.agent.name,
+    brand: context.agent.brand ?? context.agent.name,
     ...optional,
   };
   const signature = `${fill(texts.signature, values)}\n${contact}`;

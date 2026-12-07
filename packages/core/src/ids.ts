@@ -15,7 +15,7 @@ const REF_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /**
  * Short reference printed in request letters, derived from the request id so it never needs storing.
- * Example: FM-7K3Q-9XPA.
+ * Example: VM-7K3Q-9XPA. Letters sent before the rename carry FM-, which is still recognised.
  */
 export function requestReference(requestId: string): string {
   const hex = requestId.replaceAll('-', '');
@@ -26,15 +26,15 @@ export function requestReference(requestId: string): string {
     out = REF_ALPHABET[Number(value % 32n)] + out;
     value /= 32n;
   }
-  return `FM-${out.slice(0, 4)}-${out.slice(4)}`;
+  return `VM-${out.slice(0, 4)}-${out.slice(4)}`;
 }
 
-const REFERENCE = /\bFM-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/;
+const REFERENCE = /\b(?:VM|FM)-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/;
 
 /** The first request reference in a text, for example the subject of a reply. */
 export function findReference(text: string): string | null {
   const match = REFERENCE.exec(text.toUpperCase());
-  return match ? `FM-${match[1]}-${match[2]}` : null;
+  return match ? `${match[0].slice(0, 2)}-${match[1]}-${match[2]}` : null;
 }
 
 /**

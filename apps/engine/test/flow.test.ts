@@ -205,7 +205,7 @@ describe('automatic removal flow', () => {
     });
     expect(transport.sent).toHaveLength(4);
     const [alpha, beta] = [...transport.sent].sort((a, b) => a.to[0]!.localeCompare(b.to[0]!));
-    expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · FM-/);
+    expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · VM-/);
     expect(beta!.subject).toMatch(/^Erasure request under Article 17 GDPR/);
     expect(alpha!.text).toContain('Musterweg 1, 72762 Reutlingen');
     expect(alpha!.text).toContain('Weitere Namen: Mika Altname');
@@ -308,7 +308,7 @@ describe('automatic removal flow', () => {
     const beforeIdentity = transport.sent.length;
     const identity = transport.sent.at(-1)!;
     expect(identity.to).toEqual(['privacy@beta.example']);
-    expect(identity.subject).toMatch(/^Re: Erasure request · FM-/);
+    expect(identity.subject).toMatch(/^Re: Erasure request · VM-/);
     expect(identity.text).toContain('Article 12(6) GDPR');
     expect(identity.inReplyTo).toMatch(/^<reply-/);
     expect(identity.attachments?.[0]?.filename).toBe('authorisation.pdf');
@@ -409,7 +409,7 @@ describe('automatic removal flow', () => {
     await drain();
     const renewed = transport.sent.slice(before).find((m) => m.to[0] === 'privacy@beta.example');
     expect(renewed?.text).toContain('This is a renewed request.');
-    expect(renewed?.text).toContain('since our request of 6 December 2026');
+    expect(renewed?.text).toContain('since my request of 6 December 2026');
     expect(visibleText(renewed!.html!)).toContain('This is a renewed request.');
   });
 

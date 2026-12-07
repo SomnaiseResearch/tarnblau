@@ -493,7 +493,7 @@
     "mfa-not-pending": "Start the setup again.",
     "authorization-missing": "Please sign the authorisation first.",
     "signup-closed": "Sign-up is not open yet.",
-    "invalid-reference": "That is not a reference. It looks like this: FM-7K3Q-9XPA.",
+    "invalid-reference": "That is not a reference. It looks like this: VM-7K3Q-9XPA.",
     "ambiguous-reference": "This reference matches several requests. Please do not assign the mail.",
     "content-purged": "The text of this mail has already been deleted.",
     "not-found": "Not found."

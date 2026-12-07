@@ -4,9 +4,14 @@ export const letterLanguages = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl'] as con
 export type LetterLanguage = (typeof letterLanguages)[number];
 export type LetterKind = 'request' | 'followup' | 'identity-reply';
 
-/** The operator who files requests on behalf of users, as named in the authorization. */
+/**
+ * The operator of the service that transmits a person's requests in their name and receives the replies for them,
+ * as named in the confirmation the person signs.
+ */
 export interface Agent {
   name: string;
+  /** Name of the service as the person knows it, for example "Vergissmich"; the operator's name when not set. */
+  brand?: string;
   address: string;
   email: string;
   website?: string;

@@ -41,7 +41,7 @@ function collectAddresses(text: string, into: Range[]) {
     }
   }
 }
-const REFERENCE = /\bFM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/g;
+const REFERENCE = /\b(?:VM|FM)-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/g;
 // Each pattern can only start at the beginning of its word or number, so no input makes it backtrack quadratically.
 const HYPHENATED = /(?<![\p{L}\p{N}])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
 const CITATIONS = [

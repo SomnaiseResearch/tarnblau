@@ -119,7 +119,7 @@ export function periodEnd(start: Date, period: { months: number } | { days: numb
 
 /**
  * Statutory response deadline from the day the request reached the broker: one month under the GDPR and the UK
- * GDPR, 30 days under the Swiss FADP (the period its ordinance sets for access; our Swiss letters ask for 30 days),
+ * GDPR, 30 days under the Swiss FADP (the period Art. 25(7) FADP sets for access; our Swiss letters ask for 30 days),
  * 45 days under the CCPA, 30 days otherwise.
  */
 export function responseDeadline(receivedAt: Date, jurisdiction: Jurisdiction): Date {

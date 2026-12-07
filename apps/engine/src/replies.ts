@@ -152,7 +152,9 @@ export async function classifyInbound(
   // The subject is part of what a reply may quote: the HTML part of a letter shows it as the heading.
   const sentText = sentTexts
     .filter((c): c is OutboundContent => !!c)
-    .map((c) => `${c.subject}\n${c.subject.replace(/ · FM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/, '')}\n${c.text}`)
+    .map(
+      (c) => `${c.subject}\n${c.subject.replace(/ · (?:VM|FM)-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/, '')}\n${c.text}`,
+    )
     .join('\n');
   let classification: Classification = override
     ? { label: override.label, confidence: 1, rule: 'operator' }

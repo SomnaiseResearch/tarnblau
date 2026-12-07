@@ -108,20 +108,20 @@ describe('composeLetter', () => {
   it('refers to the earlier request in later rounds, in the law of the letter', () => {
     const previousRequestDate = new Date('2026-08-03T10:00:00Z');
     const expected: Array<[Jurisdiction, (typeof letterLanguages)[number], string]> = [
-      ['gdpr', 'en', 'Our objection of 3 August 2026 under Article 21 GDPR remains in force.'],
-      ['gdpr', 'de', 'Unser Widerspruch nach Art. 21 DSGVO vom 3. August 2026 gilt fort.'],
-      ['gdpr', 'fr', "Notre opposition du 3 août 2026 fondée sur l'article 21 du RGPD reste en vigueur."],
-      ['gdpr', 'es', 'Nuestra oposición del 3 de agosto de 2026 conforme al artículo 21 del RGPD sigue vigente.'],
-      ['gdpr', 'it', "La nostra opposizione del 3 agosto 2026 ai sensi dell'articolo 21 del GDPR resta valida."],
-      ['gdpr', 'nl', 'Ons bezwaar van 3 augustus 2026 op grond van artikel 21 AVG blijft van kracht.'],
-      ['gdpr', 'pl', 'Nasz sprzeciw z dnia 3 sierpnia 2026 na podstawie art. 21 RODO pozostaje w mocy.'],
+      ['gdpr', 'en', 'My objection of 3 August 2026 under Article 21 GDPR remains in force.'],
+      ['gdpr', 'de', 'Mein Widerspruch nach Art. 21 DSGVO vom 3. August 2026 gilt fort.'],
+      ['gdpr', 'fr', "Mon opposition du 3 août 2026 fondée sur l'article 21 du RGPD reste en vigueur."],
+      ['gdpr', 'es', 'Mi oposición del 3 de agosto de 2026 conforme al artículo 21 del RGPD sigue vigente.'],
+      ['gdpr', 'it', "La mia opposizione del 3 agosto 2026 ai sensi dell'articolo 21 del GDPR resta valida."],
+      ['gdpr', 'nl', 'Mijn bezwaar van 3 augustus 2026 op grond van artikel 21 AVG blijft van kracht.'],
+      ['gdpr', 'pl', 'Mój sprzeciw z dnia 3 sierpnia 2026 na podstawie art. 21 RODO pozostaje w mocy.'],
       ['uk-gdpr', 'en', 'under Article 21 UK GDPR remains in force.'],
-      ['ch-fadp', 'de', 'Unser Widerspruch vom 3. August 2026 nach Art. 30 Abs. 2 Bst. b DSG gilt fort.'],
+      ['ch-fadp', 'de', 'Mein Widerspruch vom 3. August 2026 nach Art. 30 Abs. 2 Bst. b DSG gilt fort.'],
       ['ch-fadp', 'fr', 'selon l’art. 30, al. 2, let. b, LPD reste valable.'.replace('’', "'")],
       ['ch-fadp', 'it', 'ai sensi dell’art. 30 cpv. 2 lett. b LPD resta valida.'.replace('’', "'")],
       ['ch-fadp', 'en', 'under Art. 30(2)(b) FADP remains in force.'],
-      ['ccpa', 'en', 'Our request of August 3, 2026 to opt out of the sale and sharing'],
-      ['generic', 'en', 'This request concerns all personal data you hold today.'],
+      ['ccpa', 'en', 'My request of August 3, 2026 to opt out of the sale and sharing'],
+      ['generic', 'en', 'This request concerns all personal data you hold about me today.'],
     ];
     for (const [jurisdiction, language, sentence] of expected) {
       const first = composeLetter('request', jurisdiction, language, context);
@@ -137,6 +137,24 @@ describe('composeLetter', () => {
     expect(composeLetter('followup', 'gdpr', 'en', { ...context, previousRequestDate }).text).not.toContain(
       'renewed request',
     );
+  });
+
+  it('speaks in the voice of the person, names the transmitting service and needs no gender', () => {
+    const withBrand = { ...context, agent: { ...context.agent, brand: 'Vergissmich' } };
+    for (const [jurisdiction, language] of combos) {
+      for (const kind of ['request', 'followup', 'identity-reply'] as LetterKind[]) {
+        const { text } = composeLetter(kind, jurisdiction, language, withBrand);
+        expect(text, `${jurisdiction}/${language}/${kind}`).toContain('Vergissmich');
+        // The closing names the person, not the service.
+        const signature = text.slice(text.lastIndexOf('Mika Muster'));
+        expect(signature.startsWith('Mika Muster\n'), `${jurisdiction}/${language}/${kind}`).toBe(true);
+        expect(text).not.toMatch(/on behalf of Mika|im Auftrag von Mika|au nom de Mika|en nombre de Mika/);
+        expect(text).not.toMatch(/per conto di Mika|namens Mika|w imieniu następującej osoby/);
+        // Polish first-person past tense and French or Spanish participles about the person carry a gender.
+        if (language === 'pl') expect(text).not.toMatch(/\b\p{L}+(łem|łam)\b/u);
+        expect(text).not.toMatch(/\p{L}\((e|a|es|as)\)/u);
+      }
+    }
   });
 
   it('reports the language the text is actually written in', () => {
@@ -180,12 +198,15 @@ describe('composeLetter', () => {
       expect(findReference(`AW: Löschantrag · ${reference.toLowerCase()} (Ticket 123)`)).toBe(reference);
     }
     expect(referenceTail('FM-0000-1111')).toBeNull();
+    // Letters sent before the rename carry FM- and are still found.
+    expect(findReference('Re: Antrag · FM-7K3Q-9XPA')).toBe('FM-7K3Q-9XPA');
+    expect(referenceTail('FM-7K3Q-9XPA')).toBe(referenceTail('VM-7K3Q-9XPA'));
     expect(findReference('no reference here')).toBeNull();
   });
 
   it('formats the reference from the random part of the id', () => {
     expect(requestReference('0193a5b2-7c00-7abc-8def-0123456789ab')).toMatch(
-      /^FM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/,
+      /^VM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/,
     );
   });
 });

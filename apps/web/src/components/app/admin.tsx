@@ -177,7 +177,7 @@ function UnmatchedPanel({ id, onDone }: { id: string; onDone: () => void }) {
           <Input
             value={value}
             onChange={(event) => setReference(event.target.value)}
-            placeholder="FM-XXXX-XXXX"
+            placeholder="VM-XXXX-XXXX"
             className="w-40 font-mono"
           />
         </label>

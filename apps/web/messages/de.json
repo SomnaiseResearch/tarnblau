@@ -493,7 +493,7 @@
     "mfa-not-pending": "Bitte starte die Einrichtung neu.",
     "authorization-missing": "Bitte unterschreib zuerst die Vollmacht.",
     "signup-closed": "Die Registrierung ist noch nicht geöffnet.",
-    "invalid-reference": "Das ist keine Referenz. Sie sieht so aus: FM-7K3Q-9XPA.",
+    "invalid-reference": "Das ist keine Referenz. Sie sieht so aus: VM-7K3Q-9XPA.",
     "ambiguous-reference": "Diese Referenz passt zu mehreren Anträgen. Ordne die E-Mail bitte nicht zu.",
     "content-purged": "Der Text dieser E-Mail ist schon gelöscht.",
     "not-found": "Nicht gefunden."
