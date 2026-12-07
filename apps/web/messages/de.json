@@ -418,7 +418,8 @@
       }
     ],
     "github": "Repository ansehen",
-    "contribute": "Leitfaden für Beiträge"
+    "contribute": "Leitfaden für Beiträge",
+    "running": "Diese Instanz von {brand} läuft mit Version {version}."
   },
   "guides": {
     "title": "Ratgeber",

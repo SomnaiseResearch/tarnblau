@@ -158,7 +158,7 @@ services:
   web:
     <<: *hardening
     image: ${FM_WEB_IMAGE:-forget-me/web:local}
-    build: { context: ., target: web }
+    build: { context: ., target: web, args: { FM_SOURCE_REVISION: "${FM_SOURCE_REVISION:-}" } }
     # Only what the website needs: no keys, no database credentials.
     environment:
       FM_API_ORIGIN: http://api:4001

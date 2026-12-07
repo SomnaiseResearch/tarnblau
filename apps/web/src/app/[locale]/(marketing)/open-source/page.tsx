@@ -54,6 +54,14 @@ export default async function OpenSourcePage({ params }: PageProps<'/[locale]'>)
               </a>
             </Button>
           </div>
+          <p className="mt-6 text-sm text-muted-foreground">
+            {t('running', { brand: site.brand, version: site.version })}{' '}
+            {site.revision ? (
+              <a href={`${site.github}/tree/${site.revision}`} rel="noopener" className="font-mono hover:underline">
+                {site.revision.slice(0, 12)}
+              </a>
+            ) : null}
+          </p>
         </PageHeader>
         <ContentSections sections={sections} />
       </main>

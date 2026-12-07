@@ -418,7 +418,8 @@
       }
     ],
     "github": "View the repository",
-    "contribute": "Contribution guide"
+    "contribute": "Contribution guide",
+    "running": "This instance of {brand} runs version {version}."
   },
   "guides": {
     "title": "Guides",

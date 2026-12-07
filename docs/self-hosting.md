@@ -61,11 +61,12 @@ how many data keys the vault hands out per minute; raise it only if the activity
 Start:
 
 ```console
-docker compose up -d --build
+FM_SOURCE_REVISION=$(git rev-parse HEAD) docker compose up -d --build
 docker compose ps
 ```
 
 The `migrate` service applies the database migrations once and exits; every other service waits for it.
+`FM_SOURCE_REVISION` is optional: the open source page then names and links the commit the instance runs.
 
 ## Before you go live
 
@@ -407,7 +408,7 @@ hold its data key have expired (`FM_RETENTION_KEY_BACKUP_DAYS`), and that backup
 
 ```console
 git pull
-docker compose up -d --build
+FM_SOURCE_REVISION=$(git rev-parse HEAD) docker compose up -d --build
 ```
 
 Migrations run automatically. Read the [changelog](../CHANGELOG.md) before upgrading across minor versions.

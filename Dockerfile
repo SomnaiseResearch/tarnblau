@@ -33,6 +33,9 @@ FROM manifests AS build-deps
 RUN npm ci --include=dev --no-audit --no-fund
 
 FROM build-deps AS web-build
+# The commit the image is built from, shown on the open source page (for example: git rev-parse HEAD).
+ARG FM_SOURCE_REVISION=
+ENV FM_SOURCE_REVISION=${FM_SOURCE_REVISION}
 COPY . .
 RUN npm run build --workspace @forget-me/web
 

@@ -1,4 +1,5 @@
 import { catalogStats } from '@forget-me/catalog';
+import pkg from '../../package.json' with { type: 'json' };
 
 /** Site-wide settings. Brand and origin are fixed at build time; operator details are read at request time. */
 export const site = {
@@ -8,6 +9,9 @@ export const site = {
   organization: 'Somnaise Research',
   license: 'Apache-2.0',
   letterLanguages: 7,
+  version: pkg.version,
+  /** The commit this build comes from (FM_SOURCE_REVISION at build time), or null when unknown. */
+  revision: /^[0-9a-f]{7,40}$/.test(process.env.FM_SOURCE_REVISION ?? '') ? process.env.FM_SOURCE_REVISION! : null,
 } as const;
 
 export function stats() {
