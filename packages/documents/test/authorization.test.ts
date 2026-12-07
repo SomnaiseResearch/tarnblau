@@ -29,6 +29,15 @@ describe('authorization', () => {
     expect(authorizationText('en', { ...input, california: true }).paragraphs.join(' ')).toContain('authorized agent');
   });
 
+  it('names California as the residence and the broker a copy is issued for', () => {
+    const copy = authorizationText('de', { ...input, country: 'US', california: true, broker: 'Example Data' });
+    expect(copy.signatureLines).toContain('Wohnsitz: Kalifornien, Vereinigte Staaten');
+    expect(copy.paragraphs.at(-1)).toBe(
+      'Diese Ausfertigung ist für Example Data bestimmt; der Datenhändler ist von dieser Vollmacht umfasst.',
+    );
+    expect(authorizationText('en', input).paragraphs.join(' ')).not.toContain('This copy is issued for');
+  });
+
   it('renders a PDF', async () => {
     const pdf = await renderAuthorizationPdf(input);
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');

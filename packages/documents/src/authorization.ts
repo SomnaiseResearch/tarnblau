@@ -7,7 +7,7 @@ import PDFDocument from 'pdfkit';
  * The PDF names the person, the country of residence and the signing time, but no e-mail address or other contact
  * data, because it goes to every broker and each broker should only receive the identifiers it needs.
  */
-export const AUTHORIZATION_VERSION = '2026-12-1';
+export const AUTHORIZATION_VERSION = '2026-12-2';
 
 const FONT = fileURLToPath(new URL('../fonts/NotoSans-Regular.ttf', import.meta.url));
 
@@ -26,6 +26,8 @@ export interface AuthorizationInput {
   includeNewBrokers: boolean;
   agent: AuthorizationAgent;
   locale: Locale;
+  /** The data broker a copy is issued for; adds the per-broker line when a copy is rendered for one letter. */
+  broker?: string;
 }
 
 export interface AuthorizationText {
@@ -44,23 +46,26 @@ export function authorizationText(locale: Locale, input: AuthorizationInput): Au
       title: 'Vollmacht',
       subtitle: `${input.agent.brand} · Fassung ${AUTHORIZATION_VERSION}`,
       paragraphs: [
-        `Ich, ${input.signedName}, mit Wohnsitz in ${country}, bevollmächtige ${input.agent.name}, ${input.agent.address} (im Folgenden „Bevollmächtigter“), mich gegenüber Unternehmen zu vertreten, die meine personenbezogenen Daten als Datenhändler verarbeiten, insbesondere Personensuchdienste, Adresshändler, Anbieter von Werbelisten, Geschäftskontaktdatenbanken, Auskunfteien und vergleichbare Dienste („Datenhändler“).`,
-        'Der Bevollmächtigte darf in meinem Namen die Löschung meiner personenbezogenen Daten verlangen und der Verarbeitung für Zwecke der Direktwerbung einschließlich Profiling widersprechen (Art. 17 und 21 DSGVO oder die entsprechenden Vorschriften der UK GDPR, des schweizerischen Datenschutzgesetzes und anderer anwendbarer Gesetze), Auskunft über die Empfänger meiner Daten verlangen (Art. 19 DSGVO), diese Anträge in regelmäßigen Abständen wiederholen, nachfassen, Rückfragen beantworten und Antworten entgegennehmen.',
+        `Ich, ${input.signedName}, mit Wohnsitz in ${country}, bevollmächtige ${input.agent.name}, ${input.agent.address} (im Folgenden „Bevollmächtigter“), gegenüber Unternehmen, die meine personenbezogenen Daten als Datenhändler verarbeiten, insbesondere Personensuchdiensten, Adresshändlern, Anbietern von Werbelisten, Geschäftskontaktdatenbanken, Auskunfteien und vergleichbaren Diensten („Datenhändler“), in meinem Namen ausschließlich folgende Handlungen vorzunehmen:`,
+        'die Löschung meiner personenbezogenen Daten zu verlangen und der Verarbeitung für Zwecke der Direktwerbung einschließlich Profiling zu widersprechen (Art. 17 und 21 DSGVO oder die entsprechenden Vorschriften der UK GDPR, der Art. 30 bis 32 des schweizerischen Datenschutzgesetzes und anderer anwendbarer Gesetze), Auskunft über die Empfänger meiner Daten zu verlangen (Art. 19 DSGVO), diese Anträge in regelmäßigen Abständen zu wiederholen, nachzufassen, Rückfragen dazu zu beantworten, Beschwerden beim Verantwortlichen selbst einzulegen (etwa nach Section 164A des britischen Data Protection Act 2018) und Antworten entgegenzunehmen. Der Bevollmächtigte darf Anträge auch über Webformulare der Datenhändler stellen.',
         ...(input.california
           ? [
-              'Für Kalifornien darf der Bevollmächtigte als mein autorisierter Vertreter (authorized agent) die Löschung meiner personenbezogenen Informationen verlangen und dem Verkauf oder der Weitergabe widersprechen.',
+              'Für Kalifornien darf der Bevollmächtigte als mein autorisierter Vertreter (authorized agent) die Löschung meiner personenbezogenen Informationen verlangen und dem Verkauf oder der Weitergabe widersprechen. Ich bestätige, dass ich meinen Wohnsitz in Kalifornien habe.',
             ]
           : []),
-        'Der Bevollmächtigte darf jedem Datenhändler nur die Angaben übermitteln, die zur Zuordnung meiner Daten erforderlich sind, sowie diese Vollmacht.',
+        'Der Bevollmächtigte darf jedem Datenhändler nur die Angaben übermitteln, die zur Zuordnung meiner Daten erforderlich sind oder deren Übermittlung ich in meinem Konto zugestimmt habe, sowie diese Vollmacht. Er gibt in meinem Namen keine Erklärungen über Tatsachen ab, die ich nicht selbst bestätigt habe, schließt keine Verträge, nimmt keine Bedingungen von Datenhändlern an, legt keine Konten an, verzichtet auf keine meiner Rechte und erhebt in meinem Namen weder Klagen noch Beschwerden bei Behörden.',
         input.includeNewBrokers
           ? `Die Vollmacht gilt für die Datenhändler, die bei der Unterzeichnung in meinem Konto bei ${input.agent.brand} aufgeführt sind, und für Datenhändler, die später in den Dienst aufgenommen werden, mit Ausnahme der von mir abgewählten.`
           : `Die Vollmacht gilt für die Datenhändler, die bei der Unterzeichnung in meinem Konto bei ${input.agent.brand} aufgeführt sind, mit Ausnahme der von mir abgewählten.`,
-        'Die Vollmacht umfasst keine Klagen und keine Beschwerden bei Behörden in meinem Namen. Ich kann sie jederzeit in meinem Konto widerrufen. Bereits versandte Anträge bleiben davon unberührt.',
+        'Ich kann die Vollmacht jederzeit gegenüber dem Bevollmächtigten widerrufen, etwa in meinem Konto oder per E-Mail. Sie endet außerdem, wenn mein Vertrag mit dem Bevollmächtigten endet. Danach nimmt der Bevollmächtigte Antworten auf bereits versandte Anträge nur noch entgegen, um sie an mich weiterzuleiten, und teilt den Datenhändlern mit offenen Anträgen mit, dass er nicht mehr für mich handelt. Bereits versandte Anträge bleiben unberührt. Auf Verlangen bestätige ich diese Vollmacht einem Datenhändler auch unmittelbar. Für diese Vollmacht gilt deutsches Recht.',
+        ...(input.broker
+          ? [`Diese Ausfertigung ist für ${input.broker} bestimmt; der Datenhändler ist von dieser Vollmacht umfasst.`]
+          : []),
       ],
       signatureHeading: 'Elektronische Unterschrift',
       signatureLines: [
         `Name: ${input.signedName}`,
-        `Wohnsitz: ${country}`,
+        `Wohnsitz: ${input.california ? 'Kalifornien, Vereinigte Staaten' : country}`,
         `Unterzeichnet: ${time}`,
         `Referenz: ${input.id}`,
         'Unterzeichnet durch Eingabe des vollständigen Namens in einem bestätigten Konto (einfache elektronische Signatur).',
@@ -71,23 +76,24 @@ export function authorizationText(locale: Locale, input: AuthorizationInput): Au
     title: 'Letter of authorisation',
     subtitle: `${input.agent.brand} · Version ${AUTHORIZATION_VERSION}`,
     paragraphs: [
-      `I, ${input.signedName}, resident in ${country}, authorise ${input.agent.name}, ${input.agent.address} (the "agent"), to represent me towards companies that process my personal data as data brokers, in particular people search services, address traders, marketing list providers, business contact databases, credit reference agencies and similar services ("data brokers").`,
-      'The agent may, in my name, request the erasure of my personal data and object to its processing for direct marketing, including profiling (Articles 17 and 21 GDPR or the equivalent provisions of the UK GDPR, the Swiss Federal Act on Data Protection and other applicable law), ask which recipients received my data (Article 19 GDPR), repeat these requests at regular intervals, follow them up, answer questions about them and receive the replies.',
+      `I, ${input.signedName}, resident in ${country}, authorise ${input.agent.name}, ${input.agent.address} (the “agent”), to perform only the following acts in my name towards companies that process my personal data as data brokers, in particular people search services, address traders, marketing list providers, business contact databases, credit reference agencies and similar services (“data brokers”):`,
+      "to request the erasure of my personal data and to object to its processing for direct marketing, including profiling (Articles 17 and 21 GDPR or the equivalent provisions of the UK GDPR, Articles 30 to 32 of the Swiss Federal Act on Data Protection and other applicable law), to ask which recipients received my data (Article 19 GDPR), to repeat these requests at regular intervals, to follow them up, to answer questions about them, to complain to the controller itself (for example under section 164A of the UK Data Protection Act 2018) and to receive the replies. The agent may also submit requests through the data brokers' web forms.",
       ...(input.california
         ? [
-            'For California, the agent may act as my authorized agent to request the deletion of my personal information and to opt out of its sale or sharing.',
+            'For California, the agent may act as my authorized agent to request the deletion of my personal information and to opt out of its sale or sharing. I confirm that I am a resident of California.',
           ]
         : []),
-      'The agent may disclose to each data broker only the details needed to locate my records, together with this authorisation.',
+      "The agent may disclose to each data broker only the details needed to locate my records or whose disclosure I allowed in my account, together with this authorisation. It will not make statements of fact in my name that I have not confirmed myself, conclude contracts, accept data brokers' terms, open accounts, waive any of my rights, or bring lawsuits or complaints to authorities in my name.",
       input.includeNewBrokers
         ? `This authorisation covers the data brokers listed in my ${input.agent.brand} account when I signed it and data brokers added to the service later, except those I exclude.`
         : `This authorisation covers the data brokers listed in my ${input.agent.brand} account when I signed it, except those I exclude.`,
-      'It does not include lawsuits or complaints to authorities in my name. I can revoke it at any time in my account. Requests already sent remain unaffected.',
+      'I can revoke this authorisation at any time by telling the agent, for example in my account or by e-mail. It also ends when my contract with the agent ends. After that, the agent only receives replies to requests already sent in order to pass them on to me, and tells data brokers with open requests that it no longer acts for me. Requests already sent remain unaffected. On request, I will confirm this authorisation directly to a data broker. This authorisation is governed by German law.',
+      ...(input.broker ? [`This copy is issued for ${input.broker}, which is covered by this authorisation.`] : []),
     ],
     signatureHeading: 'Electronic signature',
     signatureLines: [
       `Name: ${input.signedName}`,
-      `Residence: ${country}`,
+      `Residence: ${input.california ? 'California, United States' : country}`,
       `Signed: ${time}`,
       `Reference: ${input.id}`,
       'Signed by typing the full name in a verified account (simple electronic signature).',
