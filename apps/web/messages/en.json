@@ -491,7 +491,11 @@
     "too-many-identifiers": "You reached the maximum number of entries.",
     "mfa-not-pending": "Start the setup again.",
     "authorization-missing": "Please sign the authorisation first.",
-    "signup-closed": "Sign-up is not open yet."
+    "signup-closed": "Sign-up is not open yet.",
+    "invalid-reference": "That is not a reference. It looks like this: FM-7K3Q-9XPA.",
+    "ambiguous-reference": "This reference matches several requests. Please do not assign the mail.",
+    "content-purged": "The text of this mail has already been deleted.",
+    "not-found": "Not found."
   },
   "app": {
     "overview": "Overview",
@@ -723,6 +727,10 @@
     "lead": "Replies the classifier could not decide, routes that need a person, and bounces.",
     "empty": "Nothing to review.",
     "unmatched": "Unmatched mail",
+    "unmatchedHint": "Opening a mail is logged. Assign it with the reference of the letter it answers.",
+    "reference": "Reference",
+    "assign": "Assign",
+    "assigned": "Assigned, the reply is being sorted",
     "label": "Classify as",
     "submitted": "Filed via form",
     "resolve": "Resolve as",

@@ -491,7 +491,11 @@
     "too-many-identifiers": "Du hast die maximale Anzahl an Einträgen erreicht.",
     "mfa-not-pending": "Bitte starte die Einrichtung neu.",
     "authorization-missing": "Bitte unterschreib zuerst die Vollmacht.",
-    "signup-closed": "Die Registrierung ist noch nicht geöffnet."
+    "signup-closed": "Die Registrierung ist noch nicht geöffnet.",
+    "invalid-reference": "Das ist keine Referenz. Sie sieht so aus: FM-7K3Q-9XPA.",
+    "ambiguous-reference": "Diese Referenz passt zu mehreren Anträgen. Ordne die E-Mail bitte nicht zu.",
+    "content-purged": "Der Text dieser E-Mail ist schon gelöscht.",
+    "not-found": "Nicht gefunden."
   },
   "app": {
     "overview": "Übersicht",
@@ -723,6 +727,10 @@
     "lead": "Antworten, die die Erkennung nicht zuordnen konnte, Wege, die eine Person brauchen, und Unzustellbares.",
     "empty": "Nichts zu prüfen.",
     "unmatched": "Nicht zugeordnete E-Mails",
+    "unmatchedHint": "Öffnen wird protokolliert. Ordne eine E-Mail mit der Referenz aus dem Schreiben zu, auf das sie antwortet.",
+    "reference": "Referenz",
+    "assign": "Zuordnen",
+    "assigned": "Zugeordnet, die Antwort wird eingeordnet",
     "label": "Einordnen als",
     "submitted": "Per Formular eingereicht",
     "resolve": "Abschließen als",

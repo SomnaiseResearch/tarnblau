@@ -28,3 +28,23 @@ export function requestReference(requestId: string): string {
   }
   return `FM-${out.slice(0, 4)}-${out.slice(4)}`;
 }
+
+const REFERENCE = /\bFM-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/;
+
+/** The first request reference in a text, for example the subject of a reply. */
+export function findReference(text: string): string | null {
+  const match = REFERENCE.exec(text.toUpperCase());
+  return match ? `FM-${match[1]}-${match[2]}` : null;
+}
+
+/**
+ * The part of a request id a reference encodes: the last 40 bits of the id as 10 hex digits, or null for anything
+ * that is not a reference. Request ids end with these digits, so a reference finds its request without storing it.
+ */
+export function referenceTail(reference: string): string | null {
+  const match = REFERENCE.exec(reference.trim().toUpperCase());
+  if (!match) return null;
+  let value = 0n;
+  for (const char of `${match[1]}${match[2]}`) value = value * 32n + BigInt(REF_ALPHABET.indexOf(char));
+  return value.toString(16).padStart(10, '0');
+}

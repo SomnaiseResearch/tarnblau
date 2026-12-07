@@ -1,8 +1,8 @@
-import { replyLabels } from '@forget-me/core';
-import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages } from '@forget-me/db';
-import { audit, type InboundContent, messageContent, QUEUES } from '@forget-me/platform';
+import { findReference, referenceTail, replyLabels } from '@forget-me/core';
+import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, requests } from '@forget-me/db';
+import { audit, encryptContent, type InboundContent, messageContent, QUEUES } from '@forget-me/platform';
 import { and, asc, desc, eq, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
 import { body, requireRole, requireSession } from '../security.ts';
@@ -84,6 +84,73 @@ export const adminRoutes = new Hono<ApiEnv>()
         }),
       ),
     });
+  })
+  // Mail that matched no request: an operator may read it (logged) and assign it to the request its reference names.
+  .get('/messages/:id', async (c) => {
+    const { db, vault } = c.get('deps');
+    const row = await unmatched(c, c.req.param('id'));
+    const content = await messageContent<InboundContent>(vault, row);
+    await audit(db, {
+      actor: 'operator',
+      actorId: c.get('user').id,
+      action: 'operator.viewed-message',
+      targetType: 'message',
+      targetId: row.id,
+    });
+    const text = `${content?.subject ?? ''}\n${content?.text ?? ''}`;
+    return c.json({
+      id: row.id,
+      receivedAt: row.receivedAt,
+      senderDomain: row.senderDomain,
+      from: content?.from ?? null,
+      subject: content?.subject ?? null,
+      text: content?.text ?? null,
+      reference: findReference(text),
+    });
+  })
+  .post('/messages/:id/assign', async (c) => {
+    const input = await body(c, z.object({ reference: z.string().trim().max(20) }));
+    const { db, vault } = c.get('deps');
+    const row = await unmatched(c, c.req.param('id'));
+    const tail = referenceTail(input.reference);
+    if (!tail) throw new ApiError(422, 'invalid-reference');
+    const found = await db
+      .select({ id: requests.id, caseId: requests.caseId, userId: cases.userId })
+      .from(requests)
+      .innerJoin(cases, eq(cases.id, requests.caseId))
+      .where(sql`right(${requests.id}::text, 10) = ${tail}`)
+      .limit(2);
+    if (found.length > 1) throw new ApiError(409, 'ambiguous-reference');
+    const request = found[0];
+    if (!request) throw new ApiError(404, 'not-found');
+    const content = await messageContent<InboundContent>(vault, row);
+    if (!content) throw new ApiError(409, 'content-purged');
+    // From the system key to the person's key, as every mail of a case.
+    const sealed = encryptContent(vault, await vault.get(request.userId), row.id, content);
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as typeof db;
+      await t
+        .update(messages)
+        .set({
+          userId: request.userId,
+          caseId: request.caseId,
+          requestId: request.id,
+          kind: 'broker-reply',
+          status: 'received',
+          ...sealed,
+        })
+        .where(eq(messages.id, row.id));
+      await enqueue(t, QUEUES.classifyReply, { messageId: row.id }, { uniqueKey: `classify:${row.id}` });
+      await audit(t, {
+        userId: request.userId,
+        actor: 'operator',
+        actorId: c.get('user').id,
+        action: 'operator.assigned-message',
+        targetType: 'case',
+        targetId: request.caseId,
+      });
+    });
+    return c.json({ status: 'assigned', caseId: request.caseId }, 202);
   })
   .post('/messages/:id/label', async (c) => {
     const input = await body(c, z.object({ label: z.enum(replyLabels) }));
@@ -200,3 +267,14 @@ export const adminRoutes = new Hono<ApiEnv>()
       .where(and(eq(messages.direction, 'inbound'), or(eq(messages.status, 'review'), isNotNull(messages.lastError))));
     return c.json({ queues, cases: caseCounts, repliesInReview: review[0]?.n ?? 0 });
   });
+
+/** An inbound mail that matched no request; anything else is not the operator's to read here. */
+async function unmatched(c: Context<ApiEnv>, id: string) {
+  const { db } = c.get('deps');
+  const [row] = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.id, id), eq(messages.direction, 'inbound'), isNull(messages.userId)));
+  if (!row) throw new ApiError(404, 'not-found');
+  return row;
+}

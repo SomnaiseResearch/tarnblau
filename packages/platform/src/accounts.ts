@@ -324,6 +324,8 @@ export type AuditAction =
   | 'authorization.revoked'
   | 'operator.viewed-case'
   | 'operator.resolved-case'
+  | 'operator.viewed-message'
+  | 'operator.assigned-message'
   | 'operator.paused-broker';
 
 /** Security and accountability log. Never put personal data into `meta`. */

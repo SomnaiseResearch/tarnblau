@@ -1,8 +1,17 @@
 import type { Broker } from '@forget-me/catalog';
-import { TERMS_VERSION, uuidv7 } from '@forget-me/core';
-import { caseEvents, cases, dataKeys, jobs, messages, users } from '@forget-me/db';
+import { requestReference, TERMS_VERSION, uuidv7 } from '@forget-me/core';
+import { auditEvents, caseEvents, cases, dataKeys, jobs, messages, requests, users } from '@forget-me/db';
 import { visibleText } from '@forget-me/mail/testing';
-import { digestUnsubscribeUrl, memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
+import {
+  digestUnsubscribeUrl,
+  encryptContent,
+  type InboundContent,
+  memoryLogger,
+  messageContent,
+  type OutboundContent,
+  QUEUES,
+  SYSTEM_SUBJECT,
+} from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
 import { base32Decode, hotp } from '@forget-me/security';
 import { desc, eq, isNotNull } from 'drizzle-orm';
@@ -398,6 +407,71 @@ describe('cases that wait for the person', () => {
     const { totals } = (await client.call('GET', '/api/dashboard/summary')).body;
     expect(totals).toMatchObject({ needsYou: 2, selfService: 1, handledByTeam: 1, brokers: 3 });
     expect((await client.call('GET', `/api/dashboard/cases/${original}`)).body.case.selfService).toBe('original');
+  });
+});
+
+describe('mail that matched no request', () => {
+  it('lets an operator read it, logged, and assign it by the reference it names', async () => {
+    const person = await signedIn('unmatched-owner@example.org');
+    const userId: string = (await person.call('GET', '/api/auth/session')).body.user.id;
+    const caseId = uuidv7();
+    const requestId = uuidv7();
+    await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'mail-x', status: 'awaiting-reply' });
+    await t.db.insert(requests).values({
+      id: requestId,
+      caseId,
+      userId,
+      round: 1,
+      channel: 'email',
+      status: 'sent',
+      language: 'en',
+      jurisdiction: 'gdpr',
+      identifierIds: [],
+    } as never);
+    const reference = requestReference(requestId);
+    const mailId = uuidv7();
+    const content: InboundContent = {
+      from: 'privacy@other-domain.example',
+      to: ['support@forget-me.example'],
+      cc: [],
+      subject: `Your request ${reference}`,
+      text: 'We have deleted the data.',
+      headers: {},
+      attachments: [],
+    } as InboundContent;
+    await t.db.insert(messages).values({
+      id: mailId,
+      direction: 'inbound',
+      kind: 'unmatched',
+      status: 'review',
+      senderDomain: 'other-domain.example',
+      receivedAt: clock,
+      ...encryptContent(t.vault, await t.vault.ensure(SYSTEM_SUBJECT), mailId, content),
+    } as never);
+
+    const operator = await signedIn('operator-unmatched@example.org');
+    const operatorId: string = (await operator.call('GET', '/api/auth/session')).body.user.id;
+    expect((await person.call('GET', `/api/admin/messages/${mailId}`)).status).toBe(403);
+    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, operatorId));
+    const shown = await operator.call('GET', `/api/admin/messages/${mailId}`);
+    expect(shown.body).toMatchObject({ subject: `Your request ${reference}`, reference });
+    expect(
+      (await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference: 'FM-0000-0000' })).status,
+    ).toBe(422);
+    const assigned = await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference });
+    expect(assigned).toMatchObject({ status: 202, body: { status: 'assigned', caseId } });
+    const [row] = await t.db.select().from(messages).where(eq(messages.id, mailId));
+    expect(row).toMatchObject({ userId, caseId, requestId, kind: 'broker-reply', status: 'received' });
+    // Now readable with the person's key only, and queued for classification.
+    expect((await messageContent<InboundContent>(t.vault, row!))?.text).toBe('We have deleted the data.');
+    const queued = await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.classifyReply));
+    expect(queued.some((job) => (job.payload as { messageId?: string }).messageId === mailId)).toBe(true);
+    const logged = await t.db.select().from(auditEvents).where(eq(auditEvents.actorId, operatorId));
+    expect(logged.map((event) => event.action)).toEqual(
+      expect.arrayContaining(['operator.viewed-message', 'operator.assigned-message']),
+    );
+    // Assigned mail is no longer unmatched.
+    expect((await operator.call('GET', `/api/admin/messages/${mailId}`)).status).toBe(404);
   });
 });
 

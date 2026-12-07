@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   composeLetter,
+  findReference,
   type Jurisdiction,
   type LetterKind,
   letterLanguages,
   letterText,
+  referenceTail,
   requestReference,
   uuidv7,
 } from '../src/index.ts';
@@ -164,6 +166,17 @@ describe('composeLetter', () => {
     expect(composeLetter('request', 'ccpa', 'en', { ...context, agent: { ...agent, register: ' ' } }).text).toContain(
       'Represented by: Erika Beispiel\n',
     );
+  });
+
+  it('finds the request a reference belongs to from the end of its id', () => {
+    for (let i = 0; i < 50; i++) {
+      const id = uuidv7();
+      const reference = requestReference(id);
+      expect(id.endsWith(referenceTail(reference)!)).toBe(true);
+      expect(findReference(`AW: Löschantrag · ${reference.toLowerCase()} (Ticket 123)`)).toBe(reference);
+    }
+    expect(referenceTail('FM-0000-1111')).toBeNull();
+    expect(findReference('no reference here')).toBeNull();
   });
 
   it('formats the reference from the random part of the id', () => {

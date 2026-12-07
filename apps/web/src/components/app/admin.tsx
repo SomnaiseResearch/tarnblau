@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import useSWR from 'swr';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
@@ -130,6 +131,63 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
+interface UnmatchedMail {
+  id: string;
+  receivedAt: string;
+  senderDomain: string | null;
+  from: string | null;
+  subject: string | null;
+  text: string | null;
+  reference: string | null;
+}
+
+/**
+ * A mail that matched no request. Opening it is logged; the operator assigns it with the reference from the letter
+ * it answers, which moves it to the person's case and key and starts the classification.
+ */
+function UnmatchedPanel({ id, onDone }: { id: string; onDone: () => void }) {
+  const t = useTranslations('admin');
+  const message = useErrorMessage();
+  const { data } = useSWR<UnmatchedMail>(`/api/admin/messages/${id}`, fetcher, { revalidateOnFocus: false });
+  const [reference, setReference] = useState<string | null>(null);
+  if (!data) return <Skeleton className="h-24" />;
+  const value = reference ?? data.reference ?? '';
+  return (
+    <div className="mt-2 space-y-3 rounded-lg border bg-card p-4 text-sm text-foreground">
+      <p className="text-xs text-muted-foreground">{data.from}</p>
+      <p className="font-medium">{data.subject}</p>
+      {data.text ? (
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-sans text-sm">{data.text}</pre>
+      ) : null}
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void api(`/api/admin/messages/${id}/assign`, { body: { reference: value } })
+            .then(() => {
+              toast(t('assigned'));
+              onDone();
+            })
+            .catch((error) => toast(message(error)));
+        }}
+      >
+        <label className="grid gap-1 text-xs">
+          {t('reference')}
+          <Input
+            value={value}
+            onChange={(event) => setReference(event.target.value)}
+            placeholder="FM-XXXX-XXXX"
+            className="w-40 font-mono"
+          />
+        </label>
+        <Button type="submit" size="sm" disabled={!value.trim()}>
+          {t('assign')}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
 /**
  * Operator queue: cases that need a person. Opening a case is written to the audit log. From xl the unmatched mail
  * and the catalog health sit in a column next to the queue instead of below it.
@@ -138,6 +196,7 @@ export function Admin() {
   const t = useTranslations('admin');
   const { data, mutate } = useSWR<Review>('/api/admin/review', fetcher, { refreshInterval: 30_000 });
   const [open, setOpen] = useState<string | null>(null);
+  const [mail, setMail] = useState<string | null>(null);
   if (!data) return <Skeleton className="h-96 w-full" />;
   return (
     <div className="space-y-6">
@@ -183,11 +242,28 @@ export function Admin() {
         <div className="min-w-0 space-y-6 xl:sticky xl:top-10 xl:max-h-[calc(100dvh-5rem)] xl:self-start xl:overflow-y-auto xl:overscroll-y-contain">
           {data.unmatched.length ? (
             <section className="rounded-xl border bg-card p-5">
-              <h2 className="mb-3 font-semibold">{t('unmatched')}</h2>
+              <h2 className="font-semibold">{t('unmatched')}</h2>
+              <p className="mt-1 mb-3 text-xs text-muted-foreground">{t('unmatchedHint')}</p>
               <ul className="space-y-1 text-sm text-muted-foreground">
                 {data.unmatched.map((item) => (
                   <li key={item.id}>
-                    {item.senderDomain} · {item.receivedAt}
+                    <button
+                      type="button"
+                      className="text-left hover:text-foreground hover:underline"
+                      aria-expanded={mail === item.id}
+                      onClick={() => setMail(mail === item.id ? null : item.id)}
+                    >
+                      {item.senderDomain} · {item.receivedAt}
+                    </button>
+                    {mail === item.id ? (
+                      <UnmatchedPanel
+                        id={item.id}
+                        onDone={() => {
+                          setMail(null);
+                          void mutate();
+                        }}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
