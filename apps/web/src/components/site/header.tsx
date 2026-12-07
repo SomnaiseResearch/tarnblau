@@ -34,7 +34,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
         <Logo tone={light ? 'light' : 'dark'} />
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label={t('main')} className="hidden flex-1 items-center gap-1 lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -81,7 +81,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
               <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
               <Logo />
             </SheetHeader>
-            <nav aria-label="Mobile" className="flex flex-col gap-1 px-4">
+            <nav aria-label={t('mobile')} className="flex flex-col gap-1 px-4">
               {links.map((link) => (
                 <Link
                   key={link.href}

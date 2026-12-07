@@ -1,4 +1,5 @@
 import { slugify } from '@forget-me/catalog';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 export interface ContentSection {
@@ -16,9 +17,10 @@ export function ContentSections({
   numbered?: boolean;
   aside?: ReactNode;
 }) {
+  const t = useTranslations('nav');
   return (
     <div className="mx-auto grid max-w-6xl gap-12 px-5 py-14 lg:grid-cols-[240px_1fr]">
-      <nav aria-label="Contents" className="hidden lg:block">
+      <nav aria-label={t('contents')} className="hidden lg:block">
         <ol className="sticky top-24 space-y-2 border-l pl-4 text-sm">
           {sections.map((section, index) => (
             <li key={section.title}>

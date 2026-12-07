@@ -15,7 +15,12 @@
     "dashboard": "Dashboard",
     "menu": "Menü",
     "language": "Sprache",
-    "skip": "Zum Inhalt springen"
+    "skip": "Zum Inhalt springen",
+    "main": "Hauptnavigation",
+    "mobile": "Navigation",
+    "appNav": "App-Navigation",
+    "breadcrumb": "Du bist hier",
+    "contents": "Inhalt"
   },
   "footer": {
     "tagline": "Beantragt bei Datenbrokern die Löschung deiner persönlichen Daten. Automatisch, wiederkehrend, transparent.",

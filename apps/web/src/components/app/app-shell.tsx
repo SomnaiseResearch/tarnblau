@@ -30,9 +30,10 @@ const items: Array<{
 
 function Nav({ admin, onNavigate }: { admin: boolean; onNavigate?: () => void }) {
   const t = useTranslations('app');
+  const nav = useTranslations('nav');
   const pathname = usePathname();
   return (
-    <nav aria-label="App" className="flex flex-col gap-1">
+    <nav aria-label={nav('appNav')} className="flex flex-col gap-1">
       {items
         .filter((item) => !item.admin || admin)
         .map((item) => {

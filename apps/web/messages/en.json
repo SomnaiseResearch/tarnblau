@@ -15,7 +15,12 @@
     "dashboard": "Dashboard",
     "menu": "Menu",
     "language": "Language",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "main": "Main navigation",
+    "mobile": "Navigation",
+    "appNav": "App navigation",
+    "breadcrumb": "You are here",
+    "contents": "Contents"
   },
   "footer": {
     "tagline": "Asks data brokers to delete your personal data. Automatically, repeatedly, in the open.",

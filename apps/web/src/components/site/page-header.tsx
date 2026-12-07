@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { jsonLd } from '@/lib/seo';
 import { cn } from '@/lib/utils';
@@ -23,6 +24,7 @@ export function PageHeader({
   children?: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations('nav');
   return (
     <section
       className={cn('relative overflow-hidden border-b bg-gradient-to-b from-petal-50 to-background', className)}
@@ -31,7 +33,7 @@ export function PageHeader({
       <div className="relative mx-auto max-w-6xl px-5 pb-12 pt-10 md:pb-16 md:pt-14">
         {crumbs?.length ? (
           <>
-            <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
+            <nav aria-label={t('breadcrumb')} className="mb-6 text-sm text-muted-foreground">
               <ol className="flex flex-wrap items-center gap-1.5">
                 {crumbs.map((crumb, index) => (
                   <li key={crumb.href} className="flex items-center gap-1.5">
