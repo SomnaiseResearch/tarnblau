@@ -102,6 +102,8 @@ Auf Grundlage deiner Vollmacht schreiben wir die Datenbroker in unserem Katalog 
 - in Kalifornien: einen Antrag, deine Daten zu löschen und nicht mehr zu verkaufen oder weiterzugeben, nach dem California Consumer Privacy Act (CCPA);
 - anderswo: einen Antrag, deine Daten zu löschen und nicht mehr zu verkaufen oder für Werbung zu nutzen, den der Broker nach dem für ihn geltenden Recht bearbeitet.
 
+Datenbroker mit Sitz in der EU oder im EWR erhalten unsere Anträge immer nach der DSGVO, gleich wo du wohnst, weil sie für diese Broker in jedem Fall gilt. Ebenso erhalten Broker mit Sitz im Vereinigten Königreich Anträge nach der UK GDPR und Broker mit Sitz in der Schweiz Anträge nach dem Datenschutzgesetz. Wohnst du in EU oder EWR, weisen wir diese Broker zusätzlich darauf hin, dass auch die DSGVO für sie gilt, soweit sie Personen in der EU Waren oder Dienstleistungen anbieten oder ihr Verhalten dort beobachten.
+
 Jeder Datenbroker erhält die in Abschnitt 5 beschriebenen Angaben aus deinem Profil und dazu das PDF der Vollmacht. Wir schreiben in der Sprache des Brokers, wenn wir ein Schreiben in dieser Sprache haben, sonst auf Englisch. Wir verschicken die Anträge per E-Mail. Jedes Schreiben hat eine eigene Antwortadresse, damit Antworten dem richtigen Fall zugeordnet werden.
 
 Antwortet ein Datenbroker nicht rechtzeitig, schicken wir eine Erinnerung: in EU, EWR und im Vereinigten Königreich nach einem Monat oder nach Ablauf einer Fristverlängerung, die uns der Broker mit Gründen mitgeteilt hat; in Kalifornien nach 45 Tagen; anderswo nach 30 Tagen. Alle zwei, drei oder sechs Monate, wie du es wählst, wiederholen wir die Anträge.

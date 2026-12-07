@@ -12,6 +12,11 @@ export interface GdprTexts {
   identity: { subject: string; body: string };
   signature: string;
   dateLocale: string;
+  /**
+   * Letters under the UK GDPR or the Swiss FADP: the paragraph `{gdprAlso}` in the request, used when the person lives
+   * in the EU or the EEA. The GDPR then binds the broker too, insofar as Art. 3(2) GDPR applies.
+   */
+  gdprAlso?: string;
 }
 
 export const gdprTexts: Record<LetterLanguage, GdprTexts> = {

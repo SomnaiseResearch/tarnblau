@@ -77,6 +77,24 @@ export function jurisdictionFor(country: Country, california: boolean): Jurisdic
   return 'generic';
 }
 
+/**
+ * The law a request to this broker invokes. The data protection laws of the EU and the EEA, the United Kingdom and
+ * Switzerland bind a company established there for everyone's data, wherever the person lives (Art. 3(1) and
+ * Recital 14 GDPR, Art. 3(1) UK GDPR, Art. 3 FADP), so such a broker receives the letter of its seat. Other brokers
+ * receive the letter of the person's residence.
+ */
+export function jurisdictionForBroker(
+  broker: Pick<Broker, 'headquarters'>,
+  country: Country,
+  california: boolean,
+): Jurisdiction {
+  const seat = broker.headquarters;
+  if (seat && gdprCountries.has(seat)) return 'gdpr';
+  if (seat === 'GB') return 'uk-gdpr';
+  if (seat === 'CH') return 'ch-fadp';
+  return jurisdictionFor(country, california);
+}
+
 const supportedLanguages = new Set<string>(letterLanguages);
 
 /** Countries with one main language we have letters for; multilingual countries fall back to English. */
@@ -150,7 +168,6 @@ export function planRequests(
 ): { planned: PlannedRequest[]; skipped: Array<{ brokerId: string; reason: SkipReason }> } {
   const planned: PlannedRequest[] = [];
   const skipped: Array<{ brokerId: string; reason: SkipReason }> = [];
-  const jurisdiction = jurisdictionFor(subject.country, subject.california);
 
   for (const broker of catalog) {
     const skip = (reason: SkipReason) => skipped.push({ brokerId: broker.id, reason });
@@ -186,6 +203,7 @@ export function planRequests(
     const identifierIds = subject.identifiers
       .filter((identifier) => identifier.verified && wanted.has(identifier.kind))
       .map((identifier) => identifier.id);
+    const jurisdiction = jurisdictionForBroker(broker, subject.country, subject.california);
     planned.push({
       broker,
       channel: broker.automation === 'email' ? 'email' : 'assisted',

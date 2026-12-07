@@ -3,6 +3,7 @@ import {
   composeLetter,
   detailKindsFor,
   formatAddress,
+  jurisdictionFor,
   type LetterContext,
   type LetterKind,
   type LetterLanguage,
@@ -120,6 +121,8 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
     subjectName: fullName(subject),
     identifiers,
     agent: agentFrom(config),
+    // A UK or Swiss broker may be bound by the GDPR as well when the person lives in the EU or the EEA.
+    gdprAlso: jurisdictionFor(subject.country, subject.california) === 'gdpr',
   });
   const token = randomMailToken();
   await db.transaction(async (tx) => {

@@ -11,6 +11,7 @@ const en = gdprTexts.en;
 
 export const ukGdprTexts: GdprTexts = {
   ...en,
+  gdprAlso: `Insofar as your processing of the personal data of {name} relates to offering goods or services to people in the European Union or to monitoring their behaviour there, the General Data Protection Regulation (Regulation (EU) 2016/679) applies as well (Article 3(2) GDPR). This request is then also made under Articles 17, 19 and 21 GDPR.`,
   request: {
     subject: 'Erasure request under Article 17 UK GDPR · {ref}',
     body: `Dear {broker} privacy team,
@@ -25,6 +26,8 @@ On behalf of {name} we request that you:
 4. confirm to us in writing once you have done so.
 
 Where you have made their personal data public, please also take reasonable steps to inform other controllers that process it, including search engine providers, of this erasure request (Article 17(2) UK GDPR).
+
+{gdprAlso}
 
 To help you find their records, these are the details we can share:
 
@@ -150,6 +153,7 @@ Please keep the reference {ref} in your reply.`,
 const chDe: GdprTexts = {
   ...gdprTexts.de,
   dateLocale: 'de-CH',
+  gdprAlso: `Soweit die Bearbeitung der Personendaten von {name} im Zusammenhang damit steht, Personen in der Europäischen Union Waren oder Dienstleistungen anzubieten oder ihr Verhalten in der Union zu beobachten, gilt zusätzlich die Datenschutz-Grundverordnung (Verordnung (EU) 2016/679, Art. 3 Abs. 2 DSGVO). Dieses Begehren stützt sich dann auch auf Art. 17, 19 und 21 DSGVO.`,
   request: {
     subject: 'Löschbegehren nach dem Datenschutzgesetz (DSG) · {ref}',
     body: `Sehr geehrte Damen und Herren
@@ -162,6 +166,8 @@ Im Namen von {name} verlangen wir, dass Sie
 2. sämtliche Personendaten über {name} löschen (vgl. Art. 32 Abs. 2 Bst. c DSG),
 3. die Löschung allen Empfängern mitteilen, denen Sie die Daten bekanntgegeben haben (vgl. Art. 32 Abs. 4 DSG), und
 4. uns die Erledigung schriftlich bestätigen.
+
+{gdprAlso}
 
 Damit Sie die Daten zuordnen können, teilen wir Ihnen folgende Angaben mit:
 
@@ -200,6 +206,7 @@ im Auftrag von {name}`,
 const chFr: GdprTexts = {
   ...gdprTexts.fr,
   dateLocale: 'fr-CH',
+  gdprAlso: `Dans la mesure où le traitement des données personnelles concernant {name} est lié à l'offre de biens ou de services à des personnes se trouvant dans l'Union européenne ou au suivi de leur comportement au sein de l'Union, le règlement général sur la protection des données (règlement (UE) 2016/679) s'applique également (art. 3, par. 2, RGPD). La présente demande se fonde alors aussi sur les art. 17, 19 et 21 RGPD.`,
   request: {
     subject: "Demande d'effacement selon la loi sur la protection des données (LPD) · {ref}",
     body: `Madame, Monsieur,
@@ -212,6 +219,8 @@ Au nom de {name}, nous vous demandons :
 2. d'effacer toutes les données personnelles concernant {name} (cf. art. 32, al. 2, let. c, LPD) ;
 3. d'informer de l'effacement tous les destinataires auxquels vous avez communiqué ces données (cf. art. 32, al. 4, LPD) ;
 4. de nous confirmer par écrit l'exécution de cette demande.
+
+{gdprAlso}
 
 Pour vous permettre de retrouver ses données, voici les informations que nous pouvons vous communiquer :
 
@@ -246,6 +255,7 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 const chIt: GdprTexts = {
   ...gdprTexts.it,
   dateLocale: 'it-CH',
+  gdprAlso: `Nella misura in cui il trattamento dei dati personali che riguardano {name} è connesso all'offerta di beni o alla prestazione di servizi a persone che si trovano nell'Unione europea o al monitoraggio del loro comportamento all'interno dell'Unione, si applica anche il regolamento generale sulla protezione dei dati (regolamento (UE) 2016/679, art. 3 par. 2 RGPD). La presente richiesta si fonda quindi anche sugli artt. 17, 19 e 21 RGPD.`,
   request: {
     subject: 'Richiesta di cancellazione secondo la legge sulla protezione dei dati (LPD) · {ref}',
     body: `Gentili Signore e Signori,
@@ -258,6 +268,8 @@ Per conto di {name} vi chiediamo di:
 2. cancellare tutti i dati personali che riguardano {name} (cfr. art. 32 cpv. 2 lett. c LPD);
 3. comunicare la cancellazione a tutti i destinatari ai quali avete comunicato i dati (cfr. art. 32 cpv. 4 LPD);
 4. confermarci per iscritto di aver dato seguito alla richiesta.
+
+{gdprAlso}
 
 Per consentirvi di individuare i dati, vi comunichiamo le seguenti informazioni:
 
@@ -291,6 +303,7 @@ Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
 
 const chEn: GdprTexts = {
   ...en,
+  gdprAlso: `Insofar as your processing of the personal data of {name} relates to offering goods or services to people in the European Union or to monitoring their behaviour there, the General Data Protection Regulation (Regulation (EU) 2016/679) applies as well (Article 3(2) GDPR). This request is then also made under Articles 17, 19 and 21 GDPR.`,
   request: {
     subject: 'Erasure request under the Swiss Federal Act on Data Protection (FADP) · {ref}',
     body: `Dear {broker} privacy team,
@@ -303,6 +316,8 @@ On behalf of {name} we request that you:
 2. erase all personal data you hold about them (see Art. 32(2)(c) FADP);
 3. inform every recipient to whom you have disclosed their personal data of the erasure (see Art. 32(4) FADP);
 4. confirm to us in writing once you have done so.
+
+{gdprAlso}
 
 To help you find their records, these are the details we can share:
 

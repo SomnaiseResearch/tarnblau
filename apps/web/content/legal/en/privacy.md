@@ -102,6 +102,8 @@ Based on your authorisation, we write to the data brokers in our catalog that co
 - in California: a request to delete your personal information and to stop selling or sharing it under the California Consumer Privacy Act (CCPA);
 - elsewhere: a request to delete your data and to stop selling it or using it for marketing, which the broker handles under the law that applies to it.
 
+Brokers established in the EU or the EEA always receive our requests under the GDPR, wherever you live, because it applies to them in any case. Likewise, brokers established in the United Kingdom receive requests under the UK GDPR, and brokers established in Switzerland under the Swiss Federal Act on Data Protection. If you live in the EU or the EEA, we also tell these brokers that the GDPR applies to them as well insofar as they offer goods or services to people in the EU or monitor their behaviour there.
+
 Each broker receives the details from your profile described in section 5, plus the authorisation PDF. We write in the broker's language where we have a letter in that language, otherwise in English. We send the requests by e-mail. Each letter has its own reply address, so that replies are assigned to the right case.
 
 If a broker does not reply in time, we send a reminder: in the EU, the EEA and the United Kingdom after one month, or after the end of an extension the broker has told us about with reasons; in California after 45 days; elsewhere after 30 days. We repeat the requests every 2, 3 or 6 months, as you choose.

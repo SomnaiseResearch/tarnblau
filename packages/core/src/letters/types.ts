@@ -28,6 +28,8 @@ export interface LetterContext {
   agent: Agent;
   /** Date of the original request, for follow-ups. */
   requestDate?: Date;
+  /** The person lives in the EU or the EEA: UK and Swiss letters add that the GDPR may bind the broker as well. */
+  gdprAlso?: boolean;
 }
 
 /**

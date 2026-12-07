@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detailKindsFor, jurisdictionFor, languageFor, planRequests } from '../src/index.ts';
+import { detailKindsFor, jurisdictionFor, jurisdictionForBroker, languageFor, planRequests } from '../src/index.ts';
 import { broker, subject } from './fixtures.ts';
 
 describe('planRequests', () => {
@@ -92,6 +92,23 @@ describe('planRequests', () => {
       excluded: 'excluded',
       paused: 'paused',
     });
+  });
+
+  it('writes to brokers in the EU, the EEA, the UK and Switzerland under the law of their seat', () => {
+    const at = (headquarters: string | null) => broker({ id: `hq-${headquarters}`, headquarters } as never);
+    // A Californian's request to a German broker invokes the GDPR, which binds the broker for everyone's data.
+    expect(jurisdictionForBroker(at('DE'), 'US', true)).toBe('gdpr');
+    expect(jurisdictionForBroker(at('NO'), 'US', false)).toBe('gdpr');
+    expect(jurisdictionForBroker(at('FR'), 'GB', false)).toBe('gdpr');
+    expect(jurisdictionForBroker(at('GB'), 'DE', false)).toBe('uk-gdpr');
+    expect(jurisdictionForBroker(at('CH'), 'DE', false)).toBe('ch-fadp');
+    // Elsewhere, and where the seat is not recorded, the law of the person's residence decides.
+    expect(jurisdictionForBroker(at('US'), 'DE', false)).toBe('gdpr');
+    expect(jurisdictionForBroker(at('US'), 'US', true)).toBe('ccpa');
+    expect(jurisdictionForBroker(at(null), 'GB', false)).toBe('uk-gdpr');
+    const californian = { ...subject, country: 'US' as const, california: true };
+    const eu = broker({ id: 'eu-seat', jurisdictions: ['US'], headquarters: 'IE' });
+    expect(planRequests(californian, [eu]).planned[0]!.jurisdiction).toBe('gdpr');
   });
 
   it('picks jurisdiction and letter language', () => {

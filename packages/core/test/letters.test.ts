@@ -75,6 +75,30 @@ describe('composeLetter', () => {
     }
   }
 
+  it('adds the GDPR to UK and Swiss requests only for people in the EU or the EEA', () => {
+    for (const [jurisdiction, language, phrase] of [
+      ['uk-gdpr', 'en', 'Article 3(2) GDPR'],
+      ['ch-fadp', 'de', 'Art. 3 Abs. 2 DSGVO'],
+      ['ch-fadp', 'fr', 'art. 3, par. 2, RGPD'],
+      ['ch-fadp', 'it', 'art. 3 par. 2 RGPD'],
+      ['ch-fadp', 'en', 'Article 3(2) GDPR'],
+    ] as const) {
+      const plain = composeLetter('request', jurisdiction, language, context);
+      expect(plain.text).not.toContain(phrase);
+      const eu = composeLetter('request', jurisdiction, language, { ...context, gdprAlso: true });
+      expect(eu.text).toContain(phrase);
+      expect(eu.text).toContain('Mika Muster');
+      expect(eu.text).not.toMatch(/\{\w+\}|\n\n\n/);
+      expect(letterText(eu.document)).toBe(eu.text);
+      expect(letterText(plain.document)).toBe(plain.text);
+      expect(composeLetter('followup', jurisdiction, language, { ...context, gdprAlso: true }).text).not.toContain(
+        phrase,
+      );
+    }
+    // GDPR letters already rest on the GDPR.
+    expect(composeLetter('request', 'gdpr', 'de', { ...context, gdprAlso: true }).text).not.toContain('Art. 3 Abs. 2');
+  });
+
   it('reports the language the text is actually written in', () => {
     expect(composeLetter('request', 'ch-fadp', 'es', context).document.language).toBe('en');
     expect(composeLetter('request', 'ccpa', 'de', context).document.language).toBe('en');

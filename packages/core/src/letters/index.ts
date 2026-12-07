@@ -110,7 +110,10 @@ export function composeLetter(
   context: LetterContext,
 ): Letter {
   const { texts, language: textLanguage } = textsFor(jurisdiction, language);
-  const part = kind === 'request' ? texts.request : kind === 'followup' ? texts.followup : texts.identity;
+  const template = kind === 'request' ? texts.request : kind === 'followup' ? texts.followup : texts.identity;
+  // The GDPR paragraph of UK and Swiss requests appears only for people in the EU or the EEA.
+  const gdprAlso = context.gdprAlso && texts.gdprAlso ? fill(texts.gdprAlso, { name: context.subjectName }) : '';
+  const part = gdprAlso ? template : { ...template, body: template.body.replace('\n\n{gdprAlso}', '') };
   // Broker staff who read the letter find our privacy notice, in German for German letters, in English otherwise.
   const privacy = context.agent.origin
     ? language === 'de'
@@ -133,6 +136,7 @@ export function composeLetter(
     date: context.requestDate ? formatDate(context.requestDate, texts.dateLocale) : '',
     identifiers: identifierLines(context, texts.labels),
     agent: context.agent.name,
+    gdprAlso,
   };
   const signature = `${fill(texts.signature, values)}\n${contact}`;
   const subject = fill(part.subject, values);
