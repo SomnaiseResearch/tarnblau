@@ -20,20 +20,23 @@ describe('deadlines', () => {
     expect(addMonths(new Date('2026-03-15T08:00:00Z'), 3).toISOString()).toBe('2026-06-15T08:00:00.000Z');
   });
 
-  it('ends a period after its last day, moved past weekends and shared holidays', () => {
-    // Received Monday 2 November 2026: one month ends with Wednesday 2 December, so a reminder may go out on the 3rd.
-    expect(periodEnd(new Date('2026-11-02T15:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-03T12:00:00.000Z');
-    // The month ends on Saturday 5 December: the period runs to Monday the 7th.
-    expect(periodEnd(new Date('2026-11-05T09:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-08T12:00:00.000Z');
-    // 25 and 26 December 2026 are a Friday and a Saturday: the period runs to Monday the 28th.
-    expect(periodEnd(new Date('2026-11-25T09:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-29T12:00:00.000Z');
-    // Easter 2027 is on 28 March: Good Friday the 26th, then the weekend, then Easter Monday.
-    expect(periodEnd(new Date('2027-02-26T09:00:00Z'), { months: 1 }).toISOString()).toBe('2027-03-31T12:00:00.000Z');
-    expect(responseDeadline(new Date('2026-05-01T00:00:00Z'), 'ccpa').toISOString()).toBe('2026-06-16T12:00:00.000Z');
+  it('ends a period after its last day, moved past weekends and shared holidays, plus one working day', () => {
+    // Received Monday 2 November 2026: one month ends with Wednesday 2 December. A national holiday could carry it
+    // to Thursday the 3rd, so a reminder may go out on the 4th.
+    expect(periodEnd(new Date('2026-11-02T15:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-04T12:00:00.000Z');
+    // The month ends on Saturday 5 December: the period runs to Monday the 7th, at most to Tuesday the 8th.
+    expect(periodEnd(new Date('2026-11-05T09:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-09T12:00:00.000Z');
+    // 25 and 26 December 2026 are a Friday and a Saturday: the period runs to Monday the 28th, at most the 29th.
+    expect(periodEnd(new Date('2026-11-25T09:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-30T12:00:00.000Z');
+    // Easter 2027 is on 28 March: Good Friday the 26th, the weekend and Easter Monday move it to Tuesday the 30th.
+    expect(periodEnd(new Date('2027-02-26T09:00:00Z'), { months: 1 }).toISOString()).toBe('2027-04-01T12:00:00.000Z');
+    // Tuesday 3 October 2028 is a holiday in Germany only: there the period runs to Wednesday the 4th.
+    expect(periodEnd(new Date('2028-09-03T10:00:00Z'), { months: 1 }).toISOString()).toBe('2028-10-05T12:00:00.000Z');
+    expect(responseDeadline(new Date('2026-05-01T00:00:00Z'), 'ccpa').toISOString()).toBe('2026-06-17T12:00:00.000Z');
     expect(responseDeadline(new Date('2026-11-02T10:00:00Z'), 'ch-fadp').toISOString()).toBe(
-      '2026-12-03T12:00:00.000Z',
+      '2026-12-04T12:00:00.000Z',
     );
-    expect(responseDeadline(new Date('2026-11-02T10:00:00Z'), 'gdpr').toISOString()).toBe('2026-12-03T12:00:00.000Z');
+    expect(responseDeadline(new Date('2026-11-02T10:00:00Z'), 'gdpr').toISOString()).toBe('2026-12-04T12:00:00.000Z');
   });
 
   it('knows the holidays that move a deadline', () => {
@@ -70,9 +73,9 @@ describe('onReply', () => {
 
   it('moves the deadline to the end of an announced extension', () => {
     const t = onReply(base, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
-    // Three months from Sunday 1 November 2026 end with Monday 1 February 2027.
-    expect(t.request).toMatchObject({ status: 'replied', dueAt: new Date('2027-02-02T12:00:00Z') });
-    expect(t.actions).toEqual([{ type: 'schedule-deadline', at: new Date('2027-02-02T12:00:00Z') }]);
+    // Three months from Sunday 1 November 2026 end with Monday 1 February 2027, at most with Tuesday the 2nd.
+    expect(t.request).toMatchObject({ status: 'replied', dueAt: new Date('2027-02-03T12:00:00Z') });
+    expect(t.actions).toEqual([{ type: 'schedule-deadline', at: new Date('2027-02-03T12:00:00Z') }]);
     const swiss = { ...base, request: { ...base.request, jurisdiction: 'ch-fadp' as const } };
     const review = onReply(swiss, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     expect(review.actions).toEqual([{ type: 'review', reason: 'extension' }]);
@@ -98,8 +101,9 @@ describe('onReply', () => {
 
   it('answers the first identity request itself and escalates the second', () => {
     const first = onReply(base, { label: 'identity-required', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
-    // The period runs again from our answer on Sunday 6 December: one month ends with Wednesday 6 January.
-    const restarted = new Date('2027-01-07T12:00:00Z');
+    // The period runs again from our answer on Sunday 6 December: one month ends with Wednesday 6 January, at most
+    // with Thursday the 7th.
+    const restarted = new Date('2027-01-08T12:00:00Z');
     expect(first.actions).toEqual([{ type: 'send-identity-reply' }, { type: 'schedule-deadline', at: restarted }]);
     expect(first.request).toMatchObject({ identityRepliesSent: 1, dueAt: restarted });
     const second = onReply(

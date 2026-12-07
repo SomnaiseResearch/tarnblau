@@ -89,7 +89,8 @@ const EASTER_HOLIDAYS = new Set([-2, 1, 39, 50]);
 /**
  * Weekends and the public holidays most EU and EEA countries share: New Year's Day, Good Friday, Easter Monday,
  * 1 May, Ascension Day, Whit Monday and the two Christmas days. Counting a holiday that is a working day somewhere
- * only delays a reminder by a day; it never sends one early.
+ * only delays a reminder by a day. A national holiday missing here is covered by the extra working day that
+ * `periodEnd` waits.
  */
 export function isNonWorkingDay(date: Date): boolean {
   const weekday = date.getUTCDay();
@@ -106,13 +107,17 @@ export function isNonWorkingDay(date: Date): boolean {
 /**
  * The moment a period counted from an event has ended for certain, as Regulation (EEC, Euratom) No 1182/71 counts
  * it: the day of the event does not count, the period ends with the last hour of its last day, and a period ending
- * on a weekend or public holiday runs until the end of the next working day (Art. 3(1), (2) and (4)). We wait until
- * noon UTC of the following day, when that last day is over in every time zone of Europe and the Americas, so a
- * reminder never claims a deadline that is still running.
+ * on a weekend or public holiday runs until the end of the next working day (Art. 3(1), (2) and (4)). The holidays
+ * that count are those of the state where the broker has to act (Art. 2(1)), and we only know the shared ones, so a
+ * national holiday on the last day could carry the period one working day further: we wait for that day as well.
+ * We then wait until noon UTC of the following day, when it is over in every time zone of Europe and the Americas,
+ * so a reminder never claims a deadline that is still running.
  */
 export function periodEnd(start: Date, period: { months: number } | { days: number }): Date {
   const last = 'months' in period ? addMonths(start, period.months) : addDays(start, period.days);
   let day = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), last.getUTCDate()));
+  while (isNonWorkingDay(day)) day = addDays(day, 1);
+  day = addDays(day, 1);
   while (isNonWorkingDay(day)) day = addDays(day, 1);
   return new Date(day.getTime() + DAY + 12 * 3_600_000);
 }
