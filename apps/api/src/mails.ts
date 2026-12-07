@@ -52,7 +52,7 @@ const de: Record<AccountMailKind, Builder> = {
       {
         type: 'paragraph',
         tone: 'muted',
-        text: 'Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren. Ohne den Code wird deine Adresse nicht bestätigt.',
+        text: 'Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren. Ohne den Code wird deine Adresse nicht bestätigt, und wir löschen die Registrierung nach 7 Tagen.',
       },
     ],
     reason: `Du bekommst diese E-Mail, weil diese Adresse für ein Konto bei ${brand} angegeben wurde.`,
@@ -193,7 +193,7 @@ const en: Record<AccountMailKind, Builder> = {
       {
         type: 'paragraph',
         tone: 'muted',
-        text: 'If you didn’t sign up, you can ignore this e-mail. Without the code, your address won’t be confirmed.',
+        text: 'If you didn’t sign up, you can ignore this e-mail. Without the code, your address won’t be confirmed, and we delete the sign-up after 7 days.',
       },
     ],
     reason: `You’re getting this e-mail because this address was entered to create a ${brand} account.`,
