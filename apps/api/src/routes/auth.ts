@@ -58,7 +58,7 @@ export const authRoutes = new Hono<ApiEnv>()
     const { db, vault, config } = c.get('deps');
     try {
       const user = await createUser(db, vault, input);
-      const codeValue = await issueCode(db, user.id, 'verify-email');
+      const codeValue = await issueCode(db, vault, user.id, 'verify-email');
       await sendAccountMail(db, vault, config, {
         userId: user.id,
         to: await userEmail(vault, user),
@@ -90,7 +90,7 @@ export const authRoutes = new Hono<ApiEnv>()
     const { db, vault, now } = c.get('deps');
     const user = await findUserByEmail(db, vault, input.email);
     if (!user) throw new ApiError(400, 'invalid-code');
-    const result = await consumeCode(db, user.id, 'verify-email', input.code, now());
+    const result = await consumeCode(db, vault, user.id, 'verify-email', input.code, now());
     if (!result.ok) throw new ApiError(400, 'invalid-code');
     if (!user.emailVerifiedAt) {
       await db.update(users).set({ emailVerifiedAt: now(), updatedAt: now() }).where(eq(users.id, user.id));
@@ -105,7 +105,7 @@ export const authRoutes = new Hono<ApiEnv>()
     const { db, vault, config } = c.get('deps');
     const user = await findUserByEmail(db, vault, input.email);
     if (user && !user.emailVerifiedAt) {
-      const codeValue = await issueCode(db, user.id, 'verify-email');
+      const codeValue = await issueCode(db, vault, user.id, 'verify-email');
       await sendAccountMail(db, vault, config, {
         userId: user.id,
         to: await userEmail(vault, user),
@@ -134,7 +134,7 @@ export const authRoutes = new Hono<ApiEnv>()
         .where(eq(users.id, user.id));
     }
     if (!user.emailVerifiedAt) {
-      const codeValue = await issueCode(db, user.id, 'verify-email');
+      const codeValue = await issueCode(db, vault, user.id, 'verify-email');
       await sendAccountMail(db, vault, config, {
         userId: user.id,
         to: await userEmail(vault, user),
@@ -161,7 +161,7 @@ export const authRoutes = new Hono<ApiEnv>()
         await db.update(users).set({ totpLastCounter: result.counter }).where(eq(users.id, user.id));
       }
     } else {
-      ok = await useRecoveryCode(db, user.id, input.code, now());
+      ok = await useRecoveryCode(db, vault, user.id, input.code, now());
     }
     if (!ok) throw new ApiError(400, 'invalid-code');
     await deleteSession(db, c.get('token'));
@@ -182,7 +182,7 @@ export const authRoutes = new Hono<ApiEnv>()
     const { db, vault, config } = c.get('deps');
     const user = await findUserByEmail(db, vault, input.email);
     if (user) {
-      const codeValue = await issueCode(db, user.id, 'reset-password');
+      const codeValue = await issueCode(db, vault, user.id, 'reset-password');
       await sendAccountMail(db, vault, config, {
         userId: user.id,
         to: await userEmail(vault, user),
@@ -201,7 +201,7 @@ export const authRoutes = new Hono<ApiEnv>()
     if (!user) throw new ApiError(400, 'invalid-code');
     const problem = passwordProblem(input.password, [input.email.split('@')[0] ?? '']);
     if (problem) throw new ApiError(422, `password-${problem}`);
-    const result = await consumeCode(db, user.id, 'reset-password', input.code, now());
+    const result = await consumeCode(db, vault, user.id, 'reset-password', input.code, now());
     if (!result.ok) throw new ApiError(400, 'invalid-code');
     await db
       .update(users)

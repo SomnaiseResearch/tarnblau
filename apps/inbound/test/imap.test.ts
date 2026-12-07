@@ -99,6 +99,7 @@ describe('IMAP polling', () => {
       if (calls === 1) throw new Error('vault unavailable');
       return t.vault.ensure(...args);
     };
+    flaky.index = (...args: Parameters<Vault['index']>) => t.vault.index(...args);
     const { client, calls: inboxCalls } = inbox([
       { uid: 31, source: raw('flaky-1') },
       { uid: 32, source: raw('flaky-2') },

@@ -1,5 +1,12 @@
 import { CryptoError, type DataKey, KEY_BYTES, type KeyRing } from './envelope.ts';
 
+/** Removes every trailing occurrence of a character, without a backtracking regular expression. */
+function trimEnd(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end--;
+  return value.slice(0, end);
+}
+
 /**
  * Holder of the key encryption keys. Services ask it to create, unwrap and re-wrap data keys and never see a KEK
  * themselves when the custodian is the vault service.
@@ -65,7 +72,7 @@ export class RemoteCustodian implements KeyCustodian {
   #status: { activeKeyId: string; expires: number } | null = null;
 
   constructor(options: RemoteCustodianOptions) {
-    this.#url = options.url.replace(/\/+$/, '');
+    this.#url = trimEnd(options.url, '/');
     this.#token = options.token;
     this.#timeoutMs = options.timeoutMs ?? 5_000;
     this.#fetch = options.fetch ?? fetch;

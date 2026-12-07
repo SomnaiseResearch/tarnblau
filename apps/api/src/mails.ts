@@ -8,7 +8,7 @@ import {
   siteLocale,
   siteUrl,
 } from '@forget-me/mail/html';
-import { type Config, mailSettings, queueOutbound, type Vault } from '@forget-me/platform';
+import { type Config, mailSettings, queueNotification, type Vault } from '@forget-me/platform';
 
 /**
  * Account e-mails in German and English, as HTML with a plain-text alternative of the same content. No tracking,
@@ -324,9 +324,8 @@ export async function sendAccountMail(
   input: { userId: string | null; to: string; locale: string; kind: AccountMailKind; code?: string },
 ): Promise<void> {
   const mail = accountMail(input.kind, input.locale, mailSettings(config), input.code);
-  await queueOutbound(db, vault, {
+  await queueNotification(db, vault, {
     userId: input.userId,
-    kind: 'notification',
     messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? 'localhost',
     content: {
       from: { name: config.FM_BRAND_NAME, address: config.FM_ACCOUNT_FROM },

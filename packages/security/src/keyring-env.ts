@@ -76,7 +76,9 @@ function readSecret(env: NodeJS.ProcessEnv, name: string): string | undefined {
 
 function decodeKey(name: string, value: string): Uint8Array {
   const bytes = Buffer.from(value, 'base64url');
-  if (bytes.byteLength !== KEY_BYTES || bytes.toString('base64url') !== value.replace(/=+$/, '')) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '=') end--;
+  if (bytes.byteLength !== KEY_BYTES || bytes.toString('base64url') !== value.slice(0, end)) {
     throw new CryptoError(`${name} must be ${KEY_BYTES} random bytes in base64url`);
   }
   return bytes;

@@ -1,6 +1,6 @@
 import { messages } from '@forget-me/db';
 import { memoryTransport } from '@forget-me/mail';
-import { createUser, memoryLogger, type OutboundContent, queueOutbound } from '@forget-me/platform';
+import { createUser, memoryLogger, type OutboundContent, queueNotification } from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
 import { encryptJson } from '@forget-me/security';
 import { eq } from 'drizzle-orm';
@@ -47,9 +47,8 @@ afterAll(async () => {
 describe('sendMessage', () => {
   it('sends the HTML part together with the text', async () => {
     const html = '<!DOCTYPE html><html lang="en"><body><p>Hello</p></body></html>';
-    const row = await queueOutbound(t.db, t.vault, {
+    const row = await queueNotification(t.db, t.vault, {
       userId,
-      kind: 'notification',
       content: content({ html }),
       messageIdDomain: 'forget-me.example',
     });
@@ -61,9 +60,8 @@ describe('sendMessage', () => {
   });
 
   it('still sends messages that were stored before HTML mails, as text only', async () => {
-    const row = await queueOutbound(t.db, t.vault, {
+    const row = await queueNotification(t.db, t.vault, {
       userId,
-      kind: 'notification',
       content: content(),
       messageIdDomain: 'forget-me.example',
     });

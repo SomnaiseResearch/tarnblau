@@ -24,22 +24,78 @@ function addresses(value: AddressObject | AddressObject[] | undefined): string[]
   return list.flatMap((group) => group.value.map((entry) => entry.address?.toLowerCase() ?? '')).filter(Boolean);
 }
 
-/** Converts HTML mail bodies to readable text without executing or fetching anything. */
+const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const ENTITY = /&(#\d{1,7}|#x[0-9a-f]{1,6}|[a-z]{2,6});/gi;
+const SKIPPED_ELEMENTS = new Set(['script', 'style', 'head']);
+const LINE_ENDING_ELEMENTS = new Set(['p', 'div', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote']);
+const TAG_NAME = /^\/?([a-z][a-z0-9]{0,15})/;
+
+/** Decodes the common character references in one pass, so "&amp;lt;" stays "&lt;" instead of becoming "<". */
+function decodeEntities(text: string): string {
+  return text.replace(ENTITY, (match, name: string) => {
+    if (name[0] !== '#') return NAMED_ENTITIES[name.toLowerCase()] ?? match;
+    const hex = name[1] === 'x' || name[1] === 'X';
+    const code = hex ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+    const valid = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+    return valid ? String.fromCodePoint(code) : '\uFFFD';
+  });
+}
+
+/**
+ * Converts HTML mail bodies to readable text without executing or fetching anything. One forward scan with
+ * indexOf, so the work stays linear in the size of the mail whatever markup a sender crafts.
+ */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, '\n')
-    .replace(/<\/t[dh]>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/[ \t]+\n/g, '\n')
+  const lower = html.toLowerCase();
+  // Where the closing tag of a skipped element was last found; -1 once there is none left in the document.
+  const closing = new Map<string, number>();
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    const open = html.indexOf('<', i);
+    if (open === -1) {
+      out += decodeEntities(html.slice(i));
+      break;
+    }
+    out += decodeEntities(html.slice(i, open));
+    if (html.startsWith('<!--', open)) {
+      const end = html.indexOf('-->', open + 4);
+      i = end === -1 ? html.length : end + 3;
+      continue;
+    }
+    const close = html.indexOf('>', open + 1);
+    if (close === -1) {
+      out += decodeEntities(html.slice(open));
+      break;
+    }
+    i = close + 1;
+    const tag = lower.slice(open + 1, Math.min(close, open + 18));
+    const name = TAG_NAME.exec(tag)?.[1];
+    if (!name) continue;
+    if (tag[0] === '/') {
+      if (LINE_ENDING_ELEMENTS.has(name)) out += '\n';
+      else if (name === 'td' || name === 'th') out += ' ';
+      continue;
+    }
+    if (name === 'br') {
+      out += '\n';
+      continue;
+    }
+    if (SKIPPED_ELEMENTS.has(name)) {
+      let end = closing.get(name);
+      if (end === undefined || (end !== -1 && end < i)) {
+        end = lower.indexOf(`</${name}`, i);
+        closing.set(name, end);
+      }
+      if (end === -1) continue;
+      const after = html.indexOf('>', end);
+      i = after === -1 ? html.length : after + 1;
+    }
+  }
+  return out
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -96,7 +152,11 @@ export function fromResendReceived(mail: Record<string, unknown>): InboundMail {
   >;
   const html = typeof mail.html === 'string' ? mail.html : '';
   const text = (typeof mail.text === 'string' && mail.text.trim()) || htmlToText(html);
-  const extract = (value: string) => value.match(/<([^>]+)>/)?.[1] ?? value;
+  const extract = (value: string) => {
+    const open = value.indexOf('<');
+    const close = open === -1 ? -1 : value.indexOf('>', open + 1);
+    return close > open + 1 ? value.slice(open + 1, close) : value;
+  };
   return {
     messageId: headers['message-id'] ?? null,
     inReplyTo: headers['in-reply-to'] ?? null,

@@ -133,7 +133,7 @@ export const accountRoutes = new Hono<ApiEnv>()
     const result = verifyTotp(secret, input.code, { now: now().getTime() });
     if (!result.ok) throw new ApiError(400, 'invalid-code');
     await db.update(users).set({ totpEnabledAt: now(), totpLastCounter: result.counter }).where(eq(users.id, user.id));
-    const recoveryCodes = await replaceRecoveryCodes(db, user.id);
+    const recoveryCodes = await replaceRecoveryCodes(db, vault, user.id);
     await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.mfa-enabled' });
     return c.json({ status: 'enabled', recoveryCodes });
   })

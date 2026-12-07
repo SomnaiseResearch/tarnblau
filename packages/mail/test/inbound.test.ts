@@ -40,6 +40,23 @@ describe('inbound parsing', () => {
     expect(replyAddress('abcdefghijklmnopqrst', 'in.forget-me.example')).toBe(mail.to[0]);
   });
 
+  it('decodes character references once and never throws on bad ones', () => {
+    expect(htmlToText('&amp;lt;b&amp;gt; &#x41;&#66; &#1114112; &#55296; &#99999999; &unknown; &quot;ok&quot;')).toBe(
+      '&lt;b&gt; AB \uFFFD \uFFFD &#99999999; &unknown; "ok"',
+    );
+    expect(htmlToText('<!-- <p>hidden</p> --><style>p{}</style><div>Kept</div><style>no end')).toBe('Kept\nno end');
+    expect(htmlToText('<td>a</td><td>b</td><tr></tr>Line   \n\n\n\nNext')).toBe('a b\nLine\n\nNext');
+  });
+
+  it('converts crafted markup in linear time', () => {
+    const crafted = ['<head'.repeat(40_000), '<'.repeat(200_000), '<script>'.repeat(40_000), '&#'.repeat(50_000)];
+    for (const html of crafted) {
+      const started = performance.now();
+      htmlToText(html);
+      expect(performance.now() - started).toBeLessThan(500);
+    }
+  });
+
   it('converts HTML bodies and Resend JSON', () => {
     expect(htmlToText('<p>Hello&nbsp;there</p><script>x()</script><br>Done &amp; dusted')).toBe(
       'Hello there\n\nDone & dusted',

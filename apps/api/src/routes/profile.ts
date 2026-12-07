@@ -122,7 +122,7 @@ export const profileRoutes = new Hono<ApiEnv>()
     await limit(c, 'identifier-add', user.id, 60, 3600);
     const added = await addIdentifier(db, vault, user.id, profile.country as Country, input).catch(accountError);
     if (added.created && (input.kind === 'email' || input.kind === 'workEmail')) {
-      const code = await issueCode(db, user.id, 'verify-identifier', added.id);
+      const code = await issueCode(db, vault, user.id, 'verify-identifier', added.id);
       await sendAccountMail(db, vault, config, {
         userId: user.id,
         to: input.value,
@@ -137,10 +137,10 @@ export const profileRoutes = new Hono<ApiEnv>()
   })
   .post('/identifiers/:id/verify', async (c) => {
     const input = await body(c, z.object({ code: z.string().trim().min(4).max(12) }));
-    const { db, now } = c.get('deps');
+    const { db, vault, now } = c.get('deps');
     const user = c.get('user');
     await limit(c, 'identifier-verify', user.id, 20, 3600);
-    const result = await consumeCode(db, user.id, 'verify-identifier', input.code, now());
+    const result = await consumeCode(db, vault, user.id, 'verify-identifier', input.code, now());
     if (!result.ok || result.targetId !== c.req.param('id')) throw new ApiError(400, 'invalid-code');
     await markIdentifierVerified(db, user.id, c.req.param('id'));
     const [profile] = await db.select({ status: profiles.status }).from(profiles).where(eq(profiles.userId, user.id));
@@ -157,7 +157,7 @@ export const profileRoutes = new Hono<ApiEnv>()
     if (!target || target.verified || (target.kind !== 'email' && target.kind !== 'workEmail')) {
       throw new ApiError(404, 'not-found');
     }
-    const code = await issueCode(db, user.id, 'verify-identifier', target.id);
+    const code = await issueCode(db, vault, user.id, 'verify-identifier', target.id);
     await sendAccountMail(db, vault, config, {
       userId: user.id,
       to: target.value,

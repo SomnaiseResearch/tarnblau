@@ -33,3 +33,11 @@ All notable changes to this project are documented here. The format follows
   with Mailpit, and `npm run keys -- --mail` creates its logins.
 - The inbound service deletes polled IMAP messages once they are stored (`FM_IMAP_AFTER_INGEST=move` keeps them in
   `Processed`), and one message that fails no longer holds up the others.
+
+### Security
+
+- One-time codes and two-factor recovery codes are stored as keyed hashes (blind-index key) instead of plain SHA-256,
+  so the short codes cannot be recovered from a copy of the database. Recovery codes created before this change no
+  longer work; create new ones in the settings.
+- Letters keep a keyed digest of their content instead of a plain SHA-256; account mails keep none.
+- The HTML-to-text conversion of incoming mail runs in linear time and decodes character references in one pass.

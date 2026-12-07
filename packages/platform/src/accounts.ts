@@ -144,9 +144,18 @@ export async function deleteOtherSessions(db: Db, userId: string, keepSessionId:
   for (const { id } of all) if (id !== keepSessionId) await db.delete(sessions).where(eq(sessions.id, id));
 }
 
+/**
+ * Keyed hash of a one-time or recovery code. The codes are short (8 digits, 10 letters), so a plain hash in the
+ * database could be reversed by trying every value; the blind-index key never lives in the database.
+ */
+function codeHash(vault: Pick<Vault, 'index'>, purpose: string, value: string): string {
+  return vault.index(`code:${purpose}`, value).toString('hex');
+}
+
 /** Issues a fresh numeric code for a purpose and invalidates earlier ones. Returns the code for the mail. */
 export async function issueCode(
   db: Db,
+  vault: Pick<Vault, 'index'>,
   userId: string,
   purpose: 'verify-email' | 'reset-password' | 'verify-identifier',
   targetId: string | null = null,
@@ -162,7 +171,7 @@ export async function issueCode(
     userId,
     purpose,
     targetId,
-    codeHash: hashToken(`${purpose}:${targetId ?? ''}:${code}`),
+    codeHash: codeHash(vault, purpose, `${targetId ?? ''}:${code}`),
     expiresAt: new Date(now.getTime() + CODE_TTL_MS),
   });
   return code;
@@ -171,6 +180,7 @@ export async function issueCode(
 /** Checks a code. Five wrong attempts burn it. Returns the target id on success. */
 export async function consumeCode(
   db: Db,
+  vault: Pick<Vault, 'index'>,
   userId: string,
   purpose: 'verify-email' | 'reset-password' | 'verify-identifier',
   code: string,
@@ -193,7 +203,7 @@ export async function consumeCode(
   const normalized = code.replace(/\s/g, '');
   const matches =
     /^\d{8}$/.test(normalized) &&
-    constantTimeEqual(hashToken(`${purpose}:${row.targetId ?? ''}:${normalized}`), row.codeHash);
+    constantTimeEqual(codeHash(vault, purpose, `${row.targetId ?? ''}:${normalized}`), row.codeHash);
   if (!matches) {
     const attempts = row.attempts + 1;
     await db
@@ -207,7 +217,7 @@ export async function consumeCode(
 }
 
 /** Ten single-use recovery codes for two-factor sign-in, shown once. */
-export async function replaceRecoveryCodes(db: Db, userId: string): Promise<string[]> {
+export async function replaceRecoveryCodes(db: Db, vault: Pick<Vault, 'index'>, userId: string): Promise<string[]> {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
   const codes = Array.from({ length: 10 }, () => {
     let out = '';
@@ -217,11 +227,17 @@ export async function replaceRecoveryCodes(db: Db, userId: string): Promise<stri
   await db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId));
   await db
     .insert(recoveryCodes)
-    .values(codes.map((code) => ({ id: uuidv7(), userId, codeHash: hashToken(`recovery:${code}`) })));
+    .values(codes.map((code) => ({ id: uuidv7(), userId, codeHash: codeHash(vault, 'recovery', code) })));
   return codes;
 }
 
-export async function useRecoveryCode(db: Db, userId: string, code: string, now = new Date()): Promise<boolean> {
+export async function useRecoveryCode(
+  db: Db,
+  vault: Pick<Vault, 'index'>,
+  userId: string,
+  code: string,
+  now = new Date(),
+): Promise<boolean> {
   const normalized = code.trim().toLowerCase();
   const used = await db
     .update(recoveryCodes)
@@ -229,7 +245,7 @@ export async function useRecoveryCode(db: Db, userId: string, code: string, now 
     .where(
       and(
         eq(recoveryCodes.userId, userId),
-        eq(recoveryCodes.codeHash, hashToken(`recovery:${normalized}`)),
+        eq(recoveryCodes.codeHash, codeHash(vault, 'recovery', normalized)),
         isNull(recoveryCodes.usedAt),
       ),
     )
