@@ -10,7 +10,9 @@ import { site, stats } from '@/lib/site';
 /**
  * Split layout for sign-in, sign-up and password reset. From the lg breakpoint the pixel night scene fills the
  * left panel edge to edge, with the text in its sky, and the form sits in a column of fixed width on the right.
- * Small screens show the form column alone.
+ * From xl the trust points share one line so the text stays above the hills on laptop screens; the courier only
+ * flies in where the panel is wide enough to keep it clear of the headline, and from 2400px the text grows with
+ * the scene. Small screens show the form alone.
  */
 export default async function AuthLayout({ children, params }: LayoutProps<'/[locale]'>) {
   setRequestLocale((await params).locale as Locale);
@@ -27,14 +29,17 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
       </a>
       <div className="grid min-h-dvh lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_36rem] 2xl:grid-cols-[minmax(0,1fr)_42rem]">
         <aside className="relative hidden overflow-hidden bg-ink-900 text-white lg:block">
-          {/* The scene's sky starts in the panel colour, so the panel continues it above the image. */}
+          {/*
+            The scene's sky starts in the panel colour, so the panel continues it above the image. Its lowest strip of
+            ground (below the flowers) hangs under the panel edge, which keeps the hills below the text on wide panels.
+          */}
           <Image
             src="/assets/pixel-postlicht.svg"
             alt=""
             width={640}
             height={560}
             preload
-            className="pixelated absolute inset-x-0 bottom-0 h-auto w-full"
+            className="pixelated absolute inset-x-0 bottom-0 h-auto w-full translate-y-[5%]"
           />
           {/* Dims the sky behind the text and lays the dot grid over it; both fade out above the meadow. */}
           <div
@@ -50,18 +55,18 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
             alt=""
             width={168}
             height={108}
-            className="pixelated absolute right-[12%] top-[22%] hidden w-60 animate-float 2xl:block"
+            className="pixelated absolute right-[12%] top-[22%] hidden w-60 animate-float 3xl:block"
           />
           <div className="relative p-10 xl:p-12 2xl:p-16">
             <Logo tone="light" />
-            <div className="mt-12 max-w-xl xl:mt-16 2xl:max-w-2xl">
-              <p className="text-3xl font-semibold leading-tight xl:text-4xl 2xl:text-5xl">
+            <div className="mt-10 max-w-xl xl:mt-12 xl:max-w-2xl min-[150rem]:max-w-3xl">
+              <p className="text-3xl font-semibold leading-tight xl:text-4xl 2xl:text-5xl min-[150rem]:text-6xl">
                 {t('title')} <span className="text-petal-300">{t('highlight')}</span>
               </p>
-              <p className="mt-5 leading-relaxed text-white/75 xl:text-lg">
+              <p className="mt-5 leading-relaxed text-white/75 xl:text-lg min-[150rem]:text-xl">
                 {t('lead', { brand: site.brand, count: stats().total })}
               </p>
-              <ul className="mt-8 space-y-2.5 text-sm text-white/75">
+              <ul className="mt-8 space-y-2.5 text-sm text-white/75 xl:flex xl:flex-wrap xl:gap-x-6 xl:gap-y-2 xl:space-y-0 min-[150rem]:text-base">
                 {[t('trust1'), t('trust2'), t('trust3')].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <CheckIcon className="mt-0.5 size-4 shrink-0 text-leaf-400" aria-hidden="true" />
