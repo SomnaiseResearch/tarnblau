@@ -643,6 +643,7 @@
     "postalCode": "Postleitzahl",
     "city": "Ort",
     "addAddress": "Anschrift hinzufügen",
+    "addressIncomplete": "Bitte ergänze Straße und Ort der Anschrift oder leere die Felder.",
     "phones": "Telefonnummern",
     "addPhone": "Telefonnummer hinzufügen",
     "phonePlaceholder": "+49 151 12345678",
