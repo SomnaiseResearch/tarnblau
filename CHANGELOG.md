@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- After signing in, the app opened the account only after a reload: it acted on the sign-in page's earlier
+  "signed out" answer. The session is looked up again before the account opens, and the app waits for a fresh
+  answer before it sends anyone to sign-in.
+- Signing in again in the same browser replaces that browser's session instead of adding another one to the list
+  of signed-in devices.
+- The logo on the sign-in pages leads to the website, also when the app has its own host.
+- The catalog monitor confirms an error answer to `HEAD` with `GET`: many servers answer `HEAD` with 404 or 429
+  and serve the page, which marked working broker pages as failing.
 - Canonical links, language alternates and the sitemap named `http://localhost:3000`, because the website's image
   was built without the public origin; Compose now passes it, the app's origin and the brand as build arguments.
 - Signed-in people who open sign-in or sign-up go straight to their account, and the site header offers the

@@ -9,6 +9,7 @@ import {
   jobs,
   messages,
   requests,
+  sessions,
   users,
 } from '@tarnblau/db';
 import { visibleText } from '@tarnblau/mail/testing';
@@ -195,6 +196,23 @@ describe('sign-up on a private instance', () => {
 });
 
 describe('sign-up and sign-in', () => {
+  it('replaces the session of a browser that signs in again', async () => {
+    const client = await signedIn('zweimal@example.org');
+    const user = await findUserByEmail(t.db, t.vault, 'zweimal@example.org');
+    const count = async () => (await t.db.select().from(sessions).where(eq(sessions.userId, user!.id))).length;
+    expect(await count()).toBe(1);
+    const again = await client.call('POST', '/api/auth/login', {
+      email: 'zweimal@example.org',
+      password: 'lange sichere passphrase',
+    });
+    expect(again.body).toEqual({ status: 'signed-in' });
+    expect(await count()).toBe(1);
+    // A second browser keeps its own session.
+    const other = new Client();
+    await other.call('POST', '/api/auth/login', { email: 'zweimal@example.org', password: 'lange sichere passphrase' });
+    expect(await count()).toBe(2);
+  });
+
   it('verifies the address with a code and starts a session', async () => {
     const client = new Client();
     const signup = await client.call('POST', '/api/auth/signup', {

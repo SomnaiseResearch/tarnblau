@@ -15,7 +15,10 @@ import { site, stats } from '@/lib/site';
  * the scene. Small screens show the form alone.
  */
 export default async function AuthLayout({ children, params }: LayoutProps<'/[locale]'>) {
-  setRequestLocale((await params).locale as Locale);
+  const locale = (await params).locale as Locale;
+  setRequestLocale(locale);
+  // The logo leads to the website, also when sign-in runs on the app's own host.
+  const website = `${site.origin}/${locale}`;
   const t = await getTranslations('home');
   const nav = await getTranslations('nav');
   return (
@@ -38,7 +41,7 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
             aria-hidden="true"
           />
           <div className="relative z-10 shrink-0 p-10 xl:p-12 2xl:p-16">
-            <Logo tone="light" />
+            <Logo tone="light" href={website} />
             <div className="mt-10 max-w-xl xl:mt-12 xl:max-w-2xl min-[150rem]:max-w-3xl">
               <p className="text-3xl font-semibold leading-tight xl:text-4xl 2xl:text-5xl min-[150rem]:text-6xl">
                 {t('title')} <span className="text-petal-300">{t('highlight')}</span>
@@ -85,7 +88,7 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
         </aside>
         <main id="main" className="flex min-h-dvh flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-16">
           <div className="flex items-center justify-between">
-            <Logo className="lg:invisible" />
+            <Logo className="lg:invisible" href={website} />
             <LanguageSwitch />
           </div>
           <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12 xl:max-w-[26rem] 2xl:max-w-md">

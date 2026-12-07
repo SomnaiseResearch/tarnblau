@@ -134,12 +134,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = useTranslations('nav');
   const router = useRouter();
   const pathname = usePathname();
-  const { data, error, isLoading } = useSession();
+  const { data, error, isLoading, isValidating } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Only a fresh "signed out" sends to sign-in: a cached one may be older than the sign-in that led here.
   useEffect(() => {
+    if (isValidating) return;
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) router.replace('/login');
-  }, [error, router]);
+  }, [error, isValidating, router]);
 
   useEffect(() => {
     if (!data) return;

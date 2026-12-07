@@ -34,10 +34,19 @@ import {
 } from '@tarnblau/security';
 import { eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
+import { getCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
 import { sendAccountMail } from '../mails.ts';
-import { body, clearSessionCookie, emailKey, limit, requireSession, setSessionCookie } from '../security.ts';
+import {
+  body,
+  clearSessionCookie,
+  cookieName,
+  emailKey,
+  limit,
+  requireSession,
+  setSessionCookie,
+} from '../security.ts';
 
 const email = z.string().trim().min(3).max(254);
 const password = z.string().min(1).max(PASSWORD_MAX_LENGTH);
@@ -46,6 +55,9 @@ const locale = z.enum(['de', 'en']).default('en');
 
 async function startSession(c: Context<ApiEnv>, user: typeof users.$inferSelect) {
   const { db, now } = c.get('deps');
+  // Signing in again in the same browser replaces that browser's session instead of leaving the old one behind.
+  const previous = getCookie(c, cookieName(c));
+  if (previous) await deleteSession(db, previous);
   const stage = user.totpEnabledAt ? 'mfa' : 'full';
   const { token } = await createSession(db, user.id, stage, c.req.header('user-agent') ?? null, now());
   setSessionCookie(c, token, Math.floor((stage === 'mfa' ? MFA_STAGE_MS : SESSION_IDLE_MS) / 1000));
