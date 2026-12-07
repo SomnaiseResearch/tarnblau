@@ -418,19 +418,21 @@ describe('cases that wait for the person', () => {
     // A later reply that needs our team takes over from an earlier demand for the form.
     const team = await open('mail-c', ['reply.form-required', 'reply.review']);
     const post = await open('post-only', ['case.created']);
+    const identity = await open('mail-d', ['request.sent', 'reply.identity-requested', 'reply.identity-insisted']);
     const list = (await client.call('GET', '/api/dashboard/cases')).body.cases as Array<{
       id: string;
       selfService: string;
     }>;
     const reason = (id: string) => list.find((item) => item.id === id)?.selfService;
-    expect([reason(form), reason(original), reason(team), reason(post)]).toEqual([
+    expect([reason(form), reason(original), reason(team), reason(post), reason(identity)]).toEqual([
       'form',
       'original',
       null,
       'assisted',
+      'identity',
     ]);
     const { totals } = (await client.call('GET', '/api/dashboard/summary')).body;
-    expect(totals).toMatchObject({ needsYou: 2, selfService: 1, handledByTeam: 1, brokers: 3 });
+    expect(totals).toMatchObject({ needsYou: 3, selfService: 1, handledByTeam: 1, brokers: 4 });
     expect((await client.call('GET', `/api/dashboard/cases/${original}`)).body.case.selfService).toBe('original');
   });
 });

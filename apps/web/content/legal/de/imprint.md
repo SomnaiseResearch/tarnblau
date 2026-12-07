@@ -64,6 +64,18 @@ Wirtschafts-Identifikationsnummer nach § 139c AO: {{operator.businessId}}
 {{content.responsibleAddress}}
 <!-- endif -->
 
+<!-- if vsbg.notWilling -->
+## Verbraucherstreitbeilegung
+
+Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+<!-- endif -->
+
+<!-- if vsbg.willing -->
+## Verbraucherstreitbeilegung
+
+Wir sind bereit, an Streitbeilegungsverfahren vor der Universalschlichtungsstelle des Bundes teilzunehmen: {{vsbg.address}}, {{vsbg.website}}.
+<!-- endif -->
+
 ## Kontaktstelle nach Art. 11 und 12 DSA
 
 Behörden der Mitgliedstaaten, die EU-Kommission, das Europäische Gremium für digitale Dienste und Nutzer erreichen uns elektronisch unter {{operator.email}}. Sprachen: Deutsch und Englisch.

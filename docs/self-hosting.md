@@ -129,6 +129,7 @@ incomplete notice. `npm test` checks that the texts use no other placeholders.
 | `FM_RETENTION_SECURITY_LOG_MONTHS` | no, default `12` | the engine deletes security log entries after this period |
 | `FM_VSBG` | yes | `willing` or `not-willing` to take part in consumer dispute resolution |
 | `FM_VSBG_ADDRESS`, `FM_VSBG_WEBSITE` | with `willing` | the Universalschlichtungsstelle des Bundes |
+| `FM_BFSG_EXEMPT` | no | `1` if you are a micro-enterprise (section 2 no. 17 BFSG: fewer than 10 people and at most 2 million euros turnover or balance sheet total); the accessibility statement then names the exemption of section 3(3) BFSG |
 
 ## Scale
 

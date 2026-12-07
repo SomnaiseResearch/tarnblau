@@ -12,18 +12,19 @@ const caseStatus = ['queued', 'sent', 'awaiting-reply', 'action-needed', 'comple
  * Why a waiting case needs the person rather than our team: the broker accepts only a form or a letter ("assisted"),
  * or answered our e-mail by asking for its form or for an authorisation on paper. We file neither yet.
  */
-type SelfService = 'assisted' | 'form' | 'original';
+type SelfService = 'assisted' | 'form' | 'original' | 'identity';
 
 const SELF_SERVICE_EVENTS: Record<string, SelfService> = {
   'reply.form-required': 'form',
   'reply.authorization-original': 'original',
+  // The broker insists on more about the person's identity: only they can answer it.
+  'reply.identity-insisted': 'identity',
 };
 
 /** Events that move a case to "action needed"; the latest one says why it waits. */
 const WAITING_EVENTS = [
   ...Object.keys(SELF_SERVICE_EVENTS),
   'reply.review',
-  'reply.identity-insisted',
   'reply.extension',
   'request.held',
   'request.bounced',

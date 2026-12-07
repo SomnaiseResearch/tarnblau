@@ -1,6 +1,6 @@
 ---
 title: Privacy notice
-description: This notice explains how we process personal data on this website, in your account and when we send requests to data brokers on your behalf.
+description: This notice explains how we process personal data on this website, in your account and when we transmit your requests to data brokers in your name.
 updated: 2026-12-07
 ---
 
@@ -30,7 +30,7 @@ This notice applies to the {{brand}} service at {{origin}}. {{brand}} is free so
 
 ## 2. In short
 
-- We process your data to send data protection requests to data brokers on your behalf and to keep the service secure.
+- We process your data to transmit your own data protection requests to data brokers in your name and to keep the service secure.
 - This website has no analytics, no tracking and no advertising, and we do not sell your data.
 - Your profile, your authorisation and the replies from data brokers are encrypted with a data key that is used only for your account. A few details stay readable so that the service can work, for example your country and which brokers your cases concern (see section 11).
 - You can export your data and delete your account at any time.
@@ -94,7 +94,7 @@ You can revoke the authorisation at any time, in the settings of your account or
 
 ## 7. Requests to data brokers
 
-Based on your authorisation, we write to the data brokers in our catalog that concern your country of residence. What we send depends on where you live:
+Based on your confirmation and authorisation, we transmit your requests to the data brokers in our catalog that concern your country of residence. The requests are written in the first person and are the same for every user; we do not assess your case legally. What we send depends on where you live:
 
 - in the EU and the EEA: a request for erasure (Art. 17 GDPR), an objection to the use of your data for direct marketing (Art. 21 GDPR) and a request to name the recipients of your data (Art. 19 GDPR);
 - in the United Kingdom: the same requests under the UK GDPR;
@@ -114,7 +114,7 @@ Some brokers accept requests only through a form on their website or by post. We
 Where a broker that accepts requests only through a form or by post also accepts authorised agents, a member of our team enters the details from your profile that the broker needs into its form, or puts them in a letter, and submits the request in your name as your agent, together with the authorisation where possible. We never submit a form as if we were you. The broker, and any service provider that runs its form, receives these details, and the broker's own privacy notice applies. Every time a team member opens your details for this purpose, it is logged. If a broker insists on something only you can provide, for example a copy of an identity document or a photo, we tell you, and you decide whether to give it to the broker yourself. We do not store identity documents.
 <!-- endif -->
 
-If you live in California, we act as your authorized agent under the CCPA. We use your personal information only to make and follow up your requests, to verify them and to prevent fraud, and we protect it with the measures described in section 11.
+If you live in California and a broker treats us as your authorized agent under the CCPA, the following applies. We use your personal information only to make and follow up your requests, to verify them and to prevent fraud, and we protect it with the measures described in section 11.
 
 <!-- if drop -->
 If you live in California, you can also ask all data brokers registered in California to delete your data with one request through the state's Delete Request and Opt-out Platform (DROP). You verify your residency there yourself. If you name us as your authorized agent in your DROP account, we help you with the request and check its status.
@@ -249,7 +249,7 @@ You can lodge a complaint with a data protection supervisory authority, in parti
 
 ## 17. Automatic sorting of replies
 
-We sort broker replies automatically using fixed text rules in seven languages. No learning model and no external service is involved. If a rule matches with high certainty, your case moves on without a person: a confirmed deletion, a no-data answer or a block-list entry closes the case until the next round; a first question about your identity is answered automatically with a standard letter that points to your authorisation, asks the broker to name its specific doubt and offers that you confirm the authorisation directly. If a broker announces an extension, we send a reminder only after it ends. A refusal is recorded as refused and not repeated on its own. If a broker asks for its form or for the original authorisation, we show you at once, because you can then file the request yourself; our team sees these cases as well. Unclear replies, repeated identity demands, replies from other senders and bounced e-mails go to our team, which sorts them or forwards them to you. In our view this is not a decision within the meaning of Art. 22 GDPR, because it does not evaluate you and has no legal effect on you. If you think a reply was sorted wrongly, write to us, and a person will check it and reopen the case if needed.
+We sort broker replies automatically using fixed text rules in seven languages. No learning model and no external service is involved. If a rule matches with high certainty, your case moves on without a person: a confirmed deletion, a no-data answer or a block-list entry closes the case until the next round; a first question about your identity is answered automatically with a standard letter that points to your authorisation, asks the broker to name its specific doubt and offers that you confirm the authorisation directly. If a broker announces an extension, we send a reminder only after it ends. A refusal is recorded as refused and not repeated on its own. If a broker asks for its form, for the original authorisation or, after our standard answer, for more about your identity, we show you at once, because only you can go on; our team sees these cases as well. Unclear replies, replies from other senders and bounced e-mails go to our team, which sorts them by their content without assessing them legally, or forwards them to you. In our view this is not a decision within the meaning of Art. 22 GDPR, because it does not evaluate you and has no legal effect on you. If you think a reply was sorted wrongly, write to us, and a person will check it and reopen the case if needed.
 
 ## 18. Changes to this notice
 

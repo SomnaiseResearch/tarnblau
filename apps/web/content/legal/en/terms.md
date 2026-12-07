@@ -23,10 +23,10 @@ How our service meets accessibility requirements is described on our [accessibil
 
 ## 2. What the service does
 
-With your authorisation, we exercise your data protection rights against data brokers on your behalf. We:
+With your confirmation and authorisation, we transmit your own data protection requests to data brokers in your name and receive the replies for you. We:
 
-- send requests to the data brokers in our catalog that concern your country of residence: in the EU and the EEA requests for erasure (Art. 17 GDPR), objections to direct marketing (Art. 21 GDPR) and requests to name recipients (Art. 19 GDPR); elsewhere the corresponding requests under the law that applies;
-- include in each request the details from your profile that the broker states it needs to find you, plus your authorisation;
+- transmit your requests to the data brokers in our catalog that concern your country of residence: in the EU and the EEA requests for erasure (Art. 17 GDPR), objections to direct marketing (Art. 21 GDPR) and requests to name recipients (Art. 19 GDPR); elsewhere the corresponding requests under the law that applies;
+- include in each request the details from your profile that the broker states it needs to find you, plus your signed confirmation and authorisation;
 - receive the replies and sort them automatically; our team looks at replies that cannot be sorted automatically and sorts them or forwards them to you;
 - answer a broker's questions about your identity in your name with a standard letter; if a broker insists on proof, we let you know;
 - send a reminder if a broker does not reply within the statutory deadline or, where the law sets none, within 30 days, and keep a record if a broker does not reply even after the reminder;
@@ -36,7 +36,7 @@ Before the start you see which brokers we contact and can exclude any of them, a
 
 Brokers that accept requests only through a form on their website or by post are shown in your account; we do not file requests with them yet.
 
-We send standardised letters in your name. Their content is the same for every user and only contains your details. We do not check whether you have a claim in your individual case or whether a broker's reply is lawful.
+The letters are your own declarations, written in the first person. Their content is the same for every user and only contains your details; we transmit them unchanged. We do not check whether you have a claim in your individual case or whether a broker's reply is lawful, and we do not give you legal advice.
 
 You can follow your requests and the replies in your account. We keep the texts of our letters for 400 days after they were written and the texts of replies for 180 days after receipt; the date, status and outcome of each case are kept as long as your account exists.
 
@@ -49,7 +49,7 @@ You can follow your requests and the replies in your account. We keep the texts 
 - The catalog also includes credit reference agencies. They may keep data for which they have a legal basis, and a deletion can affect your credit report. We therefore write to them only if you switch this on during setup or in your settings, where you also see which ones there are for your country.
 - Some brokers ask for something only you can provide, such as confirming a link sent to your e-mail address or a hand-signed authorisation. We then let you know; without your help the case cannot proceed.
 - The automatic sorting of replies can be wrong. If you think a reply was sorted wrongly, tell us, and a person will check it.
-- We do not give legal advice and do not assess your individual case legally. We only represent you by sending the letters described in section 2 and receiving the replies, and not before courts or authorities. If a broker refuses, you can contact the competent data protection authority, a consumer organisation or a lawyer of your choice.
+- We do not give legal advice and do not assess your individual case legally. We only transmit the letters described in section 2 and receive the replies; we do not represent you before courts or authorities. If a broker refuses, you can contact the competent data protection authority, a consumer organisation or a lawyer of your choice.
 
 ## 4. Your obligations
 
@@ -62,9 +62,9 @@ You agree to:
 - keep your password and recovery codes secret;
 - not misuse the service, for example through automated access, attempts to bypass security measures or attempts to overload it.
 
-## 5. The authorisation
+## 5. Confirmation and authorisation
 
-The authorisation is part of this contract. You sign it by typing your full name. It authorises us to send the requests described in section 2 in your name, also through the data brokers' web forms, to answer their questions about these requests, to follow them up and to receive the replies, sort them and show them to you. It does not authorise us to conclude contracts, to accept data brokers' terms, to make statements of fact in your name that you have not confirmed yourself, to bring lawsuits or to file complaints with authorities in your name. We use it only for these purposes and send a copy with each request.
+The confirmation and authorisation is part of this contract. You sign it with your own signature drawn on screen and your full name; if you cannot draw on screen, you sign by typing your name. In it you confirm that the requests are your own declarations. It authorises us to transmit these requests described in section 2 unchanged in your name, through the data brokers' web forms only where you approve this for the individual case, to transmit the prepared reminders and answers to questions, and to receive the replies, sort them and show them to you. It does not authorise us to conclude contracts, to accept data brokers' terms, to make statements of fact in your name that you have not confirmed yourself, to bring lawsuits or to file complaints with authorities in your name. We use it only for these purposes and send a copy with each request.
 
 You can revoke the authorisation at any time without giving reasons, in the settings of your account or by e-mail to {{operator.email}}. It also ends when the contract ends for any reason, including withdrawal from the contract or deletion of your account. Once the authorisation has ended, we send no new requests, reminders or answers to questions, and we do not pursue open cases any further; if you want to continue them, contact the brokers yourself. Requests already sent cannot be recalled; the brokers must still handle them under the law. We show replies that arrive afterwards in your account for as long as it exists. You can sign a new authorisation to start again.
 

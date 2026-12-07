@@ -101,7 +101,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
       },
       you: {
         label: { one: 'Wartet auf dich', other: 'Warten auf dich' },
-        detail: 'Der Broker verlangt sein Formular oder die Vollmacht im Original',
+        detail: 'Der Broker verlangt sein Formular, einen Identitätsnachweis oder die Vollmacht im Original',
         icon: 'form',
       },
     },
@@ -171,7 +171,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
       },
       you: {
         label: { one: 'Waiting for you', other: 'Waiting for you' },
-        detail: 'The broker asks for its form or the original authorisation',
+        detail: 'The broker asks for its form, proof of identity or the original authorisation',
         icon: 'form',
       },
     },
@@ -289,8 +289,8 @@ export function digestCounts(rows: ReadonlyArray<{ type: string; outcome: string
     noData: count(['case.completed'], ['no-data']),
     sent: count(['request.sent']),
     late: count(['request.overdue', 'case.unresponsive']),
-    team: count(['request.held', 'reply.review', 'reply.identity-insisted', 'request.bounced']),
-    you: count(['reply.form-required', 'reply.authorization-original']),
+    team: count(['request.held', 'reply.review', 'request.bounced']),
+    you: count(['reply.form-required', 'reply.authorization-original', 'reply.identity-insisted']),
   };
 }
 

@@ -30,7 +30,7 @@ Diese Hinweise gelten für den Dienst {{brand}} unter {{origin}}. {{brand}} ist 
 
 ## 2. Das Wichtigste in Kürze
 
-- Wir verarbeiten deine Daten, um in deinem Namen Datenschutzanträge an Datenbroker zu schicken und den Dienst sicher zu betreiben.
+- Wir verarbeiten deine Daten, um deine eigenen Datenschutzanträge in deinem Namen an Datenbroker zu übermitteln und den Dienst sicher zu betreiben.
 - Diese Website hat keine Analyse, kein Tracking und keine Werbung. Deine Daten verkaufen wir nicht.
 - Dein Profil, deine Vollmacht und die Antworten der Datenbroker sind mit einem Datenschlüssel verschlüsselt, der nur für dein Konto verwendet wird. Einige Angaben bleiben lesbar, damit der Dienst arbeiten kann, etwa dein Land und welche Broker deine Fälle betreffen (siehe Abschnitt 11).
 - Du kannst deine Daten jederzeit exportieren und dein Konto jederzeit löschen.
@@ -94,7 +94,7 @@ Du kannst die Vollmacht jederzeit widerrufen, in den Einstellungen deines Kontos
 
 ## 7. Anträge an Datenbroker
 
-Auf Grundlage deiner Vollmacht schreiben wir die Datenbroker in unserem Katalog an, die für dein Wohnsitzland relevant sind. Was wir schicken, hängt davon ab, wo du wohnst:
+Auf Grundlage deiner Bestätigung und Vollmacht übermitteln wir deine Anträge an die Datenbroker in unserem Katalog, die für dein Wohnsitzland relevant sind. Die Anträge sind in Ich-Form geschrieben und für alle Nutzer gleich; wir prüfen deinen Fall nicht rechtlich. Was wir schicken, hängt davon ab, wo du wohnst:
 
 - in EU und EWR: einen Antrag auf Löschung (Art. 17 DSGVO), einen Widerspruch gegen die Nutzung deiner Daten für Direktwerbung (Art. 21 DSGVO) und die Aufforderung, die Empfänger deiner Daten zu nennen (Art. 19 DSGVO);
 - im Vereinigten Königreich: dieselben Anträge nach der UK GDPR;
@@ -114,7 +114,7 @@ Einige Datenbroker nehmen Anträge nur über ein Formular auf ihrer Website oder
 Nimmt ein Broker, der Anträge nur über ein Formular oder per Post annimmt, auch Bevollmächtigte an, trägt jemand aus unserem Team die Angaben aus deinem Profil, die der Broker braucht, in sein Formular oder einen Brief ein und reicht den Antrag als dein Bevollmächtigter in deinem Namen ein, soweit möglich mit der Vollmacht. Wir geben uns dabei nie als du aus. Der Broker und gegebenenfalls ein Dienstleister, der das Formular für ihn betreibt, erhalten diese Angaben; es gelten die Datenschutzhinweise des Brokers. Jedes Öffnen deiner Angaben zu diesem Zweck wird protokolliert. Verlangt ein Broker etwas, das nur du liefern kannst, etwa eine Ausweiskopie oder ein Foto, sagen wir dir Bescheid, und du entscheidest selbst, ob du es dem Broker gibst. Ausweisdokumente speichern wir nicht.
 <!-- endif -->
 
-Lebst du in Kalifornien, handeln wir als dein authorized agent nach dem CCPA. Wir verwenden deine personenbezogenen Informationen nur, um deine Anträge zu stellen und zu verfolgen, sie zu verifizieren und Betrug zu verhindern, und schützen sie mit den in Abschnitt 11 beschriebenen Maßnahmen.
+Lebst du in Kalifornien und behandelt ein Datenbroker uns als deinen authorized agent nach dem CCPA, gilt Folgendes. Wir verwenden deine personenbezogenen Informationen nur, um deine Anträge zu stellen und zu verfolgen, sie zu verifizieren und Betrug zu verhindern, und schützen sie mit den in Abschnitt 11 beschriebenen Maßnahmen.
 
 <!-- if drop -->
 Lebst du in Kalifornien, kannst du außerdem alle in Kalifornien registrierten Datenbroker mit einem einzigen Antrag über die staatliche Delete Request and Opt-out Platform (DROP) zur Löschung auffordern. Deinen Wohnsitz bestätigst du dort selbst. Trägst du uns in deinem DROP-Konto als authorized agent ein, helfen wir dir bei dem Antrag und prüfen seinen Status.
@@ -249,7 +249,7 @@ Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere 
 
 ## 17. Automatische Einordnung von Antworten
 
-Antworten der Datenbroker ordnen wir automatisch nach festen Textregeln in sieben Sprachen ein; dabei kommen weder ein lernendes Modell noch ein externer Dienst zum Einsatz. Greift eine Regel mit hoher Sicherheit, geht dein Fall ohne menschliche Prüfung weiter: Eine bestätigte Löschung, die Antwort, dass keine Daten vorliegen, oder ein Sperrvermerk schließt den Fall bis zur nächsten Runde; eine erste Rückfrage zu deiner Identität beantworten wir automatisch mit einem Standardschreiben, das auf deine Vollmacht verweist, den Broker um seinen konkreten Zweifel bittet und anbietet, dass du die Vollmacht direkt bestätigst. Kündigt ein Broker eine Fristverlängerung an, erinnern wir erst nach ihrem Ende. Eine Ablehnung wird als abgelehnt vermerkt und nicht von selbst wiederholt. Verlangt ein Broker sein Formular oder die Vollmacht im Original, zeigen wir dir das sofort, weil du den Antrag dann selbst stellen kannst; unser Team sieht diese Fälle ebenfalls. Unklare Antworten, wiederholte Identitätsnachweise, Antworten von fremden Absendern und unzustellbare E-Mails gehen an unser Team, das sie einordnet oder an dich weiterleitet. Aus unserer Sicht ist das keine Entscheidung im Sinne von Art. 22 DSGVO, weil sie dich nicht bewertet und keine rechtliche Wirkung für dich hat. Hältst du eine Antwort für falsch eingeordnet, schreib uns; dann prüft sie ein Mensch und öffnet den Fall bei Bedarf neu.
+Antworten der Datenbroker ordnen wir automatisch nach festen Textregeln in sieben Sprachen ein; dabei kommen weder ein lernendes Modell noch ein externer Dienst zum Einsatz. Greift eine Regel mit hoher Sicherheit, geht dein Fall ohne menschliche Prüfung weiter: Eine bestätigte Löschung, die Antwort, dass keine Daten vorliegen, oder ein Sperrvermerk schließt den Fall bis zur nächsten Runde; eine erste Rückfrage zu deiner Identität beantworten wir automatisch mit einem Standardschreiben, das auf deine Vollmacht verweist, den Broker um seinen konkreten Zweifel bittet und anbietet, dass du die Vollmacht direkt bestätigst. Kündigt ein Broker eine Fristverlängerung an, erinnern wir erst nach ihrem Ende. Eine Ablehnung wird als abgelehnt vermerkt und nicht von selbst wiederholt. Verlangt ein Broker sein Formular, die Vollmacht im Original oder nach unserer Standardantwort weitere Angaben zu deiner Identität, zeigen wir dir das sofort, weil nur du dann weitermachen kannst; unser Team sieht diese Fälle ebenfalls. Unklare Antworten, Antworten von fremden Absendern und unzustellbare E-Mails gehen an unser Team, das sie nach ihrem Inhalt einordnet, ohne sie rechtlich zu bewerten, oder an dich weiterleitet. Aus unserer Sicht ist das keine Entscheidung im Sinne von Art. 22 DSGVO, weil sie dich nicht bewertet und keine rechtliche Wirkung für dich hat. Hältst du eine Antwort für falsch eingeordnet, schreib uns; dann prüft sie ein Mensch und öffnet den Fall bei Bedarf neu.
 
 ## 18. Änderungen
 

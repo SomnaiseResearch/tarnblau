@@ -57,7 +57,7 @@
     "step1Title": "Enter your details once",
     "step1Text": "Your name, the e-mail addresses, postal addresses and phone numbers you want removed. We confirm every e-mail address before we use it.",
     "step2Title": "Sign one authorisation",
-    "step2Text": "Type your name to sign. The authorisation lets us exercise your GDPR rights towards data brokers in your name. You can revoke it at any time.",
+    "step2Text": "You sign with your own signature. With it you confirm that the requests are yours, and we transmit them to data brokers in your name. You can revoke this at any time.",
     "step3Title": "We send and track the requests",
     "step3Text": "Requests, replies, identity questions, reminders and repeat rounds. Your dashboard shows what each broker confirmed.",
     "autoEyebrow": "Automation",
@@ -145,8 +145,8 @@
         "a": "Every broker in our catalog that concerns your country of residence and for which you gave the details it needs to find you. You can see the list and exclude brokers before and after signing."
       },
       {
-        "q": "Is it legal to have someone else send my requests?",
-        "a": "Yes. You can let someone you authorised exercise your rights for you. The GDPR itself does not regulate representation; national law decides how it works and which proof a company may ask for, in Germany the rules on powers of attorney. A broker may check that we are authorised and may ask for more information if it has reasonable doubts about the identity of the person making the request (Article 12(6) GDPR). Some brokers still only accept requests from the person concerned. In that case we let you know."
+        "q": "Is it allowed to send requests through a service?",
+        "a": "Yes. Your requests remain your own declarations: they are written in the first person, you sign a confirmation and authorisation once, and we transmit them unchanged in your name and receive the replies for you. The GDPR prescribes no form for requests, and the controller has to make it easy for you to exercise your rights (Article 12(2) GDPR). If a broker has reasonable doubts about your identity, it may ask for more information (Article 12(6) GDPR). We then let you know, and you answer the broker yourself."
       },
       {
         "q": "Why are the requests repeated?",
@@ -276,7 +276,7 @@
       {
         "title": "You sign one authorisation",
         "body": [
-          "You sign by typing your name. The authorisation lets us exercise your rights towards data brokers in your name: erasure, objection to direct marketing and information about recipients. It is stored as a PDF in your account, and you can revoke it at any time."
+          "You sign with your own signature, using mouse, pen or finger. With it you confirm that the requests are your own declarations and instruct us to transmit them unchanged to data brokers in your name: erasure, objection to direct marketing and information about recipients. The document is stored as a PDF in your account, and you can revoke it at any time."
         ]
       },
       {
@@ -553,10 +553,12 @@
     "selfServiceFormText": "The broker replied to our request that it handles requests only through its form. We do not fill in forms for you yet. You can file the request there yourself; the broker's reply is in the history below.",
     "selfServiceOriginalTitle": "This broker asks for the original authorisation",
     "selfServiceOriginalText": "The broker accepts our authorisation only on paper, signed by you. We cannot provide that yet. You can file the request yourself, because you need no authorisation to act for yourself: by e-mail, through the form or by post to the address below.",
+    "selfServiceIdentityTitle": "This broker wants to know more about your identity",
+    "selfServiceIdentityText": "After our standard answer, the broker asked for more details about your identity. What it wants is in its reply in the history below. You decide whether to give it; then answer the broker directly by e-mail and quote the reference from the subject.",
     "selfServiceEmail": "E-mail the broker",
     "statSelfService": "Form or post only",
     "selfServiceCount": "{count, plural, one {# broker accepts} other {# brokers accept}} only a form or a letter, which you can send yourself.",
-    "needsYouCount": "{count, plural, one {# broker is} other {# brokers are}} waiting for you because they ask for their form or the original authorisation.",
+    "needsYouCount": "{count, plural, one {# broker is} other {# brokers are}} waiting for you, for example because they ask for their form, proof of identity or the original authorisation.",
     "refusedTitle": "The broker refused the request",
     "refusedText": "We show you the answer as it is and do not repeat a refused request on our own, because a refusal may rest on a legal ground that a new request would not change. If you think the refusal does not apply, you can send the request again.",
     "refusedRepeat": "Send the request again",
@@ -594,7 +596,7 @@
     "reply_acknowledged": "Broker confirmed receipt",
     "reply_identity_requested": "Broker asked for identity proof, we answered with your authorisation",
     "request_identity_reply": "Identity answer sent",
-    "reply_identity_insisted": "Broker insists on identity proof, our team takes over",
+    "reply_identity_insisted": "Broker wants to know more about your identity, you can answer it yourself",
     "reply_form_required": "Broker asks for its form, you can file the request there yourself",
     "reply_authorization_original": "Broker asks for the original authorisation",
     "reply_review": "Reply with our team for review",

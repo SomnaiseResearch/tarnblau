@@ -104,7 +104,14 @@ export const LEGAL_SETTINGS: Record<string, LegalSetting> = {
 };
 
 /** Sections a legal text shows only when a feature is on (`<!-- if billing -->`). None of them is built yet. */
-export const LEGAL_FLAGS = ['billing', 'assisted.filing', 'drop', 'vsbg.willing', 'vsbg.notWilling'] as const;
+export const LEGAL_FLAGS = [
+  'billing',
+  'assisted.filing',
+  'drop',
+  'vsbg.willing',
+  'vsbg.notWilling',
+  'bfsg.exempt',
+] as const;
 
 /** The security log period the engine applies (FM_RETENTION_SECURITY_LOG_MONTHS), shown in the privacy notice. */
 const DEFAULT_SECURITY_LOG_MONTHS = '12';
@@ -131,6 +138,8 @@ export function legalSettings(locale: string): { values: Record<string, string |
   const vsbg = setting('FM_VSBG');
   if (vsbg === 'willing') flags.add('vsbg.willing');
   if (vsbg === 'not-willing') flags.add('vsbg.notWilling');
+  // The operator is a micro-enterprise in the sense of section 2 no. 17 BFSG and so exempt for services.
+  if (setting('FM_BFSG_EXEMPT') === '1') flags.add('bfsg.exempt');
   return { values, flags };
 }
 

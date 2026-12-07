@@ -66,6 +66,18 @@ Business identification number under Section 139c of the German Fiscal Code (AO)
 {{content.responsibleAddress}}
 <!-- endif -->
 
+<!-- if vsbg.notWilling -->
+## Consumer dispute resolution
+
+We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer dispute resolution body.
+<!-- endif -->
+
+<!-- if vsbg.willing -->
+## Consumer dispute resolution
+
+We are willing to take part in dispute resolution proceedings before the Universalschlichtungsstelle des Bundes, the German federal conciliation body for consumer disputes: {{vsbg.address}}, {{vsbg.website}}.
+<!-- endif -->
+
 ## Point of contact under Articles 11 and 12 DSA
 
 Authorities of the Member States, the European Commission, the European Board for Digital Services and users can reach us electronically at {{operator.email}}. Languages: German and English.

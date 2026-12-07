@@ -74,6 +74,7 @@ const SELF_SERVICE_TEXT = {
   assisted: { title: 'selfServiceTitle', text: 'selfServiceText' },
   form: { title: 'selfServiceFormTitle', text: 'selfServiceFormText' },
   original: { title: 'selfServiceOriginalTitle', text: 'selfServiceOriginalText' },
+  identity: { title: 'selfServiceIdentityTitle', text: 'selfServiceIdentityText' },
 } as const;
 
 /**
@@ -95,7 +96,7 @@ function SelfService({
       <h2 className="font-semibold">{t(text.title)}</h2>
       <p className="max-w-[70ch] text-sm leading-relaxed">{t(text.text)}</p>
       <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-        {reason === 'original' && removal.email ? (
+        {(reason === 'original' || reason === 'identity') && removal.email ? (
           <a href={`mailto:${removal.email}`} className="font-medium text-primary hover:underline">
             {t('selfServiceEmail')}
           </a>

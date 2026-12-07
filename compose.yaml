@@ -208,6 +208,7 @@ services:
       FM_VSBG: ${FM_VSBG:-}
       FM_VSBG_ADDRESS: ${FM_VSBG_ADDRESS:-}
       FM_VSBG_WEBSITE: ${FM_VSBG_WEBSITE:-}
+      FM_BFSG_EXEMPT: ${FM_BFSG_EXEMPT:-}
     tmpfs: ["/tmp:size=16m,mode=1777", "/app/apps/web/.next/cache:size=64m,uid=1000,gid=1000"]
     networks: [edge]
     depends_on:

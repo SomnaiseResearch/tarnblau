@@ -23,10 +23,10 @@ Wie unser Dienst die Anforderungen an die Barrierefreiheit erfüllt, beschreiben
 
 ## 2. Was der Dienst leistet
 
-Mit deiner Vollmacht machen wir deine Datenschutzrechte gegenüber Datenbrokern in deinem Namen geltend. Wir
+Mit deiner Bestätigung und Vollmacht übermitteln wir deine eigenen Datenschutzanträge in deinem Namen an Datenbroker und nehmen die Antworten für dich entgegen. Wir
 
-- schicken den Datenbrokern in unserem Katalog, die für dein Wohnsitzland relevant sind, Anträge: in EU und EWR Anträge auf Löschung (Art. 17 DSGVO), Widersprüche gegen Direktwerbung (Art. 21 DSGVO) und die Aufforderung, Empfänger zu nennen (Art. 19 DSGVO); anderswo die entsprechenden Anträge nach dem jeweils anwendbaren Recht;
-- geben in jedem Antrag die Angaben aus deinem Profil an, die der Datenbroker nach eigener Angabe braucht, um dich zu finden, und legen deine Vollmacht bei;
+- übermitteln den Datenbrokern in unserem Katalog, die für dein Wohnsitzland relevant sind, deine Anträge: in EU und EWR Anträge auf Löschung (Art. 17 DSGVO), Widersprüche gegen Direktwerbung (Art. 21 DSGVO) und die Aufforderung, Empfänger zu nennen (Art. 19 DSGVO); anderswo die entsprechenden Anträge nach dem jeweils anwendbaren Recht;
+- geben in jedem Antrag die Angaben aus deinem Profil an, die der Datenbroker nach eigener Angabe braucht, um dich zu finden, und legen deine unterschriebene Bestätigung und Vollmacht bei;
 - empfangen die Antworten und ordnen sie automatisch ein; Antworten, die sich nicht automatisch einordnen lassen, sieht sich unser Team an und ordnet sie ein oder leitet sie an dich weiter;
 - beantworten Rückfragen der Datenbroker zu deiner Identität in deinem Namen mit einem Standardschreiben; besteht ein Datenbroker auf einem Nachweis, sagen wir dir Bescheid;
 - schicken eine Erinnerung, wenn ein Datenbroker nicht innerhalb der gesetzlichen Frist oder, wo das Gesetz keine Frist vorsieht, innerhalb von 30 Tagen antwortet, und halten fest, wenn er auch auf die Erinnerung nicht antwortet;
@@ -36,7 +36,7 @@ Vor dem Start siehst du, welche Datenbroker wir anschreiben, und kannst einzelne
 
 Datenbroker, die Anträge nur über ein Formular auf ihrer Website oder per Post annehmen, zeigen wir dir in deinem Konto; bei ihnen reichen wir noch keine Anträge ein.
 
-Wir versenden in deinem Namen standardisierte Schreiben, deren Inhalt für alle Nutzer gleich ist und nur deine Angaben enthält. Wir prüfen nicht, ob dir im Einzelfall ein Anspruch zusteht oder ob die Antwort eines Datenbrokers rechtmäßig ist.
+Die Schreiben sind deine eigenen Erklärungen in Ich-Form. Ihr Inhalt ist für alle Nutzer gleich und enthält nur deine Angaben; wir übermitteln sie unverändert. Wir prüfen nicht, ob dir im Einzelfall ein Anspruch zusteht oder ob die Antwort eines Datenbrokers rechtmäßig ist, und beraten dich nicht rechtlich.
 
 Deine Anträge und die Antworten kannst du in deinem Konto verfolgen. Die Texte unserer Schreiben speichern wir 400 Tage nach ihrer Erstellung, die Texte der Antworten 180 Tage nach Eingang; Datum, Status und Ergebnis jedes Falls bleiben erhalten, solange dein Konto besteht.
 
@@ -49,7 +49,7 @@ Deine Anträge und die Antworten kannst du in deinem Konto verfolgen. Die Texte 
 - Zum Katalog gehören auch Auskunfteien. Sie dürfen Daten behalten, für die sie eine Rechtsgrundlage haben, und eine Löschung kann sich auf deine Bonitätsauskunft auswirken. Wir schreiben sie deshalb nur an, wenn du das bei der Einrichtung oder in den Einstellungen einschaltest; dort siehst du auch, welche es für dein Land gibt.
 - Manche Datenbroker verlangen etwas, das nur du liefern kannst, etwa die Bestätigung eines Links an deine E-Mail-Adresse oder eine eigenhändig unterschriebene Vollmacht. Dann sagen wir dir Bescheid; ohne deine Mitwirkung kann der Fall nicht weitergehen.
 - Die automatische Einordnung der Antworten kann sich irren. Hältst du eine Einordnung für falsch, schreib uns; dann prüft sie ein Mensch.
-- Wir erbringen keine Rechtsberatung und prüfen deinen Einzelfall nicht rechtlich. Wir vertreten dich nur, indem wir die in Abschnitt 2 genannten Schreiben versenden und Antworten entgegennehmen, und nicht vor Gerichten oder Behörden. Lehnt ein Datenbroker ab, kannst du dich an die zuständige Datenschutzaufsichtsbehörde, eine Verbraucherzentrale oder eine Rechtsanwältin oder einen Rechtsanwalt deiner Wahl wenden.
+- Wir erbringen keine Rechtsberatung und prüfen deinen Einzelfall nicht rechtlich. Wir übermitteln nur die in Abschnitt 2 genannten Schreiben und nehmen Antworten entgegen; vor Gerichten oder Behörden vertreten wir dich nicht. Lehnt ein Datenbroker ab, kannst du dich an die zuständige Datenschutzaufsichtsbehörde, eine Verbraucherzentrale oder eine Rechtsanwältin oder einen Rechtsanwalt deiner Wahl wenden.
 
 ## 4. Deine Pflichten
 
@@ -62,9 +62,9 @@ Du verpflichtest dich,
 - dein Passwort und deine Wiederherstellungscodes geheim zu halten;
 - den Dienst nicht zu missbrauchen, etwa durch automatisierte Zugriffe, durch Versuche, Sicherheitsmaßnahmen zu umgehen, oder durch Versuche, ihn zu überlasten.
 
-## 5. Die Vollmacht
+## 5. Bestätigung und Vollmacht
 
-Die Vollmacht ist Teil dieses Vertrags. Du unterschreibst sie, indem du deinen vollständigen Namen eintippst. Sie berechtigt uns, in deinem Namen die Anträge nach Abschnitt 2 zu stellen, auch über Webformulare der Datenbroker, Rückfragen dazu zu beantworten, nachzufassen und die Antworten entgegenzunehmen, einzuordnen und dir anzuzeigen. Sie berechtigt uns nicht, in deinem Namen Verträge zu schließen, Bedingungen von Datenbrokern anzunehmen, Erklärungen über Tatsachen abzugeben, die du nicht selbst bestätigt hast, Klagen zu erheben oder Beschwerden bei Behörden einzulegen. Wir nutzen sie nur zu diesen Zwecken und legen jedem Antrag eine Kopie bei.
+Die Bestätigung und Vollmacht ist Teil dieses Vertrags. Du unterschreibst sie mit deiner eigenen, auf dem Bildschirm gezeichneten Unterschrift und deinem vollständigen Namen; wer nicht auf dem Bildschirm zeichnen kann, unterschreibt durch Eingabe des Namens. Darin bestätigst du, dass die Anträge deine eigenen Erklärungen sind. Sie berechtigt uns, diese Anträge nach Abschnitt 2 in deinem Namen unverändert zu übermitteln, über Webformulare der Datenbroker nur, wenn du das im Einzelfall freigibst, die vorbereiteten Erinnerungen und Antworten auf Rückfragen zu übermitteln und die Antworten entgegenzunehmen, einzuordnen und dir anzuzeigen. Sie berechtigt uns nicht, in deinem Namen Verträge zu schließen, Bedingungen von Datenbrokern anzunehmen, Erklärungen über Tatsachen abzugeben, die du nicht selbst bestätigt hast, Klagen zu erheben oder Beschwerden bei Behörden einzulegen. Wir nutzen sie nur zu diesen Zwecken und legen jedem Antrag eine Kopie bei.
 
 Du kannst die Vollmacht jederzeit ohne Angabe von Gründen widerrufen, in den Einstellungen deines Kontos oder per E-Mail an {{operator.email}}. Sie endet außerdem, wenn der Vertrag endet, gleich aus welchem Grund, auch durch einen Widerruf des Vertrags oder die Löschung deines Kontos. Endet die Vollmacht, verschicken wir weder neue Anträge noch Erinnerungen oder Antworten auf Rückfragen und verfolgen offene Fälle nicht weiter; willst du sie fortführen, wende dich selbst an die Datenbroker. Bereits versandte Anträge lassen sich nicht zurückholen; die Datenbroker müssen sie weiterhin nach dem Gesetz bearbeiten. Antworten, die danach eingehen, zeigen wir dir in deinem Konto an, solange es besteht. Mit einer neuen Vollmacht kannst du neu starten.
 
