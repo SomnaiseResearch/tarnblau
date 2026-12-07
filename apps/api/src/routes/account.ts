@@ -1,7 +1,18 @@
-import { auditEvents, caseEvents, cases, messages, requests, sessions, users } from '@forget-me/db';
+import {
+  auditEvents,
+  authorizations,
+  brokerExclusions,
+  caseEvents,
+  cases,
+  messages,
+  requests,
+  sessions,
+  users,
+} from '@forget-me/db';
 import {
   audit,
-  currentAuthorization,
+  authorizationDocument,
+  authorizationSignedName,
   deleteOtherSessions,
   type InboundContent,
   listIdentifiers,
@@ -168,7 +179,13 @@ export const accountRoutes = new Hono<ApiEnv>()
     const requestRows = caseIds.length ? await db.select().from(requests).where(inArray(requests.caseId, caseIds)) : [];
     const eventRows = await db.select().from(caseEvents).where(eq(caseEvents.userId, user.id));
     const messageRows = await db.select().from(messages).where(eq(messages.userId, user.id));
-    const authorization = await currentAuthorization(db, user.id);
+    const authorizationRows = await db
+      .select()
+      .from(authorizations)
+      .where(eq(authorizations.userId, user.id))
+      .orderBy(authorizations.signedAt);
+    const sessionRows = await db.select().from(sessions).where(eq(sessions.userId, user.id));
+    const exclusionRows = await db.select().from(brokerExclusions).where(eq(brokerExclusions.userId, user.id));
     const auditRows = await db.select().from(auditEvents).where(eq(auditEvents.userId, user.id));
     await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.export' });
     const exported = {
@@ -179,6 +196,11 @@ export const accountRoutes = new Hono<ApiEnv>()
         createdAt: user.createdAt,
         emailVerifiedAt: user.emailVerifiedAt,
         twoFactor: !!user.totpEnabledAt,
+        weeklySummary: user.notifyDigest,
+        termsVersion: user.termsVersion,
+        termsAcceptedAt: user.termsAcceptedAt,
+        termsLocale: user.termsLocale,
+        adultConfirmedAt: user.adultConfirmedAt,
       },
       profile: profile && {
         name: profile.name,
@@ -188,14 +210,37 @@ export const accountRoutes = new Hono<ApiEnv>()
         status: profile.status,
         intervalMonths: profile.intervalMonths,
         includeNewBrokers: profile.includeNewBrokers,
+        optionalDetails: profile.optionalKinds,
+        activatedAt: profile.activatedAt,
+        nextCycleAt: profile.nextCycleAt,
       },
       identifiers: await listIdentifiers(db, vault, user.id),
-      authorization: authorization && {
-        id: authorization.id,
-        version: authorization.version,
-        signedAt: authorization.signedAt,
-        documentSha256: authorization.documentSha256,
-      },
+      // Every authorisation ever signed, revoked ones included, with the signed PDF (base64).
+      authorizations: await Promise.all(
+        authorizationRows.map(async (row) => ({
+          id: row.id,
+          version: row.version,
+          locale: row.locale,
+          signedName: await authorizationSignedName(vault, row),
+          scope: row.scope,
+          signedAt: row.signedAt,
+          revokedAt: row.revokedAt,
+          documentSha256: row.documentSha256,
+          pdfBase64: (await authorizationDocument(vault, row)).toString('base64'),
+        })),
+      ),
+      excludedBrokers: exclusionRows.map((row) => ({
+        brokerId: row.brokerId,
+        brokerName: brokerById.get(row.brokerId)?.name ?? row.brokerId,
+        createdAt: row.createdAt,
+      })),
+      sessions: sessionRows.map((row) => ({
+        stage: row.stage,
+        userAgent: row.userAgent,
+        createdAt: row.createdAt,
+        lastSeenAt: row.lastSeenAt,
+        expiresAt: row.expiresAt,
+      })),
       cases: caseRows.map((row) => ({
         ...row,
         brokerName: brokerById.get(row.brokerId)?.name ?? row.brokerId,
@@ -209,6 +254,12 @@ export const accountRoutes = new Hono<ApiEnv>()
           direction: row.direction,
           kind: row.kind,
           status: row.status,
+          messageId: row.messageIdHeader,
+          inReplyTo: row.inReplyTo,
+          recipientDomain: row.recipientDomain,
+          senderDomain: row.senderDomain,
+          provider: row.provider,
+          contentDigest: row.contentSha256,
           createdAt: row.createdAt,
           sentAt: row.sentAt,
           receivedAt: row.receivedAt,
@@ -217,7 +268,13 @@ export const accountRoutes = new Hono<ApiEnv>()
           contentPurgedAt: row.contentPurgedAt,
         })),
       ),
-      securityLog: auditRows.map((row) => ({ action: row.action, createdAt: row.createdAt })),
+      securityLog: auditRows.map((row) => ({
+        action: row.action,
+        actor: row.actor,
+        target: row.targetType ? { type: row.targetType, id: row.targetId } : null,
+        details: row.meta,
+        createdAt: row.createdAt,
+      })),
     };
     c.header('Content-Disposition', 'attachment; filename="forget-me-export.json"');
     return c.json(exported);

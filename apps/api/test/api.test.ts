@@ -359,6 +359,14 @@ describe('export and deletion', () => {
     expect(exported.body.account.email).toBe('leaving@example.org');
     expect(exported.body.profile.name).toEqual({ given: 'Lea', family: 'Ving', alternates: [] });
     expect(exported.body.identifiers).toEqual([]);
+    // Everything Art. 15 covers: terms and age confirmation, settings, sessions, the full security log.
+    expect(exported.body.account).toMatchObject({ termsVersion: TERMS_VERSION, weeklySummary: true });
+    expect(exported.body.profile.optionalDetails).toEqual([]);
+    expect(exported.body.authorizations).toEqual([]);
+    expect(exported.body.excludedBrokers).toEqual([]);
+    expect(exported.body.sessions.length).toBeGreaterThan(0);
+    expect(exported.body.sessions[0]).not.toHaveProperty('id');
+    expect(exported.body.securityLog.map((entry: { action: string }) => entry.action)).toContain('account.created');
 
     const userId = exported.body.cases.length === 0 ? (await client.call('GET', '/api/auth/session')).body.user.id : '';
     const deleted = await client.call('DELETE', '/api/account');

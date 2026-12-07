@@ -226,7 +226,7 @@ Rechnungen und Buchungsunterlagen bewahren wir für die in Abschnitt 20 genannte
 
 Du hast folgende Rechte:
 
-- **Auskunft** (Art. 15 DSGVO): In deinem Konto kannst du dein Profil, deine Anträge und Antworten sowie dein Sicherheitsprotokoll als JSON-Datei exportieren und deine Vollmacht als PDF herunterladen. Eine vollständige Kopie aller deiner Daten, auch solcher, die nicht im Export stehen, und die weiteren Informationen nach Art. 15 DSGVO bekommst du auf Anfrage an {{operator.email}}.
+- **Auskunft** (Art. 15 DSGVO): In deinem Konto kannst du alle Daten, die wir über dich speichern, als JSON-Datei exportieren: dein Konto und deine Einstellungen, dein Profil und deine Angaben, jede Vollmacht, die du unterschrieben hast (mit dem PDF), deine Anträge, Schreiben und Antworten mit ihren Daten, deine Sitzungen und dein Sicherheitsprotokoll. Die weiteren Informationen nach Art. 15 DSGVO bekommst du, oder wenn du den Export nicht nutzen kannst, auf Anfrage an {{operator.email}}.
 - **Berichtigung** (Art. 16 DSGVO): Deine Angaben kannst du in deinem Konto ändern.
 - **Löschung** (Art. 17 DSGVO): Du kannst dein Konto jederzeit löschen.
 - **Einschränkung der Verarbeitung** (Art. 18 DSGVO).

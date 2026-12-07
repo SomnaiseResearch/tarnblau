@@ -226,7 +226,7 @@ Invoices and accounting records are kept for the statutory periods described in 
 
 You have the following rights:
 
-- **Access** (Art. 15 GDPR): in your account you can export your profile, your requests and replies and your security log as a JSON file, and download your authorisation as a PDF. For a complete copy of all your data, including data not in the export, and for the further information under Art. 15 GDPR, write to {{operator.email}}.
+- **Access** (Art. 15 GDPR): in your account you can export all data we store about you as a JSON file: your account and settings, your profile and details, every authorisation you signed (with the PDF), your requests, letters and replies with their dates, your sessions and your security log. For the further information under Art. 15 GDPR, or if you cannot use the export, write to {{operator.email}}.
 - **Rectification** (Art. 16 GDPR): you can correct your details in your account.
 - **Erasure** (Art. 17 GDPR): you can delete your account at any time.
 - **Restriction of processing** (Art. 18 GDPR).
