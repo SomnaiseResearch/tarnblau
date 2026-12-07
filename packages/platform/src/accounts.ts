@@ -1,6 +1,15 @@
 import { randomInt } from 'node:crypto';
 import { normalizeEmail, uuidv7 } from '@tarnblau/core';
-import { auditEvents, type Db, oneTimeCodes, rateLimits, recoveryCodes, sessions, users } from '@tarnblau/db';
+import {
+  auditEvents,
+  type Db,
+  invitations,
+  oneTimeCodes,
+  rateLimits,
+  recoveryCodes,
+  sessions,
+  users,
+} from '@tarnblau/db';
 import {
   constantTimeEqual,
   decryptField,
@@ -300,6 +309,7 @@ export async function cleanupExpired(db: Db, now = new Date()): Promise<void> {
   await db.delete(sessions).where(lt(sessions.expiresAt, now));
   await db.delete(oneTimeCodes).where(lt(oneTimeCodes.expiresAt, new Date(now.getTime() - 86_400_000)));
   await db.delete(rateLimits).where(lt(rateLimits.windowStart, new Date(now.getTime() - 86_400_000)));
+  await db.delete(invitations).where(lt(invitations.expiresAt, now));
 }
 
 export type AuditAction =
@@ -327,6 +337,8 @@ export type AuditAction =
   | 'operator.viewed-message'
   | 'operator.assigned-message'
   | 'operator.abuse-lookup'
+  | 'operator.invited'
+  | 'operator.revoked-invitation'
   | 'operator.removed-identifier'
   | 'operator.revoked-authorization'
   | 'operator.paused-broker';

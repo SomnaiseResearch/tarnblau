@@ -126,10 +126,11 @@ following, and have a lawyer review the result:
   as a micro-enterprise, and complete the accessibility statement with the result of an accessibility check.
 - **Legal services.** If you file requests for people other than yourself, your family, neighbours or people close to
   you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first. Until then,
-  public sign-up stays closed in production; `TB_PUBLIC_SIGNUP=1` opens it. For a private instance, list the
-  addresses that may still join in `TB_SIGNUP_ALLOWLIST` and send them the invitation link `/de/registrieren?invite`
-  (`/en/signup?invite`); the public sign-up page keeps saying that sign-up is closed, and any other address gets the
-  usual answer but no account and no mail. Empty the list once everybody has joined.
+  public sign-up stays closed in production; `TB_PUBLIC_SIGNUP=1` opens it. For a private instance, invite people
+  from the admin console (see [Operators and admins](#operators-and-admins)), or list the addresses that may still
+  join in `TB_SIGNUP_ALLOWLIST`, and send them the invitation link `/de/registrieren?invite` (`/en/signup?invite`);
+  the public sign-up page keeps saying that sign-up is closed, and any other address gets the usual answer but no
+  account and no mail. Empty the list once everybody has joined.
 - **Changes to the terms.** The terms promise an e-mail at least six weeks before a change takes effect and, for
   changes that need consent, a question at the next sign-in. Send that e-mail yourself; the consent question is not
   built yet, so change the terms only in ways that do not need consent until it is. The accepted version is stored
@@ -435,13 +436,19 @@ the inbound service matches it within a minute.
 | `TB_MTA_STS_MODE`, `TB_MTA_STS_MAX_AGE` | `testing`, `86400` | MTA-STS policy |
 | `TB_IMAP_AFTER_INGEST` | `delete` | `move` keeps stored replies in the `Processed` folder |
 
-## Operators
+## Operators and admins
 
-Make a user an operator to see the review console:
+Make a user an operator to see the review console, or an admin to also invite people:
 
 ```console
 docker compose exec postgres psql -U tarnblau -d tarnblau -c "update users set role = 'operator' where id = '<user id>';"
+docker compose exec postgres psql -U tarnblau -d tarnblau -c "update users set role = 'admin' where id = '<user id>';"
 ```
+
+While public sign-up is closed, an admin invites people in the console: enter the address, copy the sign-up link
+and send it yourself. Only that address can sign up through it; the service sends no invitation mail. The address is
+stored encrypted with the system key and deleted once the account is confirmed, or after 30 days. Invitations work
+next to `TB_SIGNUP_ALLOWLIST`, which needs a restart for every change.
 
 ## Backups and restores
 

@@ -3,14 +3,18 @@ import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, profile
 import {
   AccountError,
   audit,
+  createInvitation,
   encryptContent,
   findIdentifierHolders,
   type IdentifierInput,
+  INVITATION_DAYS,
   type InboundContent,
+  listInvitations,
   messageContent,
   QUEUES,
   removeIdentifier,
   revokeAuthorization,
+  revokeInvitation,
 } from '@tarnblau/platform';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
@@ -336,6 +340,35 @@ export const adminRoutes = new Hono<ApiEnv>()
       .from(messages)
       .where(and(eq(messages.direction, 'inbound'), or(eq(messages.status, 'review'), isNotNull(messages.lastError))));
     return c.json({ queues, cases: caseCounts, repliesInReview: review[0]?.n ?? 0 });
+  })
+  // Invitations while public sign-up is closed: admins only. The audit log notes who invited, not whom.
+  .get('/invitations', requireRole('admin'), async (c) => {
+    const { db, vault, now } = c.get('deps');
+    return c.json({ invitations: await listInvitations(db, vault, now()), days: INVITATION_DAYS });
+  })
+  .post('/invitations', requireRole('admin'), async (c) => {
+    const input = await body(c, z.object({ email: z.string().trim().min(3).max(254), locale: z.enum(['de', 'en']) }));
+    const { db, vault, now } = c.get('deps');
+    const user = c.get('user');
+    try {
+      const invitation = await createInvitation(db, vault, { ...input, invitedBy: user.id, now: now() });
+      await audit(db, { userId: null, actor: 'operator', actorId: user.id, action: 'operator.invited' });
+      return c.json({ invitation }, 201);
+    } catch (error) {
+      if (error instanceof AccountError && (error.code === 'invalid-email' || error.code === 'email-taken')) {
+        throw new ApiError(422, error.code);
+      }
+      throw error;
+    }
+  })
+  .delete('/invitations/:id', requireRole('admin'), async (c) => {
+    const id = z.uuid().safeParse(c.req.param('id'));
+    if (!id.success) throw new ApiError(404, 'not-found');
+    const { db } = c.get('deps');
+    if (!(await revokeInvitation(db, id.data))) throw new ApiError(404, 'not-found');
+    const user = c.get('user');
+    await audit(db, { userId: null, actor: 'operator', actorId: user.id, action: 'operator.revoked-invitation' });
+    return c.json({ ok: true });
   });
 
 /** An inbound mail that matched no request; anything else is not the operator's to read here. */

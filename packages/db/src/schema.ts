@@ -90,6 +90,20 @@ export const sessions = pgTable(
   (t) => [index('sessions_user_idx').on(t.userId), index('sessions_expiry_idx').on(t.expiresAt)],
 );
 
+/**
+ * Invitations an admin gives while public sign-up is closed: only the invited address may sign up. The address is
+ * kept encrypted with the system key plus a blind index; the row goes once the account is verified or it expires.
+ */
+export const invitations = pgTable('invitations', {
+  id: uuid('id').primaryKey(),
+  emailIndex: bytea('email_index').notNull().unique(),
+  emailEnc: bytea('email_enc').notNull(),
+  locale: text('locale').notNull().default('en'),
+  invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  expiresAt: at('expires_at').notNull(),
+});
+
 export const oneTimeCodes = pgTable(
   'one_time_codes',
   {

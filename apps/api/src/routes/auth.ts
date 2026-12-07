@@ -5,11 +5,14 @@ import {
   addIdentifier,
   audit,
   consumeCode,
+  consumeInvitation,
   createSession,
   createUser,
   deleteOtherSessions,
   deleteSession,
   findUserByEmail,
+  hasOpenInvitations,
+  isInvited,
   issueCode,
   loadProfile,
   MFA_STAGE_MS,
@@ -53,9 +56,10 @@ async function startSession(c: Context<ApiEnv>, user: typeof users.$inferSelect)
 /** Sign-up, verification, sign-in with optional TOTP, password reset. Responses never reveal whether an account exists. */
 export const authRoutes = new Hono<ApiEnv>()
   .post('/signup', async (c) => {
-    const { config: settings } = c.get('deps');
-    // A private instance closes public sign-up and may list the addresses that can still join.
-    if (!publicSignup(settings) && settings.TB_SIGNUP_ALLOWLIST.size === 0) throw new ApiError(403, 'signup-closed');
+    const { config: settings, db, vault, now } = c.get('deps');
+    // A private instance closes public sign-up; listed addresses (TB_SIGNUP_ALLOWLIST) and invited ones can still join.
+    const closed = !publicSignup(settings) && settings.TB_SIGNUP_ALLOWLIST.size === 0;
+    if (closed && !(await hasOpenInvitations(db, now()))) throw new ApiError(403, 'signup-closed');
     const input = await body(
       c,
       z.object({ email, password, locale, acceptTerms: z.literal(true), adult: z.literal(true) }),
@@ -64,9 +68,10 @@ export const authRoutes = new Hono<ApiEnv>()
     await limit(c, 'signup-email', emailKey(c, input.email), 3, 3600);
     const problem = passwordProblem(input.password, [input.email.split('@')[0] ?? '']);
     if (problem) throw new ApiError(422, `password-${problem}`);
-    // Any other address gets the usual answer and no mail, so the list cannot be probed.
-    if (!mayCreateAccount(settings, input.email)) return c.json({ status: 'verification-sent' }, 202);
-    const { db, vault, config } = c.get('deps');
+    // Any other address gets the usual answer and no mail, so the list and the invitations cannot be probed.
+    const admitted = mayCreateAccount(settings, input.email) || (await isInvited(db, vault, input.email, now()));
+    if (!admitted) return c.json({ status: 'verification-sent' }, 202);
+    const { config } = c.get('deps');
     try {
       const user = await createUser(db, vault, {
         email: input.email,
@@ -112,6 +117,8 @@ export const authRoutes = new Hono<ApiEnv>()
       await db.update(users).set({ emailVerifiedAt: now(), updatedAt: now() }).where(eq(users.id, user.id));
       await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.verified' });
     }
+    // The account exists and its address is confirmed: an invitation for it is used up.
+    await consumeInvitation(db, vault, input.email);
     const stage = await startSession(c, { ...user, emailVerifiedAt: now() });
     return c.json({ status: stage === 'mfa' ? 'mfa-required' : 'signed-in' });
   })

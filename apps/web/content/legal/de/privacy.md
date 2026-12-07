@@ -59,6 +59,8 @@ Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil wir diese Daten brauchen, u
 
 Du bist nicht verpflichtet, diese Daten anzugeben. Ohne E-Mail-Adresse und Passwort können wir aber kein Konto anlegen.
 
+**Einladungen.** Solange die Registrierung geschlossen ist, können wir Personen einladen. Dafür speichern wir die E-Mail-Adresse der eingeladenen Person verschlüsselt, dazu einen mit einem geheimen Schlüssel gebildeten Prüfwert, damit sich nur diese Adresse registrieren kann. Die Adresse erhalten wir von dir selbst oder von jemandem, der dich einladen möchte. Den Link zur Registrierung geben wir dir persönlich; dieser Dienst verschickt keine Einladungen per E-Mail. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist, den Dienst zunächst nur eingeladenen Personen zu öffnen.
+
 ## 5. Dein Profil
 
 Die Angaben, mit denen Datenbroker dich finden können, trägst du einmal ein. Wir verwenden sie für alle deine Anträge:
@@ -201,6 +203,7 @@ Die Angemessenheitsbeschlüsse listet die Kommission unter https://commission.eu
 ## 14. Speicherdauer
 
 - Einträge der Ratenbegrenzung: ein Tag.
+- Einladungen: Die Adresse einer eingeladenen Person löschen wir, sobald sie ihr Konto bestätigt hat, sonst nach 30 Tagen.
 - Registrierungen, die nie bestätigt werden: werden nach 7 Tagen gelöscht. E-Mail-Adressen, die du hinzufügst, aber nie bestätigst: werden nach 30 Tagen gelöscht.
 - Sitzungen: werden mit Ablauf gelöscht. Einmalcodes: einen Tag nach Ablauf.
 - Konto-E-Mails: Den Inhalt entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort.
@@ -232,7 +235,7 @@ Rechnungen und Buchungsunterlagen bewahren wir für die in Abschnitt 20 genannte
 
 - **Art. 6 Abs. 1 lit. b DSGVO:** alles, was nötig ist, um den von dir gewünschten Dienst zu erbringen, darunter Konto, Profil, Vollmacht, Anträge, Antworten und die wöchentliche Zusammenfassung.
 - **Art. 6 Abs. 1 lit. c DSGVO:** Verarbeitungen, zu denen uns eine rechtliche Pflicht zwingt, etwa die Beantwortung von Anfragen nach dem Datenschutzrecht, die Bestätigung nach einer Kontolöschung und die Aufbewahrung von Buchungsunterlagen.
-- **Art. 6 Abs. 1 lit. f DSGVO:** Zugriffsprotokolle, Ratenbegrenzung, Sicherheitsprotokoll, Sicherheitshinweise, Protokollierung der Teamzugriffe, Nachrichten, die nicht dein Konto betreffen, und Daten anderer Personen in Antworten der Broker (Abschnitt 19). Unsere berechtigten Interessen sind ein sicherer und verfügbarer Dienst, das Verhindern und Aufklären von Missbrauch, die Beantwortung von Nachrichten sowie die Bearbeitung und Dokumentation der Anträge unserer Nutzer.
+- **Art. 6 Abs. 1 lit. f DSGVO:** Einladungen, Zugriffsprotokolle, Ratenbegrenzung, Sicherheitsprotokoll, Sicherheitshinweise, Protokollierung der Teamzugriffe, Nachrichten, die nicht dein Konto betreffen, und Daten anderer Personen in Antworten der Broker (Abschnitt 19). Unsere berechtigten Interessen sind die schrittweise Öffnung des Dienstes für eingeladene Personen, ein sicherer und verfügbarer Dienst, das Verhindern und Aufklären von Missbrauch, die Beantwortung von Nachrichten sowie die Bearbeitung und Dokumentation der Anträge unserer Nutzer.
 - **Art. 9 Abs. 2 lit. f DSGVO:** besondere Kategorien personenbezogener Daten in Antworten der Broker (Abschnitt 8).
 - **Art. 49 Abs. 1 lit. a DSGVO:** Anträge an Broker in Ländern ohne Angemessenheitsbeschluss, wenn du ausdrücklich eingewilligt hast (Abschnitt 13).
 

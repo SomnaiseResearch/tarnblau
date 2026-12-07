@@ -14,10 +14,13 @@ import {
 import { visibleText } from '@tarnblau/mail/testing';
 import {
   addIdentifier,
+  createInvitation,
+  createUser,
   digestUnsubscribeUrl,
   encryptContent,
   findUserByEmail,
   type InboundContent,
+  isInvited,
   memoryLogger,
   messageContent,
   type OutboundContent,
@@ -136,12 +139,17 @@ describe('sign-up on a private instance', () => {
       now: () => clock,
       trustProxy: true,
     });
-    return (email: string, password = 'lange sichere passphrase') =>
-      instance.request('/api/auth/signup', {
+    const post = (path: string, payload: object) =>
+      instance.request(path, {
         method: 'POST',
         headers: { origin, 'content-type': 'application/json', 'x-forwarded-for': `198.51.100.${ip++}` },
-        body: JSON.stringify({ ...consent, email, password, locale: 'de' }),
+        body: JSON.stringify(payload),
       });
+    const signup = (email: string, password = 'lange sichere passphrase') =>
+      post('/api/auth/signup', { ...consent, email, password, locale: 'de' });
+    return Object.assign(signup, {
+      verify: (email: string, code: string) => post('/api/auth/verify', { email, code }),
+    });
   }
 
   it('is closed without an allowlist', async () => {
@@ -163,6 +171,26 @@ describe('sign-up on a private instance', () => {
     expect((await lastMail()).to).toEqual(['eingeladen@example.org']);
     // A weak password is refused for listed and unlisted addresses alike.
     expect((await signup('fremd@example.org', '12345678')).status).toBe(422);
+  });
+
+  it('lets an invited address join without an allowlist and uses the invitation up once verified', async () => {
+    const host = await createUser(t.db, t.vault, {
+      email: 'gastgeber@example.org',
+      password: 'x'.repeat(16),
+      locale: 'de',
+    });
+    await createInvitation(t.db, t.vault, { email: 'gast@example.org', locale: 'de', invitedBy: host.id, now: clock });
+    const signup = privateApp([]);
+    expect((await signup('Gast@example.org')).status).toBe(202);
+    expect(await findUserByEmail(t.db, t.vault, 'gast@example.org')).not.toBeNull();
+    const code = await lastCode();
+    const stranger = await signup('ungeladen@example.org');
+    expect(await stranger.json()).toEqual({ status: 'verification-sent' });
+    expect(await findUserByEmail(t.db, t.vault, 'ungeladen@example.org')).toBeNull();
+    expect((await signup.verify('gast@example.org', code)).status).toBe(200);
+    expect(await isInvited(t.db, t.vault, 'gast@example.org', clock)).toBe(false);
+    // With no invitation open, the private instance is closed again.
+    expect((await signup('spaeter@example.org')).status).toBe(403);
   });
 });
 

@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getPathname } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
+import { useSession } from './hooks';
 import { CaseBadge } from './status-badge';
 
 interface Review {
@@ -195,6 +197,7 @@ function UnmatchedPanel({ id, onDone }: { id: string; onDone: () => void }) {
  */
 export function Admin() {
   const t = useTranslations('admin');
+  const { data: session } = useSession();
   const { data, mutate } = useSWR<Review>('/api/admin/review', fetcher, { refreshInterval: 30_000 });
   const [open, setOpen] = useState<string | null>(null);
   const [mail, setMail] = useState<string | null>(null);
@@ -270,11 +273,120 @@ export function Admin() {
               </ul>
             </section>
           ) : null}
+          {session?.user.role === 'admin' ? <Invitations /> : null}
           <AbuseReport />
           <CatalogHealth />
         </div>
       </div>
     </div>
+  );
+}
+
+interface InvitationItem {
+  id: string;
+  email: string;
+  locale: 'de' | 'en';
+  createdAt: string;
+  expiresAt: string;
+}
+
+/**
+ * Invitations while public sign-up is closed (admins only): the admin enters an address, copies the sign-up link and
+ * sends it personally; the service sends no invitation mail. Only that address can sign up through the link.
+ */
+function Invitations() {
+  const t = useTranslations('admin');
+  const locale = useLocale() as 'de' | 'en';
+  const format = useFormatter();
+  const message = useErrorMessage();
+  const { data, mutate } = useSWR<{ invitations: InvitationItem[]; days: number }>('/api/admin/invitations', fetcher);
+  const [email, setEmail] = useState('');
+  const [language, setLanguage] = useState<'de' | 'en'>(locale);
+  const [busy, setBusy] = useState(false);
+  const link = (item: InvitationItem) =>
+    `${window.location.origin}${getPathname({ locale: item.locale, href: '/signup' })}?invite`;
+  const copy = (item: InvitationItem) =>
+    void navigator.clipboard.writeText(link(item)).then(
+      () => toast(t('inviteCopied')),
+      () => toast(link(item)),
+    );
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-5 text-sm">
+      <h2 className="font-semibold">{t('invitesTitle')}</h2>
+      <p className="text-xs text-muted-foreground">{t('invitesLead', { days: data?.days ?? 30 })}</p>
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setBusy(true);
+          void api('/api/admin/invitations', { body: { email, locale: language } })
+            .then(async () => {
+              setEmail('');
+              await mutate();
+              toast(t('inviteCreated'));
+            })
+            .catch((error) => toast(message(error)))
+            .finally(() => setBusy(false));
+        }}
+      >
+        <Input
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="name@example.org"
+          aria-label={t('inviteEmail')}
+          className="min-w-0 flex-1"
+        />
+        <Select value={language} onValueChange={(next) => setLanguage(next as 'de' | 'en')}>
+          <SelectTrigger className="w-20" aria-label={t('inviteLanguage')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="de">DE</SelectItem>
+            <SelectItem value="en">EN</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button type="submit" disabled={busy || !email.trim()}>
+          {t('invite')}
+        </Button>
+      </form>
+      {data?.invitations.length ? (
+        <ul className="divide-y rounded-lg border">
+          {data.invitations.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <span className="min-w-0">
+                <span className="block truncate font-medium" title={item.email}>
+                  {item.email}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {item.locale.toUpperCase()} ·{' '}
+                  {t('inviteUntil', { date: format.dateTime(new Date(item.expiresAt), { dateStyle: 'medium' }) })}
+                </span>
+              </span>
+              <span className="flex shrink-0 gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => copy(item)}>
+                  {t('inviteCopy')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    void api(`/api/admin/invitations/${item.id}`, { method: 'DELETE' })
+                      .then(() => mutate())
+                      .catch((error) => toast(message(error)))
+                  }
+                >
+                  {t('inviteRevoke')}
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">{t('invitesEmpty')}</p>
+      )}
+    </section>
   );
 }
 
