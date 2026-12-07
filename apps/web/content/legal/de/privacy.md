@@ -1,7 +1,7 @@
 ---
 title: Datenschutzhinweise
 description: Diese Hinweise erklären, wie wir personenbezogene Daten auf dieser Website, in deinem Konto und bei Anträgen an Datenbroker in deinem Namen verarbeiten.
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 ## 1. Verantwortlicher
@@ -15,9 +15,15 @@ E-Mail: {{operator.email}}
 Weitere Angaben zu uns findest du im [Impressum](/de/impressum).
 
 <!-- if operator.dpo -->
-Datenschutzbeauftragter: {{operator.dpo}}
+Datenschutzbeauftragte oder Datenschutzbeauftragter: {{operator.dpo}}. Mit allen Fragen zu deinen Daten kannst du dich direkt dorthin wenden.
+<!-- endif -->
 
-[Operator: Die Zeile zum Datenschutzbeauftragten streichen, wenn keiner benannt ist, und prüfen, ob eine Pflicht zur Benennung besteht (Art. 37 DSGVO, § 38 BDSG).]
+<!-- if operator.ukRepresentative -->
+Vertreter im Vereinigten Königreich (Art. 27 UK GDPR): {{operator.ukRepresentative}}
+<!-- endif -->
+
+<!-- if operator.chRepresentative -->
+Vertreter in der Schweiz (Art. 14 DSG): {{operator.chRepresentative}}
 <!-- endif -->
 
 Diese Hinweise gelten für den Dienst {{brand}} unter {{origin}}. {{brand}} ist freie Software unter der Apache License 2.0. Wer eine eigene Instanz betreibt, ist dafür selbst Verantwortlicher und muss diese Hinweise anpassen.
@@ -26,14 +32,14 @@ Diese Hinweise gelten für den Dienst {{brand}} unter {{origin}}. {{brand}} ist 
 
 - Wir verarbeiten deine Daten, um in deinem Namen Datenschutzanträge an Datenbroker zu schicken und den Dienst sicher zu betreiben.
 - Diese Website hat keine Analyse, kein Tracking und keine Werbung. Deine Daten verkaufen wir nicht.
-- Dein Profil, deine Vollmacht und die Antworten der Datenbroker speichern wir verschlüsselt, mit einem Schlüssel, der nur dir gehört.
-- Du kannst alle deine Daten jederzeit exportieren oder löschen.
+- Dein Profil, deine Vollmacht und die Antworten der Datenbroker sind mit einem Datenschlüssel verschlüsselt, der nur für dein Konto verwendet wird. Einige Angaben bleiben lesbar, damit der Dienst arbeiten kann, etwa dein Land und welche Broker deine Fälle betreffen (siehe Abschnitt 11).
+- Du kannst deine Daten jederzeit exportieren und dein Konto jederzeit löschen.
 
 ## 3. Besuch der Website
 
 Diese Website verwendet keine Analyse, kein Tracking, keine Werbung und keine Skripte oder Schriften von Dritten. Die Schriften hosten wir selbst.
 
-**Sitzungscookie.** Das einzige Cookie ist das Sitzungscookie, das wir nach deiner Anmeldung setzen. Es hält dich angemeldet und ist als HttpOnly markiert, Skripte auf der Seite können es also nicht lesen. Es enthält ein Sitzungstoken, von dem wir nur einen Prüfwert speichern. Das Speichern und Auslesen dieses Cookies ist unbedingt erforderlich, um den von dir gewünschten Dienst bereitzustellen, und braucht deshalb keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Die damit verbundene Verarbeitung beruht auf Art. 6 Abs. 1 lit. b DSGVO.
+**Sitzungscookie.** Das einzige Cookie ist das Sitzungscookie, das wir setzen, sobald du dich anmeldest. Solange der zweite Faktor noch aussteht, gilt es höchstens 10 Minuten, danach 14 Tage ab der Anmeldung. Es ist als HttpOnly markiert, Skripte auf der Seite können es also nicht lesen. Es enthält ein Sitzungstoken, von dem wir nur einen Prüfwert speichern. Das Speichern und Auslesen ist unbedingt erforderlich, damit wir dir die von dir ausdrücklich gewünschte Anmeldung in deinem Konto bereitstellen können, und braucht deshalb keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Die damit verbundene Verarbeitung beruht auf Art. 6 Abs. 1 lit. b DSGVO.
 
 **Zugriffsprotokolle.** Beim Besuch der Website sendet dein Browser technische Daten, etwa deine IP-Adresse, die aufgerufene Seite, den Zeitpunkt des Abrufs und die Browserkennung (User-Agent). Unser Reverse Proxy oder unser Hosting-Anbieter kann diese Daten in Zugriffsprotokollen speichern. [Operator: Prüfen, welche Daten Reverse Proxy und Hosting-Anbieter protokollieren, und diese Aufzählung anpassen.] Diese Protokolle dienen nur dazu, den Dienst sicher zu betreiben und Angriffe zu erkennen und abzuwehren. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist ein sicherer und stabiler Dienst. Die Anwendung selbst speichert keine IP-Adressen.
 
@@ -41,11 +47,11 @@ Diese Website verwendet keine Analyse, kein Tracking, keine Werbung und keine Sk
 
 Für dein Konto verarbeiten wir:
 
-- deine E-Mail-Adresse, verschlüsselt gespeichert, dazu einen mit einem geheimen Schlüssel gebildeten Prüfwert, über den wir dein Konto bei der Anmeldung finden;
+- deine E-Mail-Adresse, verschlüsselt gespeichert, dazu einen mit einem geheimen Schlüssel gebildeten Prüfwert, über den wir dein Konto bei der Anmeldung finden. Diese Adresse übernehmen wir auch als bestätigte E-Mail-Adresse in dein Profil und verwenden sie in Anträgen an Broker, die eine E-Mail-Adresse brauchen (siehe Abschnitte 5 und 7);
 - dein Passwort, nur als scrypt-Hash und nie im Klartext;
 - deine Spracheinstellung;
 - wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel für deine Authenticator-App (TOTP), verschlüsselt gespeichert, und deine Wiederherstellungscodes, nur als Prüfwerte;
-- deine Sitzungen: einen Prüfwert des Sitzungstokens, eine gekürzte Browserkennung (User-Agent) und die Zeitpunkte, zu denen die Sitzung begonnen hat und zuletzt genutzt wurde. Eine Sitzung endet nach 14 Tagen ohne Nutzung, spätestens nach 30 Tagen;
+- deine Sitzungen: einen Prüfwert des Sitzungstokens, eine gekürzte Browserkennung (User-Agent) und die Zeitpunkte, zu denen die Sitzung begonnen hat und zuletzt genutzt wurde. Eine Sitzung endet spätestens 14 Tage nach der Anmeldung;
 - Einmalcodes, die wir dir per E-Mail schicken, etwa zur Bestätigung einer E-Mail-Adresse. Wir speichern sie nur als Prüfwerte; sie verfallen nach 15 Minuten;
 - ein Sicherheitsprotokoll mit Ereignissen in deinem Konto, ohne Inhalte deiner Daten.
 
@@ -57,7 +63,7 @@ Du bist nicht verpflichtet, diese Daten anzugeben. Ohne E-Mail-Adresse und Passw
 
 Die Angaben, mit denen Datenbroker dich finden können, trägst du einmal ein. Wir verwenden sie für alle deine Anträge:
 
-- deinen vollständigen Namen und, optional, weitere Namen wie frühere Namen;
+- deinen vollständigen Namen;
 - dein Wohnsitzland;
 - optional dein Geburtsdatum;
 - E-Mail-Adressen, die du jeweils per Code bestätigst, bevor wir sie verwenden;
@@ -66,9 +72,9 @@ Die Angaben, mit denen Datenbroker dich finden können, trägst du einmal ein. W
 - optional Links zu Einträgen, die deine Daten zeigen;
 - optional die Werbe-IDs deiner Mobilgeräte.
 
-Alle Profildaten sind mit einem Datenschlüssel verschlüsselt, der nur dir gehört (Envelope Encryption mit AES-256-GCM). Dieser Datenschlüssel ist seinerseits mit einem Hauptschlüssel verschlüsselt, der nicht in der Datenbank liegt.
+Dein Name, dein Geburtsdatum und deine Kontaktdaten sind mit einem Datenschlüssel verschlüsselt, der nur für dein Konto verwendet wird (Envelope Encryption mit AES-256-GCM). Unser Schlüsseldienst verwahrt diesen Datenschlüssel und schützt ihn mit einem Hauptschlüssel, der nicht in der Datenbank liegt. Dein Wohnsitzland und ob du in Kalifornien wohnst, speichern wir unverschlüsselt, weil wir damit die Broker auswählen.
 
-Wir verwenden dein Profil, um deine Anträge zu erstellen und zu verschicken. Jeder Datenbroker erhält nur die Angaben, die er braucht, um dich zu finden (siehe Abschnitt 7). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+Wir verwenden dein Profil, um deine Anträge zu erstellen und zu verschicken. Jeder Datenbroker erhält die Angaben, die er nach eigener Angabe zur Zuordnung braucht, und, wo er angibt, dass sie helfen, weitere Angaben, die du eingetragen hast (siehe Abschnitt 7). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
 
 Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO), etwa Gesundheitsdaten, fragen wir nicht ab.
 
@@ -78,25 +84,39 @@ Du bist nicht verpflichtet, diese Angaben zu machen. Ohne sie können wir aber k
 
 Damit wir in deinem Namen handeln können, unterschreibst du eine Vollmacht, indem du deinen vollständigen Namen eintippst. Wir speichern:
 
-- die unterschriebene Vollmacht als verschlüsseltes PDF. Sie enthält deinen Namen, dein Land, den Zeitpunkt der Unterschrift und eine Referenz, aber keine Kontaktdaten;
+- die unterschriebene Vollmacht als verschlüsseltes PDF. Sie enthält deinen Namen, dein Wohnsitzland, den Zeitpunkt der Unterschrift, eine Referenz und unsere Angaben als Bevollmächtigter, aber keine deiner Kontaktdaten;
 - den eingetippten Namen, den Zeitpunkt der Unterschrift und die Version des Vollmachtstextes;
 - eine SHA-256-Prüfsumme des Dokuments, an der sich erkennen lässt, ob es verändert wurde.
 
 Jeder Datenbroker erhält das PDF zusammen mit dem Antrag als Nachweis, dass wir in deinem Auftrag handeln. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Die Unterschrift ist freiwillig, ohne Vollmacht können wir aber keine Anträge stellen.
 
-Du kannst die Vollmacht jederzeit in den Einstellungen deines Kontos widerrufen. Danach verschicken wir keine neuen Anträge. Bereits versandte Anträge lassen sich nicht zurückholen.
+Du kannst die Vollmacht jederzeit widerrufen, in den Einstellungen deines Kontos oder per E-Mail an {{operator.email}}. Danach verschicken wir keine neuen Anträge, Erinnerungen oder Antworten auf Rückfragen mehr und stoppen Schreiben, die noch nicht verschickt sind. Bereits versandte Anträge lassen sich nicht zurückholen. Antworten darauf erreichen uns weiterhin; wir speichern und ordnen sie wie in Abschnitt 8 beschrieben ein, damit du das Ergebnis siehst. Dein Profil bleibt in deinem Konto, bis du es löschst. Willst du nur eine Pause, kannst du deine Anträge stattdessen in den Einstellungen pausieren: Dann verschicken wir nichts, bis du sie fortsetzt.
 
 ## 7. Anträge an Datenbroker
 
-Auf Grundlage deiner Vollmacht schicken wir den Datenbrokern in unserem Katalog, die für dein Wohnsitzland relevant sind:
+Auf Grundlage deiner Vollmacht schreiben wir die Datenbroker in unserem Katalog an, die für dein Wohnsitzland relevant sind. Was wir schicken, hängt davon ab, wo du wohnst:
 
-- einen Antrag auf Löschung (Art. 17 DSGVO);
-- einen Widerspruch gegen die Nutzung deiner Daten für Direktwerbung (Art. 21 DSGVO);
-- die Aufforderung, die Empfänger zu nennen, denen deine Daten offengelegt wurden (Art. 19 DSGVO).
+- in EU und EWR: einen Antrag auf Löschung (Art. 17 DSGVO), einen Widerspruch gegen die Nutzung deiner Daten für Direktwerbung (Art. 21 DSGVO) und die Aufforderung, die Empfänger deiner Daten zu nennen (Art. 19 DSGVO);
+- im Vereinigten Königreich: dieselben Anträge nach der UK GDPR;
+- in der Schweiz: ein Löschbegehren und einen Widerspruch nach dem Datenschutzgesetz;
+- in Kalifornien: einen Antrag, deine Daten zu löschen und nicht mehr zu verkaufen oder weiterzugeben, nach dem California Consumer Privacy Act (CCPA);
+- anderswo: einen Antrag, deine Daten zu löschen und nicht mehr zu verkaufen oder für Werbung zu nutzen, den der Broker nach dem für ihn geltenden Recht bearbeitet.
 
-Jeder Datenbroker erhält nur die Angaben aus deinem Profil, die er braucht, um dich zu finden, und dazu das PDF der Vollmacht. Wir verschicken die Anträge per E-Mail. Jedes Schreiben hat eine eigene Antwortadresse, damit Antworten dem richtigen Fall zugeordnet werden.
+Jeder Datenbroker erhält die in Abschnitt 5 beschriebenen Angaben aus deinem Profil und dazu das PDF der Vollmacht. Wir schreiben in der Sprache des Brokers, wenn wir ein Schreiben in dieser Sprache haben, sonst auf Englisch. Wir verschicken die Anträge per E-Mail. Jedes Schreiben hat eine eigene Antwortadresse, damit Antworten dem richtigen Fall zugeordnet werden.
 
-Antwortet ein Datenbroker nicht innerhalb der gesetzlichen Frist (in der Regel ein Monat, Art. 12 Abs. 3 DSGVO), schicken wir eine Erinnerung. Alle zwei, drei oder sechs Monate, wie du es wählst, wiederholen wir die Anträge.
+Antwortet ein Datenbroker nicht rechtzeitig, schicken wir eine Erinnerung: in EU, EWR und im Vereinigten Königreich nach einem Monat oder nach Ablauf einer Fristverlängerung, die uns der Broker mit Gründen mitgeteilt hat; in Kalifornien nach 45 Tagen; anderswo nach 30 Tagen. Alle zwei, drei oder sechs Monate, wie du es wählst, wiederholen wir die Anträge.
+
+Einige Datenbroker nehmen Anträge nur über ein Formular auf ihrer Website oder per Post an. Bei diesen Brokern reichen wir noch keine Anträge ein. Dein Konto führt sie gesondert auf und zeigt, wohin du selbst einen Antrag schicken kannst.
+
+<!-- if assisted.filing -->
+Nimmt ein Broker, der Anträge nur über ein Formular oder per Post annimmt, auch Bevollmächtigte an, trägt jemand aus unserem Team die Angaben aus deinem Profil, die der Broker braucht, in sein Formular oder einen Brief ein und reicht den Antrag als dein Bevollmächtigter in deinem Namen ein, soweit möglich mit der Vollmacht. Wir geben uns dabei nie als du aus. Der Broker und gegebenenfalls ein Dienstleister, der das Formular für ihn betreibt, erhalten diese Angaben; es gelten die Datenschutzhinweise des Brokers. Jedes Öffnen deiner Angaben zu diesem Zweck wird protokolliert. Verlangt ein Broker etwas, das nur du liefern kannst, etwa eine Ausweiskopie oder ein Foto, sagen wir dir Bescheid, und du entscheidest selbst, ob du es dem Broker gibst. Ausweisdokumente speichern wir nicht.
+<!-- endif -->
+
+Lebst du in Kalifornien, handeln wir als dein authorized agent nach dem CCPA. Wir verwenden deine personenbezogenen Informationen nur, um deine Anträge zu stellen und zu verfolgen, sie zu verifizieren und Betrug zu verhindern, und schützen sie mit den in Abschnitt 11 beschriebenen Maßnahmen.
+
+<!-- if drop -->
+Lebst du in Kalifornien, kannst du außerdem alle in Kalifornien registrierten Datenbroker mit einem einzigen Antrag über die staatliche Delete Request and Opt-out Platform (DROP) zur Löschung auffordern. Deinen Wohnsitz bestätigst du dort selbst. Trägst du uns in deinem DROP-Konto als authorized agent ein, helfen wir dir bei dem Antrag und prüfen seinen Status.
+<!-- endif -->
 
 Datenbroker sind eigenständige Verantwortliche. Sie entscheiden selbst, wie sie deine Daten verarbeiten und wie sie mit deinem Antrag umgehen; es gelten ihre eigenen Datenschutzhinweise.
 
@@ -104,15 +124,19 @@ Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
 
 ## 8. Antworten der Datenbroker
 
-Wir empfangen die Antworten, speichern sie verschlüsselt und ordnen sie automatisch nach festen Regeln ein, etwa als bestätigte Löschung, als Ablehnung oder als Bitte um eine Identitätsprüfung. Ist eine Antwort unklar, liest sie jemand aus unserem Team und entscheidet über den nächsten Schritt. Jeder solche Zugriff wird protokolliert.
+Wir empfangen die Antworten, speichern sie verschlüsselt und ordnen sie automatisch nach festen Regeln ein (siehe Abschnitt 17). Kann eine Antwort nicht automatisch eingeordnet werden, liest sie jemand aus unserem Team und ordnet sie ein oder leitet sie an dich weiter, wenn eine Entscheidung nötig ist. Jeder solche Zugriff wird protokolliert.
 
-Antworten können weitere personenbezogene Daten enthalten, die ein Datenbroker über dich gespeichert hat, etwa welche Daten er hatte oder an wen er sie weitergegeben hat. Quelle dieser Daten ist der jeweilige Datenbroker. Enthält eine Antwort besondere Kategorien personenbezogener Daten, verarbeiten wir sie nur, um deinen Fall zu bearbeiten. [Operator: Die Rechtsgrundlage dafür bestätigen, zum Beispiel Art. 9 Abs. 2 lit. f DSGVO.]
+Antworten können weitere personenbezogene Daten enthalten, die ein Datenbroker über dich gespeichert hat, etwa welche Daten er hatte oder an wen er sie weitergegeben hat. Quelle dieser Daten ist der jeweilige Datenbroker. Enthält eine Antwort besondere Kategorien personenbezogener Daten, etwa Gesundheitsdaten, verarbeiten wir sie nur als Teil dieser Antwort, um deinen Antrag zu bearbeiten und das Ergebnis zu dokumentieren, und löschen sie mit dem Antworttext nach 180 Tagen. Rechtsgrundlage ist Art. 9 Abs. 2 lit. f DSGVO, weil die Verarbeitung zur außergerichtlichen Geltendmachung deiner Rechtsansprüche gegenüber dem Broker erforderlich ist. Antworten können auch andere Personen nennen, etwa Mitarbeitende des Brokers; siehe Abschnitt 19.
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO für die Bearbeitung der Antworten und Art. 6 Abs. 1 lit. f DSGVO für die Protokollierung der Zugriffe unseres Teams (siehe Abschnitt 11).
 
 ## 9. E-Mails von uns
 
-Wir schicken dir die E-Mails, die der Dienst braucht, etwa Einmalcodes und Benachrichtigungen. Direkt nach der Zustellung löschen wir sie aus unserem System. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+Wir schicken dir die E-Mails, die der Dienst braucht: Bestätigungscodes und Benachrichtigungen zu deinen Anträgen (Art. 6 Abs. 1 lit. b DSGVO); Sicherheitshinweise, etwa nach einer Passwortänderung oder wenn jemand mit deiner Adresse ein Konto anlegen will (Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist der Schutz deines Kontos); und nach der Löschung deines Kontos eine Bestätigung der Löschung (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 12 Abs. 3 DSGVO).
+
+**Wöchentliche Zusammenfassung.** Ist sie in deinen Einstellungen eingeschaltet, schicken wir dir einmal pro Woche, und nur wenn etwas passiert ist, eine E-Mail mit der Zahl neuer Antworten, verschickter Anträge, Erinnerungen und Fälle bei unserem Team. Sie enthält keine Brokernamen und keine Antworttexte. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Du kannst sie jederzeit in den Einstellungen abschalten. Sie ist bei der Kontoerstellung eingeschaltet.
+
+Den Inhalt dieser E-Mails entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort. Unser E-Mail-Anbieter bewahrt Zustellprotokolle {{retention.mailProviderDays}} Tage auf.
 
 ## 10. Wenn du uns schreibst
 
@@ -120,63 +144,96 @@ Schreibst du uns, etwa an {{operator.email}}, verarbeiten wir deine E-Mail-Adres
 
 ## 11. Sicherheit und Schutz vor Missbrauch
 
-- **Ratenbegrenzung.** Um den Dienst vor Missbrauch zu schützen, etwa vor automatisierten Massenanfragen, begrenzt die Anwendung wiederholte Anfragen von derselben IP-Adresse innerhalb eines Zeitfensters. Sie speichert dabei nicht die IP-Adresse, sondern nur einen mit einem geheimen Schlüssel gebildeten Prüfwert, und löscht diese Einträge nach einem Tag.
+- **Ratenbegrenzung.** Um den Dienst vor Missbrauch zu schützen, zählt die Anwendung wiederholte Anfragen innerhalb eines Zeitfensters: je IP-Adresse, je E-Mail-Adresse, die in die Formulare für Registrierung, Anmeldung und Passwort eingegeben wird, und je Konto für Aktionen in deinem Konto. Sie speichert dabei weder IP-Adressen noch diese E-Mail-Adressen, sondern nur mit einem geheimen Schlüssel gebildete Prüfwerte, für Aktionen im Konto die interne Konto-ID. Diese Einträge löscht sie nach einem Tag.
 - **Sicherheitsprotokoll.** Das Sicherheitsprotokoll deines Kontos (siehe Abschnitt 4) hilft uns, dein Konto zu schützen und Missbrauch zu erkennen und aufzuklären.
 - **Zugriffe unseres Teams.** Jedes Mal, wenn jemand aus unserem Team eine Antwort öffnet, wird das protokolliert.
-- **Verschlüsselung.** Dein Profil, deine Vollmacht und die Antworten sind mit deinem eigenen Datenschlüssel verschlüsselt. Passwörter, Wiederherstellungscodes, Einmalcodes und Sitzungstoken speichern wir nur als Hash oder Prüfwert.
+<!-- if assisted.filing -->
+  Jedes Mal, wenn jemand aus unserem Team die Angaben zu einem Antrag öffnet, um ihn über ein Formular oder per Post einzureichen, wird das ebenfalls protokolliert.
+<!-- endif -->
+- **Verschlüsselung.** Dein Name, dein Geburtsdatum, deine Kontaktdaten, deine Vollmacht und die Texte von Schreiben und Antworten sind mit dem Datenschlüssel deines Kontos verschlüsselt. Unsere Systeme nutzen ihn, um deine Anträge zu schreiben, und unser Team kann eine Antwort lesen, wenn sie einen Menschen braucht. Ohne diesen Schlüssel lesbar sind dein Wohnsitzland, ob du in Kalifornien wohnst, welche Broker deine Fälle betreffen, deren Status, Ergebnisse und Daten sowie die Domains von Absendern und Empfängern. Antworten, die wir keinem Konto zuordnen können, sind mit einem Schlüssel unseres Systems verschlüsselt. Passwörter, Wiederherstellungscodes, Einmalcodes und Sitzungstoken speichern wir nur als Hash oder Prüfwert.
 
 Rechtsgrundlage für Ratenbegrenzung, Sicherheitsprotokoll und die Protokollierung der Teamzugriffe ist Art. 6 Abs. 1 lit. f DSGVO. Unsere berechtigten Interessen sind ein sicherer, verfügbarer Dienst und das Verhindern und Aufklären von Missbrauch.
 
 ## 12. Empfänger
 
-- **Hosting-Anbieter:** {{hosting.provider}} hostet in unserem Auftrag die Anwendung und ihre Datenbank.
-- **E-Mail-Versanddienst:** {{mail.provider}} stellt in unserem Auftrag unsere E-Mails zu.
-- **Datenbroker** erhalten die in Abschnitt 7 beschriebenen Anträge.
+- **Hosting-Anbieter:** {{hosting.provider}} ({{hosting.location}}) hostet in unserem Auftrag die Anwendung und ihre Datenbank.
+<!-- if backup.provider -->
+- **Datensicherungen:** {{backup.provider}} ({{backup.location}}) speichert in unserem Auftrag unsere verschlüsselten Sicherungen.
+<!-- endif -->
+- **E-Mail-Versanddienst:** {{mail.provider}} ({{mail.location}}) stellt in unserem Auftrag unsere E-Mails zu.
+- **Empfang von Antworten:** {{inbound.provider}} ({{inbound.location}}) empfängt in unserem Auftrag die Antworten der Datenbroker.
+- **Datenbroker:** Vor und nach der Unterschrift zeigt dir dein Konto namentlich und mit ihrem Land die Broker, die deine Anträge erhalten; unser öffentliches Datenbroker-Verzeichnis führt alle auf. Jeder erhält nur die in Abschnitt 7 beschriebenen Angaben.
 
-Hosting-Anbieter und E-Mail-Versanddienst sind unsere Auftragsverarbeiter (Art. 28 DSGVO) und verarbeiten Daten nur nach unseren Weisungen. [Operator: Prüfen, dass mit beiden Anbietern ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO besteht. Prüfen, wie lange der E-Mail-Anbieter Nachrichten und Zustellprotokolle aufbewahrt, und ergänzen, ob er auch eingehende E-Mails wie Antworten von Datenbrokern empfängt.]
+Diese Dienstleister sind unsere Auftragsverarbeiter (Art. 28 DSGVO) und verarbeiten Daten nur nach unseren Weisungen.
+
+<!-- if billing -->
+**Zahlungsdienstleister:** Wählst du einen kostenpflichtigen Tarif, wickelt {{payment.provider}} die Zahlung ab; welche Daten er in welcher Rolle erhält, steht in Abschnitt 20.
+<!-- endif -->
 
 Wir verkaufen deine Daten nicht und nutzen sie nicht für Werbung.
 
-## 13. Übermittlung in Drittländer
+## 13. Übermittlung in Länder außerhalb von EU und EWR
 
-Abgesehen von Anträgen an Datenbroker übermittelt die Anwendung selbst keine personenbezogenen Daten in Länder außerhalb der Europäischen Union (EU) und des Europäischen Wirtschaftsraums (EWR). Ob Daten außerhalb von EU und EWR verarbeitet werden, hängt von den Hosting- und E-Mail-Anbietern ab, die wir einsetzen. [Operator: Angeben, wo Hosting-Anbieter und E-Mail-Anbieter Daten verarbeiten. Falls außerhalb von EU und EWR: den Angemessenheitsbeschluss oder die geeigneten Garantien nennen, zum Beispiel Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO, und angeben, wie man eine Kopie erhält.]
+**Unsere Dienstleister** verarbeiten deine Daten in den in Abschnitt 12 genannten Ländern.
+<!-- if providers.transferBasis -->
+Für Dienstleister außerhalb von EU und EWR beruht die Übermittlung auf {{providers.transferBasis}}. Eine Kopie der Garantien bekommst du auf Anfrage an {{operator.email}}.
+<!-- endif -->
 
-Hat ein Datenbroker, der für dein Land relevant ist, seinen Sitz außerhalb von EU und EWR, werden dein Antrag und die darin enthaltenen Angaben in dieses Land übermittelt. [Operator: Prüfen, ob der Katalog solche Datenbroker enthält, und die Rechtsgrundlage für diese Übermittlungen nennen, zum Beispiel einen Angemessenheitsbeschluss oder Art. 49 Abs. 1 lit. b DSGVO.]
+**Anträge an Datenbroker.** Einige Datenbroker, die für dein Land relevant sind, haben ihren Sitz außerhalb von EU und EWR. Schicken wir einem solchen Broker einen Antrag, werden die Angaben in diesem Antrag und das PDF der Vollmacht in dieses Land übermittelt, auch in jeder Wiederholungsrunde. Vor der Unterschrift zeigt dir dein Konto das Land jedes Brokers, und du kannst jeden Broker abwählen.
+
+- Vereinigtes Königreich: Angemessenheitsbeschluss der Europäischen Kommission, Durchführungsbeschluss (EU) 2021/1772, verlängert durch Durchführungsbeschluss (EU) 2025/2574.
+- Schweiz: Angemessenheitsbeschluss 2000/518/EG.
+- Kanada: Angemessenheitsbeschluss 2002/2/EG für Broker, die dem kanadischen Personal Information Protection and Electronic Documents Act unterliegen.
+- Israel: Angemessenheitsbeschluss 2011/61/EU.
+- USA: Angemessenheitsbeschluss (EU) 2023/1795 (EU-US Data Privacy Framework), nur für Broker auf der Data Privacy Framework List; wir kennzeichnen sie im Verzeichnis.
+- Alle anderen Länder und US-Broker, die nicht auf der Liste stehen: Es gibt keinen Angemessenheitsbeschluss und keine geeigneten Garantien. An diese Broker schicken wir Anträge nur, wenn du bei der Einrichtung ausdrücklich einwilligst (Art. 49 Abs. 1 lit. a DSGVO). Mögliche Risiken: Das dortige Recht gibt dir womöglich keine vergleichbaren Rechte, es gibt womöglich keine unabhängige Datenschutzaufsicht, an die du dich wenden kannst, und Behörden können dort womöglich auf die Daten zugreifen. Du kannst diese Einwilligung jederzeit in den Einstellungen widerrufen; danach schicken wir diesen Brokern keine neuen Anträge.
+
+Die Angemessenheitsbeschlüsse listet die Kommission unter https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en.
 
 ## 14. Speicherdauer
 
 - Einträge der Ratenbegrenzung: ein Tag.
-- Abgelaufene Sitzungen und Einmalcodes: werden umgehend gelöscht.
-- Konto-E-Mails mit Codes und Benachrichtigungen: werden direkt nach der Zustellung gelöscht.
+- Registrierungen, die nie bestätigt werden: werden nach 7 Tagen gelöscht. E-Mail-Adressen, die du hinzufügst, aber nie bestätigst: werden nach 30 Tagen gelöscht.
+- Sitzungen: werden mit Ablauf gelöscht. Einmalcodes: einen Tag nach Ablauf.
+- Konto-E-Mails: Den Inhalt entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort. Unser E-Mail-Anbieter bewahrt Zustellprotokolle {{retention.mailProviderDays}} Tage auf.
 - Texte unserer Schreiben: werden 400 Tage nach ihrer Erstellung entfernt.
 - Texte von Antworten: werden 180 Tage nach Eingang entfernt.
+- Kopien eingehender E-Mails bei dem Anbieter, der sie für uns empfängt: werden sofort nach dem Speichern gelöscht.
 - Datumsangaben, Status und Prüfsummen von Schreiben und Antworten: bleiben als Verlauf deines Falls erhalten, solange dein Konto besteht.
-- Eingehende E-Mails, die keinem Fall zugeordnet werden können: werden nach 30 Tagen gelöscht.
-- Zugriffsprotokolle von Reverse Proxy oder Hosting-Anbieter: [Operator: Speicherdauer ergänzen.]
-- Nachrichten, die du uns schickst: [Operator: Speicherdauer ergänzen.]
-- Alle übrigen Konto- und Profildaten, einschließlich Vollmacht und Sicherheitsprotokoll: solange dein Konto besteht.
+- E-Mails an unsere Antwortadressen, die wir keinem Fall zuordnen können, auch Antworten, die uns nach der Löschung deines Kontos erreichen: werden nach 30 Tagen vollständig gelöscht.
+- Sicherheitsprotokoll: Jeder Eintrag wird {{retention.securityLogMonths}} Monate nach dem Ereignis gelöscht.
+- Technische Protokolle unserer Server: {{retention.serverLogDays}} Tage. Sie enthalten keine Profildaten, können aber deine Konto-ID enthalten.
+- Zugriffsprotokolle von Reverse Proxy oder Hosting-Anbieter: {{retention.accessLogDays}} Tage.
+- Nachrichten, die du uns schickst: {{retention.supportMonths}} Monate nach Abschluss des Anliegens.
+- Datensicherungen: {{retention.backupDays}} Tage. Die Schlüssel für deine Daten sichern wir getrennt und nur {{retention.keyBackupDays}} Tage.
+- Alle übrigen Konto- und Profildaten, einschließlich der Vollmacht: solange dein Konto besteht.
 
-Löschst du dein Konto, löschen wir sofort alle Konto- und Profildaten und vernichten deinen Datenschlüssel. Verbleibende verschlüsselte Kopien sind dann nicht mehr lesbar. Bereits versandte Anträge bleiben bei den Empfängern, die sie nach dem Gesetz bearbeiten müssen.
+Löschst du dein Konto, löschen wir sofort alle Konto- und Profildaten und deinen Datenschlüssel. Verschlüsselte Kopien in unseren Sicherungen löschen wir spätestens nach {{retention.backupDays}} Tagen; lesbar sind sie nicht mehr, sobald die Sicherung der Schlüssel nach {{retention.keyBackupDays}} Tagen abgelaufen ist. Bereits versandte Anträge bleiben bei den Empfängern, die sie nach dem Gesetz bearbeiten müssen.
 
-[Operator: Prüfen, ob für einzelne dieser Daten gesetzliche Aufbewahrungspflichten gelten, etwa nach Handels- oder Steuerrecht, und sie hier ergänzen.]
+<!-- if billing -->
+Rechnungen und Buchungsunterlagen bewahren wir für die in Abschnitt 20 genannten gesetzlichen Fristen auf, auch nach einer Kontolöschung.
+<!-- endif -->
 
 ## 15. Rechtsgrundlagen im Überblick
 
-- **Art. 6 Abs. 1 lit. b DSGVO:** alles, was nötig ist, um den von dir gewünschten Dienst zu erbringen, darunter Konto, Profil, Vollmacht, Anträge und Antworten.
-- **Art. 6 Abs. 1 lit. c DSGVO:** Verarbeitungen, zu denen uns eine rechtliche Pflicht zwingt, etwa die Beantwortung von Anfragen nach dem Datenschutzrecht.
-- **Art. 6 Abs. 1 lit. f DSGVO:** Zugriffsprotokolle, Ratenbegrenzung, Sicherheitsprotokoll, Protokollierung der Teamzugriffe und Nachrichten, die nicht dein Konto betreffen. Unsere berechtigten Interessen sind ein sicherer und verfügbarer Dienst, das Verhindern und Aufklären von Missbrauch und die Beantwortung von Nachrichten.
+- **Art. 6 Abs. 1 lit. b DSGVO:** alles, was nötig ist, um den von dir gewünschten Dienst zu erbringen, darunter Konto, Profil, Vollmacht, Anträge, Antworten und die wöchentliche Zusammenfassung.
+- **Art. 6 Abs. 1 lit. c DSGVO:** Verarbeitungen, zu denen uns eine rechtliche Pflicht zwingt, etwa die Beantwortung von Anfragen nach dem Datenschutzrecht, die Bestätigung nach einer Kontolöschung und die Aufbewahrung von Buchungsunterlagen.
+- **Art. 6 Abs. 1 lit. f DSGVO:** Zugriffsprotokolle, Ratenbegrenzung, Sicherheitsprotokoll, Sicherheitshinweise, Protokollierung der Teamzugriffe, Nachrichten, die nicht dein Konto betreffen, und Daten anderer Personen in Antworten der Broker (Abschnitt 19). Unsere berechtigten Interessen sind ein sicherer und verfügbarer Dienst, das Verhindern und Aufklären von Missbrauch, die Beantwortung von Nachrichten sowie die Bearbeitung und Dokumentation der Anträge unserer Nutzer.
+- **Art. 9 Abs. 2 lit. f DSGVO:** besondere Kategorien personenbezogener Daten in Antworten der Broker (Abschnitt 8).
+- **Art. 49 Abs. 1 lit. a DSGVO:** Anträge an Broker in Ländern ohne Angemessenheitsbeschluss, wenn du ausdrücklich eingewilligt hast (Abschnitt 13).
 
 ## 16. Deine Rechte
 
 Du hast folgende Rechte:
 
-- **Auskunft** (Art. 15 DSGVO): In deinem Konto kannst du jederzeit alle deine Daten als JSON-Datei exportieren.
+- **Auskunft** (Art. 15 DSGVO): In deinem Konto kannst du dein Profil, deine Anträge und Antworten sowie dein Sicherheitsprotokoll als JSON-Datei exportieren und deine Vollmacht als PDF herunterladen. Eine vollständige Kopie aller deiner Daten, auch solcher, die nicht im Export stehen, und die weiteren Informationen nach Art. 15 DSGVO bekommst du auf Anfrage an {{operator.email}}.
 - **Berichtigung** (Art. 16 DSGVO): Deine Angaben kannst du in deinem Konto ändern.
 - **Löschung** (Art. 17 DSGVO): Du kannst dein Konto jederzeit löschen.
 - **Einschränkung der Verarbeitung** (Art. 18 DSGVO).
 - **Datenübertragbarkeit** (Art. 20 DSGVO): Auch dafür dient der JSON-Export.
 - **Widerspruch** (Art. 21 DSGVO): siehe unten.
-- **Widerruf der Vollmacht** jederzeit; danach verschicken wir keine neuen Anträge.
+- **Widerruf der Vollmacht** jederzeit, in den Einstellungen oder per E-Mail; danach verschicken wir keine neuen Anträge (Abschnitt 6).
+- **Widerruf einer Einwilligung** (Art. 7 Abs. 3 DSGVO): Du kannst eine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen; bereits verschickte Anträge bleiben davon unberührt.
 
 Um deine Rechte auszuüben, schreib uns an {{operator.email}}.
 
@@ -186,12 +243,22 @@ Verarbeiten wir deine Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO, kannst
 
 ### Beschwerderecht
 
-Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere in dem EU-Mitgliedstaat deines gewöhnlichen Aufenthalts, deines Arbeitsplatzes oder des Orts des mutmaßlichen Verstoßes (Art. 77 DSGVO). [Operator: Die zuständige Aufsichtsbehörde nennen, zum Beispiel die Datenschutzbehörde des Bundeslandes, in dem der Betreiber seinen Sitz hat.]
+Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere in dem EU-Mitgliedstaat deines gewöhnlichen Aufenthalts, deines Arbeitsplatzes oder des Orts des mutmaßlichen Verstoßes (Art. 77 DSGVO). Für uns zuständig ist {{authority.name}}, {{authority.address}}, {{authority.website}}. Lebst du im Vereinigten Königreich, kannst du dich auch bei der Information Commission (ico.org.uk) beschweren; sie bittet in der Regel darum, dass du dich zuerst bei uns beschwerst. Lebst du in der Schweiz, kannst du dich an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten wenden (edoeb.admin.ch).
 
-## 17. Keine automatisierten Entscheidungen
+## 17. Automatische Einordnung von Antworten
 
-Wir treffen keine automatisierten Entscheidungen einschließlich Profiling im Sinne von Art. 22 DSGVO. Die automatische Einordnung der Antworten von Datenbrokern weist jede Antwort nur einer Kategorie zu, damit dein Fall weitergehen kann. Sie trifft keine Entscheidung über dich, die dir gegenüber rechtliche Wirkung entfaltet oder dich in ähnlicher Weise erheblich beeinträchtigt. Unklare Antworten prüft ein Mensch.
+Antworten der Datenbroker ordnen wir automatisch nach festen Textregeln in sieben Sprachen ein; dabei kommen weder ein lernendes Modell noch ein externer Dienst zum Einsatz. Greift eine Regel mit hoher Sicherheit, geht dein Fall ohne menschliche Prüfung weiter: Eine bestätigte Löschung, die Antwort, dass keine Daten vorliegen, oder ein Sperrvermerk schließt den Fall bis zur nächsten Runde; eine erste Rückfrage zu deiner Identität beantworten wir automatisch mit einem Standardschreiben, das auf deine Vollmacht verweist, den Broker um seinen konkreten Zweifel bittet und anbietet, dass du die Vollmacht direkt bestätigst. Eine Ablehnung wird als abgelehnt vermerkt. Unklare Antworten, wiederholte Identitätsnachweise, Formularverlangen und unzustellbare E-Mails gehen an unser Team, das sie einordnet oder an dich weiterleitet. Aus unserer Sicht ist das keine Entscheidung im Sinne von Art. 22 DSGVO, weil sie dich nicht bewertet und keine rechtliche Wirkung für dich hat. Hältst du eine Antwort für falsch eingeordnet, schreib uns; dann prüft sie ein Mensch und öffnet den Fall bei Bedarf neu.
 
 ## 18. Änderungen
 
-Wir passen diese Hinweise an, wenn sich der Dienst oder die Rechtslage ändert. Die aktuelle Fassung findest du immer auf dieser Seite.
+Wir passen diese Hinweise an, wenn sich der Dienst oder die Rechtslage ändert. Über wesentliche Änderungen informieren wir dich vorab per E-Mail. Das Datum der aktuellen Fassung steht oben auf dieser Seite.
+
+## 19. Hinweise für Mitarbeitende von Datenbrokern und andere Personen
+
+Wenn wir mit einem Datenbroker korrespondieren, verarbeiten wir Namen, E-Mail-Adressen, Funktionen und Nachrichten der Mitarbeitenden, die uns schreiben, sowie Daten weiterer Personen, die eine Antwort nennt, etwa vom Broker genannte Empfänger oder Personen in Kopie. Wir verwenden diese Daten nur, um den Antrag unserer Nutzer zu bearbeiten, das Ergebnis zu dokumentieren und die Antwort der Person anzuzeigen, die der Antrag betrifft. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse und das unserer Nutzer ist es, ihre Datenschutzrechte auszuüben und zu dokumentieren. Quelle ist die Antwort des Brokers. Texte von Antworten löschen wir 180 Tage nach Eingang. E-Mails an unsere Antwortadressen, die wir keinem Fall zuordnen können, löschen wir nach 30 Tagen. Hast du einen Bestätigungscode von uns bekommen, ohne ihn angefordert zu haben, hat jemand deine Adresse eingegeben; unbestätigte Adressen löschen wir nach 30 Tagen. Dir stehen die Rechte aus Abschnitt 16 zu, einschließlich des Widerspruchsrechts.
+
+<!-- if billing -->
+## 20. Zahlungen
+
+Wählst du einen kostenpflichtigen Tarif, verarbeiten wir deinen Namen, deine Rechnungsanschrift, deine E-Mail-Adresse, deinen Tarif, Rechnungen und den Zahlungsstatus. Die Zahlung wickelt {{payment.provider}} ab und erhält dafür die nötigen Daten [als unser Auftragsverarbeiter / als eigener Verantwortlicher nach seinen Datenschutzhinweisen]. Deine vollständigen Karten- oder Kontodaten sehen wir nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung von Rechnungen und Buchungsunterlagen Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO und § 257 HGB: Buchungsbelege wie Rechnungen bewahren wir 8 Jahre, Geschäftsbriefe 6 Jahre auf, jeweils ab dem Ende des Kalenderjahres, in dem sie entstanden sind. So lange bleiben diese Unterlagen auch nach einer Kontolöschung erhalten; sie enthalten keine Profildaten.
+<!-- endif -->
