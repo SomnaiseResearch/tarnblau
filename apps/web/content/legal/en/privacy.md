@@ -138,7 +138,13 @@ We send you the e-mails the service needs: confirmation codes and notices about 
 
 **Weekly summary.** If the weekly summary is switched on in your settings, we send you an e-mail once a week, and only when something happened, with the number of new answers, sent requests, reminders and cases with our team. It contains no broker names and no reply texts. The legal basis is Art. 6(1)(b) GDPR. You can switch it off at any time in your settings or with the link in every summary, without signing in. It is switched on when you create your account.
 
-We remove the content of these e-mails from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails. Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
+We remove the content of these e-mails from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails.
+<!-- if retention.mailProviderForDays -->
+Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
+<!-- endif -->
+<!-- if retention.mailProviderWhileDomain -->
+Our e-mail provider keeps delivery records (sender, recipient, subject, times, delivery status) for as long as our sending domain is set up with it.
+<!-- endif -->
 
 ## 10. When you contact us
 
@@ -197,7 +203,13 @@ The Commission lists its adequacy decisions at https://commission.europa.eu/law/
 - Rate-limit entries: one day.
 - Sign-ups that are never confirmed: deleted after 7 days. E-mail addresses you add but never confirm: deleted after 30 days.
 - Sessions: deleted when they expire. One-time codes: deleted one day after they expire.
-- Account e-mails: their content is removed from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails. Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
+- Account e-mails: their content is removed from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails.
+<!-- if retention.mailProviderForDays -->
+  Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
+<!-- endif -->
+<!-- if retention.mailProviderWhileDomain -->
+  Our e-mail provider keeps delivery records (sender, recipient, subject, times, delivery status) for as long as our sending domain is set up with it.
+<!-- endif -->
 - Texts of the letters we send: removed 400 days after they were written.
 - Texts of replies: removed 180 days after receipt.
 - Copies of incoming e-mails at the provider that receives them for us: deleted immediately after we have stored them.

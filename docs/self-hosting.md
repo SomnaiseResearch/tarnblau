@@ -132,7 +132,8 @@ incomplete notice. `npm test` checks that the texts use no other placeholders.
 | `TB_MAIL_PROVIDER`, `TB_MAIL_LOCATION`, `TB_INBOUND_PROVIDER`, `TB_INBOUND_LOCATION` | yes | privacy notice |
 | `TB_BACKUP_PROVIDER`, `TB_BACKUP_LOCATION`, `TB_TRANSFER_BASIS` | if used | privacy notice |
 | `TB_AUTHORITY_NAME`, `TB_AUTHORITY_ADDRESS`, `TB_AUTHORITY_WEBSITE` | yes | the competent data protection authority |
-| `TB_RETENTION_MAIL_PROVIDER_DAYS`, `TB_RETENTION_SERVER_LOG_DAYS`, `TB_RETENTION_ACCESS_LOG_DAYS`, `TB_RETENTION_SUPPORT_MONTHS`, `TB_RETENTION_BACKUP_DAYS`, `TB_RETENTION_KEY_BACKUP_DAYS` | yes | retention periods |
+| `TB_RETENTION_SERVER_LOG_DAYS`, `TB_RETENTION_ACCESS_LOG_DAYS`, `TB_RETENTION_SUPPORT_MONTHS`, `TB_RETENTION_BACKUP_DAYS`, `TB_RETENTION_KEY_BACKUP_DAYS` | yes | retention periods |
+| `TB_RETENTION_MAIL_PROVIDER_DAYS` | yes | days the mail provider keeps delivery records, or `domain` when it keeps them for as long as the sending domain is set up with it (Scaleway Transactional Email, for example) |
 | `TB_RETENTION_SECURITY_LOG_MONTHS` | no, default `12` | the engine deletes security log entries after this period |
 | `TB_VSBG` | yes | `willing` or `not-willing` to take part in consumer dispute resolution |
 | `TB_VSBG_ADDRESS`, `TB_VSBG_WEBSITE` | with `willing` | the Universalschlichtungsstelle des Bundes |

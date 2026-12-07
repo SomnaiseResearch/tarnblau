@@ -12,7 +12,7 @@ are not removed automatically yet.
 | Sessions | Until they expire (14 days idle, 30 days absolute; the cookie lasts 14 days from sign-in) | Engine sweep |
 | One-time codes | 1 day after they expire (they expire after 15 minutes) | Engine sweep |
 | Account e-mails (content) | Until the mail provider accepted them; immediately if delivery finally fails | Dispatcher after sending or after the final failure; the confirmation of an account deletion leaves no row at all |
-| Delivery records at the mail provider | `{{retention.mailProviderDays}}` days | Mail provider settings |
+| Delivery records at the mail provider | `{{retention.mailProviderDays}}` days, or as long as the sending domain is set up with the provider (`domain`) | Mail provider settings |
 | Letter texts (outgoing) | 400 days after they were written | Engine retention sweep (`apps/engine/src/maintenance.ts`) |
 | Reply texts (incoming) | 180 days after receipt | Engine retention sweep |
 | Copies of incoming mail at the inbound provider or on the own mail server (profile `mail`) | Deleted right after they are stored | Inbound service: IMAP messages are expunged once stored (`TB_IMAP_AFTER_INGEST=move` keeps them in `Processed` instead); deleting at a webhook provider through its API is planned |
