@@ -379,10 +379,29 @@ docker compose exec postgres psql -U forgetme -d forgetme -c "update users set r
 
 ## Backups and restores
 
-- Back up the database daily (`docker compose exec postgres pg_dump -U forgetme -Fc forgetme > forgetme.dump`).
-- Back up the `keystore` schema separately with a short retention (`pg_dump -n keystore`). When a person deletes their
-  account, their data stays unreadable in older data backups once no keystore backup with their key remains.
-- Store the key material apart from both. Test a restore regularly.
+The privacy notice promises that a deleted account becomes unreadable in backups once the key backups that still
+hold its data key have expired (`FM_RETENTION_KEY_BACKUP_DAYS`), and that backups are deleted after
+`FM_RETENTION_BACKUP_DAYS`. Keep the data keys out of the data backups so that this holds:
+
+- Back up the data daily without the `keystore` schema, and keep these backups for `FM_RETENTION_BACKUP_DAYS`:
+
+  ```console
+  docker compose exec -T postgres pg_dump -U forgetme -Fc --exclude-schema=keystore forgetme > forgetme-data.dump
+  ```
+
+- Back up the `keystore` schema on its own, keep these backups only for `FM_RETENTION_KEY_BACKUP_DAYS` (a few days)
+  and store them apart from the data backups:
+
+  ```console
+  docker compose exec -T postgres pg_dump -U forgetme -Fc --schema=keystore forgetme > forgetme-keys.dump
+  ```
+
+- Never keep a full dump with both schemas longer than the key backups. The wrapped data keys in it stay readable as
+  long as the vault's master keys exist.
+- Back up the master keys (`FM_MASTER_KEYS`) and the index key (`FM_INDEX_KEY`) apart from both, in your secret
+  store. Without them no backup can be read; with them and a key backup, every account in it can.
+- Restore both dumps into an empty database (`pg_restore -d forgetme forgetme-keys.dump`, then the data dump) and test
+  this regularly. Deleting expired backups is part of the backup job; set its retention to the two values above.
 
 ## Updates
 
