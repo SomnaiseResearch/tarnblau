@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
+import { pendingIdentifiers } from '@/lib/pending-identifiers';
 import { cn } from '@/lib/utils';
 import { type Identifier, identifierText, useProfile, useSession } from './hooks';
 import { type DrawnSignature, SignaturePad } from './signature-pad';
@@ -291,7 +292,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
   const [work, setWork] = useState(false);
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState({ street: '', postalCode: '', city: '' });
-  const { busy, error, run } = useAction();
+  const { busy, error, run, setError } = useAction();
   const country = data?.profile?.country ?? 'DE';
   const list = data?.identifiers ?? [];
   const add = (body: unknown, reset: () => void) =>
@@ -299,6 +300,27 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
       await api('/api/profile/identifiers', { body });
       reset();
       await mutate();
+    });
+  // "Next" also saves what was typed but not added, so a filled-in address is not silently dropped.
+  const next = () =>
+    void run(async () => {
+      const { entries, incompleteAddress } = pendingIdentifiers({ email, work, phone, address }, country);
+      if (incompleteAddress) {
+        setError(t('addressIncomplete'));
+        return;
+      }
+      const reset = {
+        email: () => setEmail(''),
+        workEmail: () => setEmail(''),
+        phone: () => setPhone(''),
+        address: () => setAddress({ street: '', postalCode: '', city: '' }),
+      };
+      for (const entry of entries) {
+        await api('/api/profile/identifiers', { body: entry });
+        reset[entry.kind]();
+      }
+      if (entries.length > 0) await mutate();
+      onNext?.();
     });
   const group = (kinds: Identifier['kind'][]) => list.filter((item) => kinds.includes(item.kind));
   return (
@@ -436,7 +458,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
           <Button variant="ghost" onClick={onBack}>
             {t('back')}
           </Button>
-          <Button size="lg" onClick={onNext}>
+          <Button size="lg" disabled={busy} onClick={next}>
             {t('next')}
           </Button>
         </div>
