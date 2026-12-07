@@ -11,12 +11,15 @@ const en = gdprTexts.en;
 
 export const ukGdprTexts: GdprTexts = {
   ...en,
+  renewed: `This is a renewed request. Data brokers regularly collect new data, and since our request of {previousDate} you may have obtained personal data about {name} again. This request concerns all personal data you hold today. Our objection of {previousDate} under Article 21 UK GDPR remains in force.`,
   gdprAlso: `Insofar as your processing of the personal data of {name} relates to offering goods or services to people in the European Union or to monitoring their behaviour there, the General Data Protection Regulation (Regulation (EU) 2016/679) applies as well (Article 3(2) GDPR). This request is then also made under Articles 17, 19 and 21 GDPR.`,
   request: {
     subject: 'Erasure request under Article 17 UK GDPR · {ref}',
     body: `Dear {broker} privacy team,
 
 We are writing on behalf of {name}, who has authorised us to exercise their data protection rights. The signed authorisation is attached to this e-mail.
+
+{renewed}
 
 On behalf of {name} we request that you:
 
@@ -61,12 +64,15 @@ Please keep the reference {ref} in your reply.`,
 
 export const ccpaTexts: GdprTexts = {
   ...en,
+  renewed: `This is a renewed request. Since our request of {previousDate} you may have collected personal information about {name} again. This request concerns all personal information you hold today. Our request of {previousDate} to opt out of the sale and sharing of their personal information remains in effect.`,
   dateLocale: 'en-US',
   request: {
     subject: 'Request to delete and to opt out of sale or sharing (CCPA) · {ref}',
     body: `Hello {broker} privacy team,
 
 We are an authorized agent acting on behalf of {name}, a California resident. Their signed permission for us to act on their behalf is attached to this e-mail.
+
+{renewed}
 
 On behalf of {name} we request that you:
 
@@ -110,11 +116,14 @@ Authorized agent for {name}`,
 
 export const genericTexts: GdprTexts = {
   ...en,
+  renewed: `This is a renewed request. Since our request of {previousDate} you may have collected personal data about {name} again. This request concerns all personal data you hold today.`,
   request: {
     subject: 'Request to delete personal data · {ref}',
     body: `Dear {broker} privacy team,
 
 We are writing on behalf of {name}, who has authorised us to act for them in privacy matters. The signed authorisation is attached to this e-mail.
+
+{renewed}
 
 On behalf of {name} we ask you to:
 
@@ -152,6 +161,7 @@ Please keep the reference {ref} in your reply.`,
 
 const chDe: GdprTexts = {
   ...gdprTexts.de,
+  renewed: `Dies ist ein erneutes Begehren. Datenhändler erheben regelmässig neue Daten, und seit unserem Begehren vom {previousDate} können Sie erneut Personendaten über {name} erhalten haben. Dieses Begehren betrifft alle Personendaten, die Sie heute über {name} bearbeiten. Unser Widerspruch vom {previousDate} nach Art. 30 Abs. 2 Bst. b DSG gilt fort.`,
   dateLocale: 'de-CH',
   gdprAlso: `Soweit die Bearbeitung der Personendaten von {name} im Zusammenhang damit steht, Personen in der Europäischen Union Waren oder Dienstleistungen anzubieten oder ihr Verhalten in der Union zu beobachten, gilt zusätzlich die Datenschutz-Grundverordnung (Verordnung (EU) 2016/679, Art. 3 Abs. 2 DSGVO). Dieses Begehren stützt sich dann auch auf Art. 17, 19 und 21 DSGVO.`,
   request: {
@@ -159,6 +169,8 @@ const chDe: GdprTexts = {
     body: `Sehr geehrte Damen und Herren
 
 Wir schreiben Ihnen im Auftrag von {name}. {name} hat uns bevollmächtigt, die Datenschutzrechte gegenüber Ihrem Unternehmen wahrzunehmen. Die unterzeichnete Vollmacht liegt dieser E-Mail bei.
+
+{renewed}
 
 Im Namen von {name} verlangen wir, dass Sie
 
@@ -205,6 +217,7 @@ im Auftrag von {name}`,
 
 const chFr: GdprTexts = {
   ...gdprTexts.fr,
+  renewed: `Il s'agit d'une demande renouvelée. Les courtiers en données collectent régulièrement de nouvelles données, et depuis notre demande du {previousDate}, vous avez pu obtenir de nouveau des données personnelles concernant {name}. La présente demande porte sur toutes les données personnelles que vous traitez aujourd'hui. Notre opposition du {previousDate} selon l'art. 30, al. 2, let. b, LPD reste valable.`,
   dateLocale: 'fr-CH',
   gdprAlso: `Dans la mesure où le traitement des données personnelles concernant {name} est lié à l'offre de biens ou de services à des personnes se trouvant dans l'Union européenne ou au suivi de leur comportement au sein de l'Union, le règlement général sur la protection des données (règlement (UE) 2016/679) s'applique également (art. 3, par. 2, RGPD). La présente demande se fonde alors aussi sur les art. 17, 19 et 21 RGPD.`,
   request: {
@@ -212,6 +225,8 @@ const chFr: GdprTexts = {
     body: `Madame, Monsieur,
 
 Nous vous écrivons au nom de {name}, qui nous a mandatés pour exercer ses droits en matière de protection des données. Le mandat signé est joint à ce courriel.
+
+{renewed}
 
 Au nom de {name}, nous vous demandons :
 
@@ -254,13 +269,16 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 
 const chIt: GdprTexts = {
   ...gdprTexts.it,
+  renewed: `Si tratta di una richiesta rinnovata. I data broker raccolgono regolarmente nuovi dati e, dalla nostra richiesta del {previousDate}, potreste aver ottenuto di nuovo dati personali che riguardano {name}. La presente richiesta riguarda tutti i dati personali che trattate oggi. La nostra opposizione del {previousDate} ai sensi dell'art. 30 cpv. 2 lett. b LPD resta valida.`,
   dateLocale: 'it-CH',
-  gdprAlso: `Nella misura in cui il trattamento dei dati personali che riguardano {name} è connesso all'offerta di beni o alla prestazione di servizi a persone che si trovano nell'Unione europea o al monitoraggio del loro comportamento all'interno dell'Unione, si applica anche il regolamento generale sulla protezione dei dati (regolamento (UE) 2016/679, art. 3 par. 2 RGPD). La presente richiesta si fonda quindi anche sugli artt. 17, 19 e 21 RGPD.`,
+  gdprAlso: `Nella misura in cui il trattamento dei dati personali che riguardano {name} è connesso all'offerta di beni o alla prestazione di servizi a persone che si trovano nell'Unione europea o al monitoraggio del loro comportamento all'interno dell'Unione, si applica anche il regolamento generale sulla protezione dei dati (regolamento (UE) 2016/679, art. 3 par. 2 GDPR). La presente richiesta si fonda quindi anche sugli artt. 17, 19 e 21 GDPR.`,
   request: {
     subject: 'Richiesta di cancellazione secondo la legge sulla protezione dei dati (LPD) · {ref}',
     body: `Gentili Signore e Signori,
 
 vi scriviamo per conto di {name}, che ci ha autorizzati a esercitare i propri diritti in materia di protezione dei dati. In allegato trovate la delega firmata.
+
+{renewed}
 
 Per conto di {name} vi chiediamo di:
 
@@ -303,12 +321,15 @@ Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
 
 const chEn: GdprTexts = {
   ...en,
+  renewed: `This is a renewed request. Data brokers regularly collect new data, and since our request of {previousDate} you may have obtained personal data about {name} again. This request concerns all personal data you hold today. Our objection of {previousDate} under Art. 30(2)(b) FADP remains in force.`,
   gdprAlso: `Insofar as your processing of the personal data of {name} relates to offering goods or services to people in the European Union or to monitoring their behaviour there, the General Data Protection Regulation (Regulation (EU) 2016/679) applies as well (Article 3(2) GDPR). This request is then also made under Articles 17, 19 and 21 GDPR.`,
   request: {
     subject: 'Erasure request under the Swiss Federal Act on Data Protection (FADP) · {ref}',
     body: `Dear {broker} privacy team,
 
 We are writing on behalf of {name}, who has authorised us to exercise their data protection rights. The signed authorisation is attached to this e-mail.
+
+{renewed}
 
 On behalf of {name} we request that you:
 

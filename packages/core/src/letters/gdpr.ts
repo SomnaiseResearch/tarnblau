@@ -13,6 +13,11 @@ export interface GdprTexts {
   signature: string;
   dateLocale: string;
   /**
+   * Requests of later rounds: the paragraph `{renewed}` after the introduction, naming the earlier request
+   * (`{previousDate}`) and that the objection made then stays in force.
+   */
+  renewed: string;
+  /**
    * Letters under the UK GDPR or the Swiss FADP: the paragraph `{gdprAlso}` in the request, used when the person lives
    * in the EU or the EEA. The GDPR then binds the broker too, insofar as Art. 3(2) GDPR applies.
    */
@@ -21,6 +26,7 @@ export interface GdprTexts {
 
 export const gdprTexts: Record<LetterLanguage, GdprTexts> = {
   en: {
+    renewed: `This is a renewed request. Data brokers regularly collect new data, and since our request of {previousDate} you may have obtained personal data about {name} again. This request concerns all personal data you hold today. Our objection of {previousDate} under Article 21 GDPR remains in force.`,
     dateLocale: 'en-GB',
     labels: {
       name: 'Name',
@@ -38,6 +44,8 @@ export const gdprTexts: Record<LetterLanguage, GdprTexts> = {
       body: `Dear {broker} privacy team,
 
 We are writing on behalf of {name}, who has authorised us to exercise their data protection rights. The signed authorisation is attached to this e-mail.
+
+{renewed}
 
 On behalf of {name} we request that you:
 
@@ -84,6 +92,7 @@ Please keep the reference {ref} in your reply.`,
 on behalf of {name}`,
   },
   de: {
+    renewed: `Dies ist ein erneuter Antrag. Datenhändler erheben regelmäßig neue Daten, und seit unserem Antrag vom {previousDate} können Sie erneut Daten über {name} erhalten haben. Dieser Antrag betrifft alle Daten, die Sie heute über {name} verarbeiten. Unser Widerspruch nach Art. 21 DSGVO vom {previousDate} gilt fort.`,
     dateLocale: 'de-DE',
     labels: {
       name: 'Name',
@@ -101,6 +110,8 @@ on behalf of {name}`,
       body: `Sehr geehrte Damen und Herren,
 
 wir schreiben Ihnen im Auftrag von {name}. {name} hat uns bevollmächtigt, die Datenschutzrechte gegenüber Ihrem Unternehmen wahrzunehmen. Die unterschriebene Vollmacht finden Sie im Anhang.
+
+{renewed}
 
 Im Namen von {name} fordern wir Sie auf,
 
@@ -147,6 +158,7 @@ Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
 im Auftrag von {name}`,
   },
   fr: {
+    renewed: `Il s'agit d'une demande renouvelée. Les courtiers en données collectent régulièrement de nouvelles données, et depuis notre demande du {previousDate}, vous avez pu obtenir de nouveau des données personnelles concernant {name}. La présente demande porte sur toutes les données personnelles que vous détenez aujourd'hui. Notre opposition du {previousDate} fondée sur l'article 21 du RGPD reste en vigueur.`,
     dateLocale: 'fr-FR',
     labels: {
       name: 'Nom',
@@ -164,6 +176,8 @@ im Auftrag von {name}`,
       body: `Madame, Monsieur,
 
 Nous vous écrivons au nom de {name}, qui nous a mandatés pour exercer ses droits en matière de protection des données. Le mandat signé est joint à ce courriel.
+
+{renewed}
 
 Au nom de {name}, nous vous demandons :
 
@@ -210,6 +224,7 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 au nom de {name}`,
   },
   es: {
+    renewed: `Se trata de una solicitud renovada. Los intermediarios de datos recopilan datos nuevos con regularidad y, desde nuestra solicitud del {previousDate}, es posible que hayan vuelto a obtener datos personales de {name}. Esta solicitud se refiere a todos los datos personales que tratan hoy. Nuestra oposición del {previousDate} conforme al artículo 21 del RGPD sigue vigente.`,
     dateLocale: 'es-ES',
     labels: {
       name: 'Nombre',
@@ -227,6 +242,8 @@ au nom de {name}`,
       body: `Estimados señores:
 
 Nos dirigimos a ustedes en nombre de {name}, que nos ha autorizado a ejercer sus derechos en materia de protección de datos. Adjuntamos la autorización firmada.
+
+{renewed}
 
 En nombre de {name}, les solicitamos que:
 
@@ -273,6 +290,7 @@ Mantengan la referencia {ref} en su respuesta.`,
 en nombre de {name}`,
   },
   it: {
+    renewed: `Si tratta di una richiesta rinnovata. I data broker raccolgono regolarmente nuovi dati e, dalla nostra richiesta del {previousDate}, potreste aver ottenuto di nuovo dati personali che riguardano {name}. La presente richiesta riguarda tutti i dati personali che trattate oggi. La nostra opposizione del {previousDate} ai sensi dell'articolo 21 del GDPR resta valida.`,
     dateLocale: 'it-IT',
     labels: {
       name: 'Nome',
@@ -290,6 +308,8 @@ en nombre de {name}`,
       body: `Gentili Signore e Signori,
 
 vi scriviamo per conto di {name}, che ci ha autorizzati a esercitare i propri diritti in materia di protezione dei dati. In allegato trovate la delega firmata.
+
+{renewed}
 
 Per conto di {name} vi chiediamo di:
 
@@ -336,6 +356,7 @@ Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
 per conto di {name}`,
   },
   nl: {
+    renewed: `Dit is een hernieuwd verzoek. Databrokers verzamelen regelmatig nieuwe gegevens, en sinds ons verzoek van {previousDate} kunt u opnieuw persoonsgegevens over {name} hebben verkregen. Dit verzoek betreft alle persoonsgegevens die u vandaag verwerkt. Ons bezwaar van {previousDate} op grond van artikel 21 AVG blijft van kracht.`,
     dateLocale: 'nl-NL',
     labels: {
       name: 'Naam',
@@ -353,6 +374,8 @@ per conto di {name}`,
       body: `Geachte heer, mevrouw,
 
 Wij schrijven u namens {name}, die ons heeft gemachtigd de rechten op grond van de AVG uit te oefenen. De ondertekende machtiging is bijgevoegd.
+
+{renewed}
 
 Namens {name} verzoeken wij u:
 
@@ -399,6 +422,7 @@ Wilt u de referentie {ref} in uw antwoord laten staan?`,
 namens {name}`,
   },
   pl: {
+    renewed: `Jest to ponowne żądanie. Brokerzy danych regularnie gromadzą nowe dane, a od naszego żądania z dnia {previousDate} mogli Państwo ponownie uzyskać dane osobowe tej osoby. Niniejsze żądanie dotyczy wszystkich danych osobowych, które Państwo dziś przetwarzają. Nasz sprzeciw z dnia {previousDate} na podstawie art. 21 RODO pozostaje w mocy.`,
     dateLocale: 'pl-PL',
     labels: {
       name: 'Imię i nazwisko',
@@ -416,6 +440,8 @@ namens {name}`,
       body: `Szanowni Państwo,
 
 działamy w imieniu następującej osoby: {name}, na podstawie udzielonego nam upoważnienia do wykonywania praw wynikających z RODO. Podpisane upoważnienie załączamy do tej wiadomości.
+
+{renewed}
 
 W imieniu tej osoby wnosimy o:
 

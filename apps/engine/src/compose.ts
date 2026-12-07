@@ -25,7 +25,7 @@ import {
   queueOutbound,
 } from '@forget-me/platform';
 import { randomMailToken } from '@forget-me/security';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
 import { loadRequest, recordEvent } from './state.ts';
 
@@ -115,6 +115,16 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
   if (subject.birthDate && detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate')) {
     identifiers.push({ kind: 'birthDate', value: subject.birthDate });
   }
+  // Later rounds refer to the request of the round before, if it went out under the same law.
+  const [previous] =
+    request.round > 1
+      ? await db
+          .select({ sentAt: requests.sentAt, jurisdiction: requests.jurisdiction })
+          .from(requests)
+          .where(and(eq(requests.caseId, row.id), lt(requests.round, request.round), isNotNull(requests.sentAt)))
+          .orderBy(desc(requests.round))
+          .limit(1)
+      : [];
   const letter = composeLetter('request', request.jurisdiction, request.language as LetterLanguage, {
     reference: requestReference(request.id),
     brokerName: broker.name,
@@ -123,6 +133,8 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
     agent: agentFrom(config),
     // A UK or Swiss broker may be bound by the GDPR as well when the person lives in the EU or the EEA.
     gdprAlso: jurisdictionFor(subject.country, subject.california) === 'gdpr',
+    previousRequestDate:
+      previous?.sentAt && previous.jurisdiction === request.jurisdiction ? previous.sentAt : undefined,
   });
   const token = randomMailToken();
   await db.transaction(async (tx) => {

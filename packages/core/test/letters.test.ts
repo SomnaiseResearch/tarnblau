@@ -80,7 +80,7 @@ describe('composeLetter', () => {
       ['uk-gdpr', 'en', 'Article 3(2) GDPR'],
       ['ch-fadp', 'de', 'Art. 3 Abs. 2 DSGVO'],
       ['ch-fadp', 'fr', 'art. 3, par. 2, RGPD'],
-      ['ch-fadp', 'it', 'art. 3 par. 2 RGPD'],
+      ['ch-fadp', 'it', 'art. 3 par. 2 GDPR'],
       ['ch-fadp', 'en', 'Article 3(2) GDPR'],
     ] as const) {
       const plain = composeLetter('request', jurisdiction, language, context);
@@ -97,6 +97,40 @@ describe('composeLetter', () => {
     }
     // GDPR letters already rest on the GDPR.
     expect(composeLetter('request', 'gdpr', 'de', { ...context, gdprAlso: true }).text).not.toContain('Art. 3 Abs. 2');
+  });
+
+  it('refers to the earlier request in later rounds, in the law of the letter', () => {
+    const previousRequestDate = new Date('2026-08-03T10:00:00Z');
+    const expected: Array<[Jurisdiction, (typeof letterLanguages)[number], string]> = [
+      ['gdpr', 'en', 'Our objection of 3 August 2026 under Article 21 GDPR remains in force.'],
+      ['gdpr', 'de', 'Unser Widerspruch nach Art. 21 DSGVO vom 3. August 2026 gilt fort.'],
+      ['gdpr', 'fr', "Notre opposition du 3 août 2026 fondée sur l'article 21 du RGPD reste en vigueur."],
+      ['gdpr', 'es', 'Nuestra oposición del 3 de agosto de 2026 conforme al artículo 21 del RGPD sigue vigente.'],
+      ['gdpr', 'it', "La nostra opposizione del 3 agosto 2026 ai sensi dell'articolo 21 del GDPR resta valida."],
+      ['gdpr', 'nl', 'Ons bezwaar van 3 augustus 2026 op grond van artikel 21 AVG blijft van kracht.'],
+      ['gdpr', 'pl', 'Nasz sprzeciw z dnia 3 sierpnia 2026 na podstawie art. 21 RODO pozostaje w mocy.'],
+      ['uk-gdpr', 'en', 'under Article 21 UK GDPR remains in force.'],
+      ['ch-fadp', 'de', 'Unser Widerspruch vom 3. August 2026 nach Art. 30 Abs. 2 Bst. b DSG gilt fort.'],
+      ['ch-fadp', 'fr', 'selon l’art. 30, al. 2, let. b, LPD reste valable.'.replace('’', "'")],
+      ['ch-fadp', 'it', 'ai sensi dell’art. 30 cpv. 2 lett. b LPD resta valida.'.replace('’', "'")],
+      ['ch-fadp', 'en', 'under Art. 30(2)(b) FADP remains in force.'],
+      ['ccpa', 'en', 'Our request of August 3, 2026 to opt out of the sale and sharing'],
+      ['generic', 'en', 'This request concerns all personal data you hold today.'],
+    ];
+    for (const [jurisdiction, language, sentence] of expected) {
+      const first = composeLetter('request', jurisdiction, language, context);
+      const later = composeLetter('request', jurisdiction, language, { ...context, previousRequestDate });
+      expect(first.text).not.toContain(sentence);
+      expect(later.text, `${jurisdiction}/${language}`).toContain(sentence);
+      expect(later.text).not.toMatch(/\{\w+\}|\n\n\n/);
+      expect(letterText(later.document)).toBe(later.text);
+      // The paragraph follows the introduction, before the list of demands.
+      const paragraphs = later.document.blocks.map((block) => block.kind);
+      expect(paragraphs.slice(0, 4)).toEqual(['paragraph', 'paragraph', 'paragraph', 'paragraph']);
+    }
+    expect(composeLetter('followup', 'gdpr', 'en', { ...context, previousRequestDate }).text).not.toContain(
+      'renewed request',
+    );
   });
 
   it('reports the language the text is actually written in', () => {

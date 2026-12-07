@@ -384,6 +384,18 @@ describe('automatic removal flow', () => {
     expect(await zeta()).toMatchObject({ status: 'cancelled' });
   });
 
+  it('refers to the earlier request when a later round starts', async () => {
+    clock = new Date('2027-03-06T09:00:00Z');
+    const [betaCase] = await t.db.select().from(cases).where(eq(cases.brokerId, 'beta'));
+    const before = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.caseRound]!({ payload: { caseId: betaCase!.id } } as never);
+    await drain();
+    const renewed = transport.sent.slice(before).find((m) => m.to[0] === 'privacy@beta.example');
+    expect(renewed?.text).toContain('This is a renewed request.');
+    expect(renewed?.text).toContain('since our request of 6 December 2026');
+    expect(visibleText(renewed!.html!)).toContain('This is a renewed request.');
+  });
+
   it('stops sending after the authorisation is revoked', async () => {
     clock = new Date('2027-03-07T09:00:00Z');
     await engineHandlers(engine)[QUEUES.caseRound]!({

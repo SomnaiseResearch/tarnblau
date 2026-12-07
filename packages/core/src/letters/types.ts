@@ -30,6 +30,8 @@ export interface LetterContext {
   requestDate?: Date;
   /** The person lives in the EU or the EEA: UK and Swiss letters add that the GDPR may bind the broker as well. */
   gdprAlso?: boolean;
+  /** When the request of the previous round went out; later rounds refer to it. */
+  previousRequestDate?: Date;
 }
 
 /**

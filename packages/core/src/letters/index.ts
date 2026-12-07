@@ -111,9 +111,16 @@ export function composeLetter(
 ): Letter {
   const { texts, language: textLanguage } = textsFor(jurisdiction, language);
   const template = kind === 'request' ? texts.request : kind === 'followup' ? texts.followup : texts.identity;
-  // The GDPR paragraph of UK and Swiss requests appears only for people in the EU or the EEA.
-  const gdprAlso = context.gdprAlso && texts.gdprAlso ? fill(texts.gdprAlso, { name: context.subjectName }) : '';
-  const part = gdprAlso ? template : { ...template, body: template.body.replace('\n\n{gdprAlso}', '') };
+  // Optional paragraphs of a request: the GDPR note of UK and Swiss letters for people in the EU or the EEA, and the
+  // reference to the earlier request in later rounds. A paragraph without content is left out with its spacing.
+  const previousDate = context.previousRequestDate ? formatDate(context.previousRequestDate, texts.dateLocale) : '';
+  const optional = {
+    gdprAlso: context.gdprAlso && texts.gdprAlso ? fill(texts.gdprAlso, { name: context.subjectName }) : '',
+    renewed: previousDate ? fill(texts.renewed, { name: context.subjectName, previousDate }) : '',
+  };
+  let body = template.body;
+  for (const [key, value] of Object.entries(optional)) if (!value) body = body.replace(`\n\n{${key}}`, '');
+  const part = { ...template, body };
   // Broker staff who read the letter find our privacy notice, in German for German letters, in English otherwise.
   const privacy = context.agent.origin
     ? language === 'de'
@@ -136,7 +143,7 @@ export function composeLetter(
     date: context.requestDate ? formatDate(context.requestDate, texts.dateLocale) : '',
     identifiers: identifierLines(context, texts.labels),
     agent: context.agent.name,
-    gdprAlso,
+    ...optional,
   };
   const signature = `${fill(texts.signature, values)}\n${contact}`;
   const subject = fill(part.subject, values);
