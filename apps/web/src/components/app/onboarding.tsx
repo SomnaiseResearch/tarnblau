@@ -407,11 +407,13 @@ interface CoverageBroker {
 }
 
 function Coverage({
+  brand,
   values,
   setValues,
   onBack,
   onNext,
 }: {
+  brand: string;
   values: AboutValues;
   setValues: (v: AboutValues) => void;
   onBack: () => void;
@@ -427,12 +429,16 @@ function Coverage({
   }, [data]);
   const brokers = data?.brokers ?? [];
   const contactable = brokers.filter((b) => b.route || b.skipped === 'excluded');
+  const byEmail = contactable.filter((b) => b.route === 'email' || (b.skipped === 'excluded' && !b.route));
+  const byFormOrPost = contactable.filter((b) => b.route === 'assisted');
   const groups: Array<[string, CoverageBroker[]]> = [
-    [t('coverageAutomatic'), contactable.filter((b) => b.route === 'email' || (b.skipped === 'excluded' && !b.route))],
-    [t('coverageTeam'), contactable.filter((b) => b.route === 'assisted')],
+    [t('coverageAutomatic'), byEmail],
+    [t('coverageTeam', { brand }), byFormOrPost],
   ];
   const missing = brokers.filter((b) => b.skipped === 'missing-identifiers');
-  const count = contactable.filter((b) => !excluded.has(b.id)).length;
+  // Only e-mail brokers count as contacted; form and post brokers are not filed yet.
+  const count = byEmail.filter((b) => !excluded.has(b.id)).length;
+  const assisted = byFormOrPost.filter((b) => !excluded.has(b.id)).length;
   return (
     <div className="space-y-6">
       <p className="text-muted-foreground">
@@ -499,7 +505,7 @@ function Coverage({
           <p className="mt-2 text-muted-foreground">{missing.map((b) => b.name).join(', ')}</p>
         </details>
       ) : null}
-      <p className="font-medium">{t('coverageSummary', { count })}</p>
+      <p className="font-medium">{t('coverageSummary', { count, assisted })}</p>
       <ErrorLine error={error} />
       <div className="flex justify-between">
         <Button variant="ghost" onClick={onBack}>
@@ -608,7 +614,7 @@ function Done() {
 }
 
 /** The one-time setup: about you, your details, coverage, authorisation. */
-export function Onboarding() {
+export function Onboarding({ brand }: { brand: string }) {
   const t = useTranslations('onboarding');
   const { data } = useProfile();
   const { mutate: refreshSession } = useSession();
@@ -647,7 +653,13 @@ export function Onboarding() {
       {step === 0 ? <About values={values} setValues={setValues} onNext={() => setStep(1)} /> : null}
       {step === 1 ? <Details onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
       {step === 2 ? (
-        <Coverage values={values} setValues={setValues} onBack={() => setStep(1)} onNext={() => setStep(3)} />
+        <Coverage
+          brand={brand}
+          values={values}
+          setValues={setValues}
+          onBack={() => setStep(1)}
+          onNext={() => setStep(3)}
+        />
       ) : null}
       {step === 3 ? (
         <Authorize
