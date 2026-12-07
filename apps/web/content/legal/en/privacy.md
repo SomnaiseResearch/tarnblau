@@ -106,7 +106,7 @@ Brokers established in the EU or the EEA always receive our requests under the G
 
 Each broker receives the details from your profile described in section 5, plus the authorisation PDF. We write in the broker's language where we have a letter in that language, otherwise in English. We send the requests by e-mail. Each letter has its own reply address, so that replies are assigned to the right case.
 
-If a broker does not reply in time, we send a reminder: in the EU, the EEA and the United Kingdom after one month, or after the end of an extension the broker has told us about with reasons; in California after 45 days; elsewhere after 30 days. We repeat the requests every 2, 3 or 6 months, as you choose.
+If a broker does not reply in time, we send a reminder: for requests under the GDPR and the UK GDPR after one month, or after the end of an extension the broker has told us about with reasons; under the Swiss Federal Act on Data Protection after 30 days; under the CCPA after 45 days, or after 90 days if the broker has told us about an extension; otherwise after 30 days. If a period ends on a weekend or a public holiday, we wait until the next working day is over as well. If a broker asks about your identity, the period starts again with our answer. We repeat the requests every 2, 3 or 6 months, as you choose.
 
 Some brokers accept requests only through a form on their website or by post. We do not file requests with these brokers yet. Your account lists them separately and shows where you can send a request yourself.
 

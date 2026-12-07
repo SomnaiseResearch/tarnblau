@@ -63,21 +63,71 @@ export function addMonths(date: Date, months: number): Date {
   return result;
 }
 
+const DAY = 86_400_000;
+
 export function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * 86_400_000);
+  return new Date(date.getTime() + days * DAY);
+}
+
+/** Easter Sunday of a year in the Gregorian calendar (anonymous algorithm), as midnight UTC. */
+function easterSunday(year: number): number {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(year, month - 1, day);
+}
+
+/** Days after Easter Sunday of Good Friday, Easter Monday, Ascension Day and Whit Monday. */
+const EASTER_HOLIDAYS = new Set([-2, 1, 39, 50]);
+
+/**
+ * Weekends and the public holidays most EU and EEA countries share: New Year's Day, Good Friday, Easter Monday,
+ * 1 May, Ascension Day, Whit Monday and the two Christmas days. Counting a holiday that is a working day somewhere
+ * only delays a reminder by a day; it never sends one early.
+ */
+export function isNonWorkingDay(date: Date): boolean {
+  const weekday = date.getUTCDay();
+  if (weekday === 0 || weekday === 6) return true;
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
+  if ((month === 1 && day === 1) || (month === 5 && day === 1) || (month === 12 && (day === 25 || day === 26))) {
+    return true;
+  }
+  const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), day);
+  return EASTER_HOLIDAYS.has(Math.round((midnight - easterSunday(date.getUTCFullYear())) / DAY));
 }
 
 /**
- * Statutory response deadline from the day the request reached the broker: one month under the GDPR, the UK GDPR
- * and (by analogy to the access right) the Swiss FADP, 45 days under the CCPA, 30 days otherwise.
+ * The moment a period counted from an event has ended for certain, as Regulation (EEC, Euratom) No 1182/71 counts
+ * it: the day of the event does not count, the period ends with the last hour of its last day, and a period ending
+ * on a weekend or public holiday runs until the end of the next working day (Art. 3(1), (2) and (4)). We wait until
+ * noon UTC of the following day, when that last day is over in every time zone of Europe and the Americas, so a
+ * reminder never claims a deadline that is still running.
  */
-export function responseDeadline(receivedAt: Date, jurisdiction: Jurisdiction): Date {
-  if (jurisdiction === 'ccpa') return addDays(receivedAt, 45);
-  if (jurisdiction === 'generic') return addDays(receivedAt, 30);
-  return addMonths(receivedAt, 1);
+export function periodEnd(start: Date, period: { months: number } | { days: number }): Date {
+  const last = 'months' in period ? addMonths(start, period.months) : addDays(start, period.days);
+  let day = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), last.getUTCDate()));
+  while (isNonWorkingDay(day)) day = addDays(day, 1);
+  return new Date(day.getTime() + DAY + 12 * 3_600_000);
 }
 
-/** Days after the reminder before a silent broker counts as unresponsive. */
+/**
+ * Statutory response deadline from the day the request reached the broker: one month under the GDPR and the UK
+ * GDPR, 30 days under the Swiss FADP (the period its ordinance sets for access; our Swiss letters ask for 30 days),
+ * 45 days under the CCPA, 30 days otherwise.
+ */
+export function responseDeadline(receivedAt: Date, jurisdiction: Jurisdiction): Date {
+  if (jurisdiction === 'ccpa') return periodEnd(receivedAt, { days: 45 });
+  if (jurisdiction === 'ch-fadp' || jurisdiction === 'generic') return periodEnd(receivedAt, { days: 30 });
+  return periodEnd(receivedAt, { months: 1 });
+}
+
+/** Days after the reminder before a silent broker counts as unresponsive; the reminder asks for 14 days. */
 export const REMINDER_GRACE_DAYS = 14;
 
 const SUCCESS = { deleted: 'deleted', 'no-data': 'no-data', suppressed: 'suppressed' } as const;
@@ -133,7 +183,11 @@ export function onReply(
     const sentAt = current.request.sentAt ?? now;
     const regime = current.request.jurisdiction;
     const extended =
-      regime === 'gdpr' || regime === 'uk-gdpr' ? addMonths(sentAt, 3) : regime === 'ccpa' ? addDays(sentAt, 90) : null;
+      regime === 'gdpr' || regime === 'uk-gdpr'
+        ? periodEnd(sentAt, { months: 3 })
+        : regime === 'ccpa'
+          ? periodEnd(sentAt, { days: 90 })
+          : null;
     if (!extended) {
       return {
         case: { status: 'action-needed' },
@@ -161,10 +215,14 @@ export function onReply(
   }
   if (label === 'identity-required') {
     if (current.request.identityRepliesSent === 0) {
+      // A controller that asks for identity information may wait for it (Art. 12(6) GDPR; in the UK the period starts
+      // only once it arrives). The period therefore runs again from our answer, and no reminder comes before it ends.
+      const restarted = responseDeadline(now, current.request.jurisdiction);
+      const due = current.request.dueAt && current.request.dueAt > restarted ? current.request.dueAt : restarted;
       return {
-        case: { status: 'awaiting-reply' },
-        request: { status: 'replied', identityRepliesSent: 1 },
-        actions: [{ type: 'send-identity-reply' }],
+        case: { status: 'awaiting-reply', nextActionAt: due },
+        request: { status: 'replied', identityRepliesSent: 1, dueAt: due },
+        actions: [{ type: 'send-identity-reply' }, { type: 'schedule-deadline', at: due }],
         event: event('reply.identity-requested'),
       };
     }
@@ -210,7 +268,7 @@ export function onDeadline(
   // While an operator looks at the case (an unclear reply, an identity question), no reminder goes out.
   if (current.case.status === 'action-needed') return null;
   if (current.request.followupsSent === 0) {
-    const grace = addDays(now, REMINDER_GRACE_DAYS);
+    const grace = periodEnd(now, { days: REMINDER_GRACE_DAYS });
     return {
       case: { status: 'awaiting-reply', nextActionAt: grace },
       request: { status: 'overdue', followupsSent: 1, dueAt: grace },

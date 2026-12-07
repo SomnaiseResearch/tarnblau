@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, onDeadline, onReply, responseDeadline } from '../src/index.ts';
+import { addMonths, isNonWorkingDay, onDeadline, onReply, periodEnd, responseDeadline } from '../src/index.ts';
 
 const now = new Date('2026-12-06T12:00:00Z');
 const base = {
@@ -18,7 +18,39 @@ describe('deadlines', () => {
   it('adds calendar months and clamps to the month end', () => {
     expect(addMonths(new Date('2026-01-31T00:00:00Z'), 1).toISOString()).toBe('2026-02-28T00:00:00.000Z');
     expect(addMonths(new Date('2026-03-15T08:00:00Z'), 3).toISOString()).toBe('2026-06-15T08:00:00.000Z');
-    expect(responseDeadline(new Date('2026-05-01T00:00:00Z'), 'ccpa').toISOString()).toBe('2026-06-15T00:00:00.000Z');
+  });
+
+  it('ends a period after its last day, moved past weekends and shared holidays', () => {
+    // Received Monday 2 November 2026: one month ends with Wednesday 2 December, so a reminder may go out on the 3rd.
+    expect(periodEnd(new Date('2026-11-02T15:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-03T12:00:00.000Z');
+    // The month ends on Saturday 5 December: the period runs to Monday the 7th.
+    expect(periodEnd(new Date('2026-11-05T09:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-08T12:00:00.000Z');
+    // 25 and 26 December 2026 are a Friday and a Saturday: the period runs to Monday the 28th.
+    expect(periodEnd(new Date('2026-11-25T09:00:00Z'), { months: 1 }).toISOString()).toBe('2026-12-29T12:00:00.000Z');
+    // Easter 2027 is on 28 March: Good Friday the 26th, then the weekend, then Easter Monday.
+    expect(periodEnd(new Date('2027-02-26T09:00:00Z'), { months: 1 }).toISOString()).toBe('2027-03-31T12:00:00.000Z');
+    expect(responseDeadline(new Date('2026-05-01T00:00:00Z'), 'ccpa').toISOString()).toBe('2026-06-16T12:00:00.000Z');
+    expect(responseDeadline(new Date('2026-11-02T10:00:00Z'), 'ch-fadp').toISOString()).toBe(
+      '2026-12-03T12:00:00.000Z',
+    );
+    expect(responseDeadline(new Date('2026-11-02T10:00:00Z'), 'gdpr').toISOString()).toBe('2026-12-03T12:00:00.000Z');
+  });
+
+  it('knows the holidays that move a deadline', () => {
+    for (const day of [
+      '2026-01-01',
+      '2026-04-03',
+      '2026-04-06',
+      '2026-05-01',
+      '2026-05-14',
+      '2026-05-25',
+      '2026-12-25',
+    ]) {
+      expect(isNonWorkingDay(new Date(`${day}T10:00:00Z`)), day).toBe(true);
+    }
+    for (const day of ['2026-04-02', '2026-04-07', '2026-10-05', '2026-12-28']) {
+      expect(isNonWorkingDay(new Date(`${day}T10:00:00Z`)), day).toBe(false);
+    }
   });
 });
 
@@ -38,8 +70,9 @@ describe('onReply', () => {
 
   it('moves the deadline to the end of an announced extension', () => {
     const t = onReply(base, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
-    expect(t.request).toMatchObject({ status: 'replied', dueAt: new Date('2027-02-01T00:00:00Z') });
-    expect(t.actions).toEqual([{ type: 'schedule-deadline', at: new Date('2027-02-01T00:00:00Z') }]);
+    // Three months from Sunday 1 November 2026 end with Monday 1 February 2027.
+    expect(t.request).toMatchObject({ status: 'replied', dueAt: new Date('2027-02-02T12:00:00Z') });
+    expect(t.actions).toEqual([{ type: 'schedule-deadline', at: new Date('2027-02-02T12:00:00Z') }]);
     const swiss = { ...base, request: { ...base.request, jurisdiction: 'ch-fadp' as const } };
     const review = onReply(swiss, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     expect(review.actions).toEqual([{ type: 'review', reason: 'extension' }]);
@@ -47,7 +80,10 @@ describe('onReply', () => {
 
   it('answers the first identity request itself and escalates the second', () => {
     const first = onReply(base, { label: 'identity-required', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
-    expect(first.actions).toEqual([{ type: 'send-identity-reply' }]);
+    // The period runs again from our answer on Sunday 6 December: one month ends with Wednesday 6 January.
+    const restarted = new Date('2027-01-07T12:00:00Z');
+    expect(first.actions).toEqual([{ type: 'send-identity-reply' }, { type: 'schedule-deadline', at: restarted }]);
+    expect(first.request).toMatchObject({ identityRepliesSent: 1, dueAt: restarted });
     const second = onReply(
       { ...base, request: { ...base.request, identityRepliesSent: 1 } },
       { label: 'identity-required', confidence: 0.8, rule: 'x' },

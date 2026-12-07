@@ -220,7 +220,8 @@ describe('automatic removal flow', () => {
       .select()
       .from(requests)
       .where(eq(requests.caseId, rows.find((r) => r.brokerId === 'alpha')!.id));
-    expect(request!.dueAt!.toISOString()).toBe('2027-01-06T09:00:00.000Z');
+    // Sent on Sunday 6 December: the month ends with Wednesday 6 January, reminders may go out from the 7th.
+    expect(request!.dueAt!.toISOString()).toBe('2027-01-07T12:00:00.000Z');
   });
 
   it('closes a case when the broker confirms the deletion', async () => {
@@ -313,7 +314,10 @@ describe('automatic removal flow', () => {
 
     const [betaCase] = await t.db.select().from(cases).where(eq(cases.brokerId, 'beta'));
     const [betaRequest] = await t.db.select().from(requests).where(eq(requests.caseId, betaCase!.id));
+    // Our answer restarted the period; until it has ended, no reminder goes out.
     clock = new Date('2027-01-07T09:00:00Z');
+    expect(await checkDeadline(engine, betaRequest!.id)).toBe(false);
+    clock = new Date('2027-01-07T13:00:00Z');
     expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);
     await drain();
     expect(transport.sent).toHaveLength(beforeIdentity + 1);
@@ -321,7 +325,8 @@ describe('automatic removal flow', () => {
     expect(transport.sent.at(-1)!.text).toContain('Erasure request under Article 17 GDPR');
     expect(visibleText(transport.sent.at(-1)!.html!)).toContain('Erasure request under Article 17 GDPR');
 
-    clock = new Date('2027-01-22T09:00:00Z');
+    // The reminder asks for 14 days: they end with Thursday 21 January.
+    clock = new Date('2027-01-22T13:00:00Z');
     expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);
     const [after] = await t.db.select().from(cases).where(eq(cases.id, betaCase!.id));
     expect(after).toMatchObject({ status: 'completed', outcome: 'unresponsive' });

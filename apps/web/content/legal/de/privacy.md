@@ -106,7 +106,7 @@ Datenbroker mit Sitz in der EU oder im EWR erhalten unsere Anträge immer nach d
 
 Jeder Datenbroker erhält die in Abschnitt 5 beschriebenen Angaben aus deinem Profil und dazu das PDF der Vollmacht. Wir schreiben in der Sprache des Brokers, wenn wir ein Schreiben in dieser Sprache haben, sonst auf Englisch. Wir verschicken die Anträge per E-Mail. Jedes Schreiben hat eine eigene Antwortadresse, damit Antworten dem richtigen Fall zugeordnet werden.
 
-Antwortet ein Datenbroker nicht rechtzeitig, schicken wir eine Erinnerung: in EU, EWR und im Vereinigten Königreich nach einem Monat oder nach Ablauf einer Fristverlängerung, die uns der Broker mit Gründen mitgeteilt hat; in Kalifornien nach 45 Tagen; anderswo nach 30 Tagen. Alle zwei, drei oder sechs Monate, wie du es wählst, wiederholen wir die Anträge.
+Antwortet ein Datenbroker nicht rechtzeitig, schicken wir eine Erinnerung: bei Anträgen nach der DSGVO und der UK GDPR nach einem Monat oder nach Ablauf einer Fristverlängerung, die uns der Broker mit Gründen mitgeteilt hat; nach dem Schweizer Datenschutzgesetz nach 30 Tagen; nach dem CCPA nach 45 Tagen oder, bei einer mitgeteilten Verlängerung, nach 90 Tagen; sonst nach 30 Tagen. Endet eine Frist an einem Wochenende oder Feiertag, warten wir, bis auch der nächste Werktag vorbei ist. Fragt ein Broker nach deiner Identität, beginnt die Frist mit unserer Antwort neu. Alle zwei, drei oder sechs Monate, wie du es wählst, wiederholen wir die Anträge.
 
 Einige Datenbroker nehmen Anträge nur über ein Formular auf ihrer Website oder per Post an. Bei diesen Brokern reichen wir noch keine Anträge ein. Dein Konto führt sie gesondert auf und zeigt, wohin du selbst einen Antrag schicken kannst.
 
