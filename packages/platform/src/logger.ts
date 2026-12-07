@@ -23,6 +23,15 @@ function redact(value: unknown, depth = 0): unknown {
   );
 }
 
+const RESERVED = new Set(['time', 'level', 'service', 'message']);
+
+/** Keeps the line's own keys intact: a field called "message" is written as "field_message". */
+function entryFields(fields: LogFields): LogFields {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, value]) => [RESERVED.has(key) ? `field_${key}` : key, value]),
+  );
+}
+
 export function createLogger(service: string, base: LogFields = {}): Logger {
   const write = (level: string, message: string, fields: LogFields = {}) => {
     const line = JSON.stringify({
@@ -30,7 +39,7 @@ export function createLogger(service: string, base: LogFields = {}): Logger {
       level,
       service,
       message,
-      ...(redact({ ...base, ...fields }) as LogFields),
+      ...entryFields(redact({ ...base, ...fields }) as LogFields),
     });
     if (level === 'error') process.stderr.write(`${line}\n`);
     else process.stdout.write(`${line}\n`);

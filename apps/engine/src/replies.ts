@@ -161,7 +161,7 @@ export async function classifyInbound(
     await applyTransition(t, loaded, transition, now, { inReplyTo: message.messageIdHeader });
   });
   ctx.logger.info('reply classified', {
-    message: messageId,
+    messageId,
     label: classification.label,
     confidence: classification.confidence,
   });

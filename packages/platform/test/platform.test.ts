@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { jobs, messages, oneTimeCodes, users } from '@forget-me/db';
 import { hashToken } from '@forget-me/security';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   addIdentifier,
   authorizationDocument,
   consumeCode,
+  createLogger,
   createSession,
   createUser,
   currentAuthorization,
@@ -257,6 +258,30 @@ describe('mail settings', () => {
         address: 'Example Street 1, 10115 Berlin',
         legal: ['Amtsgericht Berlin, HRB 1'],
       },
+    });
+  });
+});
+
+describe('logger', () => {
+  it('never lets a field replace the message, level or service of a line', () => {
+    const writes: string[] = [];
+    const spy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      writes.push(String(chunk));
+      return true;
+    });
+    try {
+      createLogger('test').info('stored', { message: 'm-1', level: 'debug', service: 'x', email: 'a@example.org' });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(JSON.parse(writes[0]!)).toMatchObject({
+      level: 'info',
+      service: 'test',
+      message: 'stored',
+      field_message: 'm-1',
+      field_level: 'debug',
+      field_service: 'x',
+      email: '[redacted]',
     });
   });
 });

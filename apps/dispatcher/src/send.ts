@@ -108,7 +108,7 @@ export async function sendMessage(
         .where(eq(messages.id, messageId));
       await enqueue(tx as unknown as Db, QUEUES.messageEvent, { messageId, event: 'sent' });
     });
-    ctx.logger.info('message sent', { message: messageId, kind: message.kind, provider: result.provider });
+    ctx.logger.info('message sent', { messageId, kind: message.kind, provider: result.provider });
     return 'sent';
   } catch (error) {
     if (error instanceof RateLimitedError) {
@@ -125,7 +125,7 @@ export async function sendMessage(
           .where(eq(messages.id, messageId));
         await enqueue(tx as unknown as Db, QUEUES.messageEvent, { messageId, event: 'failed' });
       });
-      ctx.logger.error('message failed', { message: messageId, error });
+      ctx.logger.error('message failed', { messageId, error });
       return 'failed';
     }
     await db
