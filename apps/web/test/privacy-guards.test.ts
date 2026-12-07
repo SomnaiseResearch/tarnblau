@@ -46,7 +46,10 @@ describe('privacy guards', () => {
     const allowed = new Set(["'self'", "'none'", "'unsafe-inline'", "'unsafe-eval'", 'data:']);
     for (const directive of directives) {
       const [, ...sources] = directive.split(/\s+/);
-      expect(sources.filter((value) => !allowed.has(value)), directive).toEqual([]);
+      expect(
+        sources.filter((value) => !allowed.has(value)),
+        directive,
+      ).toEqual([]);
     }
   });
 
