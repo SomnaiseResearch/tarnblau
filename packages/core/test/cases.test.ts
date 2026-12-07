@@ -78,6 +78,24 @@ describe('onReply', () => {
     expect(review.actions).toEqual([{ type: 'review', reason: 'extension' }]);
   });
 
+  it('hands a demand for the form or an original authorisation to the person', () => {
+    for (const [label, reason] of [
+      ['use-form', 'form-required'],
+      ['authorization-original', 'authorization-original'],
+    ] as const) {
+      const t = onReply(base, { label, confidence: 0.75, rule: 'x' }, now, { intervalMonths: 3 });
+      expect(t.case.status).toBe('action-needed');
+      expect(t.actions).toEqual([
+        { type: 'review', reason },
+        { type: 'notify', event: 'action-needed' },
+      ]);
+      // No reminder while the person decides.
+      expect(onDeadline({ ...base, case: { ...base.case, status: 'action-needed' } }, now, { intervalMonths: 3 })).toBe(
+        null,
+      );
+    }
+  });
+
   it('answers the first identity request itself and escalates the second', () => {
     const first = onReply(base, { label: 'identity-required', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     // The period runs again from our answer on Sunday 6 December: one month ends with Wednesday 6 January.

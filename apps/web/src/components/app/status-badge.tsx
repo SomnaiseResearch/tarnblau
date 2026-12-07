@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import type { SelfServiceReason } from './hooks';
 
 const tone: Record<string, string> = {
   queued: 'bg-muted text-muted-foreground',
@@ -22,26 +23,35 @@ const outcomeTone: Record<string, string> = {
   unsupported: 'bg-muted text-muted-foreground',
 };
 
-/** A case's status, or its outcome once completed. Form and post brokers say so instead of "with our team". */
+/**
+ * A case's status, or its outcome once completed. Cases that wait for the person say so instead of "with our team":
+ * form and post brokers, and brokers that asked for their form or an original authorisation.
+ */
 export function CaseBadge({
   status,
   outcome,
-  selfService = false,
+  selfService = null,
   className,
 }: {
   status: string;
   outcome: string | null;
-  selfService?: boolean;
+  selfService?: SelfServiceReason | null;
   className?: string;
 }) {
   const t = useTranslations();
   const done = status === 'completed' && outcome;
-  const label = done ? t(`outcome.${outcome}`) : selfService ? t('status.selfService') : t(`status.${status}`);
+  const label = done
+    ? t(`outcome.${outcome}`)
+    : selfService === 'assisted'
+      ? t('status.selfService')
+      : selfService
+        ? t('status.needsYou')
+        : t(`status.${status}`);
   return (
     <span
       className={cn(
         'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        done ? outcomeTone[outcome!] : selfService ? tone.queued : tone[status],
+        done ? outcomeTone[outcome!] : selfService === 'assisted' ? tone.queued : tone[status],
         className,
       )}
     >

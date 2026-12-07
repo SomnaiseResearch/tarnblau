@@ -1,4 +1,5 @@
-import { caseEvents, cases, enqueue, messages, profiles, requests } from '@forget-me/db';
+import type { Broker } from '@forget-me/catalog';
+import { caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@forget-me/db';
 import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@forget-me/platform';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -6,6 +7,54 @@ import { type ApiEnv, ApiError } from '../context.ts';
 import { requireSession } from '../security.ts';
 
 const caseStatus = ['queued', 'sent', 'awaiting-reply', 'action-needed', 'completed', 'failed', 'cancelled'] as const;
+
+/**
+ * Why a waiting case needs the person rather than our team: the broker accepts only a form or a letter ("assisted"),
+ * or answered our e-mail by asking for its form or for an authorisation on paper. We file neither yet.
+ */
+type SelfService = 'assisted' | 'form' | 'original';
+
+const SELF_SERVICE_EVENTS: Record<string, SelfService> = {
+  'reply.form-required': 'form',
+  'reply.authorization-original': 'original',
+};
+
+/** Events that move a case to "action needed"; the latest one says why it waits. */
+const WAITING_EVENTS = [
+  ...Object.keys(SELF_SERVICE_EVENTS),
+  'reply.review',
+  'reply.identity-insisted',
+  'reply.extension',
+  'request.held',
+  'request.bounced',
+  'case.rejected',
+];
+
+/** For each waiting case of the person: whether, and why, the person can file it themselves. */
+async function selfServiceOf(
+  db: Db,
+  brokerById: ReadonlyMap<string, Broker>,
+  userId: string,
+): Promise<Map<string, SelfService>> {
+  const waiting = await db
+    .selectDistinctOn([caseEvents.caseId], { caseId: caseEvents.caseId, type: caseEvents.type })
+    .from(caseEvents)
+    .innerJoin(cases, eq(cases.id, caseEvents.caseId))
+    .where(and(eq(cases.userId, userId), eq(cases.status, 'action-needed'), inArray(caseEvents.type, WAITING_EVENTS)))
+    .orderBy(caseEvents.caseId, desc(caseEvents.createdAt));
+  const latest = new Map(waiting.map((row) => [row.caseId, row.type]));
+  const open = await db
+    .select({ id: cases.id, brokerId: cases.brokerId })
+    .from(cases)
+    .where(and(eq(cases.userId, userId), eq(cases.status, 'action-needed')));
+  const result = new Map<string, SelfService>();
+  for (const row of open) {
+    const reason = SELF_SERVICE_EVENTS[latest.get(row.id) ?? ''];
+    if (reason) result.set(row.id, reason);
+    else if (brokerById.get(row.brokerId)?.automation === 'assisted') result.set(row.id, 'assisted');
+  }
+  return result;
+}
 
 /** Read models for the dashboard: progress, the case list and a case with its full timeline. */
 export const dashboardRoutes = new Hono<ApiEnv>()
@@ -25,14 +74,11 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       (row) => row.status === 'completed' && ['deleted', 'no-data', 'suppressed'].includes(row.outcome ?? ''),
     );
     // Brokers that accept only a form or a letter: nobody files those yet, so they count neither as contacted nor
-    // as "with our team" (the person can file them from the case page).
-    const waiting = await db
-      .select({ brokerId: cases.brokerId })
-      .from(cases)
-      .where(and(eq(cases.userId, user.id), eq(cases.status, 'action-needed')));
-    const selfService = waiting.filter(
-      (row) => c.get('deps').brokerById.get(row.brokerId)?.automation === 'assisted',
-    ).length;
+    // as "with our team" (the person can file them from the case page). Brokers that answered by asking for their
+    // form or an original authorisation were contacted, but wait for the person as well.
+    const reasons = [...(await selfServiceOf(db, c.get('deps').brokerById, user.id)).values()];
+    const selfService = reasons.filter((reason) => reason === 'assisted').length;
+    const needsYou = reasons.length - selfService;
     const [profile] = await db
       .select({
         status: profiles.status,
@@ -73,8 +119,9 @@ export const dashboardRoutes = new Hono<ApiEnv>()
         brokers: total - selfService,
         resolved,
         inProgress: by((row) => ['queued', 'sent', 'awaiting-reply'].includes(row.status)),
-        handledByTeam: by((row) => row.status === 'action-needed') - selfService,
+        handledByTeam: by((row) => row.status === 'action-needed') - selfService - needsYou,
         selfService,
+        needsYou,
         deleted: by((row) => row.outcome === 'deleted'),
         noData: by((row) => row.outcome === 'no-data'),
         suppressed: by((row) => row.outcome === 'suppressed'),
@@ -95,6 +142,7 @@ export const dashboardRoutes = new Hono<ApiEnv>()
         ? and(eq(cases.userId, user.id), eq(cases.status, status as (typeof caseStatus)[number]))
         : eq(cases.userId, user.id);
     const rows = await db.select().from(cases).where(filter).orderBy(desc(cases.lastEventAt)).limit(1000);
+    const selfService = await selfServiceOf(db, brokerById, user.id);
     return c.json({
       cases: rows.map((row) => {
         const broker = brokerById.get(row.brokerId);
@@ -105,7 +153,7 @@ export const dashboardRoutes = new Hono<ApiEnv>()
           categories: broker?.categories ?? [],
           status: row.status,
           outcome: row.outcome,
-          selfService: row.status === 'action-needed' && broker?.automation === 'assisted',
+          selfService: selfService.get(row.id) ?? null,
           round: row.round,
           nextActionAt: row.nextActionAt,
           lastEventAt: row.lastEventAt,
@@ -129,8 +177,9 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       .where(eq(caseEvents.caseId, row.id))
       .orderBy(asc(caseEvents.createdAt));
     const mail = await db.select().from(messages).where(eq(messages.caseId, row.id)).orderBy(asc(messages.createdAt));
+    const selfService = (await selfServiceOf(db, brokerById, user.id)).get(row.id) ?? null;
     return c.json({
-      case: row,
+      case: { ...row, selfService },
       broker: broker && {
         id: broker.id,
         name: broker.name,

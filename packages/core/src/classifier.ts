@@ -9,6 +9,7 @@ export const replyLabels = [
   'no-data',
   'suppressed',
   'identity-required',
+  'authorization-original',
   'use-form',
   'extension',
   'acknowledged',
@@ -39,6 +40,22 @@ export const AUTOMATIC_CONFIDENCE = 0.7;
 type Rules = Record<Exclude<ReplyLabel, 'auto-reply' | 'bounce' | 'unknown'> | 'out-of-office', RegExp[]>;
 
 const rules: Rules = {
+  // The broker wants the authorisation on paper, signed by hand or notarised, or rejects the agent for lack of an
+  // original (§ 174 BGB). Only the person can answer that, so the case goes to them.
+  'authorization-original': [
+    /\boriginal\s+(signed\s+)?(letter\s+of\s+)?(authori[sz]ation|power\s+of\s+attorney|mandate)\b/,
+    /\b(wet[\s-]ink|handwritten)\s+signature\b/,
+    /\bnotari[sz]ed\s+(letter\s+of\s+)?(authori[sz]ation|power\s+of\s+attorney|consent)\b/,
+    /\b(originalvollmacht|vollmacht\s+im\s+original|original\s+der\s+vollmacht)\b/,
+    /\b(eigenhändig|handschriftlich)\s+unterschriebene[n]?\s+vollmacht\b/,
+    /\bnotariell\s+beglaubigte[n]?\s+vollmacht\b/,
+    /\b174\s+bgb\b/,
+    /\b(procuration\s+originale|original\s+de\s+la\s+procuration|mandat\s+original|signature\s+manuscrite)\b/,
+    /\b(poder\s+original|original\s+del\s+poder|poder\s+notarial|firma\s+manuscrita)\b/,
+    /\b(delega\s+in\s+originale|delega\s+originale|originale\s+della\s+delega|procura\s+notarile|firma\s+autografa)\b/,
+    /\b(originele\s+machtiging|origineel\s+ondertekende\s+machtiging|natte\s+handtekening)\b/,
+    /\b(oryginał\s+pełnomocnictwa|pełnomocnictwo\s+w\s+oryginale|notarialnie\s+poświadczone\s+pełnomocnictwo)\b/,
+  ],
   'identity-required': [
     /\b(verify|confirm|validate|prove|authenticate)\s+(your|the\s+data\s+subject'?s?|their)\s+identity\b/,
     /\b(proof|copy|scan)\s+of\s+(your\s+)?(identity|id|passport|identity\s+card|driver'?s\s+licen[cs]e)\b/,
@@ -242,6 +259,9 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
     (Object.keys(rules) as Array<keyof Rules>).map((label) => [label, matching(label, text)]),
   ) as Record<keyof Rules, string | null>;
 
+  if (hit['authorization-original']) {
+    return { label: 'authorization-original', confidence: 0.75, rule: hit['authorization-original'] };
+  }
   if (hit['identity-required']) return { label: 'identity-required', confidence: 0.8, rule: hit['identity-required'] };
   if (hit['use-form'] && !hit.deleted && !hit['no-data'])
     return { label: 'use-form', confidence: 0.75, rule: hit['use-form'] };

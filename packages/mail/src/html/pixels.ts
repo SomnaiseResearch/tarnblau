@@ -352,6 +352,17 @@ const ICONS = {
     '.......aaa',
     '........aa',
   ],
+  form: [
+    'aaaaaaa...',
+    'a.....aa..',
+    'a.aaa.a.a.',
+    'a.....aaaa',
+    'a.aaaaa..a',
+    'a........a',
+    'a.aaaaa..a',
+    'a........a',
+    'aaaaaaaaaa',
+  ],
   lock: [
     '..aaaa..',
     '.a....a.',

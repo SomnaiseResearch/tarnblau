@@ -1,6 +1,6 @@
 import type { Broker } from '@forget-me/catalog';
-import { TERMS_VERSION } from '@forget-me/core';
-import { dataKeys, jobs, messages, users } from '@forget-me/db';
+import { TERMS_VERSION, uuidv7 } from '@forget-me/core';
+import { caseEvents, cases, dataKeys, jobs, messages, users } from '@forget-me/db';
 import { visibleText } from '@forget-me/mail/testing';
 import { digestUnsubscribeUrl, memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
@@ -16,6 +16,7 @@ let clock = new Date('2026-12-06T10:00:00Z');
 let ip = 1;
 
 const catalog: Broker[] = [];
+const brokerById = new Map<string, Broker>();
 
 beforeAll(async () => {
   t = await createTestPlatform();
@@ -25,7 +26,7 @@ beforeAll(async () => {
     config: t.config,
     logger: memoryLogger(),
     catalog,
-    brokerById: new Map(),
+    brokerById,
     now: () => clock,
     trustProxy: true,
   });
@@ -345,6 +346,42 @@ describe('onboarding', () => {
     expect((await client.call('GET', '/api/admin/review')).status).toBe(403);
     const missing = await client.call('POST', '/api/dashboard/cases/01938a00-0000-7000-8000-00000000abcd/repeat', {});
     expect(missing.status).toBe(404);
+  });
+});
+
+describe('cases that wait for the person', () => {
+  it('tells form and post brokers and demands for a form or an original apart from cases with our team', async () => {
+    const client = await signedIn('waiting@example.org');
+    const userId: string = (await client.call('GET', '/api/auth/session')).body.user.id;
+    brokerById.set('post-only', { id: 'post-only', name: 'Post Only', automation: 'assisted' } as Broker);
+    const open = async (brokerId: string, types: string[]) => {
+      const id = uuidv7();
+      await t.db.insert(cases).values({ id, userId, brokerId, status: 'action-needed' });
+      for (const [index, type] of types.entries()) {
+        const createdAt = new Date(clock.getTime() + index * 1000);
+        await t.db.insert(caseEvents).values({ id: uuidv7(), caseId: id, userId, type, data: {}, createdAt });
+      }
+      return id;
+    };
+    const form = await open('mail-a', ['request.sent', 'reply.form-required']);
+    const original = await open('mail-b', ['request.sent', 'reply.authorization-original', 'reply.ignored']);
+    // A later reply that needs our team takes over from an earlier demand for the form.
+    const team = await open('mail-c', ['reply.form-required', 'reply.review']);
+    const post = await open('post-only', ['case.created']);
+    const list = (await client.call('GET', '/api/dashboard/cases')).body.cases as Array<{
+      id: string;
+      selfService: string;
+    }>;
+    const reason = (id: string) => list.find((item) => item.id === id)?.selfService;
+    expect([reason(form), reason(original), reason(team), reason(post)]).toEqual([
+      'form',
+      'original',
+      null,
+      'assisted',
+    ]);
+    const { totals } = (await client.call('GET', '/api/dashboard/summary')).body;
+    expect(totals).toMatchObject({ needsYou: 2, selfService: 1, handledByTeam: 1, brokers: 3 });
+    expect((await client.call('GET', `/api/dashboard/cases/${original}`)).body.case.selfService).toBe('original');
   });
 });
 

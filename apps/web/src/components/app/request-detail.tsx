@@ -11,11 +11,11 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { api, fetcher } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { eventKey, formatDateTime } from './hooks';
+import { eventKey, formatDateTime, type SelfServiceReason } from './hooks';
 import { CaseBadge } from './status-badge';
 
 interface Detail {
-  case: { id: string; status: string; outcome: string | null; round: number };
+  case: { id: string; status: string; outcome: string | null; round: number; selfService: SelfServiceReason | null };
   broker: {
     id: string;
     name: string;
@@ -70,17 +70,36 @@ function Message({ message }: { message: Detail['messages'][number] }) {
   );
 }
 
+const SELF_SERVICE_TEXT = {
+  assisted: { title: 'selfServiceTitle', text: 'selfServiceText' },
+  form: { title: 'selfServiceFormTitle', text: 'selfServiceFormText' },
+  original: { title: 'selfServiceOriginalTitle', text: 'selfServiceOriginalText' },
+} as const;
+
 /**
- * Brokers that accept only a form or a letter: the service does not file those yet, so the person gets what they
- * need to send the request themselves.
+ * Cases the service cannot carry on: the broker accepts only a form or a letter, or it asked for its form or for an
+ * authorisation on paper. The person gets what they need to send the request themselves; for themselves they need no
+ * authorisation.
  */
-function SelfService({ removal }: { removal: NonNullable<Detail['broker']>['removal'] }) {
+function SelfService({
+  reason,
+  removal,
+}: {
+  reason: SelfServiceReason;
+  removal: NonNullable<Detail['broker']>['removal'];
+}) {
   const t = useTranslations('app');
+  const text = SELF_SERVICE_TEXT[reason];
   return (
     <section className="space-y-3 rounded-xl border border-warning/30 bg-warning-soft p-5 lg:col-span-2 3xl:col-span-3">
-      <h2 className="font-semibold">{t('selfServiceTitle')}</h2>
-      <p className="max-w-[70ch] text-sm leading-relaxed">{t('selfServiceText')}</p>
+      <h2 className="font-semibold">{t(text.title)}</h2>
+      <p className="max-w-[70ch] text-sm leading-relaxed">{t(text.text)}</p>
       <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        {reason === 'original' && removal.email ? (
+          <a href={`mailto:${removal.email}`} className="font-medium text-primary hover:underline">
+            {t('selfServiceEmail')}
+          </a>
+        ) : null}
         {removal.formUrl ? (
           <a
             href={removal.formUrl}
@@ -97,9 +116,6 @@ function SelfService({ removal }: { removal: NonNullable<Detail['broker']>['remo
             <span className="whitespace-pre-line">{removal.postal}</span>
           </p>
         ) : null}
-        <Link href="/app/settings" className="font-medium text-primary hover:underline">
-          {t('selfServiceAuthorization')}
-        </Link>
       </div>
     </section>
   );
@@ -147,7 +163,7 @@ export function RequestDetail({ id }: { id: string }) {
   const locale = useLocale() as Locale;
   const { data, mutate } = useSWR<Detail>(`/api/dashboard/cases/${id}`, fetcher, { refreshInterval: 30_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
-  const selfService = data.case.status === 'action-needed' && data.broker?.automation === 'assisted';
+  const selfService = data.case.status === 'action-needed' ? data.case.selfService : null;
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-3">
@@ -170,7 +186,7 @@ export function RequestDetail({ id }: { id: string }) {
           data.broker && '3xl:grid-cols-[minmax(0,22rem)_minmax(0,1.6fr)_minmax(0,1fr)]',
         )}
       >
-        {selfService && data.broker ? <SelfService removal={data.broker.removal} /> : null}
+        {selfService && data.broker ? <SelfService reason={selfService} removal={data.broker.removal} /> : null}
         {data.case.status === 'completed' && data.case.outcome === 'rejected' ? (
           <Refused caseId={data.case.id} onDone={() => void mutate()} />
         ) : null}

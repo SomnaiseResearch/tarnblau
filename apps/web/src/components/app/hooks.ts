@@ -26,7 +26,10 @@ export interface Summary {
     resolved: number;
     inProgress: number;
     handledByTeam: number;
+    /** Form or post brokers the person can write to themselves. */
     selfService: number;
+    /** Brokers that asked for their form or an original authorisation; only the person can go on. */
+    needsYou: number;
     deleted: number;
     noData: number;
     suppressed: number;
@@ -45,6 +48,8 @@ export interface Summary {
   history: Array<{ day: string; type: string; n: number }>;
 }
 
+export type SelfServiceReason = 'assisted' | 'form' | 'original';
+
 export interface CaseListItem {
   id: string;
   brokerId: string;
@@ -52,8 +57,11 @@ export interface CaseListItem {
   categories: string[];
   status: string;
   outcome: string | null;
-  /** Waiting for a form or a letter that the person has to send (no route by e-mail). */
-  selfService: boolean;
+  /**
+   * The case waits for the person: the broker accepts only a form or a letter ("assisted"), or it asked for its form
+   * or for an authorisation on paper. We file neither yet.
+   */
+  selfService: SelfServiceReason | null;
   round: number;
   nextActionAt: string | null;
   lastEventAt: string;

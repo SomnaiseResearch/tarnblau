@@ -42,7 +42,8 @@ export type ReviewReason =
   | 'bounced'
   | 'rejected'
   | 'unexpected-sender'
-  | 'extension';
+  | 'extension'
+  | 'authorization-original';
 
 export interface Transition {
   case: Partial<CaseSnapshot> & { nextActionAt?: Date | null };
@@ -236,12 +237,28 @@ export function onReply(
       event: event('reply.identity-insisted'),
     };
   }
+  // A form or an authorisation on paper: we cannot provide either yet, so the person learns at once how to file the
+  // request themselves, and the case stays visible to our team. No reminder goes out meanwhile.
   if (label === 'use-form') {
     return {
       case: { status: 'action-needed' },
       request: { status: 'replied' },
-      actions: [{ type: 'review', reason: 'form-required' }],
+      actions: [
+        { type: 'review', reason: 'form-required' },
+        { type: 'notify', event: 'action-needed' },
+      ],
       event: event('reply.form-required'),
+    };
+  }
+  if (label === 'authorization-original') {
+    return {
+      case: { status: 'action-needed' },
+      request: { status: 'replied' },
+      actions: [
+        { type: 'review', reason: 'authorization-original' },
+        { type: 'notify', event: 'action-needed' },
+      ],
+      event: event('reply.authorization-original'),
     };
   }
   // Refused: shown to the person as it is and not repeated on our own; the person can start it again from the

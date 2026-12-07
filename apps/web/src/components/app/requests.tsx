@@ -17,6 +17,7 @@ const filters: Record<string, (item: CaseListItem) => boolean> = {
   all: () => true,
   active: (item) => ['queued', 'sent', 'awaiting-reply'].includes(item.status),
   done: (item) => item.status === 'completed',
+  you: (item) => item.status === 'action-needed' && item.selfService !== null,
   team: (item) => (item.status === 'action-needed' && !item.selfService) || item.status === 'failed',
 };
 
@@ -42,6 +43,7 @@ export function Requests() {
           <TabsTrigger value="all">{t('filterAll')}</TabsTrigger>
           <TabsTrigger value="active">{t('filterActive')}</TabsTrigger>
           <TabsTrigger value="done">{t('filterDone')}</TabsTrigger>
+          <TabsTrigger value="you">{t('filterYou')}</TabsTrigger>
           <TabsTrigger value="team">{t('filterTeam')}</TabsTrigger>
         </TabsList>
       </Tabs>

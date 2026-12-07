@@ -84,9 +84,9 @@ for (const locale of ['de', 'en'] as const) {
 
 // Weekly digest: a busy week, a typical week and a quiet one, in both locales.
 const weeks: Array<[string, DigestCounts]> = [
-  ['busy', { replies: 9, deleted: 4, noData: 3, sent: 38, late: 2, team: 1 }],
-  ['typical', { replies: 3, deleted: 2, noData: 0, sent: 0, late: 1, team: 0 }],
-  ['quiet', { replies: 0, deleted: 0, noData: 0, sent: 14, late: 0, team: 0 }],
+  ['busy', { replies: 9, deleted: 4, noData: 3, sent: 38, late: 2, team: 1, you: 1 }],
+  ['typical', { replies: 3, deleted: 2, noData: 0, sent: 0, late: 1, team: 0, you: 0 }],
+  ['quiet', { replies: 0, deleted: 0, noData: 0, sent: 14, late: 0, team: 0, you: 0 }],
 ];
 const period = { from: new Date('2026-11-30T07:00:00Z'), to: new Date('2026-12-07T07:00:00Z') };
 for (const locale of ['de', 'en'] as const) {

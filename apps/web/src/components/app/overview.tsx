@@ -162,6 +162,14 @@ export function Overview() {
           <Stat label={t('statResolved')} value={totals.resolved} icon="shield" tone="bg-success-soft text-success" />
           <Stat label={t('statInProgress')} value={totals.inProgress} icon="clock" tone="bg-info-soft text-primary" />
           <Stat label={t('statTeam')} value={totals.handledByTeam} icon="user" tone="bg-warning-soft text-warning" />
+          {totals.needsYou ? (
+            <p className="col-span-2 text-sm font-medium text-warning">
+              {t('needsYouCount', { count: totals.needsYou })}{' '}
+              <Link href="/app/requests" className="text-primary hover:underline">
+                {t('requests')}
+              </Link>
+            </p>
+          ) : null}
           {totals.selfService ? (
             <p className="col-span-2 text-sm text-muted-foreground">
               {t('selfServiceCount', { count: totals.selfService })}{' '}
