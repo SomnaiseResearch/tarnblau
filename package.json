@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "catalog:check": "npm run check --workspace @forget-me/catalog",
+    "emails:preview": "node --disable-warning=ExperimentalWarning scripts/email-preview.ts",
     "db:generate": "npm run generate --workspace @forget-me/db",
     "db:migrate": "npm run migrate --workspace @forget-me/db",
     "keys": "node --no-warnings packages/security/src/cli/generate-keys.ts",
