@@ -1,6 +1,6 @@
 ---
 title: Accessibility
-description: How accessible the {{brand}} website and app are, and how to report a barrier.
+description: How accessible the website and app are, and how to report a barrier.
 updated: 2026-12-07
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Barrierefreiheit
-description: Wie barrierefrei Website und App von {{brand}} sind und wie du Barrieren meldest.
+description: Wie barrierefrei Website und App sind und wie du Barrieren meldest.
 updated: 2026-12-07
 ---
 

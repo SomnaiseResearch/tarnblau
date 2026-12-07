@@ -15,6 +15,8 @@ const conditions = new Set<string>([...Object.keys(LEGAL_SETTINGS), ...LEGAL_FLA
 describe('legal texts', () => {
   it.each(documents)('$name has no operator notes and only known placeholders', ({ body }) => {
     expect(body).not.toContain('[Operator:');
+    // Title and description are shown and used as metadata without filling in placeholders.
+    expect(/^---\n([\s\S]*?)\n---/.exec(body)?.[1]).not.toMatch(/\{\{|<!--/);
     const used = [...body.matchAll(/\{\{([^}]*)\}\}/g)].map((match) => match[1]!);
     expect(used.filter((key) => !placeholders.has(key))).toEqual([]);
     const opened = [...body.matchAll(/<!-- if ([^ ]+) -->/g)].map((match) => match[1]!);
