@@ -18,8 +18,8 @@ type AuthStatus = {
 function Heading({ title, lead }: { title: string; lead?: ReactNode }) {
   return (
     <div className="mb-8">
-      <h1 className="text-3xl font-semibold">{title}</h1>
-      {lead ? <p className="mt-2 text-muted-foreground">{lead}</p> : null}
+      <h1 className="text-3xl font-semibold xl:text-4xl">{title}</h1>
+      {lead ? <p className="mt-3 text-muted-foreground xl:text-lg">{lead}</p> : null}
     </div>
   );
 }
@@ -125,6 +125,7 @@ function MfaStep({ onDone }: { onDone: () => void }) {
         <Label htmlFor="mfa">{t('mfaLabel')}</Label>
         <Input
           id="mfa"
+          className="h-10"
           value={code}
           onChange={(event) => setCode(event.target.value)}
           autoComplete="one-time-code"
@@ -167,6 +168,7 @@ export function SignupForm({ brand }: { brand: string }) {
         <Label htmlFor="email">{t('email')}</Label>
         <Input
           id="email"
+          className="h-10"
           type="email"
           autoComplete="email"
           required
@@ -178,6 +180,7 @@ export function SignupForm({ brand }: { brand: string }) {
         <Label htmlFor="password">{t('password')}</Label>
         <Input
           id="password"
+          className="h-10"
           type="password"
           autoComplete="new-password"
           required
@@ -243,6 +246,7 @@ export function LoginForm() {
         <Label htmlFor="email">{t('email')}</Label>
         <Input
           id="email"
+          className="h-10"
           type="email"
           autoComplete="email"
           required
@@ -259,6 +263,7 @@ export function LoginForm() {
         </div>
         <Input
           id="password"
+          className="h-10"
           type="password"
           autoComplete="current-password"
           required
@@ -324,6 +329,7 @@ export function ResetForm() {
           <Label htmlFor="password">{t('resetNewPassword')}</Label>
           <Input
             id="password"
+            className="h-10"
             type="password"
             autoComplete="new-password"
             required
@@ -354,6 +360,7 @@ export function ResetForm() {
         <Label htmlFor="email">{t('email')}</Label>
         <Input
           id="email"
+          className="h-10"
           type="email"
           autoComplete="email"
           required

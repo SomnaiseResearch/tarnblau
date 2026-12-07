@@ -1,44 +1,98 @@
+import { CheckIcon } from 'lucide-react';
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LanguageSwitch } from '@/components/site/language-switch';
 import { Logo } from '@/components/site/logo';
+import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { site, stats } from '@/lib/site';
 
-/** Split layout for sign-in and sign-up: the form on the right, the pixel night scene on the left. */
+/**
+ * Split layout for sign-in, sign-up and password reset. From the lg breakpoint the pixel night scene fills the
+ * left panel edge to edge, with the text in its sky, and the form sits in a column of fixed width on the right.
+ * Small screens show the form column alone.
+ */
 export default async function AuthLayout({ children, params }: LayoutProps<'/[locale]'>) {
   setRequestLocale((await params).locale as Locale);
   const t = await getTranslations('home');
+  const nav = await getTranslations('nav');
+  const footer = await getTranslations('footer');
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
-      <aside className="relative hidden overflow-hidden bg-ink-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="pixel-grid absolute inset-0" aria-hidden="true" />
-        <Logo tone="light" className="relative" />
-        <div className="relative">
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
+      >
+        {nav('skip')}
+      </a>
+      <div className="grid min-h-dvh lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_36rem] 2xl:grid-cols-[minmax(0,1fr)_42rem]">
+        <aside className="relative hidden overflow-hidden bg-ink-900 text-white lg:block">
+          {/* The scene's sky starts in the panel colour, so the panel continues it above the image. */}
           <Image
             src="/assets/pixel-postlicht.svg"
             alt=""
             width={640}
             height={560}
-            className="pixelated w-full max-w-md rounded-2xl border border-white/10"
-            priority
+            preload
+            className="pixelated absolute inset-x-0 bottom-0 h-auto w-full"
           />
-          <p className="mt-8 max-w-md text-2xl font-semibold leading-snug">
-            {t('title')} <span className="text-petal-300">{t('highlight')}</span>
-          </p>
-          <p className="mt-3 max-w-md text-white/65">{t('lead', { brand: site.brand, count: stats().total })}</p>
-        </div>
-        <p className="relative text-xs text-white/50">
-          {t('trust1')} · {t('trust2')} · {t('trust3')}
-        </p>
-      </aside>
-      <main id="main" className="flex flex-col px-5 py-8 sm:px-10">
-        <div className="flex items-center justify-between">
-          <Logo className="lg:invisible" />
-          <LanguageSwitch />
-        </div>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</div>
-      </main>
-    </div>
+          {/* Dims the sky behind the text and lays the dot grid over it; both fade out above the meadow. */}
+          <div
+            className="absolute inset-0 bg-ink-950/50 [mask-image:linear-gradient(to_bottom,black_45%,transparent_75%)]"
+            aria-hidden="true"
+          />
+          <div
+            className="pixel-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,black_25%,transparent_70%)]"
+            aria-hidden="true"
+          />
+          <Image
+            src="/assets/pixel-kurier.svg"
+            alt=""
+            width={168}
+            height={108}
+            className="pixelated absolute right-[12%] top-[22%] hidden w-60 animate-float 2xl:block"
+          />
+          <div className="relative p-10 xl:p-12 2xl:p-16">
+            <Logo tone="light" />
+            <div className="mt-12 max-w-xl xl:mt-16 2xl:max-w-2xl">
+              <p className="text-3xl font-semibold leading-tight xl:text-4xl 2xl:text-5xl">
+                {t('title')} <span className="text-petal-300">{t('highlight')}</span>
+              </p>
+              <p className="mt-5 leading-relaxed text-white/75 xl:text-lg">
+                {t('lead', { brand: site.brand, count: stats().total })}
+              </p>
+              <ul className="mt-8 space-y-2.5 text-sm text-white/75">
+                {[t('trust1'), t('trust2'), t('trust3')].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-leaf-400" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </aside>
+        <main id="main" className="flex min-h-dvh flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-16">
+          <div className="flex items-center justify-between">
+            <Logo className="lg:invisible" />
+            <LanguageSwitch />
+          </div>
+          <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12 xl:max-w-[26rem] 2xl:max-w-md">
+            {children}
+          </div>
+          <footer className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+            <Link href="/privacy" className="hover:text-foreground">
+              {footer('privacy')}
+            </Link>
+            <Link href="/terms" className="hover:text-foreground">
+              {footer('terms')}
+            </Link>
+            <Link href="/imprint" className="hover:text-foreground">
+              {footer('imprint')}
+            </Link>
+          </footer>
+        </main>
+      </div>
+    </>
   );
 }
