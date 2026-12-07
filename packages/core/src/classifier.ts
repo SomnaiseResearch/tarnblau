@@ -171,15 +171,18 @@ export function stripQuoted(text: string, sentText?: string): string {
     if (match && match.index < cut) cut = match.index;
   }
   body = body.slice(0, cut);
+  // Compare without whitespace: a reply that pastes the HTML part of a letter loses or changes the spacing
+  // between list numbers, labels and values ("1.erase", "Name:\tMika"), and non-breaking spaces become spaces.
+  const key = (line: string) => line.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   const sentLines = new Set(
     (sentText ?? '')
       .split('\n')
-      .map((line) => line.trim().toLowerCase())
-      .filter((line) => line.length > 20),
+      .filter((line) => line.trim().length > 20)
+      .map(key),
   );
   return body
     .split('\n')
-    .filter((line) => !line.trimStart().startsWith('>') && !sentLines.has(line.trim().toLowerCase()))
+    .filter((line) => !line.trimStart().startsWith('>') && !sentLines.has(key(line)))
     .join('\n')
     .trim();
 }

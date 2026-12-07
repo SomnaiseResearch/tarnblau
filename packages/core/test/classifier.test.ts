@@ -68,6 +68,15 @@ describe('classifyReply', () => {
     expect(classifyReply(reply(outlook), sent).label).toBe('unknown');
   });
 
+  it('recognises our letter when a reply pastes its HTML part as text', () => {
+    const sent =
+      'On behalf of Mika Muster we request that you:\n1. erase all personal data you hold about them without undue delay (Article 17 GDPR);\nA copy of an identity document is not needed to erase data that you can already match.';
+    const pasted =
+      'On behalf of Mika Muster we request that you:\n1.\terase all personal data you hold about them without undue delay (Article 17 GDPR);\nA copy of an identity  document is not needed to erase data that you can already match.';
+    expect(stripQuoted(pasted, sent)).toBe('');
+    expect(classifyReply(reply(pasted), sent).label).toBe('unknown');
+  });
+
   it('lowers confidence on contradicting statements', () => {
     const result = classifyReply(
       reply('Your data has been deleted, but we have a legal obligation to retain invoices.'),
