@@ -1,44 +1,271 @@
 import { caseEvents, type Db, users } from '@forget-me/db';
-import { queueOutbound, userEmail } from '@forget-me/platform';
+import {
+  type IconName,
+  type MailSettings,
+  type RenderedMail,
+  renderNotice,
+  type SiteLocale,
+  siteLocale,
+  siteUrl,
+} from '@forget-me/mail';
+import { mailSettings, queueOutbound, userEmail } from '@forget-me/platform';
 import { and, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
 
 const WEEK_MS = 7 * 86_400_000;
 
-const texts = {
+/** What happened since the last summary. Counts only: broker names and replies stay in the dashboard. */
+export interface DigestCounts {
+  /** Every reply that moved a case: confirmations, refusals, receipts, identity requests, unclear replies. */
+  replies: number;
+  /** Cases closed as deleted or blocked from further use. Part of `replies` when a broker confirmed it. */
+  deleted: number;
+  /** Cases closed because the broker holds no data. */
+  noData: number;
+  sent: number;
+  /** Deadlines that passed: a reminder went out, or the broker stayed silent after it. */
+  late: number;
+  /** Cases our team looks at. */
+  team: number;
+}
+
+type Key = keyof DigestCounts;
+type Plural = { one: string; other: string };
+
+interface DigestTexts {
+  eyebrow: string;
+  headline: string;
+  /** Short phrases for subject, headline and preview: "3 new replies". */
+  phrase: Record<Key, Plural>;
+  tile: Record<Key, { label: Plural; detail: string; icon: IconName }>;
+  lead: (counts: DigestCounts) => string;
+  calm: string;
+  button: string;
+  privacy: string;
+  reason: string;
+  action: string;
+  subject: (brand: string, phrase: string | null) => string;
+  and: string;
+  to: string;
+}
+
+const pick = (plural: Plural, n: number) => (n === 1 ? plural.one : plural.other).replace('{n}', String(n));
+
+const texts: Record<SiteLocale, DigestTexts> = {
   de: {
-    subject: (n: number) =>
-      n ? `Deine Woche bei {brand}: ${n} ${n === 1 ? 'neue Antwort' : 'neue Antworten'}` : 'Deine Woche bei {brand}',
-    intro: 'Hallo,\n\nhier ist, was in den letzten sieben Tagen passiert ist:',
-    lines: {
-      completed: 'Löschungen und Sperren bestätigt',
-      sent: 'Anträge verschickt',
-      reminders: 'Erinnerungen an säumige Broker',
-      team: 'Fälle bei unserem Team',
+    eyebrow: 'Wochenübersicht',
+    headline: 'Deine Woche:',
+    phrase: {
+      replies: { one: '{n} neue Antwort', other: '{n} neue Antworten' },
+      deleted: { one: '{n} Löschung bestätigt', other: '{n} Löschungen bestätigt' },
+      noData: { one: '{n} Broker ohne Daten', other: '{n} Broker ohne Daten' },
+      sent: { one: '{n} Antrag gesendet', other: '{n} Anträge gesendet' },
+      late: { one: '{n} verpasste Frist', other: '{n} verpasste Fristen' },
+      team: { one: '{n} Fall bei unserem Team', other: '{n} Fälle bei unserem Team' },
     },
-    outro: 'Alle Einzelheiten findest du in deinem Dashboard:',
-    footer:
-      'Du bekommst diese Zusammenfassung, weil du sie in den Einstellungen aktiviert hast. Dort kannst du sie auch abschalten.',
+    tile: {
+      replies: {
+        label: { one: 'Antwort', other: 'Antworten' },
+        detail: 'Gelesen und für dich sortiert',
+        icon: 'reply',
+      },
+      deleted: {
+        label: { one: 'Löschung bestätigt', other: 'Löschungen bestätigt' },
+        detail: 'Gelöscht oder für weitere Nutzung gesperrt',
+        icon: 'check',
+      },
+      noData: {
+        label: { one: 'Keine Daten gespeichert', other: 'Keine Daten gespeichert' },
+        detail: 'Dort gibt es nichts zu löschen',
+        icon: 'none',
+      },
+      sent: {
+        label: { one: 'Antrag gesendet', other: 'Anträge gesendet' },
+        detail: 'An Broker, die Daten über dich haben könnten',
+        icon: 'send',
+      },
+      late: {
+        label: { one: 'Verpasste Frist', other: 'Verpasste Fristen' },
+        detail: 'Wir erinnern und versuchen es in der nächsten Runde erneut',
+        icon: 'clock',
+      },
+      team: {
+        label: { one: 'Bei unserem Team', other: 'Bei unserem Team' },
+        detail: 'Unser Team kümmert sich darum',
+        icon: 'team',
+      },
+    },
+    lead: ({ replies, deleted }) => {
+      if (!replies) return 'Hallo, das ist diese Woche passiert.';
+      const came =
+        replies === 1
+          ? 'Hallo, diese Woche ist eine Antwort von einem Broker eingegangen'
+          : `Hallo, diese Woche sind ${replies} Antworten von Brokern eingegangen`;
+      if (!deleted) return `${came}.`;
+      if (replies === 1) return `${came}. Sie bestätigt, dass deine Daten gelöscht oder gesperrt sind.`;
+      if (deleted >= replies) return `${came}, und alle bestätigen, dass deine Daten gelöscht oder gesperrt sind.`;
+      return `${came}. Davon ${deleted === 1 ? 'bestätigt eine' : `bestätigen ${deleted}`}, dass deine Daten gelöscht oder gesperrt sind.`;
+    },
+    calm: 'Du musst nichts tun.',
+    button: 'Zum Dashboard',
+    privacy:
+      'Zum Schutz deiner Daten zeigt diese E-Mail nur Zahlen. Die Namen der Broker und ihre Antworten findest du im Dashboard.',
+    reason: 'Du bekommst diese Zusammenfassung, weil du sie in den Einstellungen aktiviert hast.',
+    action: 'Wöchentliche Zusammenfassung abschalten',
+    subject: (brand, phrase) => (phrase ? `Deine Woche bei ${brand}: ${phrase}` : `Deine Woche bei ${brand}`),
+    and: 'und',
+    to: 'bis',
   },
   en: {
-    subject: (n: number) =>
-      n ? `Your week with {brand}: ${n} new ${n === 1 ? 'answer' : 'answers'}` : 'Your week with {brand}',
-    intro: 'Hello,\n\nhere is what happened in the last seven days:',
-    lines: {
-      completed: 'deletions and blocks confirmed',
-      sent: 'requests sent',
-      reminders: 'reminders to slow brokers',
-      team: 'cases with our team',
+    eyebrow: 'Weekly summary',
+    headline: 'Your week:',
+    phrase: {
+      replies: { one: '{n} new reply', other: '{n} new replies' },
+      deleted: { one: '{n} deletion confirmed', other: '{n} deletions confirmed' },
+      noData: { one: '{n} broker with no data', other: '{n} brokers with no data' },
+      sent: { one: '{n} request sent', other: '{n} requests sent' },
+      late: { one: '{n} missed deadline', other: '{n} missed deadlines' },
+      team: { one: '{n} case with our team', other: '{n} cases with our team' },
     },
-    outro: 'You find every detail in your dashboard:',
-    footer: 'You receive this summary because you turned it on in your settings. You can turn it off there.',
+    tile: {
+      replies: { label: { one: 'Reply', other: 'Replies' }, detail: 'Read and sorted for you', icon: 'reply' },
+      deleted: {
+        label: { one: 'Deletion confirmed', other: 'Deletions confirmed' },
+        detail: 'Deleted or blocked from further use',
+        icon: 'check',
+      },
+      noData: {
+        label: { one: 'No data held', other: 'No data held' },
+        detail: 'Nothing to delete there',
+        icon: 'none',
+      },
+      sent: {
+        label: { one: 'Request sent', other: 'Requests sent' },
+        detail: 'To brokers that may hold your data',
+        icon: 'send',
+      },
+      late: {
+        label: { one: 'Missed deadline', other: 'Missed deadlines' },
+        detail: 'We send a reminder, then try again next round',
+        icon: 'clock',
+      },
+      team: {
+        label: { one: 'With our team', other: 'With our team' },
+        detail: 'Our team takes it from here',
+        icon: 'team',
+      },
+    },
+    lead: ({ replies, deleted }) => {
+      if (!replies) return 'Hello, here’s what happened this week.';
+      const came =
+        replies === 1
+          ? 'Hello, one reply from a broker came in this week'
+          : `Hello, ${replies} replies from brokers came in this week`;
+      if (!deleted) return `${came}.`;
+      if (replies === 1) return `${came}, and it confirms that your data is deleted or blocked.`;
+      if (deleted >= replies) return `${came}, and all of them confirm that your data is deleted or blocked.`;
+      return `${came}, and ${deleted} of them ${deleted === 1 ? 'confirms' : 'confirm'} that your data is deleted or blocked.`;
+    },
+    calm: 'You don’t need to do anything.',
+    button: 'Open your dashboard',
+    privacy: 'For your privacy, this e-mail only shows counts. Broker names and their replies are in your dashboard.',
+    reason: 'You’re getting this summary because you turned it on in your settings.',
+    action: 'Turn off the weekly summary',
+    subject: (brand, phrase) => (phrase ? `Your week with ${brand}: ${phrase}` : `Your week with ${brand}`),
+    and: 'and',
+    to: 'to',
   },
-} as const;
+};
 
-/**
- * Weekly summary for people who opted in, sent only when something happened. Counts only: broker names and
- * replies stay in the dashboard.
- */
+const ORDER: Key[] = ['replies', 'deleted', 'noData', 'sent', 'late', 'team'];
+
+/** "30 November to 7 December 2026", "1. bis 7. Dezember 2026": a range without dashes. */
+export function digestPeriod(from: Date, to: Date, locale: SiteLocale): string {
+  const tag = locale === 'de' ? 'de-DE' : 'en-GB';
+  const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(tag, { ...options, timeZone: 'UTC' }).format(date);
+  const end = format(to, { day: 'numeric', month: 'long', year: 'numeric' });
+  const sameYear = from.getUTCFullYear() === to.getUTCFullYear();
+  const start =
+    sameYear && from.getUTCMonth() === to.getUTCMonth()
+      ? `${format(from, { day: 'numeric' })}${locale === 'de' ? '.' : ''}`
+      : format(from, sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
+  return `${start} ${texts[locale].to} ${end}`;
+}
+
+function list(parts: string[], and: string): string {
+  if (parts.length < 2) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} ${and} ${parts.at(-1)}`;
+}
+
+/** Renders the weekly summary. Pure, so the preview script and tests can use it without a database. */
+export function digestMail(
+  counts: DigestCounts,
+  locale: string,
+  settings: MailSettings,
+  period: { from: Date; to: Date },
+): RenderedMail {
+  const lang = siteLocale(locale);
+  const t = texts[lang];
+  const present = ORDER.filter((key) => counts[key] > 0);
+  const top = present[0];
+  const phrase = top ? pick(t.phrase[top], counts[top]) : null;
+  const rest = present.slice(1).map((key) => pick(t.phrase[key], counts[key]));
+  return renderNotice(
+    {
+      locale: lang,
+      subject: t.subject(settings.brand, phrase),
+      preheader: rest.length ? `${list(rest.slice(0, 3), t.and)}. ${t.calm}` : t.calm,
+      eyebrow: t.eyebrow,
+      dateline: digestPeriod(period.from, period.to, lang),
+      headline: t.headline,
+      highlight: phrase ? `${phrase}.` : undefined,
+      blocks: [
+        { type: 'paragraph', text: `${t.lead(counts)} ${t.calm}` },
+        {
+          type: 'stats',
+          tiles: present.map((key) => ({
+            value: counts[key],
+            label: pick(t.tile[key].label, counts[key]),
+            detail: t.tile[key].detail,
+            icon: t.tile[key].icon,
+            tone: key === 'deleted' ? 'success' : 'default',
+          })),
+        },
+        { type: 'button', label: t.button, href: siteUrl(settings.origin, lang, 'app') },
+        { type: 'rule' },
+        { type: 'paragraph', tone: 'muted', text: t.privacy },
+      ],
+      reason: t.reason,
+      action: { label: t.action, href: siteUrl(settings.origin, lang, 'settings') },
+    },
+    settings,
+  );
+}
+
+/** Turns grouped timeline rows into the digest counts. */
+export function digestCounts(rows: ReadonlyArray<{ type: string; outcome: string | null; n: number }>): DigestCounts {
+  const count = (types: string[], outcomes?: string[]) =>
+    rows
+      .filter((row) => types.includes(row.type) && (!outcomes || outcomes.includes(row.outcome ?? '')))
+      .reduce((sum, row) => sum + row.n, 0);
+  return {
+    replies: count([
+      'case.completed',
+      'case.rejected',
+      'reply.acknowledged',
+      'reply.identity-requested',
+      'reply.review',
+    ]),
+    deleted: count(['case.completed'], ['deleted', 'suppressed']),
+    noData: count(['case.completed'], ['no-data']),
+    sent: count(['request.sent']),
+    late: count(['request.overdue', 'case.unresponsive']),
+    team: count(['request.held', 'reply.review', 'reply.form-required', 'reply.identity-insisted', 'request.bounced']),
+  };
+}
+
+/** Weekly summary for people who opted in, sent only when something happened. */
 export async function sendDigests(ctx: EngineContext, limit = 200): Promise<number> {
   const { db, vault, config } = ctx;
   const now = ctx.now();
@@ -48,46 +275,31 @@ export async function sendDigests(ctx: EngineContext, limit = 200): Promise<numb
     .from(users)
     .where(and(eq(users.notifyDigest, true), or(isNull(users.digestSentAt), lt(users.digestSentAt, since))))
     .limit(limit);
+  const settings = mailSettings(config);
   let sent = 0;
   for (const user of due) {
-    const counts = await db
-      .select({ type: caseEvents.type, n: sql<number>`count(*)::int` })
+    const from = user.digestSentAt ?? since;
+    const outcome = sql<string | null>`${caseEvents.data}->>'outcome'`;
+    const rows = await db
+      .select({ type: caseEvents.type, outcome, n: sql<number>`count(*)::int` })
       .from(caseEvents)
-      .where(and(eq(caseEvents.userId, user.id), gte(caseEvents.createdAt, user.digestSentAt ?? since)))
-      .groupBy(caseEvents.type);
-    const count = (...types: string[]) =>
-      counts.filter((row) => types.includes(row.type)).reduce((sum, row) => sum + row.n, 0);
-    const completed = count('case.completed');
-    const answers = count(
-      'case.completed',
-      'case.rejected',
-      'reply.acknowledged',
-      'reply.identity-requested',
-      'reply.review',
-    );
-    const values = {
-      completed,
-      sent: count('request.sent'),
-      reminders: count('request.overdue', 'case.unresponsive'),
-      team: count('request.held', 'reply.review', 'reply.form-required', 'reply.identity-insisted', 'request.bounced'),
-    };
+      .where(and(eq(caseEvents.userId, user.id), gte(caseEvents.createdAt, from)))
+      .groupBy(caseEvents.type, outcome);
+    const counts = digestCounts(rows);
     await (db as Db).update(users).set({ digestSentAt: now }).where(eq(users.id, user.id));
-    if (!Object.values(values).some((value) => value > 0)) continue;
-    const t = texts[user.locale === 'de' ? 'de' : 'en'];
-    const lines = (Object.keys(values) as Array<keyof typeof values>)
-      .filter((key) => values[key] > 0)
-      .map((key) => `  ${values[key]} ${t.lines[key]}`);
-    const brand = config.FM_BRAND_NAME;
+    if (!ORDER.some((key) => counts[key] > 0)) continue;
+    const mail = digestMail(counts, user.locale, settings, { from, to: now });
     await queueOutbound(db, vault, {
       userId: user.id,
       kind: 'notification',
       messageIdDomain: config.FM_ACCOUNT_FROM.split('@')[1] ?? messageIdDomain(config),
       content: {
-        from: { name: brand, address: config.FM_ACCOUNT_FROM },
+        from: { name: settings.brand, address: config.FM_ACCOUNT_FROM },
         to: [await userEmail(vault, user)],
         replyTo: null,
-        subject: t.subject(answers).replace('{brand}', brand),
-        text: `${t.intro}\n\n${lines.join('\n')}\n\n${t.outro}\n${config.FM_PUBLIC_ORIGIN}/${user.locale === 'de' ? 'de' : 'en'}/app\n\n${t.footer}\n\n${brand}\n`,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
         inReplyTo: null,
         references: [],
         attachAuthorization: null,

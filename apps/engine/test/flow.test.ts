@@ -1,6 +1,7 @@
 import type { Broker } from '@forget-me/catalog';
 import { caseEvents, cases, claim, complete, jobs, messages, requests } from '@forget-me/db';
 import { memoryTransport, parseRawMail } from '@forget-me/mail';
+import { mailProblems, visibleText } from '@forget-me/mail/testing';
 import {
   addIdentifier,
   createUser,
@@ -198,8 +199,12 @@ describe('automatic removal flow', () => {
     await drain();
     const digest = transport.sent.slice(before).find((m) => m.subject.startsWith('Deine Woche'));
     expect(digest?.to).toEqual(['mika@example.org']);
-    expect(digest?.text).toContain('Löschungen und Sperren bestätigt');
+    expect(digest?.text).toContain('Löschung bestätigt');
+    expect(digest?.text).toContain('http://localhost:3000/de/app/einstellungen');
     expect(digest?.text).not.toContain('alpha');
+    expect(mailProblems(digest!.html!, { lang: 'de' })).toEqual([]);
+    expect(visibleText(digest!.html!)).toContain('Löschung bestätigt');
+    expect(digest!.html).not.toContain('alpha');
   });
 
   it('answers an identity request automatically, then reminds and gives up on silence', async () => {
