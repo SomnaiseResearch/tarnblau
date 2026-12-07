@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect } from 'react';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { LanguageSwitch } from '@/components/site/language-switch';
+import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -98,6 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={signOut}>
             <LogOutIcon /> {t('signOut')}
           </Button>
+          <LegalLinks />
         </div>
       </aside>
       <div className="flex min-w-0 flex-col">
@@ -120,6 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Button variant="outline" className="w-full" onClick={signOut}>
                   <LogOutIcon /> {t('signOut')}
                 </Button>
+                <LegalLinks />
               </div>
             </SheetContent>
           </Sheet>

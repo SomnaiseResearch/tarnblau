@@ -454,9 +454,8 @@
     "resetSubmit": "Send code",
     "resetNewPassword": "New password",
     "resetConfirm": "Set new password",
-    "consent": "By creating an account you accept the {terms} and have read the {privacy}.",
-    "terms": "terms",
-    "privacy": "privacy notice",
+    "consent": "By selecting “Create account” you enter into a contract with us for the use of {brand} under our <terms>terms</terms>. Our <privacy>privacy notice</privacy> explains how we process your data.",
+    "adult": "I am at least 18 years old.",
     "back": "Back"
   },
   "errors": {

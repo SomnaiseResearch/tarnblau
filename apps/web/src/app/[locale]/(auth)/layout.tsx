@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LanguageSwitch } from '@/components/site/language-switch';
+import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
 import type { Locale } from '@/i18n/routing';
 import { site, stats } from '@/lib/site';
@@ -38,6 +39,7 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
           <LanguageSwitch />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</div>
+        <LegalLinks className="text-center" />
       </main>
     </div>
   );

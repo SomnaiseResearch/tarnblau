@@ -454,9 +454,8 @@
     "resetSubmit": "Code senden",
     "resetNewPassword": "Neues Passwort",
     "resetConfirm": "Neues Passwort setzen",
-    "consent": "Mit dem Konto akzeptierst du die {terms} und hast die {privacy} gelesen.",
-    "terms": "AGB",
-    "privacy": "Datenschutzhinweise",
+    "consent": "Mit „Konto erstellen“ schließt du mit uns einen Vertrag über die Nutzung von {brand} zu unseren <terms>AGB</terms>. Wie wir deine Daten verarbeiten, erklären die <privacy>Datenschutzhinweise</privacy>.",
+    "adult": "Ich bin mindestens 18 Jahre alt.",
     "back": "Zurück"
   },
   "errors": {
