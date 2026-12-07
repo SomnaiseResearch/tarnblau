@@ -191,13 +191,15 @@ TB_MAIL_MODE=mailbox
 TB_REQUESTS_FROM=tarnblau-erika@mail.example
 TB_ACCOUNT_FROM=tarnblau-erika@mail.example
 TB_MAIL_TRANSPORT=smtp
-TB_SMTP_URL=smtp://tarnblau-erika%40mail.example:APP-PASSWORD@smtp.mail.example:587/?requireTLS=true
-TB_IMAP_URL=imaps://tarnblau-erika%40mail.example:APP-PASSWORD@imap.mail.example:993
+TB_SMTP_URL=smtp://user:password@smtp.mail.example:587/?requireTLS=true
+TB_IMAP_URL=imaps://user:password@imap.mail.example:993
 TB_IMAP_AFTER_INGEST=move
 TB_SEND_DAILY_LIMIT=100
 ```
 
-Write `@` in the login as `%40`, and other special characters of the password percent-encoded too.
+Put the mailbox login in place of `user` and its app password in place of `password`. The login is usually the
+full address: write its `@` as `%40` (`tarnblau-erika%40mail.example`), and other special characters of the password
+percent-encoded too.
 `?requireTLS=true` refuses to send if the server does not offer encryption.
 
 How it differs from your own mail domain:
