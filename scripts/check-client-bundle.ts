@@ -5,16 +5,16 @@
  *
  * Usage: node scripts/check-client-bundle.ts [apps/web/.next/static]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2] ?? 'apps/web/.next/static';
 const pattern = /\b(localStorage|sessionStorage|indexedDB)\b/;
 
 function walk(directory: string): string[] {
-  return readdirSync(directory).flatMap((entry) => {
-    const path = join(directory, entry);
-    return statSync(path).isDirectory() ? walk(path) : path.endsWith('.js') ? [path] : [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory() ? walk(path) : entry.name.endsWith('.js') ? [path] : [];
   });
 }
 

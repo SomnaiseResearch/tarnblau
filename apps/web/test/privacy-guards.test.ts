@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { routing } from '../src/i18n/routing.ts';
 
@@ -9,12 +9,11 @@ import { routing } from '../src/i18n/routing.ts';
  */
 
 function files(directory: URL, extensions: readonly string[]): Array<{ name: string; body: string }> {
-  return readdirSync(directory).flatMap((entry) => {
-    const url = new URL(entry, directory);
-    if (statSync(url).isDirectory()) return files(new URL(`${entry}/`, directory), extensions);
-    return extensions.some((extension) => entry.endsWith(extension))
-      ? [{ name: url.pathname, body: readFileSync(url, 'utf8') }]
-      : [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return files(new URL(`${entry.name}/`, directory), extensions);
+    if (!extensions.some((extension) => entry.name.endsWith(extension))) return [];
+    const url = new URL(entry.name, directory);
+    return [{ name: url.pathname, body: readFileSync(url, 'utf8') }];
   });
 }
 
