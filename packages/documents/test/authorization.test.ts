@@ -59,9 +59,17 @@ describe('authorization', () => {
     expect(en).not.toContain('no longer acts for me');
   });
 
-  it('renders a PDF', async () => {
+  it('renders a tagged PDF with its language and title', async () => {
     const pdf = await renderAuthorizationPdf(input);
-    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.subarray(0, 8).toString()).toBe('%PDF-1.7');
     expect(pdf.byteLength).toBeGreaterThan(5_000);
+    const raw = pdf.toString('latin1');
+    expect(raw).toContain('/StructTreeRoot');
+    expect(raw).toContain('/MarkInfo');
+    expect(raw).toContain('/Marked true');
+    expect(raw).toContain('/DisplayDocTitle true');
+    expect(raw).toContain('/Lang (de-DE)');
+    expect(raw).toContain('/Lang (en-GB)');
+    expect(raw).toContain('/S /H1');
   });
 });

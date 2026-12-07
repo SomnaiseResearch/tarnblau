@@ -113,11 +113,20 @@ export function authorizationText(locale: Locale, input: AuthorizationInput): Au
   };
 }
 
-/** Renders the authorisation as a two-page PDF: the person's language first, then the other one. */
+const LANGUAGE_TAG: Record<Locale, string> = { de: 'de-DE', en: 'en-GB' };
+
+/**
+ * Renders the authorisation as a two-page PDF: the person's language first, then the other one. The PDF is tagged
+ * (headings and paragraphs, each page with its language) and shows its title, so screen readers can read it.
+ */
 export function renderAuthorizationPdf(input: AuthorizationInput): Promise<Buffer> {
   const pdf = new PDFDocument({
     size: 'A4',
     margins: { top: 64, left: 64, right: 64, bottom: 64 },
+    pdfVersion: '1.7',
+    tagged: true,
+    lang: LANGUAGE_TAG[input.locale],
+    displayTitle: true,
     info: {
       Title: input.locale === 'de' ? 'Vollmacht' : 'Letter of authorisation',
       Author: input.agent.name,
@@ -133,13 +142,19 @@ export function renderAuthorizationPdf(input: AuthorizationInput): Promise<Buffe
     order.forEach((locale, index) => {
       if (index > 0) pdf.addPage();
       const text = authorizationText(locale, input);
-      pdf.font(FONT).fontSize(22).fillColor('#10223e').text(text.title);
-      pdf.moveDown(0.2).fontSize(10).fillColor('#5b6b82').text(text.subtitle);
+      const section = pdf.struct('Sect', { lang: LANGUAGE_TAG[locale] });
+      pdf.addStructure(section);
+      const tag = (structType: string) => ({ structParent: section, structType });
+      pdf.font(FONT).fontSize(22).fillColor('#10223e').text(text.title, tag('H1'));
+      pdf.moveDown(0.2).fontSize(10).fillColor('#5b6b82').text(text.subtitle, tag('P'));
       pdf.moveDown(1.4).fontSize(10.5).fillColor('#1f2a3a');
-      for (const paragraph of text.paragraphs) pdf.text(paragraph, { lineGap: 2.5, align: 'left' }).moveDown(0.7);
-      pdf.moveDown(0.8).fontSize(11).fillColor('#10223e').text(text.signatureHeading);
+      for (const paragraph of text.paragraphs) {
+        pdf.text(paragraph, { lineGap: 2.5, align: 'left', ...tag('P') }).moveDown(0.7);
+      }
+      pdf.moveDown(0.8).fontSize(11).fillColor('#10223e').text(text.signatureHeading, tag('H2'));
       pdf.moveDown(0.4).fontSize(10).fillColor('#1f2a3a');
-      for (const line of text.signatureLines) pdf.text(line, { lineGap: 2 });
+      for (const line of text.signatureLines) pdf.text(line, { lineGap: 2, ...tag('P') });
+      section.end();
     });
     pdf.end();
   });
