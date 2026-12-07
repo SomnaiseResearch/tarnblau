@@ -17,6 +17,7 @@ import type { Locale } from '@/i18n/routing';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { type Identifier, identifierText, useProfile, useSession } from './hooks';
+import { type DrawnSignature, SignaturePad } from './signature-pad';
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
@@ -756,30 +757,69 @@ function Coverage({
   );
 }
 
-/** The authorisation text and the typed signature; also used in the settings to sign a new version. */
+interface AuthorizationPreview {
+  title: string;
+  subtitle: string;
+  lead: string;
+  parties: Array<{ label: string; lines: string[] }>;
+  sections: Array<{ heading: string; paragraphs: string[]; items?: string[] }>;
+  agent: string;
+  brand: string;
+  expectedName: string;
+}
+
+/**
+ * The confirmation and authorisation with a signature the person draws, and their full name typed below it. Someone
+ * who cannot draw on screen can sign by the typed name alone, which the document records. Also used in the settings
+ * to sign a new version.
+ */
 export function Authorize({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const t = useTranslations('onboarding');
   const locale = useLocale();
-  const { data } = useSWR<{ title: string; subtitle: string; paragraphs: string[]; expectedName: string }>(
-    `/api/profile/authorization/preview?locale=${locale}`,
-    fetcher,
-  );
+  const { data } = useSWR<AuthorizationPreview>(`/api/profile/authorization/preview?locale=${locale}`, fetcher);
   const [name, setName] = useState('');
   const [accept, setAccept] = useState(false);
+  const [signature, setSignature] = useState<DrawnSignature | null>(null);
+  const [typed, setTyped] = useState(false);
   const { busy, error, run } = useAction();
-  const agent = data?.paragraphs[0]?.match(/(?:authorise|bevollmächtige) (.+?), /)?.[1] ?? '';
+  const signed = typed || signature !== null;
   return (
     <div className="space-y-6">
       <p className="text-muted-foreground">{t('authLead')}</p>
-      <article className="max-h-96 overflow-y-auto rounded-xl border bg-card p-6 text-[15px] leading-relaxed">
+      <article className="max-h-[32rem] overflow-y-auto rounded-xl border bg-card p-6 text-[15px] leading-relaxed">
         {data ? (
           <>
-            <h2 className="text-xl font-semibold">{data.title}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{data.subtitle}</p>
-            {data.paragraphs.map((paragraph) => (
-              <p key={paragraph.slice(0, 32)} className="mt-4">
-                {paragraph}
-              </p>
+            <p className="text-xs text-muted-foreground">{data.subtitle}</p>
+            <h2 className="mt-1 text-xl font-semibold">{data.title}</h2>
+            <p className="text-sm text-muted-foreground">{data.lead}</p>
+            <dl className="mt-4 grid gap-4 rounded-lg bg-muted/60 p-4 text-sm sm:grid-cols-2">
+              {data.parties.map((party) => (
+                <div key={party.label}>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-primary">{party.label}</dt>
+                  {party.lines.map((line) => (
+                    <dd key={line}>{line}</dd>
+                  ))}
+                </div>
+              ))}
+            </dl>
+            {data.sections.map((section, index) => (
+              <section key={section.heading} className="mt-5">
+                <h3 className="font-semibold">
+                  {index + 1} {section.heading}
+                </h3>
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph.slice(0, 40)} className="mt-2">
+                    {paragraph}
+                  </p>
+                ))}
+                {section.items?.length ? (
+                  <ol className="mt-2 list-[lower-alpha] space-y-1 pl-6">
+                    {section.items.map((item) => (
+                      <li key={item.slice(0, 40)}>{item}</li>
+                    ))}
+                  </ol>
+                ) : null}
+              </section>
             ))}
           </>
         ) : (
@@ -791,31 +831,52 @@ export function Authorize({ onBack, onDone }: { onBack: () => void; onDone: () =
         onSubmit={(event) => {
           event.preventDefault();
           void run(async () => {
-            await api('/api/profile/authorization', { body: { signedName: name, locale, accept: true } });
+            const sign = { signedName: name, locale, accept: true };
+            await api('/api/profile/authorization', {
+              body: typed || !signature ? { ...sign, typed: true } : { ...sign, signature },
+            });
             onDone();
           });
         }}
       >
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium">{t('signDraw')}</legend>
+          {typed ? (
+            <p className="max-w-lg text-sm text-muted-foreground">{t('signTypedNote')}</p>
+          ) : (
+            <SignaturePad label={t('signDrawLabel')} clearLabel={t('signClear')} onChange={setSignature} />
+          )}
+          <button
+            type="button"
+            className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+            onClick={() => {
+              setTyped(!typed);
+              setSignature(null);
+            }}
+          >
+            {typed ? t('signDrawInstead') : t('signTypedInstead')}
+          </button>
+        </fieldset>
         <Field id="signature" label={t('signName')}>
           <Input
             id="signature"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={data?.expectedName}
-            className="font-medium"
+            className="max-w-lg font-medium"
             autoComplete="name"
           />
         </Field>
         <label className="flex items-start gap-3 text-sm">
           <Checkbox checked={accept} onCheckedChange={(checked) => setAccept(checked === true)} className="mt-0.5" />
-          {t('signAccept', { agent })}
+          {t('signAccept', { agent: data?.agent ?? '', brand: data?.brand ?? '' })}
         </label>
         <ErrorLine error={error} />
         <div className="flex justify-between">
           <Button type="button" variant="ghost" onClick={onBack}>
             {t('back')}
           </Button>
-          <Button type="submit" size="lg" disabled={busy || !accept || name.trim().length < 3}>
+          <Button type="submit" size="lg" disabled={busy || !accept || !signed || name.trim().length < 3}>
             {busy ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
             {t('signSubmit')}
           </Button>

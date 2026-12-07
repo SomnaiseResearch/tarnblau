@@ -1,6 +1,16 @@
 import type { Broker } from '@forget-me/catalog';
 import { requestReference, TERMS_VERSION, uuidv7 } from '@forget-me/core';
-import { auditEvents, caseEvents, cases, dataKeys, jobs, messages, requests, users } from '@forget-me/db';
+import {
+  auditEvents,
+  authorizations,
+  caseEvents,
+  cases,
+  dataKeys,
+  jobs,
+  messages,
+  requests,
+  users,
+} from '@forget-me/db';
 import { visibleText } from '@forget-me/mail/testing';
 import {
   addIdentifier,
@@ -330,18 +340,32 @@ describe('onboarding', () => {
     expect((await client.call('GET', '/api/profile')).body.usesLoginEmail).toBe(false);
     await client.call('PUT', '/api/profile/login-email', { use: true });
 
+    const sign = { signedName: 'Mika Muster', locale: 'de', accept: true };
     expect(
-      (await client.call('POST', '/api/profile/authorization', { signedName: 'Someone', locale: 'de', accept: true }))
-        .body,
-    ).toEqual({
-      error: 'signature-mismatch',
-    });
-    const signed = await client.call('POST', '/api/profile/authorization', {
-      signedName: 'Mika Muster',
-      locale: 'de',
-      accept: true,
-    });
+      (await client.call('POST', '/api/profile/authorization', { ...sign, signedName: 'Someone', typed: true })).body,
+    ).toEqual({ error: 'signature-mismatch' });
+    // Without a drawn signature the typed name counts only when the person chose that alternative.
+    expect((await client.call('POST', '/api/profile/authorization', sign)).status).toBe(422);
+    // A dot is not a signature.
+    const dot = { aspect: 3, strokes: [[[0.5, 0.5]]] };
+    expect((await client.call('POST', '/api/profile/authorization', { ...sign, signature: dot })).status).toBe(422);
+    const signature = {
+      aspect: 3,
+      strokes: [
+        [
+          [0.1, 0.6],
+          [0.25, 0.2],
+          [0.4, 0.7],
+          [0.6, 0.3],
+          [0.85, 0.55],
+        ],
+      ],
+    };
+    const signed = await client.call('POST', '/api/profile/authorization', { ...sign, signature });
     expect(signed).toMatchObject({ status: 201, body: { status: 'active' } });
+    const [stored] = await t.db.select().from(authorizations).where(eq(authorizations.id, signed.body.authorizationId));
+    expect(stored).toMatchObject({ signatureMethod: 'drawn', version: '2026-12-4' });
+    expect(stored!.signatureEnc).not.toBeNull();
     const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'plan.user'));
     expect(queued.length).toBeGreaterThan(0);
     const pdf = await client.call('GET', '/api/profile/authorization/pdf');

@@ -67,6 +67,41 @@ export const identifierInput = z.discriminatedUnion('kind', [
   }),
 ]);
 
+/**
+ * A signature drawn on screen: strokes of points in 0..1 of the pad. It has to be a real line, not a dot or a tap:
+ * at least as long as the pad is high, once the width is scaled by the pad's aspect ratio.
+ */
+const drawnSignature = z
+  .object({
+    aspect: z.number().min(1).max(8),
+    strokes: z
+      .array(
+        z
+          .array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]))
+          .min(1)
+          .max(1000),
+      )
+      .min(1)
+      .max(60),
+  })
+  .refine((value) => value.strokes.reduce((sum, stroke) => sum + stroke.length, 0) <= 3000, 'too-many-points')
+  .refine(
+    (value) =>
+      value.strokes.reduce(
+        (sum, stroke) =>
+          sum +
+          stroke
+            .slice(1)
+            .reduce(
+              (length, [x, y], index) =>
+                length + Math.hypot((x - stroke[index]![0]) * value.aspect, y - stroke[index]![1]),
+              0,
+            ),
+        0,
+      ) >= 1,
+    'signature-too-short',
+  );
+
 function accountError(error: unknown): never {
   if (error instanceof AccountError) throw new ApiError(422, error.code);
   throw error;
@@ -333,12 +368,29 @@ export const profileRoutes = new Hono<ApiEnv>()
     return c.json({
       title: text.title,
       subtitle: text.subtitle,
+      lead: text.lead,
+      parties: text.parties,
+      sections: text.sections,
       paragraphs: text.paragraphs,
+      agent: agentFrom(config).name,
+      brand: agentFrom(config).brand,
       expectedName: `${profile.name.given} ${profile.name.family}`,
     });
   })
   .post('/authorization', async (c) => {
-    const input = await body(c, z.object({ signedName: name, locale: z.enum(['de', 'en']), accept: z.literal(true) }));
+    // A drawn signature, or the typed name alone as the accessible alternative the person has to choose explicitly.
+    const input = await body(
+      c,
+      z.union([
+        z.object({
+          signedName: name,
+          locale: z.enum(['de', 'en']),
+          accept: z.literal(true),
+          signature: drawnSignature,
+        }),
+        z.object({ signedName: name, locale: z.enum(['de', 'en']), accept: z.literal(true), typed: z.literal(true) }),
+      ]),
+    );
     const { db, vault, config, now } = c.get('deps');
     const user = c.get('user');
     await requireProfile(c);

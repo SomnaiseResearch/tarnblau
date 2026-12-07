@@ -80,15 +80,15 @@ We do not ask for special categories of personal data (Art. 9 GDPR), such as hea
 
 You are not obliged to provide these details, but without them we cannot send requests. Optional details can be left empty.
 
-## 6. The authorisation
+## 6. Confirmation and authorisation
 
-So that we can act on your behalf, you sign an authorisation by typing your full name. We store:
+Your requests are your own declarations; we transmit them unchanged in your name and receive the replies for you. For this you sign a confirmation and authorisation once: with your own signature drawn on screen and your full name. If you cannot draw on screen, you sign by typing your name; the document records how it was signed. We store:
 
-- the signed authorisation as an encrypted PDF. It contains your name, your country of residence, the time of signing, a reference and our details as your agent, but none of your contact details;
-- the name you typed, the time of signing and the version of the authorisation text;
+- the signed document as an encrypted PDF. It contains your name, your country of residence, your drawn signature, the time of signing, a reference and our details as the transmitter, but none of your contact details;
+- the drawn signature as strokes, encrypted with your account's data key, the name you typed, how you signed, the time and the version of the text;
 - a SHA-256 hash of the document, which shows whether it has been changed.
 
-Each data broker receives the PDF with the request, as proof that we act on your behalf. The legal basis is Art. 6(1)(b) GDPR. Signing is voluntary, but without the authorisation we cannot send requests.
+Each data broker receives the PDF with the request, as proof that the request comes from you. We do not analyse your signature biometrically; we store it only as an image of your signature. The legal basis is Art. 6(1)(b) GDPR. Signing is voluntary, but without it we cannot transmit requests.
 
 You can revoke the authorisation at any time, in the settings of your account or by e-mail to {{operator.email}}. We then send no new requests, reminders or answers to questions, and we cancel letters that have not been sent yet. Requests that have already been sent cannot be recalled. Replies to them still reach us; we store and sort them as described in section 8 so that you can see the outcome. Your profile stays in your account until you delete it. If you only want a break, you can pause your requests in the settings instead: we then send nothing until you resume.
 

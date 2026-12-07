@@ -80,15 +80,15 @@ Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO), etwa Gesundheitsdat
 
 Du bist nicht verpflichtet, diese Angaben zu machen. Ohne sie können wir aber keine Anträge stellen. Optionale Angaben kannst du leer lassen.
 
-## 6. Die Vollmacht
+## 6. Bestätigung und Vollmacht
 
-Damit wir in deinem Namen handeln können, unterschreibst du eine Vollmacht, indem du deinen vollständigen Namen eintippst. Wir speichern:
+Deine Anträge sind deine eigenen Erklärungen; wir übermitteln sie unverändert in deinem Namen und nehmen die Antworten für dich entgegen. Dafür unterschreibst du einmal eine Bestätigung und Vollmacht: mit deiner eigenen, auf dem Bildschirm gezeichneten Unterschrift und deinem vollständigen Namen. Wer nicht auf dem Bildschirm zeichnen kann, unterschreibt durch Eingabe des Namens; das Dokument hält fest, wie unterschrieben wurde. Wir speichern:
 
-- die unterschriebene Vollmacht als verschlüsseltes PDF. Sie enthält deinen Namen, dein Wohnsitzland, den Zeitpunkt der Unterschrift, eine Referenz und unsere Angaben als Bevollmächtigter, aber keine deiner Kontaktdaten;
-- den eingetippten Namen, den Zeitpunkt der Unterschrift und die Version des Vollmachtstextes;
+- das unterschriebene Dokument als verschlüsseltes PDF. Es enthält deinen Namen, dein Wohnsitzland, deine gezeichnete Unterschrift, den Zeitpunkt der Unterschrift, eine Referenz und unsere Angaben als Übermittler, aber keine deiner Kontaktdaten;
+- die gezeichnete Unterschrift als Linienzüge, verschlüsselt mit dem Datenschlüssel deines Kontos, den eingetippten Namen, die Art der Unterschrift, den Zeitpunkt und die Fassung des Textes;
 - eine SHA-256-Prüfsumme des Dokuments, an der sich erkennen lässt, ob es verändert wurde.
 
-Jeder Datenbroker erhält das PDF zusammen mit dem Antrag als Nachweis, dass wir in deinem Auftrag handeln. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Die Unterschrift ist freiwillig, ohne Vollmacht können wir aber keine Anträge stellen.
+Jeder Datenbroker erhält das PDF zusammen mit dem Antrag als Nachweis, dass der Antrag von dir stammt. Deine Unterschrift werten wir nicht biometrisch aus; wir speichern sie nur als Bild deiner Unterschrift. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Die Unterschrift ist freiwillig, ohne sie können wir aber keine Anträge übermitteln.
 
 Du kannst die Vollmacht jederzeit widerrufen, in den Einstellungen deines Kontos oder per E-Mail an {{operator.email}}. Danach verschicken wir keine neuen Anträge, Erinnerungen oder Antworten auf Rückfragen mehr und stoppen Schreiben, die noch nicht verschickt sind. Bereits versandte Anträge lassen sich nicht zurückholen. Antworten darauf erreichen uns weiterhin; wir speichern und ordnen sie wie in Abschnitt 8 beschrieben ein, damit du das Ergebnis siehst. Dein Profil bleibt in deinem Konto, bis du es löschst. Willst du nur eine Pause, kannst du deine Anträge stattdessen in den Einstellungen pausieren: Dann verschicken wir nichts, bis du sie fortsetzt.
 

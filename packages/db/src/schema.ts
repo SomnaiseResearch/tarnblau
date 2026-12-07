@@ -210,6 +210,10 @@ export const authorizations = pgTable(
     signedNameEnc: bytea('signed_name_enc').notNull(),
     documentEnc: bytea('document_enc').notNull(),
     documentSha256: text('document_sha256').notNull(),
+    /** The signature as drawn (strokes, encrypted with the person's key); null when signed by typing the name. */
+    signatureEnc: bytea('signature_enc'),
+    /** How the person signed: drawn on screen, or typed (the accessible alternative); null before version 2026-12-4. */
+    signatureMethod: text('signature_method', { enum: ['drawn', 'typed'] }),
     scope: jsonb('scope').$type<{ countries: string[]; includeNewBrokers: boolean; brokerIds: string[] }>().notNull(),
     signedAt: at('signed_at').notNull(),
     revokedAt: at('revoked_at'),

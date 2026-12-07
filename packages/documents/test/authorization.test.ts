@@ -33,7 +33,7 @@ describe('authorization', () => {
     const copy = authorizationText('de', { ...input, country: 'US', california: true, broker: 'Example Data' });
     expect(copy.signatureLines).toContain('Wohnsitz: Kalifornien, Vereinigte Staaten');
     expect(copy.paragraphs.at(-1)).toBe(
-      'Diese Ausfertigung ist für Example Data bestimmt; der Datenhändler ist von dieser Vollmacht umfasst.',
+      'Diese Ausfertigung ist für Example Data bestimmt; der Datenhändler ist von dieser Erklärung umfasst.',
     );
     expect(authorizationText('en', input).paragraphs.join(' ')).not.toContain('This copy is issued for');
   });
@@ -59,6 +59,43 @@ describe('authorization', () => {
     expect(en).not.toContain('no longer acts for me');
   });
 
+  it('limits the authorisation to transmitting and receiving, and says so', () => {
+    const de = authorizationText('de', input);
+    expect(de.title).toBe('Bestätigung und Vollmacht');
+    expect(de.paragraphs.join(' ')).toContain('prüft weder meinen Fall noch die Antworten der Datenhändler rechtlich');
+    expect(de.paragraphs.join(' ')).toContain('Art. 8 Abs. 1 EGBGB');
+    const en = authorizationText('en', input);
+    expect(en.paragraphs.join(' ')).toContain('does not legally assess my case');
+  });
+
+  it('becomes a plain confirmation when the person runs the service themselves', () => {
+    const own = { ...input, signedName: 'Somnaise Research' };
+    const text = authorizationText('de', own);
+    expect(text.title).toBe('Bestätigung');
+    expect(text.paragraphs.join(' ')).not.toContain('bevollmächtige');
+    expect(text.paragraphs.join(' ')).toContain(
+      'Ich betreibe Forget Me selbst'.replace('Forget Me', input.agent.brand),
+    );
+  });
+
+  it('records how the document was signed', () => {
+    const typed = authorizationText('de', input).protocol;
+    expect(typed.find(([label]) => label === 'Unterschrift')?.[1]).toMatch(/^Durch Eingabe des vollständigen Namens/);
+    const signature = {
+      aspect: 3,
+      strokes: [
+        [
+          [0.1, 0.5],
+          [0.4, 0.2],
+          [0.8, 0.6],
+        ] as Array<[number, number]>,
+      ],
+    };
+    const drawn = authorizationText('de', { ...input, signature }).protocol;
+    expect(drawn.find(([label]) => label === 'Unterschrift')?.[1]).toMatch(/^Handschriftlich auf dem Bildschirm/);
+    expect(drawn.find(([label]) => label === 'Prüfsumme des Textes')?.[1]).toMatch(/^[0-9a-f]{32}$/);
+  });
+
   it('renders a tagged PDF with its language and title', async () => {
     const pdf = await renderAuthorizationPdf(input);
     expect(pdf.subarray(0, 8).toString()).toBe('%PDF-1.7');
@@ -71,5 +108,8 @@ describe('authorization', () => {
     expect(raw).toContain('/Lang (de-DE)');
     expect(raw).toContain('/Lang (en-GB)');
     expect(raw).toContain('/S /H1');
+    // The summary for recipients in the other letter languages.
+    expect(raw).toContain('/Lang (pl-PL)');
+    expect(raw).toContain('/Lang (fr-FR)');
   });
 });

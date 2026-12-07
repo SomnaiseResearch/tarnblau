@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { brokersFor, type Country } from '@forget-me/catalog';
 import { uuidv7 } from '@forget-me/core';
 import { authorizations, type Db, profiles } from '@forget-me/db';
-import { AUTHORIZATION_VERSION, renderAuthorizationPdf } from '@forget-me/documents';
+import { AUTHORIZATION_VERSION, type DrawnSignature, renderAuthorizationPdf } from '@forget-me/documents';
 import { decryptField, decryptFieldBytes, encryptField } from '@forget-me/security';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { AccountError } from './accounts.ts';
@@ -17,15 +17,16 @@ const sameName = (a: string, b: string) =>
   b.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
 
 /**
- * Signs the letter of authorisation: the person types their full name, which must match the profile. The PDF is
- * stored encrypted and its SHA-256 recorded, then the profile becomes active.
+ * Signs the confirmation and authorisation: the person types their full name, which must match the profile, and
+ * draws their signature (or, as the accessible alternative, signs by the typed name alone). The PDF and the drawn
+ * strokes are stored encrypted, the PDF's SHA-256 recorded, then the profile becomes active.
  */
 export async function signAuthorization(
   db: Db,
   vault: Vault,
   config: Config,
   userId: string,
-  input: { signedName: string; locale: 'de' | 'en' },
+  input: { signedName: string; locale: 'de' | 'en'; signature?: DrawnSignature | null },
   now = new Date(),
 ): Promise<AuthorizationRow> {
   const profile = await loadProfile(db, vault, userId);
@@ -42,6 +43,7 @@ export async function signAuthorization(
     includeNewBrokers: profile.includeNewBrokers,
     agent: agentFrom(config),
     locale: input.locale,
+    signature: input.signature ?? null,
   });
   const key = await vault.get(userId);
   return db.transaction(async (tx) => {
@@ -59,6 +61,10 @@ export async function signAuthorization(
         signedNameEnc: encryptField(key, `authorizations.name:${id}`, expected),
         documentEnc: encryptField(key, `authorizations.document:${id}`, pdf),
         documentSha256: createHash('sha256').update(pdf).digest('hex'),
+        signatureEnc: input.signature
+          ? encryptField(key, `authorizations.signature:${id}`, JSON.stringify(input.signature))
+          : null,
+        signatureMethod: input.signature ? 'drawn' : 'typed',
         scope: {
           countries: [profile.country],
           includeNewBrokers: profile.includeNewBrokers,
