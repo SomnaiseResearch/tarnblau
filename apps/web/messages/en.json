@@ -639,7 +639,8 @@
       "birthDate": "date of birth",
       "profileUrl": "profile links",
       "advertisingId": "advertising IDs"
-    }
+    },
+    "phonesHint": "With the country code, for example +49."
   },
   "settings": {
     "account": "Account",

@@ -166,18 +166,6 @@ export function About({
             onChange={(e) => setValues({ ...values, family: e.target.value })}
           />
         </Field>
-        <Field
-          id="alternates"
-          label={t('alternates')}
-          hint={t('alternatesHint')}
-          className="sm:col-span-2 @min-[50rem]:col-span-1"
-        >
-          <Input
-            id="alternates"
-            value={values.alternates}
-            onChange={(e) => setValues({ ...values, alternates: e.target.value })}
-          />
-        </Field>
         <Field id="country" label={t('country')}>
           <Select
             value={values.country}
@@ -194,6 +182,13 @@ export function About({
               ))}
             </SelectContent>
           </Select>
+        </Field>
+        <Field id="alternates" label={t('alternates')} hint={t('alternatesHint')} className="sm:col-span-2">
+          <Input
+            id="alternates"
+            value={values.alternates}
+            onChange={(e) => setValues({ ...values, alternates: e.target.value })}
+          />
         </Field>
         <Field id="birth" label={t('birthDate')} hint={t('birthDateHint')}>
           <Input
@@ -406,6 +401,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
         </section>
         <section className="@container space-y-3">
           <h2 className="font-semibold">{t('phones')}</h2>
+          <p className="text-xs text-muted-foreground">{t('phonesHint')}</p>
           <ul className="space-y-2">
             {group(['phone']).map((item) => (
               <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />

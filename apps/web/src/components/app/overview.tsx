@@ -61,7 +61,7 @@ function History({ history }: { history: Summary['history'] }) {
         </div>
       </div>
       <div
-        className="relative mt-6 min-h-44 flex-1"
+        className="relative mt-6 h-48 xl:h-56"
         role="img"
         aria-label={`${t('history')}: ${t('historySent')} ${sent}, ${t('historyResolved')} ${done}`}
       >

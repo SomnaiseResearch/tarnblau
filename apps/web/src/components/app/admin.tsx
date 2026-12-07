@@ -178,7 +178,7 @@ export function Admin() {
             <p className="text-muted-foreground">{t('empty')}</p>
           )}
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6 xl:sticky xl:top-10 xl:max-h-[calc(100dvh-5rem)] xl:self-start xl:overflow-y-auto xl:overscroll-y-contain">
           {data.unmatched.length ? (
             <section className="rounded-xl border bg-card p-5">
               <h2 className="mb-3 font-semibold">{t('unmatched')}</h2>
@@ -240,8 +240,11 @@ function CatalogHealth() {
           <h3 className="mb-2 text-sm font-medium">{t('pausedBrokers')}</h3>
           <ul className="divide-y rounded-lg border">
             {data.paused.map((item) => (
-              <li key={item.brokerId} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <span>
+              <li
+                key={item.brokerId}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm"
+              >
+                <span className="min-w-0">
                   <span className="block font-medium">{item.brokerName}</span>
                   <span className="text-xs text-muted-foreground">
                     {item.automatic ? t('pausedAutomatically') : item.reason}
@@ -260,7 +263,7 @@ function CatalogHealth() {
         {data.failing.length ? (
           <ul className="divide-y rounded-lg border text-sm">
             {data.failing.map((item) => (
-              <li key={`${item.brokerId}-${item.kind}-${item.target}`} className="px-4 py-3">
+              <li key={`${item.brokerId}-${item.kind}-${item.target}`} className="px-4 py-3 [overflow-wrap:anywhere]">
                 <span className="font-medium">{item.brokerName}</span>{' '}
                 <span className="text-muted-foreground">
                   · {item.kind === 'mx' ? t('checkMx') : t('checkHttp')} · {item.target}

@@ -184,7 +184,7 @@ export function Settings({ operatorEmail }: { operatorEmail: string | null }) {
     <div className="space-y-6">
       {dialog}
       <h1 className="text-2xl font-semibold">{app('settings')}</h1>
-      <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8">
+      <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8 2xl:grid-cols-[repeat(2,minmax(0,40rem))]">
         <div className="space-y-6 xl:space-y-8">
           <Card title={s('account')}>
             <p className="text-sm text-muted-foreground">{account.email}</p>

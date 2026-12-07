@@ -27,20 +27,8 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
         {nav('skip')}
       </a>
       <div className="grid min-h-dvh lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_36rem] 2xl:grid-cols-[minmax(0,1fr)_42rem]">
-        <aside className="relative hidden overflow-hidden bg-ink-900 text-white lg:block">
-          {/*
-            The scene's sky starts in the panel colour, so the panel continues it above the image. Its lowest strip of
-            ground (below the flowers) hangs under the panel edge, which keeps the hills below the text on wide panels.
-          */}
-          <Image
-            src="/assets/pixel-postlicht.svg"
-            alt=""
-            width={640}
-            height={560}
-            preload
-            className="pixelated absolute inset-x-0 bottom-0 h-auto w-full translate-y-[5%]"
-          />
-          {/* Dims the sky behind the text and lays the dot grid over it; both fade out above the meadow. */}
+        <aside className="relative hidden overflow-hidden bg-ink-900 text-white lg:flex lg:flex-col">
+          {/* Dims the sky behind the text and lays the dot grid over it; both fade out towards the meadow. */}
           <div
             className="absolute inset-0 bg-ink-950/50 [mask-image:linear-gradient(to_bottom,black_45%,transparent_75%)]"
             aria-hidden="true"
@@ -49,14 +37,7 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
             className="pixel-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,black_25%,transparent_70%)]"
             aria-hidden="true"
           />
-          <Image
-            src="/assets/pixel-kurier.svg"
-            alt=""
-            width={168}
-            height={108}
-            className="pixelated absolute right-[12%] top-[22%] hidden w-60 animate-float 3xl:block"
-          />
-          <div className="relative p-10 xl:p-12 2xl:p-16">
+          <div className="relative z-10 shrink-0 p-10 xl:p-12 2xl:p-16">
             <Logo tone="light" />
             <div className="mt-10 max-w-xl xl:mt-12 xl:max-w-2xl min-[150rem]:max-w-3xl">
               <p className="text-3xl font-semibold leading-tight xl:text-4xl 2xl:text-5xl min-[150rem]:text-6xl">
@@ -74,6 +55,32 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
                 ))}
               </ul>
             </div>
+          </div>
+          {/*
+            The scene fills the space below the text and is cropped from the top (sky) when that space is short, so
+            the hills never sit behind the text, whatever the height of the window. Its sky starts in the panel colour.
+          */}
+          <div className="relative min-h-32 flex-1">
+            <Image
+              src="/assets/pixel-postlicht.svg"
+              alt=""
+              width={640}
+              height={560}
+              preload
+              className="pixelated absolute inset-0 h-full w-full object-cover object-bottom"
+            />
+            {/* Blends the top edge of the cropped scene into the panel. */}
+            <div
+              className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-ink-900 to-transparent"
+              aria-hidden="true"
+            />
+            <Image
+              src="/assets/pixel-kurier.svg"
+              alt=""
+              width={168}
+              height={108}
+              className="pixelated absolute right-[12%] top-[8%] hidden w-60 animate-float 3xl:block"
+            />
           </div>
         </aside>
         <main id="main" className="flex min-h-dvh flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-16">

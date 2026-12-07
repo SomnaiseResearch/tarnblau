@@ -639,7 +639,8 @@
       "birthDate": "Geburtsdatum",
       "profileUrl": "Profil-Links",
       "advertisingId": "Werbe-IDs"
-    }
+    },
+    "phonesHint": "Mit Ländervorwahl, zum Beispiel +49."
   },
   "settings": {
     "account": "Konto",

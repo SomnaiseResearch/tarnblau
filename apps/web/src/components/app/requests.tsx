@@ -25,7 +25,7 @@ const filters: Record<string, (item: CaseListItem) => boolean> = {
  * the categories leave the broker cell for a column of their own, so wide screens get one line per case.
  */
 const columns =
-  'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_1.5rem] 2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(13rem,1fr)_minmax(0,0.7fr)_1.5rem]';
+  'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_1.5rem] 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(13rem,1fr)_minmax(0,0.7fr)_1.5rem]';
 
 /** All cases of the person with status filters. */
 export function Requests() {
@@ -70,7 +70,9 @@ export function Requests() {
                     className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40 md:gap-4 ${columns}`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate font-medium">{item.brokerName}</span>
+                      <span className="block truncate font-medium" title={item.brokerName}>
+                        {item.brokerName}
+                      </span>
                       <span className="block truncate text-xs text-muted-foreground 2xl:hidden" title={categories}>
                         {categories}
                       </span>
