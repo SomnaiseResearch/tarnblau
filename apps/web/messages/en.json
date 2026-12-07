@@ -448,9 +448,7 @@
     "resetSubmit": "Send code",
     "resetNewPassword": "New password",
     "resetConfirm": "Set new password",
-    "consent": "By creating an account you accept the {terms} and have read the {privacy}.",
-    "terms": "terms",
-    "privacy": "privacy notice",
+    "consent": "By creating an account you accept the <terms>terms</terms> and have read the <privacy>privacy notice</privacy>.",
     "back": "Back"
   },
   "errors": {

@@ -197,14 +197,14 @@ export function SignupForm({ brand }: { brand: string }) {
       <Submit busy={busy}>{t('signupSubmit')}</Submit>
       <p className="text-xs leading-relaxed text-muted-foreground">
         {t.rich('consent', {
-          terms: () => (
+          terms: (chunks) => (
             <Link href="/terms" className="underline">
-              {t('terms')}
+              {chunks}
             </Link>
           ),
-          privacy: () => (
+          privacy: (chunks) => (
             <Link href="/privacy" className="underline">
-              {t('privacy')}
+              {chunks}
             </Link>
           ),
         })}

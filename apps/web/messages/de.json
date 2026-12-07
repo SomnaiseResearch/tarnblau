@@ -448,9 +448,7 @@
     "resetSubmit": "Code senden",
     "resetNewPassword": "Neues Passwort",
     "resetConfirm": "Neues Passwort setzen",
-    "consent": "Mit dem Konto akzeptierst du die {terms} und hast die {privacy} gelesen.",
-    "terms": "AGB",
-    "privacy": "Datenschutzhinweise",
+    "consent": "Mit dem Konto akzeptierst du die <terms>AGB</terms> und hast die <privacy>Datenschutzhinweise</privacy> gelesen.",
     "back": "Zurück"
   },
   "errors": {
