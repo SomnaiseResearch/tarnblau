@@ -79,3 +79,7 @@ Wir sind bereit, an Streitbeilegungsverfahren vor der Universalschlichtungsstell
 ## Kontaktstelle nach Art. 11 und 12 DSA
 
 Behörden der Mitgliedstaaten, die EU-Kommission, das Europäische Gremium für digitale Dienste und Nutzer erreichen uns elektronisch unter {{operator.email}}. Sprachen: Deutsch und Englisch.
+
+## Meldung rechtswidriger Inhalte nach Art. 16 DSA
+
+Meinst du, dass jemand Angaben über dich in ein Konto eingetragen hat, oder hältst du andere Angaben im Dienst für rechtswidrig, kannst du das per E-Mail an {{operator.email}} melden. Nenne dazu die betroffene Angabe, etwa eine Anschrift oder Telefonnummer, und warum du sie für rechtswidrig hältst, deinen Namen und deine E-Mail-Adresse, und bestätige, dass die Angaben in deiner Meldung nach bestem Wissen richtig und vollständig sind. Wir bestätigen den Eingang, lassen die Meldung von einem Menschen prüfen und teilen dir unsere Entscheidung mit und wie du dich dagegen wehren kannst.

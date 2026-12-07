@@ -142,7 +142,7 @@ We remove the content of these e-mails from our system as soon as our e-mail pro
 
 ## 10. When you contact us
 
-If you write to us, for example at {{operator.email}}, we process your e-mail address, the content of your message and any other data you include, in order to answer you. The legal basis is Art. 6(1)(b) GDPR if your message concerns your account or the service, and Art. 6(1)(f) GDPR otherwise; our legitimate interest is to answer your message.
+If you write to us, for example at {{operator.email}}, we process your e-mail address, the content of your message and any other data you include, in order to answer you. The legal basis is Art. 6(1)(b) GDPR if your message concerns your account or the service, and Art. 6(1)(f) GDPR otherwise; our legitimate interest is to answer your message. We handle reports under Article 16 DSA (see the imprint) because the law requires it (Art. 6(1)(c) GDPR with Articles 16 and 17 DSA). We tell the account concerned who made a report only where this is strictly necessary (Article 17(3)(b) DSA).
 
 ## 11. Security and abuse prevention
 

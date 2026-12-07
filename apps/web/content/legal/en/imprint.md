@@ -81,3 +81,7 @@ We are willing to take part in dispute resolution proceedings before the Univers
 ## Point of contact under Articles 11 and 12 DSA
 
 Authorities of the Member States, the European Commission, the European Board for Digital Services and users can reach us electronically at {{operator.email}}. Languages: German and English.
+
+## Reporting illegal content under Article 16 DSA
+
+If you believe that someone has entered details about you in an account, or that other details in the service are illegal, you can report it by e-mail to {{operator.email}}. Please name the detail concerned, for example a postal address or phone number, and why you consider it illegal, give your name and e-mail address, and confirm that the information in your report is accurate and complete to the best of your knowledge. We confirm receipt, have a person review the report and tell you our decision and how you can challenge it.

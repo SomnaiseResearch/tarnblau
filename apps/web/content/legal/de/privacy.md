@@ -142,7 +142,7 @@ Den Inhalt dieser E-Mails entfernen wir aus unserem System, sobald unser E-Mail-
 
 ## 10. Wenn du uns schreibst
 
-Schreibst du uns, etwa an {{operator.email}}, verarbeiten wir deine E-Mail-Adresse, den Inhalt deiner Nachricht und alle weiteren Daten, die du mitschickst, um dir zu antworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, wenn deine Nachricht dein Konto oder den Dienst betrifft, sonst Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist, deine Nachricht zu beantworten.
+Schreibst du uns, etwa an {{operator.email}}, verarbeiten wir deine E-Mail-Adresse, den Inhalt deiner Nachricht und alle weiteren Daten, die du mitschickst, um dir zu antworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, wenn deine Nachricht dein Konto oder den Dienst betrifft, sonst Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist, deine Nachricht zu beantworten. Meldungen nach Art. 16 DSA (siehe Impressum) bearbeiten wir, weil uns das Gesetz dazu verpflichtet (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 und 17 DSA). Wer gemeldet hat, erfährt das betroffene Konto nur, wenn das unbedingt notwendig ist (Art. 17 Abs. 3 lit. b DSA).
 
 ## 11. Sicherheit und Schutz vor Missbrauch
 

@@ -62,6 +62,8 @@ You agree to:
 - keep your password and recovery codes secret;
 - not misuse the service, for example through automated access, attempts to bypass security measures or attempts to overload it.
 
+**Reports and measures.** Anyone who believes that someone has entered their details in the service, or that details in an account are illegal, can report it to us as described in the imprint. A person reviews every report; we do not decide on reports by automated means. If an account breaches this section, we may remove individual details, hold requests, stop sending further requests and end the contract under section 8. We then tell you by e-mail what we did, which facts and which provision of these terms we rely on, and how you can challenge it: by replying to us, after which a person reviews the decision again, or in court (Article 17 DSA).
+
 ## 5. Confirmation and authorisation
 
 The confirmation and authorisation is part of this contract. You sign it with your own signature drawn on screen and your full name; if you cannot draw on screen, you sign by typing your name. In it you confirm that the requests are your own declarations. It authorises us to transmit these requests described in section 2 unchanged in your name, through the data brokers' web forms only where you approve this for the individual case, to transmit the prepared reminders and answers to questions, and to receive the replies, sort them and show them to you. It does not authorise us to conclude contracts, to accept data brokers' terms, to make statements of fact in your name that you have not confirmed yourself, to bring lawsuits or to file complaints with authorities in your name. We use it only for these purposes and send a copy with each request.
