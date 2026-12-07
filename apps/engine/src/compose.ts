@@ -10,11 +10,14 @@ import {
 } from '@forget-me/core';
 import { cases, type Db, messages, profiles, requests } from '@forget-me/db';
 import { replyAddress } from '@forget-me/mail';
+import { type FormalLetter, renderLetter } from '@forget-me/mail/html';
 import {
   agentFrom,
+  type Config,
   currentAuthorization,
   fullName,
   loadSubject,
+  mailSettings,
   messageContent,
   type OutboundContent,
   queueOutbound,
@@ -36,6 +39,22 @@ function display(identifier: SubjectIdentifier): { kind: IdentifierKind; value: 
     default:
       return { kind: identifier.kind, value: identifier.value };
   }
+}
+
+/**
+ * The HTML part of a letter: the same words as the plain text in the formal layout, with the broker as recipient
+ * and, under a reminder, the original request quoted exactly as in the text part.
+ */
+function letterHtml(
+  config: Config,
+  letter: Pick<FormalLetter, 'language' | 'subject' | 'title' | 'reference' | 'blocks'>,
+  broker: { name: string; legalName: string | null; email: string },
+  quoted: FormalLetter['quoted'] = null,
+): string {
+  return renderLetter(
+    { ...letter, recipient: { name: broker.legalName ?? broker.name, address: broker.email }, quoted },
+    mailSettings(config),
+  );
 }
 
 /** Marks a request that can no longer be sent and moves the case to operator review. */
@@ -116,6 +135,11 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
         replyTo: replyAddress(token, config.FM_INBOUND_DOMAIN),
         subject: letter.subject,
         text: letter.text,
+        html: letterHtml(config, letter.document, {
+          name: broker.name,
+          legalName: broker.legalName,
+          email: broker.removal.email!,
+        }),
         inReplyTo: null,
         references: [],
         attachAuthorization: authorization.id,
@@ -176,6 +200,14 @@ export async function composeFollowup(
       replyTo: replyAddress(token, config.FM_INBOUND_DOMAIN),
       subject: letter.subject,
       text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
+      html: letterHtml(
+        config,
+        letter.document,
+        { name: broker.name, legalName: broker.legalName, email: broker.removal.email },
+        kind === 'followup' && originalContent
+          ? { subject: originalContent.subject, text: originalContent.text }
+          : null,
+      ),
       inReplyTo: inReplyTo ?? original.messageIdHeader,
       references,
       attachAuthorization: authorization.id,

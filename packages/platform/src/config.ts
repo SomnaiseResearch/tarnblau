@@ -1,3 +1,4 @@
+import type { MailSettings } from '@forget-me/mail/html';
 import { z } from 'zod';
 
 /**
@@ -14,6 +15,9 @@ const schema = z
     FM_OPERATOR_ADDRESS: z.string().min(1).max(300).default('Address not configured'),
     FM_OPERATOR_EMAIL: z.email().default('privacy@localhost.test'),
     FM_OPERATOR_WEBSITE: z.url().optional(),
+    // Register entry and representatives, as in the imprint; e-mail footers show them as written.
+    FM_OPERATOR_REGISTER: z.string().max(200).optional(),
+    FM_OPERATOR_REPRESENTATIVE: z.string().max(200).optional(),
     FM_REQUESTS_FROM: z.email().default('requests@localhost.test'),
     FM_ACCOUNT_FROM: z.email().default('hello@localhost.test'),
     FM_INBOUND_DOMAIN: z
@@ -53,6 +57,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid configuration:\n${lines.join('\n')}`);
   }
   return parsed.data;
+}
+
+/** Brand, origin and operator details for the HTML mails. */
+export function mailSettings(config: Config): MailSettings {
+  return {
+    brand: config.FM_BRAND_NAME,
+    origin: config.FM_PUBLIC_ORIGIN.replace(/\/+$/, ''),
+    operator: {
+      name: config.FM_OPERATOR_NAME,
+      address: config.FM_OPERATOR_ADDRESS,
+      legal: [config.FM_OPERATOR_REGISTER, config.FM_OPERATOR_REPRESENTATIVE]
+        .map((value) => value?.trim() ?? '')
+        .filter(Boolean),
+    },
+  };
 }
 
 /** The agent identity used in letters and the authorisation. */

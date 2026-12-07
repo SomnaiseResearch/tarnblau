@@ -1,12 +1,15 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
+import { headerSafe } from './html/escape.ts';
 
-/** A message ready for delivery. Content is plain text; attachments are small PDFs. */
+/** A message ready for delivery: plain text with an optional HTML alternative; attachments are small PDFs. */
 export interface OutboundMessage {
   from: { name: string; address: string };
   to: string[];
   replyTo?: string;
   subject: string;
   text: string;
+  /** HTML alternative with the same content as `text`. Clients that cannot show HTML fall back to the text. */
+  html?: string;
   /** Our own Message-ID including angle brackets, used to thread replies. */
   messageId: string;
   inReplyTo?: string;
@@ -42,23 +45,32 @@ export class RateLimitedError extends Error {
   }
 }
 
-/** SMTP delivery, for any provider (and Mailpit during development). */
-export function smtpTransport(url: string): MailTransport {
-  const transporter = nodemailer.createTransport(url);
+/** Header values never carry line breaks, whatever ends up in a brand name or subject. */
+function safeHeaders(headers: Record<string, string> | undefined): Record<string, string> | undefined {
+  if (!headers) return undefined;
+  return Object.fromEntries(
+    Object.entries(headers).map(([name, value]) => [name.replace(/[^\w-]/g, ''), headerSafe(value)]),
+  );
+}
+
+/** SMTP delivery, for any provider (and Mailpit during development). Tests pass a nodemailer stream transport. */
+export function smtpTransport(target: string | Transporter): MailTransport {
+  const transporter = typeof target === 'string' ? nodemailer.createTransport(target) : target;
   return {
     name: 'smtp',
     async send(message) {
       try {
         const info = await transporter.sendMail({
-          from: { name: message.from.name, address: message.from.address },
+          from: { name: headerSafe(message.from.name), address: message.from.address },
           to: message.to,
           replyTo: message.replyTo,
-          subject: message.subject,
+          subject: headerSafe(message.subject),
           text: message.text,
+          html: message.html,
           messageId: message.messageId,
           inReplyTo: message.inReplyTo,
           references: message.references,
-          headers: message.headers,
+          headers: safeHeaders(message.headers),
           attachments: message.attachments?.map((a) => ({
             filename: a.filename,
             content: a.content,
@@ -88,16 +100,17 @@ export function resendTransport(apiKey: string, baseUrl = 'https://api.resend.co
           'idempotency-key': message.idempotencyKey,
         },
         body: JSON.stringify({
-          from: `${message.from.name} <${message.from.address}>`,
+          from: `${headerSafe(message.from.name).replace(/[<>"]/g, '')} <${message.from.address}>`,
           to: message.to,
           reply_to: message.replyTo,
-          subject: message.subject,
+          subject: headerSafe(message.subject),
           text: message.text,
+          ...(message.html ? { html: message.html } : {}),
           headers: {
             'Message-ID': message.messageId,
             ...(message.inReplyTo ? { 'In-Reply-To': message.inReplyTo } : {}),
             ...(message.references?.length ? { References: message.references.join(' ') } : {}),
-            ...message.headers,
+            ...safeHeaders(message.headers),
           },
           attachments: message.attachments?.map((a) => ({
             filename: a.filename,

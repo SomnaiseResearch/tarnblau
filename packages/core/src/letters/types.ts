@@ -23,7 +23,27 @@ export interface LetterContext {
   requestDate?: Date;
 }
 
+/**
+ * The letter split into its parts, for the HTML rendering. Joining the parts with the plain-text separators gives
+ * exactly `Letter.text` (see `letterText`), so both renderings carry the same words.
+ */
+export type LetterBlock =
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'list'; items: Array<{ marker: string; text: string }> }
+  | { kind: 'details'; rows: Array<{ label: string; value: string }> }
+  | { kind: 'signature'; closing: string; lines: string[]; contact: string[] };
+
+export interface LetterDocument {
+  language: LetterLanguage;
+  subject: string;
+  /** The subject without the trailing " · {ref}". */
+  title: string;
+  reference: string;
+  blocks: LetterBlock[];
+}
+
 export interface Letter {
   subject: string;
   text: string;
+  document: LetterDocument;
 }

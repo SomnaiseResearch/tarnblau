@@ -1,5 +1,6 @@
 import type { Broker } from '@forget-me/catalog';
 import { dataKeys, jobs, messages, users } from '@forget-me/db';
+import { visibleText } from '@forget-me/mail/testing';
 import { memoryLogger, messageContent, type OutboundContent } from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
 import { base32Decode, hotp } from '@forget-me/security';
@@ -104,6 +105,9 @@ describe('sign-up and sign-in', () => {
     const mail = await lastMail();
     expect(mail.to).toEqual(['mika@example.org']);
     expect(mail.subject).toBe('Bestätige deine E-Mail-Adresse');
+    // The HTML part is stored encrypted next to the text and shows the same code.
+    expect(visibleText(mail.html ?? '')).toContain(await lastCode());
+    expect(mail.html).toContain('<html lang="de"');
     expect(
       (await client.call('POST', '/api/auth/verify', { email: 'mika@example.org', code: '00000000' })).status,
     ).toBe(400);
