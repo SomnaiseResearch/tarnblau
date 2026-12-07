@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "optional_kinds" text[] DEFAULT '{}'::text[] NOT NULL;

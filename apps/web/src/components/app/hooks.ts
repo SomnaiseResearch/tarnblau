@@ -67,6 +67,8 @@ export interface Identifier {
 }
 
 export interface ProfileResponse {
+  loginEmail: string;
+  usesLoginEmail: boolean;
   profile: {
     country: string;
     california: boolean;
@@ -75,6 +77,7 @@ export interface ProfileResponse {
     status: 'draft' | 'active' | 'paused' | 'revoked';
     intervalMonths: number;
     includeNewBrokers: boolean;
+    optionalKinds: string[];
     activatedAt: string | null;
     nextCycleAt: string | null;
   } | null;

@@ -1,4 +1,4 @@
-import { brokersFor, type Country, residenceCountries } from '@forget-me/catalog';
+import { brokersFor, type Country, identifierKinds as detailKinds, residenceCountries } from '@forget-me/catalog';
 import { planRequests } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@forget-me/db';
 import { authorizationText } from '@forget-me/documents';
@@ -20,7 +20,9 @@ import {
   removeIdentifier,
   revokeAuthorization,
   saveProfile,
+  setOptionalKinds,
   signAuthorization,
+  userEmail,
 } from '@forget-me/platform';
 import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
@@ -80,7 +82,10 @@ export const profileRoutes = new Hono<ApiEnv>()
     const profile = await loadProfile(db, vault, user.id);
     const list = await listIdentifiers(db, vault, user.id);
     const authorization = await currentAuthorization(db, user.id);
+    const loginEmail = await userEmail(vault, user);
     return c.json({
+      loginEmail,
+      usesLoginEmail: list.some((item) => item.kind === 'email' && item.value === loginEmail),
       profile: profile && {
         country: profile.country,
         california: profile.california,
@@ -89,6 +94,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         status: profile.status,
         intervalMonths: profile.intervalMonths,
         includeNewBrokers: profile.includeNewBrokers,
+        optionalKinds: profile.optionalKinds,
         activatedAt: profile.activatedAt,
         nextCycleAt: profile.nextCycleAt,
       },
@@ -107,12 +113,40 @@ export const profileRoutes = new Hono<ApiEnv>()
     const user = c.get('user');
     const existing = await loadProfile(db, vault, user.id);
     await saveProfile(db, vault, user.id, input).catch(accountError);
-    if (!existing) await seedLoginIdentifier(c, input.country);
     if (existing?.status === 'active') {
       await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
     }
     await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'profile.updated' });
     return c.json({ status: 'saved' });
+  })
+  // Details a broker only lists as helpful go to it only for the kinds the person switched on.
+  .put('/optional-kinds', async (c) => {
+    const input = await body(c, z.object({ kinds: z.array(z.enum(detailKinds)).max(detailKinds.length) }));
+    const profile = await requireProfile(c);
+    const { db } = c.get('deps');
+    const user = c.get('user');
+    const kinds = await setOptionalKinds(db, user.id, input.kinds);
+    if (profile.status === 'active') {
+      await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
+    }
+    await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'profile.updated' });
+    return c.json({ optionalKinds: kinds });
+  })
+  // The account e-mail address goes into requests only when the person ticks it during setup or in My data.
+  .put('/login-email', async (c) => {
+    const input = await body(c, z.object({ use: z.boolean() }));
+    const profile = await requireProfile(c);
+    const { db, vault } = c.get('deps');
+    const user = c.get('user');
+    const loginEmail = await userEmail(vault, user);
+    const list = await listIdentifiers(db, vault, user.id);
+    const current = list.find((item) => item.kind === 'email' && item.value === loginEmail);
+    if (input.use && !current) await seedLoginIdentifier(c, profile.country as Country);
+    if (!input.use && current) await removeIdentifier(db, user.id, current.id);
+    if (input.use !== !!current && profile.status === 'active') {
+      await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
+    }
+    return c.json({ usesLoginEmail: input.use });
   })
   .post('/identifiers', async (c) => {
     const input = (await body(c, identifierInput)) as IdentifierInput;
@@ -176,9 +210,7 @@ export const profileRoutes = new Hono<ApiEnv>()
       .where(eq(identifiers.userId, user.id));
     const target = remaining.find((row) => row.id === c.req.param('id'));
     if (!target) throw new ApiError(404, 'not-found');
-    if (target.kind === 'email' && remaining.filter((row) => row.kind === 'email').length === 1) {
-      throw new ApiError(409, 'last-email');
-    }
+    // Every detail can be removed, the last e-mail address too; brokers that need one are then skipped.
     await removeIdentifier(db, user.id, target.id);
     return c.json({ status: 'removed' });
   })
@@ -207,6 +239,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         route: plannedIds.get(broker.id) ?? null,
         skipped: skippedIds.get(broker.id) ?? null,
         needs: broker.removal.identifiers,
+        helps: broker.removal.identifiers.length ? broker.removal.optionalIdentifiers : ['email'],
       })),
     });
   })

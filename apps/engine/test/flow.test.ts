@@ -9,6 +9,7 @@ import {
   QUEUES,
   revokeAuthorization,
   saveProfile,
+  setOptionalKinds,
   signAuthorization,
 } from '@forget-me/platform';
 import { createTestPlatform } from '@forget-me/platform/testing';
@@ -178,6 +179,8 @@ beforeAll(async () => {
     kind: 'address',
     value: { street: 'Musterweg 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' },
   });
+  // The test brokers list the address as helpful only; Mika allows it, so it goes into the letters.
+  await setOptionalKinds(t.db, userId, ['address']);
   await signAuthorization(t.db, t.vault, t.config, userId, { signedName: 'Mika Muster', locale: 'de' });
 });
 

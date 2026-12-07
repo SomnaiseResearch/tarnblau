@@ -16,6 +16,11 @@ export interface Subject {
   country: Country;
   california: boolean;
   identifiers: SubjectIdentifier[];
+  /**
+   * Kinds of details the person allows us to send where a broker lists them as helpful but not needed. Empty by
+   * default (Art. 25(2) GDPR): each broker then receives only what it states it needs to find the person.
+   */
+  optionalKinds?: readonly IdentifierKind[];
 }
 
 export type SubjectIdentifier =
@@ -90,7 +95,9 @@ export function languageFor(broker: Broker, jurisdiction: Jurisdiction): LetterL
   return 'en';
 }
 
-const DEFAULT_IDENTIFIERS: readonly IdentifierKind[] = ['name', 'email'];
+/** Brokers that document nothing get the name; the e-mail address only where the person allows optional details. */
+const UNDOCUMENTED_REQUIRED: readonly IdentifierKind[] = ['name'];
+const UNDOCUMENTED_OPTIONAL: readonly IdentifierKind[] = ['email'];
 
 function available(subject: Subject, kind: IdentifierKind): boolean {
   if (kind === 'name') return true;
@@ -99,9 +106,9 @@ function available(subject: Subject, kind: IdentifierKind): boolean {
 }
 
 /**
- * Decides, per broker, whether and how to file a request. Only identifiers the broker needs to locate the record
- * (required plus optional ones the person provided) are disclosed. E-mail identifiers count only once verified, so
- * nobody can file requests about an address they do not control.
+ * Decides, per broker, whether and how to file a request. Each broker receives the identifiers it states it needs to
+ * locate the record; identifiers it lists as merely helpful go only to brokers where the person allowed that kind.
+ * E-mail identifiers count only once verified, so nobody can file requests about an address they do not control.
  */
 export function planRequests(
   subject: Subject,
@@ -134,12 +141,17 @@ export function planRequests(
       skip('unverified');
       continue;
     }
-    const required = broker.removal.identifiers.length ? broker.removal.identifiers : DEFAULT_IDENTIFIERS;
+    const documented = broker.removal.identifiers.length > 0;
+    const required = documented ? broker.removal.identifiers : UNDOCUMENTED_REQUIRED;
     if (!required.every((kind) => available(subject, kind))) {
       skip('missing-identifiers');
       continue;
     }
-    const wanted = new Set<IdentifierKind>([...required, ...broker.removal.optionalIdentifiers]);
+    const allowed = new Set(subject.optionalKinds ?? []);
+    const optional = documented
+      ? broker.removal.optionalIdentifiers
+      : [...UNDOCUMENTED_OPTIONAL, ...broker.removal.optionalIdentifiers];
+    const wanted = new Set<IdentifierKind>([...required, ...optional.filter((kind) => allowed.has(kind))]);
     const identifierIds = subject.identifiers
       .filter((identifier) => identifier.verified && wanted.has(identifier.kind))
       .map((identifier) => identifier.id);

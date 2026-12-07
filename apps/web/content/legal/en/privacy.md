@@ -47,7 +47,7 @@ This website uses no analytics, no tracking, no advertising and no third-party s
 
 To provide your account, we process:
 
-- your e-mail address, stored encrypted, together with a keyed hash that we use to find your account when you sign in. We also add this address to your profile as a confirmed e-mail address and use it in requests to brokers that need an e-mail address (see sections 5 and 7);
+- your e-mail address, stored encrypted, together with a keyed hash that we use to find your account when you sign in. If you agree during setup, we also use this address in requests to brokers that need an e-mail address (see sections 5 and 7);
 - your password, stored only as a scrypt hash and never in readable form;
 - your language setting;
 - if you turn on two-factor authentication: the secret for your authenticator app (TOTP), stored encrypted, and your recovery codes, stored only as hashes;
@@ -74,7 +74,7 @@ Your profile holds the details that data brokers need to find you. You enter the
 
 Your name, your date of birth and your contact details are encrypted with a data key that is used only for your account (envelope encryption with AES-256-GCM). Our key service holds this data key and protects it with a master key that is not stored in the database. Your country of residence and whether you live in California are stored unencrypted, because we use them to select the brokers.
 
-We use your profile to prepare and send your requests. Each data broker receives the details it states it needs to find you and, where it says they help, other details you entered (see section 7). The legal basis is Art. 6(1)(b) GDPR.
+We use your profile to prepare and send your requests. Each data broker receives the details it states it needs to find you. Other details that a broker says help it find you go to that broker only if you allow this during setup (see section 7). The legal basis is Art. 6(1)(b) GDPR.
 
 We do not ask for special categories of personal data (Art. 9 GDPR), such as health data.
 

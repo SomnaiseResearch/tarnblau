@@ -47,6 +47,10 @@ All notable changes to this project are documented here. The format follows
 - A matched reply changes a case automatically only when it comes from one of the broker's own domains (its website,
   its privacy mailbox or the recipient of the letter) and does not fail DMARC; other replies go to operator review.
 - A bounce that arrives after the broker has answered, or after the request was closed, no longer reopens it.
+- Data minimisation by default (Art. 25(2) GDPR): each broker receives only the details it states it needs. Details a
+  broker merely lists as helpful go to it only for the kinds the person switches on, and brokers that document
+  nothing receive the name. The account e-mail address is used in requests only after an explicit choice, and every
+  e-mail address can be removed again (migration 0004).
 
 ### Fixed
 

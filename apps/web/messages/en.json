@@ -475,7 +475,6 @@
     "invalid-advertising-id": "Please enter a valid advertising ID.",
     "invalid-name": "Please enter your first and last name.",
     "signature-mismatch": "Please type your full name exactly as in your profile.",
-    "last-email": "You need at least one e-mail address.",
     "reauth-required": "Please confirm your password first.",
     "signed-out": "Please sign in again.",
     "too-many-identifiers": "You reached the maximum number of entries.",
@@ -590,7 +589,7 @@
     "interval": "Repeat requests every",
     "months": "{count} months",
     "includeNew": "Include data brokers added to the catalog later",
-    "detailsLead": "Add everything you want removed. Each broker only receives the details it needs.",
+    "detailsLead": "Add everything you want removed. Each broker receives the details it states it needs; other details only if you allow it below.",
     "emails": "E-mail addresses",
     "emailsHint": "We confirm every address with a code before we use it.",
     "addEmail": "Add e-mail address",
@@ -623,7 +622,21 @@
     "doneCta": "Go to dashboard",
     "next": "Next",
     "back": "Back",
-    "save": "Save"
+    "save": "Save",
+    "useLoginEmail": "Use my account e-mail address in requests",
+    "optionalTitle": "Details that only help",
+    "optionalLead": "Some brokers say that further details help them find you, although they do not need them. They receive these only for the kinds you switch on here.",
+    "optionalShare": "Also send my {identifier} where a broker says it helps to find me",
+    "optionalCount": "{count, plural, one {# broker says it helps} other {# brokers say it helps}}",
+    "detail": {
+      "email": "e-mail addresses",
+      "workEmail": "work e-mail addresses",
+      "phone": "phone numbers",
+      "address": "postal address",
+      "birthDate": "date of birth",
+      "profileUrl": "profile links",
+      "advertisingId": "advertising IDs"
+    }
   },
   "settings": {
     "account": "Account",

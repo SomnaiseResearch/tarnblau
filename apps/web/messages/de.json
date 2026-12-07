@@ -475,7 +475,6 @@
     "invalid-advertising-id": "Bitte gib eine gültige Werbe-ID ein.",
     "invalid-name": "Bitte gib Vor- und Nachnamen ein.",
     "signature-mismatch": "Bitte tippe deinen vollständigen Namen genau wie im Profil.",
-    "last-email": "Du brauchst mindestens eine E-Mail-Adresse.",
     "reauth-required": "Bitte bestätige zuerst dein Passwort.",
     "signed-out": "Bitte melde dich erneut an.",
     "too-many-identifiers": "Du hast die maximale Anzahl an Einträgen erreicht.",
@@ -590,7 +589,7 @@
     "interval": "Anträge wiederholen alle",
     "months": "{count} Monate",
     "includeNew": "Später in den Katalog aufgenommene Datenbroker einbeziehen",
-    "detailsLead": "Trag alles ein, was verschwinden soll. Jeder Broker bekommt nur die Angaben, die er braucht.",
+    "detailsLead": "Trag alles ein, was verschwinden soll. Jeder Broker erhält die Angaben, die er nach eigener Angabe braucht, weitere nur, wenn du es unten erlaubst.",
     "emails": "E-Mail-Adressen",
     "emailsHint": "Jede Adresse bestätigst du per Code, bevor wir sie verwenden.",
     "addEmail": "E-Mail-Adresse hinzufügen",
@@ -623,7 +622,21 @@
     "doneCta": "Zum Dashboard",
     "next": "Weiter",
     "back": "Zurück",
-    "save": "Speichern"
+    "save": "Speichern",
+    "useLoginEmail": "Meine Konto-E-Mail-Adresse in Anträgen verwenden",
+    "optionalTitle": "Angaben, die nur helfen",
+    "optionalLead": "Manche Broker geben an, dass weitere Angaben bei der Zuordnung helfen, obwohl sie sie nicht brauchen. Diese erhalten sie nur für die Arten, die du hier einschaltest.",
+    "optionalShare": "{identifier} mitschicken, wo ein Broker angibt, dass es bei der Zuordnung hilft",
+    "optionalCount": "{count, plural, one {# Broker gibt an, dass es hilft} other {# Broker geben an, dass es hilft}}",
+    "detail": {
+      "email": "E-Mail-Adressen",
+      "workEmail": "Berufliche E-Mail-Adressen",
+      "phone": "Telefonnummern",
+      "address": "Postanschrift",
+      "birthDate": "Geburtsdatum",
+      "profileUrl": "Profil-Links",
+      "advertisingId": "Werbe-IDs"
+    }
   },
   "settings": {
     "account": "Konto",

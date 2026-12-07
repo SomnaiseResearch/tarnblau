@@ -11,12 +11,25 @@ describe('planRequests', () => {
     expect(planned[0]!.jurisdiction).toBe('gdpr');
   });
 
-  it('adds optional identifiers the person provided', () => {
+  it('sends only what a broker needs unless the person allows the helpful extras', () => {
     const b = broker({
       id: 'addr',
       removal: { identifiers: ['name', 'address'], optionalIdentifiers: ['phone'] } as never,
     });
-    expect(planRequests(subject, [b]).planned[0]!.identifierIds).toEqual(['p1', 'a1']);
+    expect(planRequests(subject, [b]).planned[0]!.identifierIds).toEqual(['a1']);
+    expect(planRequests({ ...subject, optionalKinds: ['phone'] }, [b]).planned[0]!.identifierIds).toEqual(['p1', 'a1']);
+    expect(planRequests({ ...subject, optionalKinds: ['email'] }, [b]).planned[0]!.identifierIds).toEqual(['a1']);
+  });
+
+  it('gives brokers that document nothing the name, and the e-mail address only when allowed', () => {
+    const b = broker({ id: 'undocumented', removal: { identifiers: [], optionalIdentifiers: [] } as never });
+    const plain = planRequests(subject, [b]).planned[0]!;
+    expect(plain.identifierIds).toEqual([]);
+    expect(plain.includeBirthDate).toBe(false);
+    const withEmail = planRequests({ ...subject, optionalKinds: ['email'] }, [b]).planned[0]!;
+    expect(withEmail.identifierIds).toEqual(
+      subject.identifiers.filter((i) => i.kind === 'email' && i.verified).map((i) => i.id),
+    );
   });
 
   it('skips brokers it cannot or must not contact', () => {

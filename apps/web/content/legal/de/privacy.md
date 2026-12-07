@@ -47,7 +47,7 @@ Diese Website verwendet keine Analyse, kein Tracking, keine Werbung und keine Sk
 
 Für dein Konto verarbeiten wir:
 
-- deine E-Mail-Adresse, verschlüsselt gespeichert, dazu einen mit einem geheimen Schlüssel gebildeten Prüfwert, über den wir dein Konto bei der Anmeldung finden. Diese Adresse übernehmen wir auch als bestätigte E-Mail-Adresse in dein Profil und verwenden sie in Anträgen an Broker, die eine E-Mail-Adresse brauchen (siehe Abschnitte 5 und 7);
+- deine E-Mail-Adresse, verschlüsselt gespeichert, dazu einen mit einem geheimen Schlüssel gebildeten Prüfwert, über den wir dein Konto bei der Anmeldung finden. Wenn du bei der Einrichtung zustimmst, verwenden wir diese Adresse auch in Anträgen an Broker, die eine E-Mail-Adresse brauchen (siehe Abschnitte 5 und 7);
 - dein Passwort, nur als scrypt-Hash und nie im Klartext;
 - deine Spracheinstellung;
 - wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel für deine Authenticator-App (TOTP), verschlüsselt gespeichert, und deine Wiederherstellungscodes, nur als Prüfwerte;
@@ -74,7 +74,7 @@ Die Angaben, mit denen Datenbroker dich finden können, trägst du einmal ein. W
 
 Dein Name, dein Geburtsdatum und deine Kontaktdaten sind mit einem Datenschlüssel verschlüsselt, der nur für dein Konto verwendet wird (Envelope Encryption mit AES-256-GCM). Unser Schlüsseldienst verwahrt diesen Datenschlüssel und schützt ihn mit einem Hauptschlüssel, der nicht in der Datenbank liegt. Dein Wohnsitzland und ob du in Kalifornien wohnst, speichern wir unverschlüsselt, weil wir damit die Broker auswählen.
 
-Wir verwenden dein Profil, um deine Anträge zu erstellen und zu verschicken. Jeder Datenbroker erhält die Angaben, die er nach eigener Angabe zur Zuordnung braucht, und, wo er angibt, dass sie helfen, weitere Angaben, die du eingetragen hast (siehe Abschnitt 7). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+Wir verwenden dein Profil, um deine Anträge zu erstellen und zu verschicken. Jeder Datenbroker erhält die Angaben, die er nach eigener Angabe zur Zuordnung braucht. Weitere Angaben, die ihm nach eigener Angabe bei der Zuordnung helfen, erhält er nur, wenn du das bei der Einrichtung erlaubst (siehe Abschnitt 7). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
 
 Besondere Kategorien personenbezogener Daten (Art. 9 DSGVO), etwa Gesundheitsdaten, fragen wir nicht ab.
 

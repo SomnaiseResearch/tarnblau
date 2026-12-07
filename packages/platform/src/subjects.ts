@@ -1,4 +1,4 @@
-import type { Country } from '@forget-me/catalog';
+import { type Country, type IdentifierKind as DetailKind, identifierKinds } from '@forget-me/catalog';
 import {
   addressKey,
   normalizeAdvertisingId,
@@ -65,6 +65,16 @@ export async function saveProfile(db: Db, vault: Vault, userId: string, input: P
     .insert(profiles)
     .values({ userId, ...values })
     .onConflictDoUpdate({ target: profiles.userId, set: values });
+}
+
+/**
+ * Kinds of details that may go to brokers which list them as helpful but not needed. A new profile has none
+ * (Art. 25(2) GDPR); the person opts in per kind.
+ */
+export async function setOptionalKinds(db: Db, userId: string, kinds: readonly DetailKind[]): Promise<DetailKind[]> {
+  const allowed = [...new Set(kinds)].filter((kind) => identifierKinds.includes(kind) && kind !== 'name');
+  await db.update(profiles).set({ optionalKinds: allowed, updatedAt: new Date() }).where(eq(profiles.userId, userId));
+  return allowed;
 }
 
 export async function loadProfile(db: Db, vault: Vault, userId: string) {
@@ -198,6 +208,7 @@ export async function loadSubject(db: Db, vault: Vault, userId: string): Promise
     country: profile.country as Country,
     california: profile.california,
     identifiers: list.map(({ createdAt: _createdAt, ...identifier }) => identifier as SubjectIdentifier),
+    optionalKinds: profile.optionalKinds as DetailKind[],
   };
 }
 

@@ -313,6 +313,27 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
         <section className="@container space-y-3">
           <h2 className="font-semibold">{t('emails')}</h2>
           <p className="text-xs text-muted-foreground">{t('emailsHint')}</p>
+          {data?.loginEmail ? (
+            <label className="flex items-start gap-3 rounded-lg border bg-card px-3 py-2.5 text-sm">
+              <Switch
+                className="mt-0.5"
+                checked={data.usesLoginEmail}
+                disabled={busy}
+                onCheckedChange={(use) =>
+                  void run(async () => {
+                    await api('/api/profile/login-email', { method: 'PUT', body: { use } });
+                    await mutate();
+                  })
+                }
+              />
+              <span className="min-w-0">
+                <span className="block font-medium">{t('useLoginEmail')}</span>
+                <span className="block truncate text-xs text-muted-foreground" title={data.loginEmail}>
+                  {data.loginEmail}
+                </span>
+              </span>
+            </label>
+          ) : null}
           <ul className="space-y-2">
             {group(['email', 'workEmail']).map((item) => (
               <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
@@ -411,6 +432,7 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
           </form>
         </section>
       </div>
+      <OptionalDetails />
       <ErrorLine error={error} />
       {onBack && onNext ? (
         <div className="flex justify-between">
@@ -431,6 +453,70 @@ interface CoverageBroker {
   name: string;
   route: 'email' | 'assisted' | null;
   skipped: string | null;
+  needs: string[];
+  helps: string[];
+}
+
+/** Details the person can enter, in the order the switches show them. The name is always in a request. */
+const OPTIONAL_KINDS = ['email', 'workEmail', 'phone', 'address', 'birthDate', 'profileUrl', 'advertisingId'] as const;
+
+/**
+ * Per kind of detail the person entered: send it also to brokers that only say it helps to find them. Off by
+ * default (Art. 25(2) GDPR); each broker otherwise receives only the details it states it needs.
+ */
+function OptionalDetails() {
+  const t = useTranslations('onboarding');
+  const { data: profile, mutate } = useProfile();
+  const { data: coverage, mutate: refreshCoverage } = useSWR<{ brokers: CoverageBroker[] }>(
+    profile?.profile ? '/api/profile/coverage' : null,
+    fetcher,
+  );
+  const { busy, error, run } = useAction();
+  if (!profile?.profile || !coverage) return null;
+  const allowed = new Set(profile.profile.optionalKinds);
+  const entered = new Set<string>(profile.identifiers.filter((item) => item.verified).map((item) => item.kind));
+  if (profile.profile.birthDate) entered.add('birthDate');
+  const reachable = coverage.brokers.filter((broker) => broker.route || broker.skipped === 'excluded');
+  const rows = OPTIONAL_KINDS.filter((kind) => entered.has(kind))
+    .map((kind) => ({
+      kind,
+      count: reachable.filter((broker) => broker.helps.includes(kind) && !broker.needs.includes(kind)).length,
+    }))
+    .filter((row) => row.count > 0);
+  if (!rows.length) return null;
+  const toggle = (kind: string, on: boolean) =>
+    void run(async () => {
+      const next = new Set(allowed);
+      if (on) next.add(kind);
+      else next.delete(kind);
+      await api('/api/profile/optional-kinds', { method: 'PUT', body: { kinds: [...next] } });
+      await Promise.all([mutate(), refreshCoverage()]);
+    });
+  return (
+    <section className="space-y-3 rounded-xl border bg-muted/30 p-4 sm:p-5">
+      <h2 className="font-semibold">{t('optionalTitle')}</h2>
+      <p className="max-w-[70ch] text-sm text-muted-foreground">{t('optionalLead')}</p>
+      <ul className="grid gap-2 lg:grid-cols-2">
+        {rows.map((row) => (
+          <li key={row.kind}>
+            <label className="flex items-start gap-3 rounded-lg border bg-card px-3 py-2.5 text-sm">
+              <Switch
+                className="mt-0.5"
+                checked={allowed.has(row.kind)}
+                disabled={busy}
+                onCheckedChange={(on) => toggle(row.kind, on)}
+              />
+              <span>
+                <span className="block">{t('optionalShare', { identifier: t(`detail.${row.kind}`) })}</span>
+                <span className="block text-xs text-muted-foreground">{t('optionalCount', { count: row.count })}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <ErrorLine error={error} />
+    </section>
+  );
 }
 
 function Coverage({

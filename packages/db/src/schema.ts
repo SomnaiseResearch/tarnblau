@@ -154,6 +154,8 @@ export const profiles = pgTable(
     birthDateEnc: bytea('birth_date_enc'),
     intervalMonths: integer('interval_months').notNull().default(3),
     includeNewBrokers: boolean('include_new_brokers').notNull().default(true),
+    /** Identifier kinds the person allows us to send where a broker only lists them as helpful (opt-in). */
+    optionalKinds: text('optional_kinds').array().notNull().default(sql`'{}'::text[]`),
     activatedAt: at('activated_at'),
     nextCycleAt: at('next_cycle_at'),
     createdAt: createdAt(),

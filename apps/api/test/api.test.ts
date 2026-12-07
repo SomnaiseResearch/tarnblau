@@ -223,6 +223,15 @@ describe('onboarding', () => {
       intervalMonths: 3,
     });
     expect(saved.status).toBe(200);
+    // The account address goes into requests only after an explicit choice (Art. 25(2) GDPR).
+    expect((await client.call('GET', '/api/profile')).body).toMatchObject({
+      loginEmail: 'owner@example.org',
+      usesLoginEmail: false,
+      identifiers: [],
+    });
+    expect((await client.call('PUT', '/api/profile/login-email', { use: true })).body).toEqual({
+      usesLoginEmail: true,
+    });
     const address = await client.call('POST', '/api/profile/identifiers', {
       kind: 'address',
       value: { street: 'Musterweg 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' },
@@ -243,6 +252,16 @@ describe('onboarding', () => {
       ['address', true],
       ['email', true],
     ]);
+    expect(profile.body.profile.optionalKinds).toEqual([]);
+    const optional = await client.call('PUT', '/api/profile/optional-kinds', { kinds: ['address', 'phone', 'name'] });
+    expect(optional.body).toEqual({ optionalKinds: ['address', 'phone'] });
+    expect((await client.call('PUT', '/api/profile/optional-kinds', { kinds: ['passport'] })).status).toBe(422);
+    // Every e-mail address can be removed, the last one too.
+    for (const item of profile.body.identifiers.filter((i: { kind: string }) => i.kind === 'email')) {
+      expect((await client.call('DELETE', `/api/profile/identifiers/${item.id}`)).status).toBe(200);
+    }
+    expect((await client.call('GET', '/api/profile')).body.usesLoginEmail).toBe(false);
+    await client.call('PUT', '/api/profile/login-email', { use: true });
 
     expect(
       (await client.call('POST', '/api/profile/authorization', { signedName: 'Someone', locale: 'de', accept: true }))
@@ -283,7 +302,7 @@ describe('export and deletion', () => {
     const exported = await client.call('GET', '/api/account/export');
     expect(exported.body.account.email).toBe('leaving@example.org');
     expect(exported.body.profile.name).toEqual({ given: 'Lea', family: 'Ving', alternates: [] });
-    expect(exported.body.identifiers[0].value).toBe('leaving@example.org');
+    expect(exported.body.identifiers).toEqual([]);
 
     const userId = exported.body.cases.length === 0 ? (await client.call('GET', '/api/auth/session')).body.user.id : '';
     const deleted = await client.call('DELETE', '/api/account');
