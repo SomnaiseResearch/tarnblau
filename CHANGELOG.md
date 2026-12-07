@@ -9,6 +9,13 @@ All notable changes to this project are documented here. The format follows
 
 - Rebuilt the project as an npm-workspace monorepo (v2). The German-only prototype is preserved as the tag
   `prototype-v0`.
+- The project is called Tarnblau (it was Forget Me, then Vergissmich). Settings use the prefix `TB_`, packages the
+  scope `@tarnblau/*`, and request references read `TB-XXXX-XXXX`.
+- Letters are the person's own requests in the first person, which the service transmits unchanged in their name and
+  whose replies it receives for them. The person signs a confirmation and authorisation with a signature drawn on
+  screen (or, where drawing is not possible, by typing their name); an instance run by its operator for themselves
+  produces a confirmation without an authorisation.
+- Identity questions get one standard answer; when a broker insists, the case waits for the person.
 
 ### Added
 
@@ -49,6 +56,16 @@ All notable changes to this project are documented here. The format follows
 - Credit bureaus are written to only when the person switches them on (migration 0007).
 - A draft data protection impact assessment (`docs/privacy/dpia.md`).
 - The open source page names the version and, with `TB_SOURCE_REVISION`, the commit an instance runs.
+- Mailbox mode (`TB_MAIL_MODE=mailbox`): an instance can send from one ordinary mailbox over SMTP and read the replies
+  from it over IMAP, without a mail domain, DNS records or a mail service. Mail in the mailbox that belongs to no
+  request stays untouched.
+- Replies are also matched through the request reference in their subject, in every mode.
+- `TB_SEND_DAILY_LIMIT` holds letters beyond a daily number until the next UTC day; confirmation codes are never held.
+- Invite-only sign-up for private instances: while public sign-up is closed, `TB_SIGNUP_ALLOWLIST` names the addresses
+  that may still join through the invitation link `/de/registrieren?invite`; any other address gets the usual answer
+  and no account.
+- The imprint and the terms describe how to report illegal content and what follows (Articles 14, 16 and 17 DSA).
+- A fourteen-second motion preview at the top of the README, rendered by `scripts/readme-animation/render.sh`.
 
 ### Security
 
@@ -82,8 +99,10 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - Deadlines end after their last day, moved past weekends and holidays most EU countries share (Regulation No
-  1182/71), so a reminder never claims an expired period too early; Swiss requests get 30 days, and an identity
-  question restarts the period from our answer.
+  1182/71), plus one more working day for a national holiday that list does not know, so a reminder never claims an
+  expired period too early; Swiss requests get 30 days, and an identity question restarts the period from our answer.
+- The authorisation says that reminders follow the statutory period or, where the law sets none, the period asked
+  for in the request (version 2026-12-5).
 - Authorisation 2026-12-3 no longer promises a notice to brokers after revocation or passing on later replies; it
   names countries with their article, and the PDF is tagged with language and title for screen readers. The settings
   offer a newer version for signing; the signed one stays valid until then.
