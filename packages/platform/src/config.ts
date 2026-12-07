@@ -63,5 +63,6 @@ export function agentFrom(config: Config) {
     email: config.FM_OPERATOR_EMAIL,
     website: config.FM_OPERATOR_WEBSITE,
     brand: config.FM_BRAND_NAME,
+    origin: config.FM_PUBLIC_ORIGIN.replace(/\/$/, ''),
   };
 }

@@ -50,6 +50,21 @@ describe('composeLetter', () => {
     }
   }
 
+  it('ends every letter with the business details and a link to the privacy notice', () => {
+    const agent = {
+      ...context.agent,
+      legalLine: 'Example GmbH, Example City, HRB 12345',
+      origin: 'https://forget.example',
+    };
+    const german = composeLetter('request', 'gdpr', 'de', { ...context, agent });
+    expect(german.text).toContain(
+      'Example GmbH, Example City, HRB 12345\nDatenschutzhinweise: https://forget.example/de/datenschutz\n',
+    );
+    const french = composeLetter('identity-reply', 'gdpr', 'fr', { ...context, agent });
+    expect(french.text).toContain('Privacy notice: https://forget.example/en/privacy\n');
+    expect(composeLetter('request', 'gdpr', 'de', context).text).not.toContain('Datenschutzhinweise');
+  });
+
   it('formats the reference from the random part of the id', () => {
     expect(requestReference('0193a5b2-7c00-7abc-8def-0123456789ab')).toMatch(
       /^FM-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/,
