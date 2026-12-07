@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-07
+
+First public prerelease of Tarnblau: the community source, for evaluation and self-hosting.
+
 ### Changed
 
 - Rebuilt the project as an npm-workspace monorepo (v2). The German-only prototype is preserved as the tag
@@ -119,3 +123,6 @@ All notable changes to this project are documented here. The format follows
 - Mail typesetting runs in linear time; the HTML mails keep link colours in Samsung Email, no longer wrap the code
   label, stack tiles and key value rows on phones, and show the business details of letters in both parts.
 - Sign-in pages keep the scene below the text at every window height; long URLs in the operator console wrap.
+
+[Unreleased]: https://github.com/SomnaiseResearch/tarnblau/compare/v0.1.0-alpha.1...HEAD
+[0.1.0-alpha.1]: https://github.com/SomnaiseResearch/tarnblau/releases/tag/v0.1.0-alpha.1
