@@ -1,6 +1,7 @@
 import type { IdentifierKind } from '@forget-me/catalog';
 import {
   composeLetter,
+  detailKindsFor,
   formatAddress,
   type LetterContext,
   type LetterKind,
@@ -106,10 +107,11 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
     return 'held';
   }
   const identifiers: LetterContext['identifiers'] = included.map(display);
-  if (
-    subject.birthDate &&
-    broker.removal.identifiers.concat(broker.removal.optionalIdentifiers).includes('birthDate')
-  ) {
+  // Earlier names (maiden name and the like) are entered to find records filed under them.
+  if (subject.name.alternates.length)
+    identifiers.push({ kind: 'otherNames', value: subject.name.alternates.join(', ') });
+  // The birth date only where the broker needs it, or lists it as helpful and the person allowed that.
+  if (subject.birthDate && detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate')) {
     identifiers.push({ kind: 'birthDate', value: subject.birthDate });
   }
   const letter = composeLetter('request', request.jurisdiction, request.language as LetterLanguage, {

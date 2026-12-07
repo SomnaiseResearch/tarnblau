@@ -584,7 +584,7 @@
     "givenName": "Vorname",
     "familyName": "Nachname",
     "alternates": "Andere Namen (optional)",
-    "alternatesHint": "Geburtsname oder frühere Namen, unter denen Broker dich führen könnten. Mit Kommas trennen.",
+    "alternatesHint": "Geburtsname oder frühere Namen, unter denen Broker dich führen könnten. Wir nennen sie in deinen Anträgen. Mit Kommas trennen.",
     "country": "Wohnsitzland",
     "california": "Ich wohne in Kalifornien",
     "birthDate": "Geburtsdatum (optional)",

@@ -24,7 +24,7 @@ export interface LetterContext {
   brokerName: string;
   subjectName: string;
   /** Lines with the identifiers this broker may receive, already formatted for display. */
-  identifiers: Array<{ kind: IdentifierKind | 'birthDate'; value: string }>;
+  identifiers: Array<{ kind: IdentifierKind | 'birthDate' | 'otherNames'; value: string }>;
   agent: Agent;
   /** Date of the original request, for follow-ups. */
   requestDate?: Date;

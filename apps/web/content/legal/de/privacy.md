@@ -63,7 +63,7 @@ Du bist nicht verpflichtet, diese Daten anzugeben. Ohne E-Mail-Adresse und Passw
 
 Die Angaben, mit denen Datenbroker dich finden können, trägst du einmal ein. Wir verwenden sie für alle deine Anträge:
 
-- deinen vollständigen Namen;
+- deinen vollständigen Namen und, optional, weitere Namen wie einen früheren Namen, die wir in deinen Anträgen nennen;
 - dein Wohnsitzland;
 - optional dein Geburtsdatum;
 - E-Mail-Adressen, die du jeweils per Code bestätigst, bevor wir sie verwenden;

@@ -63,7 +63,7 @@ You are not obliged to provide this data, but without an e-mail address and a pa
 
 Your profile holds the details that data brokers need to find you. You enter them once, and we use them for all your requests:
 
-- your full name;
+- your full name and, optionally, other names such as a former name, which we name in your requests;
 - your country of residence;
 - optionally, your date of birth;
 - e-mail addresses, each confirmed with a code before we use it;

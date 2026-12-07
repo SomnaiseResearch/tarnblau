@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jurisdictionFor, languageFor, planRequests } from '../src/index.ts';
+import { detailKindsFor, jurisdictionFor, languageFor, planRequests } from '../src/index.ts';
 import { broker, subject } from './fixtures.ts';
 
 describe('planRequests', () => {
@@ -29,6 +29,20 @@ describe('planRequests', () => {
     const withEmail = planRequests({ ...subject, optionalKinds: ['email'] }, [b]).planned[0]!;
     expect(withEmail.identifierIds).toEqual(
       subject.identifiers.filter((i) => i.kind === 'email' && i.verified).map((i) => i.id),
+    );
+  });
+
+  it('decides the birth date the same way for planning and letters', () => {
+    const b = broker({
+      id: 'dob',
+      removal: { identifiers: ['name', 'email'], optionalIdentifiers: ['birthDate'] } as never,
+    });
+    expect(detailKindsFor(b).sent.has('birthDate')).toBe(false);
+    expect(detailKindsFor(b, ['birthDate']).sent.has('birthDate')).toBe(true);
+    const withBirthDate = { ...subject, birthDate: '1990-01-01' };
+    expect(planRequests(withBirthDate, [b]).planned[0]!.includeBirthDate).toBe(false);
+    expect(planRequests({ ...withBirthDate, optionalKinds: ['birthDate'] }, [b]).planned[0]!.includeBirthDate).toBe(
+      true,
     );
   });
 

@@ -169,7 +169,7 @@ beforeAll(async () => {
   await saveProfile(t.db, t.vault, userId, {
     country: 'DE',
     california: false,
-    name: { given: 'Mika', family: 'Muster', alternates: [] },
+    name: { given: 'Mika', family: 'Muster', alternates: ['Mika Altname'] },
     birthDate: null,
     intervalMonths: 3,
     includeNewBrokers: true,
@@ -206,6 +206,7 @@ describe('automatic removal flow', () => {
     expect(alpha!.subject).toMatch(/^Antrag auf Löschung nach Art\. 17 DSGVO · FM-/);
     expect(beta!.subject).toMatch(/^Erasure request under Article 17 GDPR/);
     expect(alpha!.text).toContain('Musterweg 1, 72762 Reutlingen');
+    expect(alpha!.text).toContain('Weitere Namen: Mika Altname');
     expect(alpha!.text).toContain('mika@example.org');
     expect(alpha!.attachments?.[0]?.content.subarray(0, 5).toString()).toBe('%PDF-');
     // The HTML part shows the same letter: every paragraph of the text, in the formal layout.

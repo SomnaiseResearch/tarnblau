@@ -584,7 +584,7 @@
     "givenName": "First name",
     "familyName": "Last name",
     "alternates": "Other names (optional)",
-    "alternatesHint": "Maiden name or earlier names under which brokers may list you. Separate with commas.",
+    "alternatesHint": "Maiden name or earlier names under which brokers may list you. We name them in your requests. Separate with commas.",
     "country": "Country of residence",
     "california": "I live in California",
     "birthDate": "Date of birth (optional)",

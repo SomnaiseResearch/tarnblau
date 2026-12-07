@@ -99,6 +99,26 @@ export function languageFor(broker: Broker, jurisdiction: Jurisdiction): LetterL
 const UNDOCUMENTED_REQUIRED: readonly IdentifierKind[] = ['name'];
 const UNDOCUMENTED_OPTIONAL: readonly IdentifierKind[] = ['email'];
 
+/**
+ * The kinds of details a broker receives: what it states it needs, plus what it lists as helpful where the person
+ * allowed that kind. Planning and letter composition both decide with this, so they cannot disagree.
+ */
+export function detailKindsFor(
+  broker: Broker,
+  optionalKinds: readonly IdentifierKind[] = [],
+): {
+  required: readonly IdentifierKind[];
+  sent: ReadonlySet<IdentifierKind>;
+} {
+  const documented = broker.removal.identifiers.length > 0;
+  const required = documented ? broker.removal.identifiers : UNDOCUMENTED_REQUIRED;
+  const optional = documented
+    ? broker.removal.optionalIdentifiers
+    : [...UNDOCUMENTED_OPTIONAL, ...broker.removal.optionalIdentifiers];
+  const allowed = new Set(optionalKinds);
+  return { required, sent: new Set([...required, ...optional.filter((kind) => allowed.has(kind))]) };
+}
+
 function available(subject: Subject, kind: IdentifierKind): boolean {
   if (kind === 'name') return true;
   if (kind === 'birthDate') return subject.birthDate !== null;
@@ -141,17 +161,11 @@ export function planRequests(
       skip('unverified');
       continue;
     }
-    const documented = broker.removal.identifiers.length > 0;
-    const required = documented ? broker.removal.identifiers : UNDOCUMENTED_REQUIRED;
+    const { required, sent: wanted } = detailKindsFor(broker, subject.optionalKinds);
     if (!required.every((kind) => available(subject, kind))) {
       skip('missing-identifiers');
       continue;
     }
-    const allowed = new Set(subject.optionalKinds ?? []);
-    const optional = documented
-      ? broker.removal.optionalIdentifiers
-      : [...UNDOCUMENTED_OPTIONAL, ...broker.removal.optionalIdentifiers];
-    const wanted = new Set<IdentifierKind>([...required, ...optional.filter((kind) => allowed.has(kind))]);
     const identifierIds = subject.identifiers
       .filter((identifier) => identifier.verified && wanted.has(identifier.kind))
       .map((identifier) => identifier.id);
