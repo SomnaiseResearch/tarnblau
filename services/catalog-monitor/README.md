@@ -5,7 +5,9 @@ Checks the broker catalog against the outside world once a day:
 - **Mail domains:** does the domain of each privacy mailbox have a mail server (MX records, or an address record as the
   implicit MX)? A null MX or a missing domain fails.
 - **Pages:** do the website, the opt-out form and every source URL still answer? `robots.txt` is read first
-  (RFC 9309), one request runs at a time per host, `HEAD` is used where possible and never more than 64 KiB is read.
+  (RFC 9309), one request runs at a time per host, `HEAD` is used where possible (an error
+  answer to it is confirmed with `GET`, since many servers send 404 or 429 to `HEAD` alone) and never more than 64 KiB
+  is read.
 
 Results land in the `catalog_checks` table. An automated broker whose mail domain fails `TB_MONITOR_PAUSE_AFTER` runs in
 a row is paused through `broker_overrides` and resumed when mail works again; operator decisions are never changed.

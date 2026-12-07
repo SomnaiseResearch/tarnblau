@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 )
@@ -26,6 +27,17 @@ func TestHTTPCheckerHonoursRobotsAndClassifies(t *testing.T) {
 				return
 			}
 			w.WriteHeader(http.StatusOK)
+		case "/head-not-found", "/head-too-many":
+			// Servers that route only GET, or rate-limit HEAD, and still serve the page.
+			if r.Method == http.MethodHead {
+				if r.URL.Path == "/head-not-found" {
+					w.WriteHeader(http.StatusNotFound)
+				} else {
+					w.WriteHeader(http.StatusTooManyRequests)
+				}
+				return
+			}
+			w.WriteHeader(http.StatusOK)
 		case "/moved":
 			http.Redirect(w, r, "/privacy", http.StatusMovedPermanently)
 		case "/busy":
@@ -37,7 +49,7 @@ func TestHTTPCheckerHonoursRobotsAndClassifies(t *testing.T) {
 	defer server.Close()
 
 	checker := newHTTPChecker("TestAgent/1.0", "TestAgent", 5*time.Second, 0)
-	urls := []string{"/privacy", "/head-not-allowed", "/moved", "/gone", "/busy", "/secret/form"}
+	urls := []string{"/privacy", "/head-not-allowed", "/head-not-found", "/head-too-many", "/moved", "/gone", "/busy", "/secret/form"}
 	for i := range urls {
 		urls[i] = server.URL + urls[i]
 	}
@@ -45,6 +57,8 @@ func TestHTTPCheckerHonoursRobotsAndClassifies(t *testing.T) {
 	want := map[string]string{
 		"/privacy":          statusOK,
 		"/head-not-allowed": statusOK,
+		"/head-not-found":   statusOK,
+		"/head-too-many":    statusOK,
 		"/moved":            statusOK,
 		"/gone":             statusFailed,
 		"/busy":             statusUnknown,
@@ -59,6 +73,10 @@ func TestHTTPCheckerHonoursRobotsAndClassifies(t *testing.T) {
 		if hit == "HEAD /secret/form" || hit == "GET /secret/form" {
 			t.Error("requested a path that robots.txt disallows")
 		}
+	}
+	// A page that is really gone is confirmed with GET before it counts as failed.
+	if !slices.Contains(hits, "GET /gone") {
+		t.Error("a 404 on HEAD was not confirmed with GET")
 	}
 }
 

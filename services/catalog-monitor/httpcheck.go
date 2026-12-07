@@ -104,8 +104,9 @@ func (c *httpChecker) fetchRobots(ctx context.Context, origin string) robotsRule
 
 func (c *httpChecker) checkURL(ctx context.Context, target *url.URL) result {
 	response, err := c.do(ctx, http.MethodHead, target)
-	if err == nil && (response.StatusCode == http.StatusMethodNotAllowed || response.StatusCode == http.StatusNotImplemented ||
-		response.StatusCode == http.StatusForbidden) {
+	// HEAD is only a cheap first look: many servers answer it with 404, 403, 405 or 429 and serve the page to GET.
+	// Any error status is confirmed with GET, and only the GET answer counts.
+	if err == nil && response.StatusCode >= 400 {
 		response.Body.Close()
 		response, err = c.do(ctx, http.MethodGet, target)
 	}

@@ -4,6 +4,7 @@ import { Loader2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { mutate } from 'swr';
 import { useSession } from '@/components/app/hooks';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,6 +25,17 @@ function useAccountWhenSignedIn() {
   useEffect(() => {
     if (data?.user.verified) router.replace('/app');
   }, [data, router]);
+}
+
+/**
+ * Opens the account once signing in worked. The session lookup is refreshed first: the sign-in page asked it while
+ * signed out, and the app would otherwise act on that old answer and send the person back to sign in.
+ */
+function useOpenAccount() {
+  const router = useRouter();
+  return (path: '/app' | '/app/onboarding') => {
+    void mutate('/api/auth/session').finally(() => router.push(path));
+  };
 }
 
 function Heading({ title, lead }: { title: string; lead?: ReactNode }) {
@@ -152,7 +164,7 @@ function MfaStep({ onDone }: { onDone: () => void }) {
 export function SignupForm({ brand }: { brand: string }) {
   const t = useTranslations('auth');
   const locale = useLocale();
-  const router = useRouter();
+  const openAccount = useOpenAccount();
   const [step, setStep] = useState<'form' | 'code' | 'mfa'>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -161,10 +173,10 @@ export function SignupForm({ brand }: { brand: string }) {
   useAccountWhenSignedIn();
   const finish = (result: AuthStatus) => {
     if (result.status === 'mfa-required') setStep('mfa');
-    else router.push('/app/onboarding');
+    else openAccount('/app/onboarding');
   };
   if (step === 'code') return <CodeStep email={email} onDone={finish} />;
-  if (step === 'mfa') return <MfaStep onDone={() => router.push('/app')} />;
+  if (step === 'mfa') return <MfaStep onDone={() => openAccount('/app')} />;
   return (
     <form
       onSubmit={(event) => {
@@ -248,7 +260,7 @@ export function SignupForm({ brand }: { brand: string }) {
 
 export function LoginForm() {
   const t = useTranslations('auth');
-  const router = useRouter();
+  const openAccount = useOpenAccount();
   useAccountWhenSignedIn();
   const [step, setStep] = useState<'form' | 'code' | 'mfa'>('form');
   const [email, setEmail] = useState('');
@@ -257,10 +269,10 @@ export function LoginForm() {
   const route = (result: AuthStatus) => {
     if (result.status === 'mfa-required') setStep('mfa');
     else if (result.status === 'verification-required') setStep('code');
-    else router.push('/app');
+    else openAccount('/app');
   };
   if (step === 'code') return <CodeStep email={email} onDone={route} />;
-  if (step === 'mfa') return <MfaStep onDone={() => router.push('/app')} />;
+  if (step === 'mfa') return <MfaStep onDone={() => openAccount('/app')} />;
   return (
     <form
       onSubmit={(event) => {
@@ -313,13 +325,13 @@ export function LoginForm() {
 
 export function ResetForm() {
   const t = useTranslations('auth');
-  const router = useRouter();
+  const openAccount = useOpenAccount();
   const [step, setStep] = useState<'email' | 'confirm' | 'mfa'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, run } = useSubmit();
-  if (step === 'mfa') return <MfaStep onDone={() => router.push('/app')} />;
+  if (step === 'mfa') return <MfaStep onDone={() => openAccount('/app')} />;
   if (step === 'confirm') {
     return (
       <form
@@ -328,7 +340,7 @@ export function ResetForm() {
           void run(async () => {
             const result = await api<AuthStatus>('/api/auth/reset/confirm', { body: { email, code, password } });
             if (result.status === 'mfa-required') setStep('mfa');
-            else router.push('/app');
+            else openAccount('/app');
           });
         }}
         className="space-y-5"
