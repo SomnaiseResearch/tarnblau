@@ -334,7 +334,7 @@
       {
         "title": "Sign-in security",
         "body": [
-          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest and end 14 days after sign-in at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
+          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest and end 14 days after their last use and 30 days after sign-in at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
         ]
       },
       {

@@ -126,7 +126,7 @@ export async function resolveSession(
   db: Db,
   token: string,
   now = new Date(),
-): Promise<{ session: Session; user: User } | null> {
+): Promise<{ session: Session; user: User; renewed?: boolean } | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const [row] = await db
     .select({ session: sessions, user: users })
@@ -143,6 +143,8 @@ export async function resolveSession(
     if (now.getTime() - row.session.lastSeenAt.getTime() > 60_000) {
       const expiresAt = new Date(Math.min(now.getTime() + SESSION_IDLE_MS, absoluteEnd));
       await db.update(sessions).set({ lastSeenAt: now, expiresAt }).where(eq(sessions.id, row.session.id));
+      // The caller renews the cookie with it, so the browser keeps the session as long as the server does.
+      return { ...row, session: { ...row.session, lastSeenAt: now, expiresAt }, renewed: true };
     }
   }
   return row;

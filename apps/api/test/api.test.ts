@@ -155,6 +155,20 @@ describe('sign-up and sign-in', () => {
     expect(row!.adultConfirmedAt).toEqual(row!.termsAcceptedAt);
   });
 
+  it('renews the session cookie whenever the server extends the session', async () => {
+    const client = await signedIn('renew@example.org');
+    clock = new Date(clock.getTime() + 2 * 3600_000);
+    const response = await client.call('GET', '/api/profile');
+    expect(response.status).toBe(200);
+    const header = response.headers.get('set-cookie') ?? '';
+    expect(header).toMatch(/^fm_session=/);
+    const maxAge = Number(/Max-Age=(\d+)/.exec(header)?.[1]);
+    expect(maxAge).toBeGreaterThan(14 * 86_400 - 120);
+    expect(maxAge).toBeLessThanOrEqual(14 * 86_400);
+    // Within the same minute nothing changes, so no cookie is sent.
+    expect((await client.call('GET', '/api/profile')).headers.get('set-cookie')).toBeNull();
+  });
+
   it('answers a duplicate sign-up like a new one and mails the owner instead', async () => {
     const client = new Client();
     const result = await client.call('POST', '/api/auth/signup', {

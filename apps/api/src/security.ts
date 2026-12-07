@@ -105,6 +105,10 @@ export function requireSession(
     if (!resolved || !token) throw new ApiError(401, 'signed-out');
     if ((options.stage ?? 'full') !== resolved.session.stage) throw new ApiError(401, 'mfa-required');
     if (options.verified !== false && !resolved.user.emailVerifiedAt) throw new ApiError(403, 'unverified');
+    if (resolved.renewed) {
+      const seconds = Math.floor((resolved.session.expiresAt.getTime() - deps.now().getTime()) / 1000);
+      setSessionCookie(c, token, seconds);
+    }
     c.set('session', resolved.session);
     c.set('user', resolved.user);
     c.set('token', token);

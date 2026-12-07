@@ -334,7 +334,7 @@
       {
         "title": "Sichere Anmeldung",
         "body": [
-          "Passwörter speichern wir als scrypt-Hash. Sitzungen nutzen Zufallstoken, von denen wir nur einen Prüfwert behalten, und enden spätestens 14 Tage nach der Anmeldung. Zwei-Faktor-Anmeldung mit Authenticator-App und Einmal-Wiederherstellungscodes ist verfügbar. Anmeldung und Registrierung verraten nicht, ob eine Adresse registriert ist, und wiederholte Versuche werden begrenzt."
+          "Passwörter speichern wir als scrypt-Hash. Sitzungen nutzen Zufallstoken, von denen wir nur einen Prüfwert behalten, und enden 14 Tage nach der letzten Nutzung, spätestens 30 Tage nach der Anmeldung. Zwei-Faktor-Anmeldung mit Authenticator-App und Einmal-Wiederherstellungscodes ist verfügbar. Anmeldung und Registrierung verraten nicht, ob eine Adresse registriert ist, und wiederholte Versuche werden begrenzt."
         ]
       },
       {

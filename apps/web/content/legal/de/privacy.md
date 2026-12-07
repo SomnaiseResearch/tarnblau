@@ -39,7 +39,7 @@ Diese Hinweise gelten für den Dienst {{brand}} unter {{origin}}. {{brand}} ist 
 
 Diese Website verwendet keine Analyse, kein Tracking, keine Werbung und keine Skripte oder Schriften von Dritten. Die Schriften hosten wir selbst.
 
-**Sitzungscookie.** Das einzige Cookie ist das Sitzungscookie, das wir setzen, sobald du dich anmeldest. Solange der zweite Faktor noch aussteht, gilt es höchstens 10 Minuten, danach 14 Tage ab der Anmeldung. Es ist als HttpOnly markiert, Skripte auf der Seite können es also nicht lesen. Es enthält ein Sitzungstoken, von dem wir nur einen Prüfwert speichern. Das Speichern und Auslesen ist unbedingt erforderlich, damit wir dir die von dir ausdrücklich gewünschte Anmeldung in deinem Konto bereitstellen können, und braucht deshalb keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Die damit verbundene Verarbeitung beruht auf Art. 6 Abs. 1 lit. b DSGVO.
+**Sitzungscookie.** Das einzige Cookie ist das Sitzungscookie, das wir setzen, sobald du dich anmeldest. Solange der zweite Faktor noch aussteht, gilt es höchstens 10 Minuten, danach 14 Tage nach der letzten Nutzung, höchstens 30 Tage. Es ist als HttpOnly markiert, Skripte auf der Seite können es also nicht lesen. Es enthält ein Sitzungstoken, von dem wir nur einen Prüfwert speichern. Das Speichern und Auslesen ist unbedingt erforderlich, damit wir dir die von dir ausdrücklich gewünschte Anmeldung in deinem Konto bereitstellen können, und braucht deshalb keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Die damit verbundene Verarbeitung beruht auf Art. 6 Abs. 1 lit. b DSGVO.
 
 **Zugriffsprotokolle.** Beim Besuch der Website sendet dein Browser technische Daten, etwa deine IP-Adresse, die aufgerufene Seite, den Zeitpunkt des Abrufs und die Browserkennung (User-Agent). Unser Reverse Proxy oder unser Hosting-Anbieter kann diese Daten in Zugriffsprotokollen speichern. Diese Protokolle dienen nur dazu, den Dienst sicher zu betreiben und Angriffe zu erkennen und abzuwehren. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist ein sicherer und stabiler Dienst. Die Anwendung selbst speichert keine IP-Adressen.
 
@@ -51,7 +51,7 @@ Für dein Konto verarbeiten wir:
 - dein Passwort, nur als scrypt-Hash und nie im Klartext;
 - deine Spracheinstellung;
 - wenn du die Zwei-Faktor-Anmeldung einschaltest: den Schlüssel für deine Authenticator-App (TOTP), verschlüsselt gespeichert, und deine Wiederherstellungscodes, nur als Prüfwerte;
-- deine Sitzungen: einen Prüfwert des Sitzungstokens, eine gekürzte Browserkennung (User-Agent) und die Zeitpunkte, zu denen die Sitzung begonnen hat und zuletzt genutzt wurde. Eine Sitzung endet spätestens 14 Tage nach der Anmeldung;
+- deine Sitzungen: einen Prüfwert des Sitzungstokens, eine gekürzte Browserkennung (User-Agent) und die Zeitpunkte, zu denen die Sitzung begonnen hat und zuletzt genutzt wurde. Eine Sitzung endet 14 Tage nach der letzten Nutzung, spätestens 30 Tage nach der Anmeldung;
 - Einmalcodes, die wir dir per E-Mail schicken, etwa zur Bestätigung einer E-Mail-Adresse. Wir speichern sie nur als Prüfwerte; sie verfallen nach 15 Minuten;
 - ein Sicherheitsprotokoll mit Ereignissen in deinem Konto, ohne Inhalte deiner Daten.
 

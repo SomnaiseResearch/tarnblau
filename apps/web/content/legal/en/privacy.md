@@ -39,7 +39,7 @@ This notice applies to the {{brand}} service at {{origin}}. {{brand}} is free so
 
 This website uses no analytics, no tracking, no advertising and no third-party scripts or fonts. We host the fonts ourselves.
 
-**Session cookie.** The only cookie is the session cookie that we set when you sign in. While your second factor is pending, it is valid for at most 10 minutes; after that, for 14 days from sign-in. It is marked HttpOnly, so scripts on the page cannot read it. It holds a session token, of which we keep only a digest. Storing and reading it is strictly necessary to provide the sign-in to your account that you explicitly requested, so it does not require your consent (Section 25(2) No. 2 TDDDG). The related processing is based on Art. 6(1)(b) GDPR.
+**Session cookie.** The only cookie is the session cookie that we set when you sign in. While your second factor is pending, it is valid for at most 10 minutes; after that, for 14 days after its last use and for 30 days at most. It is marked HttpOnly, so scripts on the page cannot read it. It holds a session token, of which we keep only a digest. Storing and reading it is strictly necessary to provide the sign-in to your account that you explicitly requested, so it does not require your consent (Section 25(2) No. 2 TDDDG). The related processing is based on Art. 6(1)(b) GDPR.
 
 **Access logs.** When you visit the website, your browser sends technical data such as your IP address, the page requested, the time and your browser's user agent. Our reverse proxy or our hosting provider may record this data in access logs. These logs are used only to run the service securely and to detect and stop attacks. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is a secure and stable service. The application itself does not store IP addresses.
 
@@ -51,7 +51,7 @@ To provide your account, we process:
 - your password, stored only as a scrypt hash and never in readable form;
 - your language setting;
 - if you turn on two-factor authentication: the secret for your authenticator app (TOTP), stored encrypted, and your recovery codes, stored only as hashes;
-- your sessions: a digest of the session token, a shortened version of your browser's user agent, and when the session started and was last used. A session ends 14 days after sign-in at the latest;
+- your sessions: a digest of the session token, a shortened version of your browser's user agent, and when the session started and was last used. A session ends 14 days after its last use and 30 days after sign-in at the latest;
 - one-time codes that we send you by e-mail, for example to confirm an e-mail address. We store them only as hashes, and they expire after 15 minutes;
 - a security log of events in your account, without the content of your data.
 
