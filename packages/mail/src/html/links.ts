@@ -24,5 +24,7 @@ export function siteLocale(locale: string | null | undefined): SiteLocale {
 
 /** Absolute link to a page of the website in the given locale. */
 export function siteUrl(origin: string, locale: SiteLocale, page: SitePage): string {
-  return `${origin.replace(/\/+$/, '')}/${locale}${PATHS[page][locale]}`;
+  let end = origin.length;
+  while (end > 0 && origin[end - 1] === '/') end--;
+  return `${origin.slice(0, end)}/${locale}${PATHS[page][locale]}`;
 }

@@ -182,12 +182,20 @@ export function keyValueTable(rows: ReadonlyArray<{ label: string; value: string
   });
 }
 
+/** One e-mail address and nothing else: a single "@", no spaces, and a dot inside the domain. */
+function isAddress(value: string): boolean {
+  const at = value.indexOf('@');
+  if (at < 1 || at !== value.lastIndexOf('@') || /\s/.test(value)) return false;
+  const dot = value.indexOf('.', at + 2);
+  return dot !== -1 && dot < value.length - 1;
+}
+
 /** The closing of a letter: greeting, signer, and contact lines with working links. */
 export function signature(input: { closing: string; lines: readonly string[]; contact: readonly string[] }): SafeHtml {
   const [name, ...rest] = input.lines;
   const contact = input.contact.map((line) => {
     const value = line.trim();
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return link(typeset(value), `mailto:${value}`);
+    if (isAddress(value)) return link(typeset(value), `mailto:${value}`);
     if (/^https?:\/\/\S+$/.test(value)) return link(typeset(value), value);
     return typeset(value);
   });

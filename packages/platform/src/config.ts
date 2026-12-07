@@ -74,7 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 export function mailSettings(config: Config): MailSettings {
   return {
     brand: config.FM_BRAND_NAME,
-    origin: config.FM_PUBLIC_ORIGIN.replace(/\/+$/, ''),
+    origin: new URL(config.FM_PUBLIC_ORIGIN).origin,
     operator: {
       name: config.FM_OPERATOR_NAME,
       address: config.FM_OPERATOR_ADDRESS,
