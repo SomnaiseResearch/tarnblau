@@ -1,13 +1,16 @@
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
 import { loadDoc, renderMarkdown, text } from '@/lib/content';
-import { operator, site } from '@/lib/site';
+import { legalSettings, missingLegalSettings, operator, site } from '@/lib/site';
 import { SiteHeader } from './header';
 import { PageHeader } from './page-header';
 
+const CONDITIONAL = /<!-- if ([\w.]+) -->\n?([\s\S]*?)<!-- endif -->\n?/g;
+
 /**
  * Legal text from content/legal with the operator's details filled in at request time, so one image can serve
- * any deployment. Missing details are shown visibly instead of silently.
+ * any deployment. Missing details are shown visibly outside production; in production a missing required setting
+ * makes the page fail, so incomplete legal texts never go live (the web healthcheck requests this page).
  */
 export async function LegalPage({
   locale,
@@ -16,42 +19,21 @@ export async function LegalPage({
   locale: Locale;
   name: 'imprint' | 'privacy' | 'terms' | 'accessibility';
 }) {
+  if (process.env.FM_ENV === 'production') {
+    const missing = missingLegalSettings();
+    if (missing.length) throw new Error(`Legal settings missing in production: ${missing.join(', ')}`);
+  }
   const t = await getTranslations('legal');
   const doc = loadDoc('legal', locale, name);
-  const details = operator();
+  const { values: settings, flags } = legalSettings(locale);
   const missing = `**[${t('notConfigured')}]**`;
-  const values: Record<string, string> = {
-    'operator.phone': details.phone ?? missing,
-    'operator.name': details.name ?? missing,
-    'operator.address': details.address ?? missing,
-    'operator.email': details.email ?? missing,
-    'operator.representative': details.representative ?? missing,
-    'operator.register': details.register ?? missing,
-    'operator.vatId': details.vatId ?? missing,
-    'operator.dpo': details.dpo ?? missing,
-    'hosting.provider': details.hosting ?? missing,
-    'mail.provider': details.mailProvider ?? missing,
-    brand: site.brand,
-    origin: site.origin,
-  };
+  const values: Record<string, string> = { brand: site.brand, origin: site.origin };
+  for (const [key, value] of Object.entries(settings)) values[key] = value ?? missing;
+  const details = operator();
   const configured = !!details.name && !!details.address && !!details.email;
-  const optional: Record<string, string | null> = {
-    'operator.representative': details.representative,
-    'operator.register': details.register,
-    'operator.vatId': details.vatId,
-    'operator.dpo': details.dpo,
-    'operator.phone': details.phone,
-  };
-  const production = process.env.FM_ENV === 'production';
+  // Optional sections appear when their setting has a value or their feature is on.
   const prepare = (body: string) =>
-    body
-      // Optional sections disappear when the operator has not set the value.
-      .replace(/<!-- if ([\w.]+) -->\n?([\s\S]*?)<!-- endif -->\n?/g, (_, key: string, inner: string) =>
-        optional[key] ? inner : '',
-      )
-      // Notes for the operator: hidden in production, highlighted elsewhere so they get addressed.
-      .replace(/^\[Operator: ([^\]]*)\]$/gm, (_, note: string) => (production ? '' : `> **Operator:** ${note}`))
-      .replace(/ ?\[Operator: ([^\]]*)\]/g, (_, note: string) => (production ? '' : ` **[Operator: ${note}]**`));
+    body.replace(CONDITIONAL, (_, key: string, inner: string) => (settings[key] || flags.has(key) ? inner : ''));
   return (
     <>
       <SiteHeader />

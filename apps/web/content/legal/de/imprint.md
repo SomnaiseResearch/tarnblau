@@ -12,7 +12,6 @@ updated: 2026-12-07
 <!-- if operator.representative -->
 Vertreten durch: {{operator.representative}}
 
-[Operator: Bei einer juristischen Person oder Personengesellschaft die Rechtsform im Namen führen und die vertretungsberechtigten Personen eintragen; bei einer natürlichen Person die Zeile „Vertreten durch“ streichen. Als Anschrift eine ladungsfähige Anschrift angeben, kein Postfach.]
 <!-- endif -->
 
 ## Kontakt
@@ -26,7 +25,6 @@ Telefon: {{operator.phone}}
 
 {{operator.register}}
 
-[Operator: Register, Registergericht und Registernummer angeben, falls ein Eintrag besteht, zum Beispiel im Handels- oder Vereinsregister; sonst diesen Abschnitt streichen.]
 <!-- endif -->
 
 <!-- if operator.vatId -->

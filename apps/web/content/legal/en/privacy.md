@@ -41,7 +41,7 @@ This website uses no analytics, no tracking, no advertising and no third-party s
 
 **Session cookie.** The only cookie is the session cookie that we set when you sign in. While your second factor is pending, it is valid for at most 10 minutes; after that, for 14 days from sign-in. It is marked HttpOnly, so scripts on the page cannot read it. It holds a session token, of which we keep only a digest. Storing and reading it is strictly necessary to provide the sign-in to your account that you explicitly requested, so it does not require your consent (Section 25(2) No. 2 TDDDG). The related processing is based on Art. 6(1)(b) GDPR.
 
-**Access logs.** When you visit the website, your browser sends technical data such as your IP address, the page requested, the time and your browser's user agent. Our reverse proxy or our hosting provider may record this data in access logs. [Operator: Check which data your reverse proxy and your hosting provider log, and adjust this list.] These logs are used only to run the service securely and to detect and stop attacks. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is a secure and stable service. The application itself does not store IP addresses.
+**Access logs.** When you visit the website, your browser sends technical data such as your IP address, the page requested, the time and your browser's user agent. Our reverse proxy or our hosting provider may record this data in access logs. These logs are used only to run the service securely and to detect and stop attacks. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is a secure and stable service. The application itself does not store IP addresses.
 
 ## 4. Your account
 

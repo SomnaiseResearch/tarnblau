@@ -14,7 +14,6 @@ This English version is for information only. The German [Impressum](/de/impress
 <!-- if operator.representative -->
 Represented by: {{operator.representative}}
 
-[Operator: For a legal entity or partnership, include the legal form in the name and enter the persons authorised to represent it; for a natural person, remove the line "Represented by". Use an address where legal documents can be served, not a P.O. box.]
 <!-- endif -->
 
 ## Contact
@@ -28,7 +27,6 @@ Phone: {{operator.phone}}
 
 {{operator.register}}
 
-[Operator: Enter the register, the registry court and the registration number if you are registered, for example in the commercial register or the register of associations; otherwise remove this section.]
 <!-- endif -->
 
 <!-- if operator.vatId -->

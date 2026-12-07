@@ -102,9 +102,27 @@ following, and have a lawyer review the result:
 - **Legal services.** If you file requests for people other than yourself, your family, neighbours or people close to
   you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first.
 
-The legal texts contain placeholders for these values, for example `{{retention.backupDays}}` or `{{authority.name}}`.
-Until the site reads them from the configuration, they appear on the page as written, so a missing value stays
-visible.
+The legal texts read these values from the environment of the `web` container at request time. Outside production a
+missing value shows as "not configured" on the page. With `FM_ENV=production`, the legal pages fail until every
+required value is set, and since the web healthcheck requests the privacy notice, the stack does not come up with an
+incomplete notice. `npm test` checks that the texts use no other placeholders.
+
+| Variable | Required in production | Shown as |
+| --- | --- | --- |
+| `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, `FM_OPERATOR_EMAIL`, `FM_OPERATOR_PHONE` | yes | operator and contact |
+| `FM_OPERATOR_LEGAL_FORM` | yes | `natural-person`, or the legal form (`GmbH`, `UG`, `e.V.`, ...) |
+| `FM_OPERATOR_REPRESENTATIVE`, `FM_OPERATOR_REGISTER` | for legal entities | imprint, footers of letters and mails |
+| `FM_OPERATOR_VAT_ID`, `FM_OPERATOR_BUSINESS_ID`, `FM_OPERATOR_SUPERVISORY_AUTHORITY`, `FM_OPERATOR_PROFESSION`, `FM_OPERATOR_INSURANCE` | where they exist | imprint |
+| `FM_OPERATOR_DPO`, `FM_OPERATOR_UK_REPRESENTATIVE`, `FM_OPERATOR_CH_REPRESENTATIVE` | where appointed | privacy notice |
+| `FM_CONTENT_RESPONSIBLE_NAME`, `FM_CONTENT_RESPONSIBLE_ADDRESS` | if Section 18(2) MStV applies | imprint |
+| `FM_HOSTING_PROVIDER`, `FM_HOSTING_LOCATION` | yes | privacy notice; locations as ISO country codes (`DE, FR`) |
+| `FM_MAIL_PROVIDER`, `FM_MAIL_LOCATION`, `FM_INBOUND_PROVIDER`, `FM_INBOUND_LOCATION` | yes | privacy notice |
+| `FM_BACKUP_PROVIDER`, `FM_BACKUP_LOCATION`, `FM_TRANSFER_BASIS` | if used | privacy notice |
+| `FM_AUTHORITY_NAME`, `FM_AUTHORITY_ADDRESS`, `FM_AUTHORITY_WEBSITE` | yes | the competent data protection authority |
+| `FM_RETENTION_MAIL_PROVIDER_DAYS`, `FM_RETENTION_SERVER_LOG_DAYS`, `FM_RETENTION_ACCESS_LOG_DAYS`, `FM_RETENTION_SUPPORT_MONTHS`, `FM_RETENTION_BACKUP_DAYS`, `FM_RETENTION_KEY_BACKUP_DAYS` | yes | retention periods |
+| `FM_RETENTION_SECURITY_LOG_MONTHS` | no, default `12` | the engine deletes security log entries after this period |
+| `FM_VSBG` | yes | `willing` or `not-willing` to take part in consumer dispute resolution |
+| `FM_VSBG_ADDRESS`, `FM_VSBG_WEBSITE` | with `willing` | the Universalschlichtungsstelle des Bundes |
 
 ## Scale
 
