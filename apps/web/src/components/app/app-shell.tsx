@@ -1,7 +1,7 @@
 'use client';
 
 import { LogOutIcon, MenuIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { LanguageSwitch } from '@/components/site/language-switch';
@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { useSession } from './hooks';
+import { formatDateTime, useSession } from './hooks';
 
 const items: Array<{
   href: '/app' | '/app/requests' | '/app/data' | '/app/settings' | '/app/admin';
@@ -94,6 +94,41 @@ function Account({ email, onSignOut }: { email?: string; onSignOut: () => void }
  * without an active profile to the onboarding. From the lg breakpoint the sidebar is pinned to the viewport:
  * the page scrolls next to it, and only its navigation scrolls when a short window cannot fit every item.
  */
+/**
+ * Changed terms apply only once the person agrees (terms section 9(2)); until then the earlier version applies. The
+ * notice stays until they agree, and never blocks the app.
+ */
+function TermsNotice({ version }: { version: string }) {
+  const t = useTranslations('app');
+  const locale = useLocale();
+  const { mutate } = useSession();
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm">
+      <p className="max-w-[80ch]">{t('termsChanged', { date: formatDateTime(`${version}T12:00:00Z`, locale) })}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link href="/terms" target="_blank">
+            {t('termsRead')}
+          </Link>
+        </Button>
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void api('/api/account/terms', { body: { accept: true, locale } })
+              .then(() => mutate())
+              .finally(() => setBusy(false));
+          }}
+        >
+          {t('termsAccept')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations('app');
   const nav = useTranslations('nav');
@@ -166,6 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
           <main id="main" className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12">
             <div className="mx-auto w-full max-w-[110rem]">
+              {data && data.terms.accepted !== data.terms.current ? <TermsNotice version={data.terms.current} /> : null}
               {isLoading || !data ? (
                 <div className="space-y-6" role="status" aria-busy="true" aria-label={t('loading')}>
                   <Skeleton className="h-8 w-56" />

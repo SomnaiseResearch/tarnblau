@@ -248,6 +248,8 @@ export const authRoutes = new Hono<ApiEnv>()
         mfa: !!user.totpEnabledAt,
       },
       profile: profile ? { status: profile.status, country: profile.country } : null,
+      // Changed terms apply only with the person's express consent (terms section 9(2)); the app asks for it.
+      terms: { accepted: user.termsVersion, current: TERMS_VERSION },
     });
   });
 

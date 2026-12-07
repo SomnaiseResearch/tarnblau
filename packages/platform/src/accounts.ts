@@ -314,6 +314,7 @@ export type AuditAction =
   | 'account.mfa-disabled'
   | 'account.export'
   | 'account.digest-disabled'
+  | 'account.terms-accepted'
   | 'account.deleted'
   | 'profile.activated'
   | 'profile.updated'

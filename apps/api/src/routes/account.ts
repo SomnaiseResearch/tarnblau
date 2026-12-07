@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@forget-me/core';
 import {
   auditEvents,
   authorizations,
@@ -83,6 +84,24 @@ export const accountRoutes = new Hono<ApiEnv>()
       .set({ ...input, updatedAt: now() })
       .where(eq(users.id, c.get('user').id));
     return c.json({ status: 'saved' });
+  })
+  // Consent to a new version of the terms. Until then the version the person accepted earlier applies.
+  .post('/terms', async (c) => {
+    const input = await body(c, z.object({ accept: z.literal(true), locale: z.enum(['de', 'en']) }));
+    const { db, now } = c.get('deps');
+    const user = c.get('user');
+    await db
+      .update(users)
+      .set({ termsVersion: TERMS_VERSION, termsAcceptedAt: now(), termsLocale: input.locale, updatedAt: now() })
+      .where(eq(users.id, user.id));
+    await audit(db, {
+      userId: user.id,
+      actor: 'user',
+      actorId: user.id,
+      action: 'account.terms-accepted',
+      meta: { version: TERMS_VERSION },
+    });
+    return c.json({ status: 'accepted', version: TERMS_VERSION });
   })
   .post('/reauth', async (c) => {
     const input = await body(c, z.object({ password }));

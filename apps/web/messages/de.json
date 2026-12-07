@@ -555,7 +555,10 @@
     "refusedTitle": "Der Broker hat den Antrag abgelehnt",
     "refusedText": "Wir zeigen dir die Antwort, wie sie ist, und wiederholen einen abgelehnten Antrag nicht von uns aus, weil eine Ablehnung auf einem rechtlichen Grund beruhen kann, den ein neuer Antrag nicht ändert. Wenn du meinst, dass die Ablehnung nicht greift, kannst du den Antrag erneut stellen.",
     "refusedRepeat": "Antrag erneut stellen",
-    "refusedRepeated": "Der Antrag geht gleich noch einmal raus."
+    "refusedRepeated": "Der Antrag geht gleich noch einmal raus.",
+    "termsChanged": "Wir haben unsere AGB geändert (Fassung vom {date}). Sie gelten für dich erst, wenn du zustimmst; bis dahin gilt die bisherige Fassung.",
+    "termsRead": "Neue AGB lesen",
+    "termsAccept": "Zustimmen"
   },
   "status": {
     "queued": "Wird vorbereitet",

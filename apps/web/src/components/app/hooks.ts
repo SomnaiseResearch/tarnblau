@@ -13,6 +13,8 @@ export interface SessionInfo {
     mfa: boolean;
   };
   profile: { status: 'draft' | 'active' | 'paused' | 'revoked'; country: string } | null;
+  /** The terms version the person accepted and the current one; they differ after a change of the terms. */
+  terms: { accepted: string | null; current: string };
 }
 
 export function useSession() {

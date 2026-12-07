@@ -349,6 +349,22 @@ describe('onboarding', () => {
   });
 });
 
+describe('changed terms', () => {
+  it('reports the accepted and the current version and records a new consent', async () => {
+    const client = await signedIn('changed-terms@example.org');
+    const session = await client.call('GET', '/api/auth/session');
+    expect(session.body.terms).toEqual({ accepted: TERMS_VERSION, current: TERMS_VERSION });
+    await t.db.update(users).set({ termsVersion: '2026-01-01' }).where(eq(users.id, session.body.user.id));
+    expect((await client.call('GET', '/api/auth/session')).body.terms.accepted).toBe('2026-01-01');
+    expect((await client.call('POST', '/api/account/terms', { accept: false, locale: 'de' })).status).toBe(422);
+    const accepted = await client.call('POST', '/api/account/terms', { accept: true, locale: 'en' });
+    expect(accepted.body).toEqual({ status: 'accepted', version: TERMS_VERSION });
+    const [row] = await t.db.select().from(users).where(eq(users.id, session.body.user.id));
+    expect(row).toMatchObject({ termsVersion: TERMS_VERSION, termsLocale: 'en' });
+    expect((await client.call('GET', '/api/auth/session')).body.terms.accepted).toBe(TERMS_VERSION);
+  });
+});
+
 describe('cases that wait for the person', () => {
   it('tells form and post brokers and demands for a form or an original apart from cases with our team', async () => {
     const client = await signedIn('waiting@example.org');

@@ -555,7 +555,10 @@
     "refusedTitle": "The broker refused the request",
     "refusedText": "We show you the answer as it is and do not repeat a refused request on our own, because a refusal may rest on a legal ground that a new request would not change. If you think the refusal does not apply, you can send the request again.",
     "refusedRepeat": "Send the request again",
-    "refusedRepeated": "The request goes out again shortly."
+    "refusedRepeated": "The request goes out again shortly.",
+    "termsChanged": "We have changed our terms (version of {date}). They apply to you only once you agree; until then the earlier version applies.",
+    "termsRead": "Read the new terms",
+    "termsAccept": "Agree"
   },
   "status": {
     "queued": "Being prepared",
