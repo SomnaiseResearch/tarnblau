@@ -2,8 +2,8 @@ import { CheckIcon } from 'lucide-react';
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LanguageSwitch } from '@/components/site/language-switch';
+import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
-import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { site, stats } from '@/lib/site';
 
@@ -18,7 +18,6 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
   setRequestLocale((await params).locale as Locale);
   const t = await getTranslations('home');
   const nav = await getTranslations('nav');
-  const footer = await getTranslations('footer');
   return (
     <>
       <a
@@ -85,16 +84,8 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
           <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12 xl:max-w-[26rem] 2xl:max-w-md">
             {children}
           </div>
-          <footer className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-            <Link href="/privacy" className="hover:text-foreground">
-              {footer('privacy')}
-            </Link>
-            <Link href="/terms" className="hover:text-foreground">
-              {footer('terms')}
-            </Link>
-            <Link href="/imprint" className="hover:text-foreground">
-              {footer('imprint')}
-            </Link>
+          <footer>
+            <LegalLinks className="text-center" />
           </footer>
         </main>
       </div>

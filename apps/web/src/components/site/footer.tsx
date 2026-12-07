@@ -103,6 +103,11 @@ export async function SiteFooter() {
                 {t('terms')}
               </Link>
             </li>
+            <li>
+              <Link className={item} href="/accessibility">
+                {t('accessibility')}
+              </Link>
+            </li>
           </ul>
         </div>
       </div>

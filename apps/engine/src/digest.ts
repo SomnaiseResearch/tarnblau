@@ -110,7 +110,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
     button: 'Zum Dashboard',
     privacy:
       'Zum Schutz deiner Daten zeigt diese E-Mail nur Zahlen. Die Namen der Broker und ihre Antworten findest du im Dashboard.',
-    reason: 'Du bekommst diese Zusammenfassung, weil du sie in den Einstellungen aktiviert hast.',
+    reason: 'Du bekommst diese Zusammenfassung, weil sie in deinen Einstellungen eingeschaltet ist.',
     action: 'Wöchentliche Zusammenfassung abschalten',
     subject: (brand, phrase) => (phrase ? `Deine Woche bei ${brand}: ${phrase}` : `Deine Woche bei ${brand}`),
     and: 'und',
@@ -169,7 +169,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
     calm: 'You don’t need to do anything.',
     button: 'Open your dashboard',
     privacy: 'For your privacy, this e-mail only shows counts. Broker names and their replies are in your dashboard.',
-    reason: 'You’re getting this summary because you turned it on in your settings.',
+    reason: 'You’re getting this summary because it’s turned on in your settings.',
     action: 'Turn off the weekly summary',
     subject: (brand, phrase) => (phrase ? `Your week with ${brand}: ${phrase}` : `Your week with ${brand}`),
     and: 'and',

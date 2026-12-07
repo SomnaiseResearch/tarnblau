@@ -31,11 +31,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!broker) return {};
   const t = await getTranslations({ locale, namespace: 'brokers' });
   const summary = broker.summary[locale];
+  // Only brokers we write to by e-mail are described as handled automatically.
+  const description =
+    broker.automation === 'email'
+      ? t('detailMetaDescription', { name: broker.name, summary, brand: site.brand })
+      : t(`detailMetaDescription_${broker.automation}`, { name: broker.name, summary });
   return pageMetadata({
     locale,
     href: { pathname: '/data-brokers/[id]', params: { id } },
     title: `${t('detailMetaTitle', { name: broker.name })} · ${site.brand}`,
-    description: t('detailMetaDescription', { name: broker.name, summary, brand: site.brand }).slice(0, 300),
+    description: description.slice(0, 300),
   });
 }
 
@@ -217,7 +222,11 @@ export default async function BrokerPage({ params }: Props) {
                 {t(`automationHelp_${broker.automation}`, { brand: site.brand })}
               </p>
               <Button asChild variant="light" className="mt-6 w-full">
-                <Link href="/signup">{t('handleCta', { brand: site.brand })}</Link>
+                <Link href="/signup">
+                  {broker.automation === 'unsupported' || removal.agents === 'not-accepted'
+                    ? t('handleCtaOther')
+                    : t('handleCta', { brand: site.brand })}
+                </Link>
               </Button>
             </div>
           </aside>

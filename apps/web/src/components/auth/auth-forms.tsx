@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
@@ -33,9 +34,9 @@ function ErrorText({ message }: { message: string | null }) {
   );
 }
 
-function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
+function Submit({ busy, disabled, children }: { busy: boolean; disabled?: boolean; children: ReactNode }) {
   return (
-    <Button type="submit" size="lg" className="w-full" disabled={busy}>
+    <Button type="submit" size="lg" className="w-full" disabled={busy || disabled}>
       {busy ? <Loader2Icon className="animate-spin" /> : null}
       {children}
     </Button>
@@ -145,6 +146,7 @@ export function SignupForm({ brand }: { brand: string }) {
   const [step, setStep] = useState<'form' | 'code' | 'mfa'>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [adult, setAdult] = useState(false);
   const { busy, error, run } = useSubmit();
   const finish = (result: AuthStatus) => {
     if (result.status === 'mfa-required') setStep('mfa');
@@ -156,6 +158,7 @@ export function SignupForm({ brand }: { brand: string }) {
     <form
       onSubmit={(event) => {
         event.preventDefault();
+        if (!adult) return;
         void run(async () => {
           await api('/api/auth/signup', { body: { email, password, locale } });
           setStep('code');
@@ -193,10 +196,20 @@ export function SignupForm({ brand }: { brand: string }) {
           {t('passwordHint')}
         </p>
       </div>
+      <label className="flex items-start gap-3 text-sm">
+        <Checkbox
+          checked={adult}
+          onCheckedChange={(checked) => setAdult(checked === true)}
+          required
+          className="mt-0.5"
+        />
+        {t('adult')}
+      </label>
       <ErrorText message={error} />
-      <Submit busy={busy}>{t('signupSubmit')}</Submit>
+      {/* Shown above the button so that the terms are referenced before the sign-up. */}
       <p className="text-xs leading-relaxed text-muted-foreground">
         {t.rich('consent', {
+          brand,
           terms: (chunks) => (
             <Link href="/terms" className="underline">
               {chunks}
@@ -209,6 +222,9 @@ export function SignupForm({ brand }: { brand: string }) {
           ),
         })}
       </p>
+      <Submit busy={busy} disabled={!adult}>
+        {t('signupSubmit')}
+      </Submit>
       <p className="text-sm text-muted-foreground">
         {t('haveAccount')}{' '}
         <Link href="/login" className="font-medium text-primary hover:underline">

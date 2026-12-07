@@ -10,6 +10,10 @@ export interface Agent {
   address: string;
   email: string;
   website?: string;
+  /** Legal form, registered office, register entry and directors for business letters, once configured. */
+  legalLine?: string;
+  /** Public origin of the service; every letter links its privacy notice there. */
+  origin?: string;
 }
 
 export interface LetterContext {

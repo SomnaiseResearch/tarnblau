@@ -67,6 +67,45 @@ docker compose ps
 
 The `migrate` service applies the database migrations once and exits; every other service waits for it.
 
+## Before you go live
+
+The legal texts in `apps/web/content/legal/` are templates. Before you accept real users, decide and document the
+following, and have a lawyer review the result:
+
+- **Legal form and register data.** `FM_OPERATOR_NAME` includes the legal form, `FM_OPERATOR_ADDRESS` is an address
+  where legal documents can be served (no P.O. box), and the representatives, the register entry and the VAT or
+  business identification number are set where they exist. Fictitious example: Muster Datenschutz UG
+  (haftungsbeschränkt), Musterstraße 1, 12345 Musterstadt. Vertreten durch die Geschäftsführerin Erika Mustermann
+  (Anschrift wie oben). Registereintrag: Amtsgericht Musterstadt, HRB 12345.
+- **Data protection officer and impact assessment.** Decide whether you have to appoint a data protection officer and
+  whether you need a data protection impact assessment ([screening](privacy/dpia-screening.md)). Record both decisions
+  with their reasons in your [record of processing activities](privacy/records-of-processing.md).
+- **Representatives.** Decide whether you need a representative in the United Kingdom (Art. 27 UK GDPR) or in
+  Switzerland (Art. 14 FADP), and name them in the privacy notice if so.
+- **Supervisory authority.** The privacy notice names the data protection authority that is competent for you.
+- **Service providers.** Conclude a data processing agreement (Art. 28 GDPR) with the hosting, backup, mail delivery and
+  inbound mail providers, and note where each of them processes data and how long it keeps message content and logs.
+- **Retention.** Set the periods the privacy notice leaves open: delivery records at the mail provider, the security
+  log, server logs, proxy access logs, support messages, backups and key backups. [retention.md](privacy/retention.md)
+  lists every period.
+- **Consumer dispute resolution.** Decide whether you take part in proceedings before a consumer dispute resolution
+  body, and set the matching statement in the terms. Do not add a link to the former EU online dispute resolution
+  platform (ec.europa.eu/consumers/odr). It was discontinued on 20 July 2025 under Regulation (EU) 2024/3228. When a
+  complaint cannot be resolved, use the [template for unresolved consumer disputes](support/vsbg-37.md).
+- **Person responsible for editorial content.** If the guides or the broker directory count as journalistic and
+  editorial content (Section 18(2) MStV), name a responsible person in the imprint. The person needs permanent
+  residence in Germany, must not have lost the ability to hold public office by court ruling, must have full legal
+  capacity and must be prosecutable without restriction; several persons can only be named together with their areas
+  of responsibility.
+- **Accessibility.** Assess whether the Barrierefreiheitsstärkungsgesetz (BFSG) applies to you or whether you are exempt
+  as a micro-enterprise, and complete the accessibility statement with the result of an accessibility check.
+- **Legal services.** If you file requests for people other than yourself, your family, neighbours or people close to
+  you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first.
+
+The legal texts contain placeholders for these values, for example `{{retention.backupDays}}` or `{{authority.name}}`.
+Until the site reads them from the configuration, they appear on the page as written, so a missing value stays
+visible.
+
 ## Scale
 
 ```console

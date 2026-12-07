@@ -9,7 +9,13 @@ import { PageHeader } from './page-header';
  * Legal text from content/legal with the operator's details filled in at request time, so one image can serve
  * any deployment. Missing details are shown visibly instead of silently.
  */
-export async function LegalPage({ locale, name }: { locale: Locale; name: 'imprint' | 'privacy' | 'terms' }) {
+export async function LegalPage({
+  locale,
+  name,
+}: {
+  locale: Locale;
+  name: 'imprint' | 'privacy' | 'terms' | 'accessibility';
+}) {
   const t = await getTranslations('legal');
   const doc = loadDoc('legal', locale, name);
   const details = operator();

@@ -30,6 +30,7 @@ export const routing = defineRouting({
     '/imprint': { en: '/imprint', de: '/impressum' },
     '/privacy': { en: '/privacy', de: '/datenschutz' },
     '/terms': { en: '/terms', de: '/agb' },
+    '/accessibility': { en: '/accessibility', de: '/barrierefreiheit' },
     '/login': { en: '/login', de: '/anmelden' },
     '/signup': { en: '/signup', de: '/registrieren' },
     '/reset-password': { en: '/reset-password', de: '/passwort-zuruecksetzen' },

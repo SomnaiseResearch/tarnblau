@@ -1,7 +1,7 @@
 {
   "meta": {
     "homeTitle": "{brand}: remove your personal data from data brokers automatically",
-    "homeDescription": "Enter your details once and sign one authorisation. {brand} knows {count} data brokers, sends a GDPR erasure request to each one that concerns you, follows up and repeats it. Open source and made in the EU."
+    "homeDescription": "Enter your details once and sign one authorisation. {brand} knows {count} data brokers and sends an erasure request under the GDPR or the law of your country to each one that concerns your country, follows up and repeats it. Open source, developed in Germany."
   },
   "nav": {
     "howItWorks": "How it works",
@@ -18,7 +18,7 @@
     "skip": "Skip to content"
   },
   "footer": {
-    "tagline": "Removes your personal data from data brokers. Automatically, repeatedly, in the open.",
+    "tagline": "Asks data brokers to delete your personal data. Automatically, repeatedly, in the open.",
     "product": "Product",
     "resources": "Guides",
     "countries": "Countries",
@@ -26,16 +26,17 @@
     "imprint": "Imprint",
     "privacy": "Privacy",
     "terms": "Terms",
+    "accessibility": "Accessibility",
     "github": "Source code",
     "license": "Open source under the Apache License 2.0.",
     "madeIn": "Built in the EU by {organization}.",
     "noTracking": "This site uses no tracking, no analytics and no third-party scripts."
   },
   "home": {
-    "eyebrow": "Open source · Made in the EU",
+    "eyebrow": "Open source · Developed in Germany",
     "title": "Get your data deleted from data brokers.",
     "highlight": "Automatically.",
-    "lead": "Enter your details once and sign one authorisation. {brand} knows {count} data brokers, sends a GDPR erasure request to each one that concerns you, answers their questions, follows up and repeats every few months. You just watch the progress.",
+    "lead": "Enter your details once and sign one authorisation. {brand} knows {count} data brokers. It sends an erasure request under the GDPR or the law of your country to each one that concerns your country and for which you gave the details it needs, follows up and repeats every few months. You follow the progress in your dashboard.",
     "cta": "Get started",
     "secondary": "See how it works",
     "trust1": "A separate encryption key for every person",
@@ -43,7 +44,7 @@
     "trust3": "Open source, Apache 2.0",
     "previewLabel": "Example dashboard",
     "statBrokers": "data brokers in the catalog",
-    "statAutomated": "contacted fully automatically",
+    "statAutomated": "contacted by e-mail automatically",
     "statLanguages": "letter languages",
     "statTrackers": "trackers on this site",
     "stepsEyebrow": "How it works",
@@ -52,21 +53,21 @@
     "step1Text": "Your name, the e-mail addresses, postal addresses and phone numbers you want removed. We confirm every e-mail address before we use it.",
     "step2Title": "Sign one authorisation",
     "step2Text": "Type your name to sign. The authorisation lets us exercise your GDPR rights towards data brokers in your name. You can revoke it at any time.",
-    "step3Title": "We handle the rest",
+    "step3Title": "We send and track the requests",
     "step3Text": "Requests, replies, identity questions, reminders and repeat rounds. Your dashboard shows what each broker confirmed.",
     "autoEyebrow": "Automation",
-    "autoTitle": "After setup, everything runs without you",
-    "autoLead": "Data brokers count on people giving up. {brand} does not give up, and it keeps a record of every step.",
-    "auto1Title": "Requests go out the same day",
-    "auto1Text": "Each broker receives an erasure request and an objection to direct marketing in its own language, with only the details it needs to find you.",
+    "autoTitle": "After setup, most of it runs without you",
+    "autoLead": "{brand} sends the requests, sends reminders after the deadline and keeps a record of every step.",
+    "auto1Title": "E-mail requests usually go out the same day",
+    "auto1Text": "Each broker receives an erasure request and an objection to direct marketing, in its own language where we have a letter for it and in English otherwise, with the details it states it needs to find you.",
     "auto2Title": "Replies are read and sorted",
     "auto2Text": "Deleted, no data found, added to a block list, identity check, form required: every answer moves your case forward or lands with our team.",
     "auto3Title": "Identity questions answered for you",
-    "auto3Text": "When a broker asks for an ID copy, we reply with your signed authorisation and the GDPR rule that limits such requests. You send nothing yourself.",
+    "auto3Text": "If a broker asks for an ID copy, we send it your authorisation and a standard note. If it insists, we let you know.",
     "auto4Title": "Reminders when the deadline passes",
-    "auto4Text": "Brokers have one month to respond. Silence gets a reminder, continued silence is recorded so you can complain to the regulator.",
+    "auto4Text": "Brokers have one month to respond and may extend this by two months if they tell you why. After the deadline, silence gets a reminder, and continued silence is recorded so you can complain to the regulator.",
     "auto5Title": "Repeated every few months",
-    "auto5Text": "Brokers buy and scrape data again. Every two, three or six months a new round starts, and new brokers in the catalog are added automatically.",
+    "auto5Text": "Brokers buy and scrape data again. Every two, three or six months, a new round starts for every broker whose last round has finished. New brokers in the catalog are added unless you turn that off.",
     "coverageEyebrow": "Coverage",
     "coverageTitle": "From people search to ad tech",
     "coverageLead": "The catalog is open, every entry has sources, and the community can add brokers. Requests go to the brokers that concern your country of residence.",
@@ -75,9 +76,9 @@
     "securityEyebrow": "Privacy by design",
     "securityTitle": "We protect your data while we delete it elsewhere",
     "security1Title": "A key for every person",
-    "security1Text": "Your profile is encrypted with a key of its own. Deleting your account destroys that key, so remaining encrypted copies can no longer be read.",
+    "security1Text": "Your profile is encrypted with a key of its own. Deleting your account destroys that key. Encrypted copies in our backups can no longer be read once the key backup has expired; the privacy notice gives the periods.",
     "security2Title": "Only what each broker needs",
-    "security2Text": "A broker that matches by address never learns your e-mail. The authorisation itself contains only your name and country.",
+    "security2Text": "Each broker receives the details it states it needs to find you; other details only if you allow it. The authorisation contains your name, your country, the signing time and a reference, but none of your contact details.",
     "security3Title": "No tracking, no ads",
     "security3Text": "No analytics, no advertising pixels, no third-party scripts. The only cookie is the one that keeps you signed in.",
     "security4Title": "Open and checkable",
@@ -96,7 +97,7 @@
     "finalCta": "Get started",
     "previewEyebrow": "Your dashboard",
     "previewTitle": "Watch every answer arrive",
-    "previewLead": "Each broker reply is sorted for you: confirmed, no data, still waiting or handed to our team. Nothing to read, nothing to forward."
+    "previewLead": "Each broker reply is sorted for you: confirmed, no data, still waiting or with our team."
   },
   "preview": {
     "title": "Your progress",
@@ -132,7 +133,7 @@
     "items": [
       {
         "q": "Do I have to send anything myself?",
-        "a": "No. After you sign the authorisation, {brand} writes, sends and follows up on every request. If a broker insists on something only you can provide, our team takes over and contacts you only when there is no other way."
+        "a": "Usually not. After you sign the authorisation, {brand} writes, sends and follows up on your requests. Some brokers only act after the person concerned confirms something directly, for example by clicking a link they send to your e-mail address or, in California, by verifying your identity with them. If a broker asks for something only you can provide, we tell you what it asks for. Your dashboard shows you when a step is needed from you."
       },
       {
         "q": "Which data brokers do you contact?",
@@ -140,7 +141,7 @@
       },
       {
         "q": "Is it legal to have someone else send my requests?",
-        "a": "Yes. Under the GDPR you can exercise your rights through a representative you authorised. A broker may ask for more information only if it has reasonable doubts about your identity (Article 12(6) GDPR)."
+        "a": "Yes. You can let someone you authorised exercise your rights for you. The GDPR itself does not regulate representation; national law decides how it works and which proof a company may ask for, in Germany the rules on powers of attorney. A broker may check that we are authorised and may ask for more information if it has reasonable doubts about the identity of the person making the request (Article 12(6) GDPR). Some brokers still only accept requests from the person concerned. In that case we let you know."
       },
       {
         "q": "Why are the requests repeated?",
@@ -148,11 +149,11 @@
       },
       {
         "q": "What do you do with my data?",
-        "a": "We use it only to file and follow up your requests. It is encrypted with a key that belongs to your profile, and each broker receives only the details it needs. You can export or delete everything at any time."
+        "a": "We use it to file and follow up your requests, to send you the notices you chose and to keep the service secure. Your contact details are encrypted with a key used only for your account, and each broker receives the details it states it needs. As the GDPR provides, you can export your data and delete your account at any time."
       },
       {
         "q": "How long does it take?",
-        "a": "Brokers have one month to respond, which they can extend by two months in complex cases. Many answer within days. Your dashboard shows each answer as it arrives."
+        "a": "Brokers have one month to respond, which they can extend by two months in complex cases if they tell you why. Your dashboard shows each answer as it arrives."
       },
       {
         "q": "Can data brokers really delete everything?",
@@ -180,17 +181,21 @@
     "byCountry": "Browse by country",
     "byCategory": "Browse by category",
     "automation_email": "Automatic",
-    "automation_assisted": "Handled by our team",
+    "automation_assisted": "Form or post only",
     "automation_unsupported": "Information only",
+    "automation_unverified": "Re-check pending, not contacted yet",
+    "automation_selfService": "Only you can file this request",
     "automationHelp_email": "{brand} sends the request by e-mail and follows up automatically.",
-    "automationHelp_assisted": "This broker only offers a form or post. Our team files the request for you.",
-    "automationHelp_unsupported": "An erasure request does not apply here, for example an official register. We explain your options.",
+    "automationHelp_assisted": "This broker accepts requests only through its own form or by post. {brand} does not file these requests yet. Below you will find what to send and where.",
+    "automationHelp_unsupported": "An erasure request does not apply here, for example an official register. This page gives general information about your options.",
     "verified": "Verified {date}",
     "partial": "Partly verified {date}",
     "unverified": "Re-check pending, data from {date}",
     "eu": "all EU and EEA countries",
     "detailMetaTitle": "Remove your data from {name}",
     "detailMetaDescription": "{summary} How to request deletion from {name}, what it needs from you and how {brand} does it automatically.",
+    "detailMetaDescription_assisted": "{summary} How to request deletion from {name} and what it needs from you. {name} accepts requests only by form or post.",
+    "detailMetaDescription_unsupported": "{summary} Why an erasure request does not apply to {name} and what you can do instead.",
     "breadcrumbHome": "Home",
     "about": "About {name}",
     "holds": "What {name} holds",
@@ -214,23 +219,24 @@
     "suppression": "Keeps a minimal entry on a block list so that the data is not added again.",
     "handleTitle": "What {brand} does for you",
     "handleCta": "Let {brand} handle it",
+    "handleCtaOther": "Remove your data from other brokers",
     "sourcesTitle": "Sources",
     "sourcesLead": "We only publish what these pages say. Found a mistake? Open an issue on GitHub.",
     "reportIssue": "Report a correction",
     "related": "Similar data brokers",
     "faqHow": "How do I remove my data from {name}?",
     "faqHowAnswerEmail": "Send an erasure request under Article 17 GDPR to {email}. {brand} can send it for you and follows up automatically.",
-    "faqHowAnswerForm": "Use the form at {url}. {brand} can file the request for you.",
+    "faqHowAnswerForm": "Use the form at {url}.",
     "faqAgents": "Can someone else file the request for me at {name}?",
     "countryMetaTitle": "Data brokers in {country}: remove your personal data",
-    "countryMetaDescription": "{count} data brokers concern residents of {country}. See what they collect and how to request deletion, or let {brand} do it automatically.",
+    "countryMetaDescription": "{count} data brokers concern residents of {country}. See what they collect and how to request deletion, or let {brand} send the requests for you.",
     "countryTitle": "Data brokers in {country}",
-    "countryLead": "{count, plural, one {# data broker concerns} other {# data brokers concern}} residents of {country}. {automated} of them receive requests from {brand} fully automatically.",
+    "countryLead": "{count, plural, one {# data broker concerns} other {# data brokers concern}} residents of {country}. {brand} contacts {automated} of them by e-mail automatically.",
     "countryLaw_gdpr": "In {country} the GDPR applies: you can demand erasure (Article 17) and object to direct marketing (Article 21). Brokers must respond within one month.",
-    "countryLaw_uk": "In the United Kingdom the UK GDPR applies, with the same rights to erasure and to object. The Information Commissioner's Office handles complaints.",
+    "countryLaw_uk": "In the United Kingdom the UK GDPR applies, with the same rights to erasure and to object. Complaints usually go to the organisation first and then to the Information Commission, which replaced the ICO in September 2026.",
     "countryLaw_ch": "In Switzerland the Federal Act on Data Protection lets you demand deletion and object to processing for advertising.",
-    "countryLaw_us": "In the United States there is no general federal erasure right. California residents can demand deletion under the CCPA; several other states have similar laws.",
-    "countryLaw_ca": "In Canada, privacy laws give you rights to access and correct your data; requests to delete listings are often honoured voluntarily.",
+    "countryLaw_us": "In the United States there is no general federal erasure right. California residents can have all registered data brokers delete their data through the state's free DROP platform and can use the CCPA against other businesses. Several other states have similar laws.",
+    "countryLaw_ca": "In Canada, privacy laws give you rights to access and correct your data; some sites also remove listings on request.",
     "countrySpecific": "Brokers focused on {country}",
     "countryEu": "Brokers active across the EU",
     "categoryMetaTitle": "{category}: data brokers and how to remove your data",
@@ -239,7 +245,7 @@
   },
   "howItWorks": {
     "metaTitle": "How {brand} works: automatic data broker removal step by step",
-    "metaDescription": "What happens after you sign up: one authorisation, requests in the broker's language, replies sorted automatically, reminders and repeat rounds.",
+    "metaDescription": "What happens after you sign up: one authorisation, requests in the broker's language or in English, replies sorted automatically, reminders and repeat rounds.",
     "eyebrow": "How it works",
     "title": "How {brand} works",
     "lead": "From sign-up to the first confirmations: what happens, which rules apply and what you never have to do yourself.",
@@ -253,9 +259,9 @@
       {
         "title": "You enter your details once",
         "body": [
-          "We ask for your full name, any former names, your country of residence and the e-mail addresses, postal addresses and phone numbers you want removed. Every e-mail address is confirmed with a code before we use it, so nobody can file requests about an address they do not own.",
-          "Some brokers need more to find you, for example a date of birth or a link to your listing. These details are optional and only go to the brokers that need them.",
-          "We never ask for identity documents, bank details or social security numbers."
+          "We ask for your full name, your country of residence and the e-mail addresses, postal addresses and phone numbers you want removed. Every e-mail address is confirmed with a code before we use it. We cannot check names, postal addresses or phone numbers, so you may only enter your own (see the terms).",
+          "Some brokers need more to find you, for example a date of birth or a link to your listing. These details are optional. A broker receives them only if it states that it needs them or, if you allow it, that they help.",
+          "We never ask for identity documents or social security numbers."
         ]
       },
       {
@@ -267,27 +273,27 @@
       {
         "title": "Requests go out",
         "body": [
-          "For every broker that concerns your country, we write an erasure request and an objection to direct marketing in the broker's language. Each request contains only the details that broker needs to find you, plus the signed authorisation. Every letter gets its own reply address, so answers end up in the right case."
+          "For every broker that concerns your country, we write an erasure request and an objection to direct marketing, in the broker's language where we have a letter for it and in English otherwise. Each request contains the details that broker states it needs to find you, plus the signed authorisation. Every letter gets its own reply address, so answers end up in the right case."
         ]
       },
       {
-        "title": "Replies are handled for you",
+        "title": "Replies are sorted for you",
         "body": [
-          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. If a broker asks for an ID copy, we answer with your authorisation and the rule that limits such requests (Article 12(6) GDPR). Anything unclear goes to our team, not to you.",
-          "If a broker stays silent past the one month deadline, it receives a reminder. Continued silence is recorded, so you have the evidence for a complaint to the data protection authority."
+          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. If a broker asks for an ID copy, we send it your authorisation and a standard note. If a reply cannot be sorted automatically, a team member checks what it is about and forwards it to you when a decision is needed.",
+          "If a broker stays silent past the deadline (one month, or up to three months if it extends with reasons), it receives a reminder. Continued silence is recorded, so you have the evidence for a complaint to the data protection authority."
         ]
       },
       {
         "title": "Everything repeats",
         "body": [
-          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker. New brokers added to the catalog are included automatically unless you turn that off."
+          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker whose last round has finished. Requests that are with our team or that a broker refused repeat only once they are settled or you ask for it. New brokers added to the catalog are included automatically unless you turn that off."
         ]
       },
       {
         "title": "The legal basis",
         "body": [
-          "In the EU and the EEA you have the right to erasure (Article 17 GDPR) and to object to direct marketing (Article 21). Controllers must respond within one month (Article 12(3)) and must tell recipients about the erasure (Article 19). You may use a representative, and a controller may ask for more information only if it has reasonable doubts about your identity (Article 12(6)).",
-          "The United Kingdom has the same rights under the UK GDPR, Switzerland under the Federal Act on Data Protection, and California under the CCPA, which explicitly provides for authorised agents."
+          "In the EU and the EEA you have the right to erasure (Article 17 GDPR) and to object to direct marketing (Article 21). Controllers must respond within one month (Article 12(3)) and must tell recipients about the erasure (Article 19). Under German law you can use a representative for this. A controller may check the authorisation and may ask for more information if it has reasonable doubts about the identity of the person making the request (Article 12(6)).",
+          "The United Kingdom has the same rights under the UK GDPR and Switzerland comparable rights under the Federal Act on Data Protection. In California the CCPA gives rights to deletion and to opt out and explicitly provides for authorised agents; for registered data brokers the state also runs the DROP deletion platform."
         ]
       },
       {
@@ -309,26 +315,26 @@
       {
         "title": "A key for every person",
         "body": [
-          "Your profile, your identifiers, your authorisation and every letter and reply are encrypted with a data key that belongs to you alone (AES-256-GCM). That key is itself encrypted with a master key that is never stored in the database, so a copy of the database is useless on its own.",
+          "Your name, date of birth, identifiers, authorisation and every letter and reply are encrypted with a data key that is used only for your account (AES-256-GCM). Some details stay readable so the service can work: your country, which brokers your cases concern, their status and dates. The data key is encrypted with a master key that is never stored in the database, so a copy of the database alone does not reveal your name, your contact details or the content of letters and replies.",
           "Each value is bound to its place in the database, so encrypted data cannot be moved to another account. Master keys can be rotated without downtime."
         ]
       },
       {
         "title": "Deleting means deleting",
         "body": [
-          "When you delete your account, we delete your data and destroy your data key at once. Remaining encrypted copies can no longer be read. Requests that were already sent stay with the recipients, who must handle them under the law."
+          "When you delete your account, we delete your data and your data key at once. Encrypted copies in our backups are deleted within the period given in the privacy notice and can no longer be read once the key backup has expired. Requests that were already sent stay with the recipients, who must handle them under the law."
         ]
       },
       {
         "title": "Only what is needed",
         "body": [
-          "Each broker receives only the details it needs to find you. The authorisation PDF that goes with every request contains your name, your country and the signing time, but no contact details. We never ask for identity documents."
+          "Each broker receives the details it states it needs to find you; other details only if you allow it. The authorisation PDF that goes with every request contains your name, your country, the signing time and a reference, but none of your contact details. We never ask for identity documents."
         ]
       },
       {
         "title": "Sign-in security",
         "body": [
-          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest, expire after two weeks without use and after 30 days at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
+          "Passwords are stored as scrypt hashes. Sessions use random tokens of which we keep only a digest and end 14 days after sign-in at the latest. Two-factor authentication with an authenticator app and single-use recovery codes is available. Sign-in and sign-up do not reveal whether an address is registered, and repeated attempts are rate limited."
         ]
       },
       {
@@ -340,13 +346,13 @@
       {
         "title": "Limited, logged access",
         "body": [
-          "Most replies are sorted automatically. When a reply is unclear, a member of our team looks at it to decide the next step. Every such access is written to an audit log, and you see the events of your account in your data export."
+          "Replies are sorted automatically when the rules are clear. When a reply is unclear, a member of our team sorts it or forwards it to you. Every such access is written to an audit log, and you see the events of your account in your data export."
         ]
       },
       {
         "title": "Retention",
         "body": [
-          "Letter texts are removed 400 days after sending and reply texts 180 days after receipt, while dates, states and checksums remain for your history. Account e-mails with codes are deleted right after delivery. You can export everything at any time."
+          "Letter texts are removed 400 days after they were written and reply texts 180 days after receipt, while dates, states and checksums remain for your history. The content of account e-mails is removed from our system right after sending; our e-mail provider keeps delivery records for the period given in the privacy notice. You can export your data at any time."
         ]
       },
       {
@@ -358,7 +364,7 @@
     ],
     "neverTitle": "What we never do",
     "never": [
-      "Sell or share your data with anyone except the brokers you want removed",
+      "Sell your data or share it with anyone other than the brokers you want removed and the providers that host the service and deliver its mail on our behalf",
       "Show ads or use your data for marketing",
       "Use your data to train AI models",
       "Ask for identity documents or bank details"
@@ -366,7 +372,7 @@
   },
   "openSource": {
     "metaTitle": "{brand} is open source",
-    "metaDescription": "The complete {brand} service is free software under the Apache License 2.0: audit the code, self-host it with Docker or help improve the data broker catalog.",
+    "metaDescription": "The {brand} software is open source under the Apache License 2.0: audit the code, self-host it with Docker or help improve the data broker catalog.",
     "eyebrow": "Open source",
     "title": "Open source, from the letters to the catalog",
     "lead": "{brand} is free software under the Apache License 2.0. You can read every line, run your own instance and help us cover more data brokers.",
@@ -386,7 +392,7 @@
       {
         "title": "Self-hosting",
         "body": [
-          "You can run {brand} for yourself, your family or your organisation with Docker. You need a server, a domain, a mail provider for sending and receiving and about fifteen minutes. As an operator you become the controller for the data you process and must adapt the legal texts."
+          "You can run {brand} for yourself, your family or your organisation with Docker. You need a server, a domain and a mail provider for sending and receiving. As an operator you become the controller for the data you process and must adapt the legal texts. If you file requests for people other than yourself, your family, neighbours or people close to you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first."
         ]
       },
       {
@@ -398,7 +404,7 @@
       {
         "title": "How to contribute",
         "body": [
-          "Report a broker that is missing or out of date, translate the interface, improve the letters or the reply classifier, or pick an issue labelled good first issue. Contributions are signed off under the Developer Certificate of Origin."
+          "Report a broker that is missing or out of date, translate the interface, improve the letters or the reply classifier, or pick an issue labelled good first issue. Contributions are signed off under the Developer Certificate of Origin and require acceptance of our Contributor License Agreement."
         ]
       }
     ],
@@ -448,7 +454,8 @@
     "resetSubmit": "Send code",
     "resetNewPassword": "New password",
     "resetConfirm": "Set new password",
-    "consent": "By creating an account you accept the <terms>terms</terms> and have read the <privacy>privacy notice</privacy>.",
+    "consent": "By selecting “Create account” you enter into a contract with us for the use of {brand} under our <terms>terms</terms>. Our <privacy>privacy notice</privacy> explains how we process your data.",
+    "adult": "I am at least 18 years old.",
     "back": "Back"
   },
   "errors": {
@@ -491,15 +498,15 @@
     "statTeam": "With our team",
     "nextRound": "Next round on {date}",
     "activity": "Latest activity",
-    "activityEmpty": "Nothing yet. The first requests go out within minutes after you sign.",
+    "activityEmpty": "Nothing yet. The first e-mail requests usually go out within minutes after you sign.",
     "history": "History",
     "historySent": "Requests sent",
     "historyResolved": "Confirmations",
     "viewAll": "View all",
-    "pausedBanner": "Your protection is paused. No new requests are sent.",
+    "pausedBanner": "Your requests are paused. No new requests are sent.",
     "resume": "Resume",
     "revokedBanner": "Your authorisation is revoked. Sign a new one to restart.",
-    "setupBanner": "Finish the setup to start your protection.",
+    "setupBanner": "Finish the setup to start your requests.",
     "setupCta": "Continue setup",
     "filterAll": "All",
     "filterActive": "In progress",
@@ -541,7 +548,7 @@
   "events": {
     "case_created": "Case opened",
     "request_queued": "Request prepared",
-    "request_assisted": "Our team files this request through the broker's form",
+    "request_assisted": "This broker accepts only its form or a letter",
     "request_composed": "Letter written",
     "request_sent": "Request sent",
     "message_delivered": "Delivered to the broker's mail server",
@@ -566,7 +573,7 @@
     "request_retried": "Request sent again"
   },
   "onboarding": {
-    "title": "Set up your protection",
+    "title": "Set up your requests",
     "step1": "About you",
     "step2": "Your details",
     "step3": "Coverage",
@@ -603,15 +610,15 @@
     "remove": "Remove",
     "coverageLead": "These data brokers concern residents of {country}. Untick any you want to leave out.",
     "coverageAutomatic": "Contacted automatically",
-    "coverageTeam": "Filed by our team",
+    "coverageTeam": "Form or post only, not sent by {brand} yet",
     "coverageMissing": "Needs details you have not added",
-    "coverageSummary": "{count, plural, one {# broker} other {# brokers}} will be contacted.",
+    "coverageSummary": "{count, plural, one {# broker} other {# brokers}} will be contacted by e-mail. {assisted, plural, one {# accepts} other {# accept}} only a form or a letter.",
     "authLead": "Please read the authorisation. You sign by typing your full name.",
     "signName": "Your full name",
     "signAccept": "I authorise {agent} to exercise my rights towards data brokers as described above.",
     "signSubmit": "Sign and start",
-    "doneTitle": "You are protected",
-    "doneText": "The first requests are on their way. You will see every answer in your dashboard.",
+    "doneTitle": "Your requests are on their way",
+    "doneText": "The first e-mail requests are on their way. You will see every answer in your dashboard.",
     "doneCta": "Go to dashboard",
     "next": "Next",
     "back": "Back",
@@ -640,15 +647,15 @@
     "authorization": "Authorisation",
     "authorizationSigned": "Signed on {date}",
     "downloadPdf": "Download PDF",
-    "pause": "Pause protection",
-    "resume": "Resume protection",
+    "pause": "Pause requests",
+    "resume": "Resume requests",
     "revoke": "Revoke authorisation",
     "revokeConfirm": "No new requests will be sent. Requests already sent cannot be recalled.",
     "privacy": "Your data",
     "export": "Export all data",
-    "exportHint": "A JSON file with everything we store about you.",
+    "exportHint": "A JSON file with your profile, requests, replies and security log. For anything else we hold, write to {email}.",
     "delete": "Delete account",
-    "deleteHint": "Deletes your account and all data immediately and destroys your encryption key.",
+    "deleteHint": "Deletes your account and your data right away and destroys your encryption key. Copies in our backups follow within the period stated in the privacy notice. Replies that arrive after deletion cannot be assigned to you and are deleted after 30 days, so export your data first if you want to keep the history.",
     "deleteConfirm": "Type DELETE to confirm",
     "confirmPassword": "Confirm with your password",
     "saved": "Saved"

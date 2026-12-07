@@ -1,7 +1,7 @@
 ---
 title: Privacy notice
 description: This notice explains how we process personal data on this website, in your account and when we send requests to data brokers on your behalf.
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 ## 1. Who is responsible
@@ -15,9 +15,15 @@ E-mail: {{operator.email}}
 You can find further details about us in our [imprint](/en/imprint).
 
 <!-- if operator.dpo -->
-Data protection officer: {{operator.dpo}}
+Data protection officer: {{operator.dpo}}. You can contact our data protection officer directly with any question about your data.
+<!-- endif -->
 
-[Operator: Remove the data protection officer line if you have not appointed one, and check whether you are required to appoint one (Art. 37 GDPR, Section 38 BDSG).]
+<!-- if operator.ukRepresentative -->
+Representative in the United Kingdom (Art. 27 UK GDPR): {{operator.ukRepresentative}}
+<!-- endif -->
+
+<!-- if operator.chRepresentative -->
+Representative in Switzerland (Art. 14 FADP): {{operator.chRepresentative}}
 <!-- endif -->
 
 This notice applies to the {{brand}} service at {{origin}}. {{brand}} is free software under the Apache License 2.0. Anyone who runs their own instance is the controller for that instance and must adapt this notice.
@@ -26,14 +32,14 @@ This notice applies to the {{brand}} service at {{origin}}. {{brand}} is free so
 
 - We process your data to send data protection requests to data brokers on your behalf and to keep the service secure.
 - This website has no analytics, no tracking and no advertising, and we do not sell your data.
-- Your profile, your authorisation and the replies from data brokers are stored encrypted with a key that belongs to you alone.
-- You can export or delete all your data at any time.
+- Your profile, your authorisation and the replies from data brokers are encrypted with a data key that is used only for your account. A few details stay readable so that the service can work, for example your country and which brokers your cases concern (see section 11).
+- You can export your data and delete your account at any time.
 
 ## 3. Visiting the website
 
 This website uses no analytics, no tracking, no advertising and no third-party scripts or fonts. We host the fonts ourselves.
 
-**Session cookie.** The only cookie is the session cookie that we set after you sign in. It keeps you signed in and is marked HttpOnly, so scripts on the page cannot read it. It holds a session token, of which we keep only a digest. Storing and reading this cookie is strictly necessary to provide the service you request, so it does not require your consent (Section 25(2) No. 2 TDDDG). The related processing is based on Art. 6(1)(b) GDPR.
+**Session cookie.** The only cookie is the session cookie that we set when you sign in. While your second factor is pending, it is valid for at most 10 minutes; after that, for 14 days from sign-in. It is marked HttpOnly, so scripts on the page cannot read it. It holds a session token, of which we keep only a digest. Storing and reading it is strictly necessary to provide the sign-in to your account that you explicitly requested, so it does not require your consent (Section 25(2) No. 2 TDDDG). The related processing is based on Art. 6(1)(b) GDPR.
 
 **Access logs.** When you visit the website, your browser sends technical data such as your IP address, the page requested, the time and your browser's user agent. Our reverse proxy or our hosting provider may record this data in access logs. [Operator: Check which data your reverse proxy and your hosting provider log, and adjust this list.] These logs are used only to run the service securely and to detect and stop attacks. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is a secure and stable service. The application itself does not store IP addresses.
 
@@ -41,11 +47,11 @@ This website uses no analytics, no tracking, no advertising and no third-party s
 
 To provide your account, we process:
 
-- your e-mail address, stored encrypted, together with a keyed hash that we use to find your account when you sign in;
+- your e-mail address, stored encrypted, together with a keyed hash that we use to find your account when you sign in. We also add this address to your profile as a confirmed e-mail address and use it in requests to brokers that need an e-mail address (see sections 5 and 7);
 - your password, stored only as a scrypt hash and never in readable form;
 - your language setting;
 - if you turn on two-factor authentication: the secret for your authenticator app (TOTP), stored encrypted, and your recovery codes, stored only as hashes;
-- your sessions: a digest of the session token, a shortened version of your browser's user agent, and when the session started and was last used. A session ends after 14 days without use and after 30 days at the latest;
+- your sessions: a digest of the session token, a shortened version of your browser's user agent, and when the session started and was last used. A session ends 14 days after sign-in at the latest;
 - one-time codes that we send you by e-mail, for example to confirm an e-mail address. We store them only as hashes, and they expire after 15 minutes;
 - a security log of events in your account, without the content of your data.
 
@@ -57,7 +63,7 @@ You are not obliged to provide this data, but without an e-mail address and a pa
 
 Your profile holds the details that data brokers need to find you. You enter them once, and we use them for all your requests:
 
-- your full name and, optionally, alternate names such as former names;
+- your full name;
 - your country of residence;
 - optionally, your date of birth;
 - e-mail addresses, each confirmed with a code before we use it;
@@ -66,9 +72,9 @@ Your profile holds the details that data brokers need to find you. You enter the
 - optionally, links to listings that show your data;
 - optionally, the advertising IDs of your mobile devices.
 
-All profile data is encrypted with a data key that belongs to you alone (envelope encryption with AES-256-GCM). This data key is itself encrypted with a master key that is not stored in the database.
+Your name, your date of birth and your contact details are encrypted with a data key that is used only for your account (envelope encryption with AES-256-GCM). Our key service holds this data key and protects it with a master key that is not stored in the database. Your country of residence and whether you live in California are stored unencrypted, because we use them to select the brokers.
 
-We use your profile to prepare and send your requests. Each data broker receives only the details it needs to find you (see section 7). The legal basis is Art. 6(1)(b) GDPR.
+We use your profile to prepare and send your requests. Each data broker receives the details it states it needs to find you and, where it says they help, other details you entered (see section 7). The legal basis is Art. 6(1)(b) GDPR.
 
 We do not ask for special categories of personal data (Art. 9 GDPR), such as health data.
 
@@ -78,25 +84,39 @@ You are not obliged to provide these details, but without them we cannot send re
 
 So that we can act on your behalf, you sign an authorisation by typing your full name. We store:
 
-- the signed authorisation as an encrypted PDF. It contains your name, your country, the time of signing and a reference, but no contact details;
+- the signed authorisation as an encrypted PDF. It contains your name, your country of residence, the time of signing, a reference and our details as your agent, but none of your contact details;
 - the name you typed, the time of signing and the version of the authorisation text;
 - a SHA-256 hash of the document, which shows whether it has been changed.
 
 Each data broker receives the PDF with the request, as proof that we act on your behalf. The legal basis is Art. 6(1)(b) GDPR. Signing is voluntary, but without the authorisation we cannot send requests.
 
-You can revoke the authorisation at any time in the settings of your account. We then send no new requests. Requests that have already been sent cannot be recalled.
+You can revoke the authorisation at any time, in the settings of your account or by e-mail to {{operator.email}}. We then send no new requests, reminders or answers to questions, and we cancel letters that have not been sent yet. Requests that have already been sent cannot be recalled. Replies to them still reach us; we store and sort them as described in section 8 so that you can see the outcome. Your profile stays in your account until you delete it. If you only want a break, you can pause your requests in the settings instead: we then send nothing until you resume.
 
 ## 7. Requests to data brokers
 
-Based on your authorisation, we send the following to the data brokers in our catalog that concern your country of residence:
+Based on your authorisation, we write to the data brokers in our catalog that concern your country of residence. What we send depends on where you live:
 
-- a request for erasure (Art. 17 GDPR);
-- an objection to the use of your data for direct marketing (Art. 21 GDPR);
-- a request to name the recipients to whom your data has been disclosed (Art. 19 GDPR).
+- in the EU and the EEA: a request for erasure (Art. 17 GDPR), an objection to the use of your data for direct marketing (Art. 21 GDPR) and a request to name the recipients of your data (Art. 19 GDPR);
+- in the United Kingdom: the same requests under the UK GDPR;
+- in Switzerland: a request for erasure and an objection under the Swiss Federal Act on Data Protection;
+- in California: a request to delete your personal information and to stop selling or sharing it under the California Consumer Privacy Act (CCPA);
+- elsewhere: a request to delete your data and to stop selling it or using it for marketing, which the broker handles under the law that applies to it.
 
-Each broker receives only the details from your profile that it needs to find you, plus the authorisation PDF. We send the requests by e-mail. Each letter has its own reply address, so that replies are assigned to the right case.
+Each broker receives the details from your profile described in section 5, plus the authorisation PDF. We write in the broker's language where we have a letter in that language, otherwise in English. We send the requests by e-mail. Each letter has its own reply address, so that replies are assigned to the right case.
 
-If a broker does not reply within the statutory deadline (generally one month, Art. 12(3) GDPR), we send a reminder. We repeat the requests every 2, 3 or 6 months, as you choose.
+If a broker does not reply in time, we send a reminder: in the EU, the EEA and the United Kingdom after one month, or after the end of an extension the broker has told us about with reasons; in California after 45 days; elsewhere after 30 days. We repeat the requests every 2, 3 or 6 months, as you choose.
+
+Some brokers accept requests only through a form on their website or by post. We do not file requests with these brokers yet. Your account lists them separately and shows where you can send a request yourself.
+
+<!-- if assisted.filing -->
+Where a broker that accepts requests only through a form or by post also accepts authorised agents, a member of our team enters the details from your profile that the broker needs into its form, or puts them in a letter, and submits the request in your name as your agent, together with the authorisation where possible. We never submit a form as if we were you. The broker, and any service provider that runs its form, receives these details, and the broker's own privacy notice applies. Every time a team member opens your details for this purpose, it is logged. If a broker insists on something only you can provide, for example a copy of an identity document or a photo, we tell you, and you decide whether to give it to the broker yourself. We do not store identity documents.
+<!-- endif -->
+
+If you live in California, we act as your authorized agent under the CCPA. We use your personal information only to make and follow up your requests, to verify them and to prevent fraud, and we protect it with the measures described in section 11.
+
+<!-- if drop -->
+If you live in California, you can also ask all data brokers registered in California to delete your data with one request through the state's Delete Request and Opt-out Platform (DROP). You verify your residency there yourself. If you name us as your authorized agent in your DROP account, we help you with the request and check its status.
+<!-- endif -->
 
 Data brokers are separate controllers. They decide for themselves how they process your data and how they handle your request, and their own privacy notices apply.
 
@@ -104,15 +124,19 @@ The legal basis is Art. 6(1)(b) GDPR.
 
 ## 8. Replies from data brokers
 
-We receive the replies, store them encrypted and sort them automatically by fixed rules, for example as a confirmed erasure, a refusal or a request for an identity check. If a reply is unclear, a member of our team reads it and decides on the next step. Every such access is logged.
+We receive the replies, store them encrypted and sort them automatically by fixed rules (see section 17). If a reply cannot be sorted automatically, a member of our team reads it and sorts it or forwards it to you when a decision is needed. Every such access is logged.
 
-Replies can contain further personal data that a broker holds about you, for example which data it stored or to whom it disclosed it. The broker is the source of this data. If a reply contains special categories of personal data, we process them only to handle your case. [Operator: Confirm the legal basis for processing such data, for example Art. 9(2)(f) GDPR.]
+Replies can contain further personal data that a broker holds about you, for example which data it stored or to whom it disclosed it. The broker is the source of this data. If a reply contains special categories of personal data, for example health data, we process them only as part of that reply, to handle your request and document its outcome, and we delete them with the reply text after 180 days. The legal basis is Art. 9(2)(f) GDPR, because the processing is necessary to exercise your legal claims against the broker out of court. Replies can also name other people, for example the broker's staff; see section 19.
 
 The legal basis is Art. 6(1)(b) GDPR for handling the replies and Art. 6(1)(f) GDPR for logging access by our team (see section 11).
 
 ## 9. E-mails from us
 
-We send you the e-mails that the service needs, such as one-time codes and notices. We delete them from our system right after delivery. The legal basis is Art. 6(1)(b) GDPR.
+We send you the e-mails the service needs: confirmation codes and notices about your requests (Art. 6(1)(b) GDPR); security notices, for example after a password change or when someone tries to create an account with your address (Art. 6(1)(f) GDPR; our legitimate interest is protecting your account); and, after you delete your account, one confirmation of the deletion (Art. 6(1)(c) GDPR together with Art. 12(3) GDPR).
+
+**Weekly summary.** If the weekly summary is switched on in your settings, we send you an e-mail once a week, and only when something happened, with the number of new answers, sent requests, reminders and cases with our team. It contains no broker names and no reply texts. The legal basis is Art. 6(1)(b) GDPR. You can switch it off at any time in your settings. It is switched on when you create your account.
+
+We remove the content of these e-mails from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails. Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
 
 ## 10. When you contact us
 
@@ -120,63 +144,96 @@ If you write to us, for example at {{operator.email}}, we process your e-mail ad
 
 ## 11. Security and abuse prevention
 
-- **Rate limiting.** To protect the service against abuse, such as automated mass requests, the application limits repeated requests from the same IP address within a time window. It does not store the IP address, only a keyed hash of it, and deletes these entries after one day.
+- **Rate limiting.** To protect the service against abuse, the application counts repeated requests within a time window: per IP address, per e-mail address entered in the sign-up, sign-in and password forms, and per account for actions in your account. It does not store IP addresses or these e-mail addresses, only keyed hashes of them, and for actions in your account the internal account ID. It deletes these entries after one day.
 - **Security log.** The security log of your account (see section 4) helps us protect your account and detect and investigate misuse.
 - **Access by our team.** Every time a member of our team opens a reply, this is logged.
-- **Encryption.** Your profile, your authorisation and the replies are encrypted with your own data key. Passwords, recovery codes, one-time codes and session tokens are stored only as hashes or digests.
+<!-- if assisted.filing -->
+  Every time a member of our team opens the details of a request to file it through a form or by post, this is logged too.
+<!-- endif -->
+- **Encryption.** Your name, date of birth, contact details, your authorisation and the texts of letters and replies are encrypted with your account's data key. Our systems use it to write your requests, and our team can read a reply when it needs a person. Readable without this key are your country of residence, whether you live in California, which brokers your cases concern, their status, outcomes and dates, and the domains of senders and recipients. Replies we cannot assign to an account are encrypted with a key of our system. Passwords, recovery codes, one-time codes and session tokens are stored only as hashes or digests.
 
 The legal basis for rate limiting, the security log and the logging of team access is Art. 6(1)(f) GDPR. Our legitimate interests are a secure and available service and the prevention and investigation of misuse.
 
 ## 12. Recipients
 
-- **Hosting provider:** {{hosting.provider}} hosts the application and its database on our behalf.
-- **E-mail delivery provider:** {{mail.provider}} delivers our e-mails on our behalf.
-- **Data brokers** receive the requests described in section 7.
+- **Hosting provider:** {{hosting.provider}} ({{hosting.location}}) hosts the application and its database on our behalf.
+<!-- if backup.provider -->
+- **Backups:** {{backup.provider}} ({{backup.location}}) stores our encrypted backups on our behalf.
+<!-- endif -->
+- **E-mail delivery provider:** {{mail.provider}} ({{mail.location}}) delivers our e-mails on our behalf.
+- **Receiving replies:** {{inbound.provider}} ({{inbound.location}}) receives the replies of data brokers on our behalf.
+- **Data brokers:** before and after you sign, your account lists by name and with their country the brokers that receive your requests; our public data broker directory lists all of them. Each receives only the details described in section 7.
 
-The hosting provider and the e-mail delivery provider act as our processors (Art. 28 GDPR) and process data only on our instructions. [Operator: Verify that you have a data processing agreement under Art. 28 GDPR with both providers. Check how long your e-mail provider keeps messages and delivery logs, and add whether it also receives incoming e-mails such as broker replies.]
+These service providers act as our processors (Art. 28 GDPR) and process data only on our instructions.
+
+<!-- if billing -->
+**Payment provider:** if you choose a paid plan, {{payment.provider}} handles the payment; section 20 explains which data it receives and in which role.
+<!-- endif -->
 
 We do not sell your data and do not use it for advertising.
 
-## 13. Transfers to third countries
+## 13. Transfers to countries outside the EU and the EEA
 
-Apart from requests to data brokers, the application itself does not transfer personal data to countries outside the European Union (EU) and the European Economic Area (EEA). Whether data is processed outside the EU/EEA depends on the hosting and e-mail providers we use. [Operator: State where your hosting provider and your e-mail provider process data. If this happens outside the EU/EEA, name the adequacy decision or the appropriate safeguards, for example standard contractual clauses under Art. 46(2)(c) GDPR, and how users can obtain a copy.]
+**Our service providers** process your data in the countries named in section 12.
+<!-- if providers.transferBasis -->
+For providers outside the EU and the EEA, the transfer is based on {{providers.transferBasis}}. You can ask us for a copy of the safeguards at {{operator.email}}.
+<!-- endif -->
 
-If a data broker that concerns your country is based outside the EU/EEA, your request and the details it contains are transferred to that country. [Operator: Check whether the catalog contains such brokers and name the legal basis for these transfers, for example an adequacy decision or Art. 49(1)(b) GDPR.]
+**Requests to data brokers.** Some data brokers that concern your country are based outside the EU and the EEA. When we send a request to such a broker, the details in that request and the authorisation PDF are transferred to that country, again in every repeat round. Before you sign, your account shows the country of every broker, and you can leave out any broker.
+
+- United Kingdom: adequacy decision of the European Commission, Implementing Decision (EU) 2021/1772 as renewed by Implementing Decision (EU) 2025/2574.
+- Switzerland: adequacy decision 2000/518/EC.
+- Canada: adequacy decision 2002/2/EC, for brokers subject to the Canadian Personal Information Protection and Electronic Documents Act.
+- Israel: adequacy decision 2011/61/EU.
+- United States: adequacy decision (EU) 2023/1795 (EU-US Data Privacy Framework), only for brokers on the Data Privacy Framework List, which we mark in the directory.
+- All other countries, and US brokers that are not on that list: there is no adequacy decision and there are no appropriate safeguards. We send requests to these brokers only if you explicitly agree during setup (Art. 49(1)(a) GDPR). The possible risks are: the law there may not give you rights comparable to the GDPR, there may be no independent data protection authority you can turn to, and public authorities there may be able to access the data. You can withdraw this consent at any time in your settings. From then on, we send no new requests to these brokers.
+
+The Commission lists its adequacy decisions at https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en.
 
 ## 14. How long we keep data
 
 - Rate-limit entries: one day.
-- Expired sessions and one-time codes: deleted promptly.
-- Account e-mails with codes and notices: deleted right after delivery.
-- Texts of the letters we send: removed 400 days after creation.
+- Sign-ups that are never confirmed: deleted after 7 days. E-mail addresses you add but never confirm: deleted after 30 days.
+- Sessions: deleted when they expire. One-time codes: deleted one day after they expire.
+- Account e-mails: their content is removed from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails. Our e-mail provider keeps delivery records for {{retention.mailProviderDays}} days.
+- Texts of the letters we send: removed 400 days after they were written.
 - Texts of replies: removed 180 days after receipt.
+- Copies of incoming e-mails at the provider that receives them for us: deleted immediately after we have stored them.
 - Dates, statuses and hashes of letters and replies: kept as the history of your case for as long as your account exists.
-- Incoming e-mails that cannot be assigned to a case: deleted after 30 days.
-- Access logs of the reverse proxy or hosting provider: [Operator: Add the retention period.]
-- Messages you send us: [Operator: Add the retention period.]
-- All other account and profile data, including the authorisation and the security log: for as long as your account exists.
+- E-mails to our reply addresses that we cannot assign to a case, including replies that reach us after you deleted your account: deleted completely after 30 days.
+- Security log: each entry is deleted {{retention.securityLogMonths}} months after the event.
+- Technical logs of our servers: {{retention.serverLogDays}} days. They contain no profile data but may contain your account ID.
+- Access logs of the reverse proxy or hosting provider: {{retention.accessLogDays}} days.
+- Messages you send us: {{retention.supportMonths}} months after the matter is closed.
+- Backups: {{retention.backupDays}} days. The keys for your data are backed up separately and only for {{retention.keyBackupDays}} days.
+- All other account and profile data, including the authorisation: for as long as your account exists.
 
-When you delete your account, we delete all account and profile data and destroy your data key immediately. Any remaining encrypted copies can then no longer be read. Requests that have already been sent stay with the recipients, who must handle them under the law.
+When you delete your account, we delete all account and profile data and your data key at once. Encrypted copies in our backups are deleted after {{retention.backupDays}} days at the latest and can no longer be read once the backup of the keys has expired after {{retention.keyBackupDays}} days. Requests that have already been sent stay with the recipients, who must handle them under the law.
 
-[Operator: Check whether statutory retention obligations, for example under commercial or tax law, apply to any of this data, and add them here.]
+<!-- if billing -->
+Invoices and accounting records are kept for the statutory periods described in section 20, also after you delete your account.
+<!-- endif -->
 
 ## 15. Legal bases at a glance
 
-- **Art. 6(1)(b) GDPR:** everything needed to provide the service you asked for, including your account, your profile, the authorisation, the requests and the replies.
-- **Art. 6(1)(c) GDPR:** processing that a legal obligation requires, for example answering requests under data protection law.
-- **Art. 6(1)(f) GDPR:** access logs, rate limiting, the security log, the logging of team access and messages that do not concern your account. Our legitimate interests are a secure and available service, the prevention and investigation of misuse, and answering messages.
+- **Art. 6(1)(b) GDPR:** everything needed to provide the service you asked for, including your account, your profile, the authorisation, the requests, the replies and the weekly summary.
+- **Art. 6(1)(c) GDPR:** processing that a legal obligation requires, for example answering requests under data protection law, the confirmation after you delete your account and keeping accounting records.
+- **Art. 6(1)(f) GDPR:** access logs, rate limiting, the security log, security notices, the logging of team access, messages that do not concern your account and data about other people in broker replies (section 19). Our legitimate interests are a secure and available service, the prevention and investigation of misuse, answering messages, and handling and documenting our users' requests.
+- **Art. 9(2)(f) GDPR:** special categories of personal data that a broker reply may contain (section 8).
+- **Art. 49(1)(a) GDPR:** requests to brokers in countries without an adequacy decision, if you explicitly agreed (section 13).
 
 ## 16. Your rights
 
 You have the following rights:
 
-- **Access** (Art. 15 GDPR): you can export all your data as a JSON file in your account at any time.
+- **Access** (Art. 15 GDPR): in your account you can export your profile, your requests and replies and your security log as a JSON file, and download your authorisation as a PDF. For a complete copy of all your data, including data not in the export, and for the further information under Art. 15 GDPR, write to {{operator.email}}.
 - **Rectification** (Art. 16 GDPR): you can correct your details in your account.
 - **Erasure** (Art. 17 GDPR): you can delete your account at any time.
 - **Restriction of processing** (Art. 18 GDPR).
 - **Data portability** (Art. 20 GDPR): the JSON export also serves this purpose.
 - **Objection** (Art. 21 GDPR): see below.
-- **Revoking the authorisation** at any time, which stops new requests.
+- **Revoking the authorisation** at any time, in your settings or by e-mail; this stops new requests (section 6).
+- **Withdrawing consent** (Art. 7(3) GDPR): you can withdraw a consent at any time with effect for the future. Requests already sent are not affected.
 
 To exercise your rights, write to {{operator.email}}.
 
@@ -186,12 +243,22 @@ Where we process your data based on Art. 6(1)(f) GDPR, you can object at any tim
 
 ### Right to lodge a complaint
 
-You can lodge a complaint with a data protection supervisory authority, in particular in the EU member state of your habitual residence, your place of work or the place of the alleged infringement (Art. 77 GDPR). [Operator: Name the supervisory authority that is competent for you, for example the data protection authority of the German federal state where you are based.]
+You can lodge a complaint with a data protection supervisory authority, in particular in the EU member state of your habitual residence, your place of work or the place of the alleged infringement (Art. 77 GDPR). The authority responsible for us is {{authority.name}}, {{authority.address}}, {{authority.website}}. If you live in the United Kingdom, you can also complain to the Information Commission (ico.org.uk), which usually asks you to complain to us first. If you live in Switzerland, you can contact the Federal Data Protection and Information Commissioner (edoeb.admin.ch).
 
-## 17. No automated decisions
+## 17. Automatic sorting of replies
 
-We do not use automated decision-making, including profiling, within the meaning of Art. 22 GDPR. The automatic sorting of broker replies only assigns each reply to a category so that your case can move on. It makes no decision about you that has legal effects on you or affects you in a similarly significant way. Unclear replies are checked by a person.
+We sort broker replies automatically using fixed text rules in seven languages. No learning model and no external service is involved. If a rule matches with high certainty, your case moves on without a person: a confirmed deletion, a no-data answer or a block-list entry closes the case until the next round; a first question about your identity is answered automatically with a standard letter that points to your authorisation, asks the broker to name its specific doubt and offers that you confirm the authorisation directly. A refusal is recorded as refused. Unclear replies, repeated identity demands, form requests and bounced e-mails go to our team, which sorts them or forwards them to you. In our view this is not a decision within the meaning of Art. 22 GDPR, because it does not evaluate you and has no legal effect on you. If you think a reply was sorted wrongly, write to us, and a person will check it and reopen the case if needed.
 
 ## 18. Changes to this notice
 
-We update this notice when the service or the law changes. The current version is always available on this page.
+We update this notice when the service or the law changes. We tell you about material changes by e-mail before they take effect. The date of the current version is shown at the top of this page.
+
+## 19. Information for broker staff and other people
+
+When we correspond with a data broker, we process the names, e-mail addresses, positions and messages of the broker's staff who write to us, and data about other people a reply names, for example recipients the broker lists or people copied in. We use these data only to handle our user's request, to document the outcome and to show the reply to the person the request concerns. The legal basis is Art. 6(1)(f) GDPR: our legitimate interest, and our user's, is to exercise and document the user's data protection rights. The source is the broker's reply. We delete the text of replies 180 days after receipt. E-mails to our reply addresses that we cannot assign are deleted after 30 days. If you received a confirmation code from us without asking for one, someone entered your address; we delete unconfirmed addresses after 30 days. You have the rights described in section 16, including the right to object.
+
+<!-- if billing -->
+## 20. Payments
+
+If you choose a paid plan, we process your name, billing address, e-mail address, your plan, invoices and payment status. Payments are handled by {{payment.provider}}, which receives the data it needs to collect the payment [as our processor / as an independent controller under its own privacy notice]. We do not see your full card or account details. The legal basis is Art. 6(1)(b) GDPR. For keeping invoices and accounting records, it is Art. 6(1)(c) GDPR together with Section 147 of the German Fiscal Code (AO) and Section 257 of the German Commercial Code (HGB): we keep booking records such as invoices for 8 years and business letters for 6 years, counted from the end of the calendar year in which they were created. These records stay for that time even if you delete your account; they contain no profile data.
+<!-- endif -->

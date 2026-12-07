@@ -39,13 +39,20 @@ const de: Record<AccountMailKind, Builder> = {
     compact: true,
     courier: true,
     blocks: [
-      { type: 'paragraph', text: `Hallo, dein Bestätigungscode für ${brand} lautet:` },
+      {
+        type: 'paragraph',
+        text: `Hallo, wir haben deine Registrierung bei ${brand} erhalten. Dein Bestätigungscode lautet:`,
+      },
       { type: 'code', code, label: 'Dein Code · 15 Minuten gültig' },
+      {
+        type: 'paragraph',
+        text: 'Der Code ist 15 Minuten gültig. Mit der Eingabe des Codes ist dein Konto eingerichtet und der Vertrag geschlossen.',
+      },
       { type: 'note', text: 'Teile diesen Code mit niemandem, auch nicht mit unserem Team.' },
       {
         type: 'paragraph',
         tone: 'muted',
-        text: 'Wenn du kein Konto angelegt hast, kannst du diese E-Mail ignorieren. Ohne den Code wird deine Adresse nicht bestätigt.',
+        text: 'Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren. Ohne den Code wird deine Adresse nicht bestätigt.',
       },
     ],
     reason: `Du bekommst diese E-Mail, weil diese Adresse für ein Konto bei ${brand} angegeben wurde.`,
@@ -142,16 +149,19 @@ const de: Record<AccountMailKind, Builder> = {
   }),
   deleted: ({ brand }) => ({
     subject: 'Dein Konto wurde gelöscht',
-    preheader: 'Dein Konto und alle gespeicherten Daten sind gelöscht.',
+    preheader: 'Dein Konto und deine gespeicherten Daten sind gelöscht.',
     eyebrow: 'Konto gelöscht',
     headline: 'Dein Konto',
     highlight: 'ist gelöscht.',
     courier: true,
     blocks: [
-      { type: 'paragraph', text: `Hallo, dein Konto bei ${brand} und alle gespeicherten Daten wurden gelöscht.` },
       {
         type: 'paragraph',
-        text: 'Anträge, die schon verschickt wurden, bearbeiten die Broker trotzdem weiter.',
+        text: `Hallo, dein Konto bei ${brand} und deine gespeicherten Daten wurden gelöscht. Kopien in unseren Datensicherungen folgen innerhalb der Frist aus unseren Datenschutzhinweisen.`,
+      },
+      {
+        type: 'paragraph',
+        text: 'Anträge, die schon verschickt wurden, bearbeiten die Broker trotzdem weiter. Antworten, die uns jetzt noch erreichen, können wir dir nicht mehr zuordnen. Wir löschen sie nach 30 Tagen.',
       },
       { type: 'paragraph', text: `Danke, dass du ${brand} genutzt hast.` },
     ],
@@ -169,13 +179,17 @@ const en: Record<AccountMailKind, Builder> = {
     compact: true,
     courier: true,
     blocks: [
-      { type: 'paragraph', text: `Hello, here is your confirmation code for ${brand}:` },
+      { type: 'paragraph', text: `Hello, we have received your sign-up for ${brand}. Your confirmation code is:` },
       { type: 'code', code, label: 'Your code · Valid for 15 minutes' },
+      {
+        type: 'paragraph',
+        text: 'The code is valid for 15 minutes. When you enter it, your account is set up and the contract is concluded.',
+      },
       { type: 'note', text: 'Don’t share this code with anyone, not even our team.' },
       {
         type: 'paragraph',
         tone: 'muted',
-        text: 'If you didn’t create an account, you can ignore this e-mail. Without the code, your address won’t be confirmed.',
+        text: 'If you didn’t sign up, you can ignore this e-mail. Without the code, your address won’t be confirmed.',
       },
     ],
     reason: `You’re getting this e-mail because this address was entered to create a ${brand} account.`,
@@ -272,14 +286,20 @@ const en: Record<AccountMailKind, Builder> = {
   }),
   deleted: ({ brand }) => ({
     subject: 'Your account was deleted',
-    preheader: 'Your account and all stored data are deleted.',
+    preheader: 'Your account and your stored data are deleted.',
     eyebrow: 'Account deleted',
     headline: 'Your account',
     highlight: 'is deleted.',
     courier: true,
     blocks: [
-      { type: 'paragraph', text: `Hello, your ${brand} account and all stored data have been deleted.` },
-      { type: 'paragraph', text: 'Brokers still have to process the requests that were already sent.' },
+      {
+        type: 'paragraph',
+        text: `Hello, your ${brand} account and your stored data have been deleted. Copies in our backups follow within the period stated in our privacy notice.`,
+      },
+      {
+        type: 'paragraph',
+        text: 'Brokers still have to process the requests that were already sent. We can no longer assign replies that reach us from now on, so we delete them after 30 days.',
+      },
       { type: 'paragraph', text: `Thank you for using ${brand}.` },
     ],
     reason: `You’re getting this e-mail because you deleted your ${brand} account.`,

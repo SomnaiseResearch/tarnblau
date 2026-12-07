@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { LanguageSwitch } from '@/components/site/language-switch';
+import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -82,6 +83,7 @@ function Account({ email, onSignOut }: { email?: string; onSignOut: () => void }
           <LogOutIcon /> {t('signOut')}
         </Button>
       </div>
+      <LegalLinks className="leading-relaxed" />
     </div>
   );
 }

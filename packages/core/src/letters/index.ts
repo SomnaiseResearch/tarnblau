@@ -87,7 +87,15 @@ export function composeLetter(
 ): Letter {
   const { texts, language: textLanguage } = textsFor(jurisdiction, language);
   const part = kind === 'request' ? texts.request : kind === 'followup' ? texts.followup : texts.identity;
-  const contact = [context.agent.address, context.agent.email, context.agent.website].filter(Boolean).join('\n');
+  // Broker staff who read the letter find our privacy notice, in German for German letters, in English otherwise.
+  const privacy = context.agent.origin
+    ? language === 'de'
+      ? `Datenschutzhinweise: ${context.agent.origin}/de/datenschutz`
+      : `Privacy notice: ${context.agent.origin}/en/privacy`
+    : null;
+  const contact = [context.agent.address, context.agent.email, context.agent.website, context.agent.legalLine, privacy]
+    .filter(Boolean)
+    .join('\n');
   const values = {
     name: context.subjectName,
     broker: context.brokerName,
