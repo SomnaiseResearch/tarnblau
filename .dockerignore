@@ -10,3 +10,5 @@
 secrets
 docs/assets
 **/target
+# The hosted edition keeps its server tooling in cloud/; it is not part of any image.
+cloud
