@@ -8,7 +8,7 @@ description = "Key custody service for Forget Me: holds the key encryption keys 
 publish = false
 
 [dependencies]
-aes-gcm = { version = "0.10", features = ["zeroize"] }
+aes-gcm = { version = "0.11", features = ["zeroize"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
