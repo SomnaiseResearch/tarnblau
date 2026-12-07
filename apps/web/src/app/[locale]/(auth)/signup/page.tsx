@@ -20,7 +20,12 @@ export async function generateMetadata({ params }: PageProps<'/[locale]'>): Prom
   });
 }
 
-export default async function Page({ params }: PageProps<'/[locale]'>) {
+/**
+ * The form while public sign-up is open. A private instance keeps the closed notice and shows the form only behind
+ * its invitation link (`?invite`); the API then accepts only the addresses on TB_SIGNUP_ALLOWLIST.
+ */
+export default async function Page({ params, searchParams }: PageProps<'/[locale]'>) {
   setRequestLocale((await params).locale as Locale);
-  return signupOpen() ? <SignupForm brand={site.brand} /> : <SignupClosed brand={site.brand} />;
+  const invited = (await searchParams).invite !== undefined;
+  return signupOpen() || invited ? <SignupForm brand={site.brand} /> : <SignupClosed brand={site.brand} />;
 }

@@ -16,6 +16,7 @@ import {
   addIdentifier,
   digestUnsubscribeUrl,
   encryptContent,
+  findUserByEmail,
   type InboundContent,
   memoryLogger,
   messageContent,
@@ -121,6 +122,49 @@ async function signedIn(email: string) {
   expect(result.body).toEqual({ status: 'signed-in' });
   return client;
 }
+
+describe('sign-up on a private instance', () => {
+  function privateApp(allowlist: string[]) {
+    const config = { ...t.config, TB_PUBLIC_SIGNUP: '0' as const, TB_SIGNUP_ALLOWLIST: new Set(allowlist) };
+    const instance = createApp({
+      db: t.db,
+      vault: t.vault,
+      config,
+      logger: memoryLogger(),
+      catalog,
+      brokerById,
+      now: () => clock,
+      trustProxy: true,
+    });
+    return (email: string, password = 'lange sichere passphrase') =>
+      instance.request('/api/auth/signup', {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json', 'x-forwarded-for': `198.51.100.${ip++}` },
+        body: JSON.stringify({ ...consent, email, password, locale: 'de' }),
+      });
+  }
+
+  it('is closed without an allowlist', async () => {
+    expect((await privateApp([])('erika.privat@example.org')).status).toBe(403);
+  });
+
+  it('accepts only listed addresses and answers everyone else alike', async () => {
+    // The allowlist arrives normalised from loadConfig; the typed address may differ in case.
+    const signup = privateApp(['eingeladen@example.org']);
+    const invited = await signup('Eingeladen@Example.org');
+    expect(invited.status).toBe(202);
+    expect(await findUserByEmail(t.db, t.vault, 'eingeladen@example.org')).not.toBeNull();
+    expect((await lastMail()).to).toEqual(['eingeladen@example.org']);
+
+    const stranger = await signup('fremd@example.org');
+    expect(stranger.status).toBe(202);
+    expect(await stranger.json()).toEqual({ status: 'verification-sent' });
+    expect(await findUserByEmail(t.db, t.vault, 'fremd@example.org')).toBeNull();
+    expect((await lastMail()).to).toEqual(['eingeladen@example.org']);
+    // A weak password is refused for listed and unlisted addresses alike.
+    expect((await signup('fremd@example.org', '12345678')).status).toBe(422);
+  });
+});
 
 describe('sign-up and sign-in', () => {
   it('verifies the address with a code and starts a session', async () => {

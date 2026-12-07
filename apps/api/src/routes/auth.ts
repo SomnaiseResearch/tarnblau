@@ -13,6 +13,7 @@ import {
   issueCode,
   loadProfile,
   MFA_STAGE_MS,
+  mayCreateAccount,
   publicSignup,
   SESSION_IDLE_MS,
   useRecoveryCode,
@@ -53,7 +54,8 @@ async function startSession(c: Context<ApiEnv>, user: typeof users.$inferSelect)
 export const authRoutes = new Hono<ApiEnv>()
   .post('/signup', async (c) => {
     const { config: settings } = c.get('deps');
-    if (!publicSignup(settings)) throw new ApiError(403, 'signup-closed');
+    // A private instance closes public sign-up and may list the addresses that can still join.
+    if (!publicSignup(settings) && settings.TB_SIGNUP_ALLOWLIST.size === 0) throw new ApiError(403, 'signup-closed');
     const input = await body(
       c,
       z.object({ email, password, locale, acceptTerms: z.literal(true), adult: z.literal(true) }),
@@ -62,6 +64,8 @@ export const authRoutes = new Hono<ApiEnv>()
     await limit(c, 'signup-email', emailKey(c, input.email), 3, 3600);
     const problem = passwordProblem(input.password, [input.email.split('@')[0] ?? '']);
     if (problem) throw new ApiError(422, `password-${problem}`);
+    // Any other address gets the usual answer and no mail, so the list cannot be probed.
+    if (!mayCreateAccount(settings, input.email)) return c.json({ status: 'verification-sent' }, 202);
     const { db, vault, config } = c.get('deps');
     try {
       const user = await createUser(db, vault, {

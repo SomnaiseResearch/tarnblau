@@ -17,6 +17,7 @@ import {
   loadConfig,
   loadSubject,
   mailSettings,
+  mayCreateAccount,
   messageContent,
   type OutboundContent,
   publicSignup,
@@ -253,6 +254,19 @@ describe('configuration', () => {
     expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: '1' })).toBe(true);
     expect(publicSignup({ TB_ENV: 'development', TB_PUBLIC_SIGNUP: undefined })).toBe(true);
     expect(publicSignup({ TB_ENV: 'test', TB_PUBLIC_SIGNUP: '0' })).toBe(false);
+  });
+
+  it('lets only listed addresses sign up while public sign-up is closed', () => {
+    const closed = loadConfig({
+      TB_ENV: 'test',
+      TB_PUBLIC_SIGNUP: '0',
+      TB_SIGNUP_ALLOWLIST: ' Erika@Example.org , mika@example.org,',
+    });
+    expect([...closed.TB_SIGNUP_ALLOWLIST]).toEqual(['erika@example.org', 'mika@example.org']);
+    expect(mayCreateAccount(closed, ' ERIKA@example.org')).toBe(true);
+    expect(mayCreateAccount(closed, 'someone@example.org')).toBe(false);
+    expect(mayCreateAccount({ ...closed, TB_PUBLIC_SIGNUP: '1' }, 'someone@example.org')).toBe(true);
+    expect(loadConfig({ TB_ENV: 'test' }).TB_SIGNUP_ALLOWLIST.size).toBe(0);
   });
 });
 

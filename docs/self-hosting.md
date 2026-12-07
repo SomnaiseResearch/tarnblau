@@ -102,7 +102,10 @@ following, and have a lawyer review the result:
   as a micro-enterprise, and complete the accessibility statement with the result of an accessibility check.
 - **Legal services.** If you file requests for people other than yourself, your family, neighbours or people close to
   you, this can be a legal service under the German Legal Services Act (RDG). Have this checked first. Until then,
-  public sign-up stays closed in production; `TB_PUBLIC_SIGNUP=1` opens it.
+  public sign-up stays closed in production; `TB_PUBLIC_SIGNUP=1` opens it. For a private instance, list the
+  addresses that may still join in `TB_SIGNUP_ALLOWLIST` and send them the invitation link `/de/registrieren?invite`
+  (`/en/signup?invite`); the public sign-up page keeps saying that sign-up is closed, and any other address gets the
+  usual answer but no account and no mail. Empty the list once everybody has joined.
 - **Changes to the terms.** The terms promise an e-mail at least six weeks before a change takes effect and, for
   changes that need consent, a question at the next sign-in. Send that e-mail yourself; the consent question is not
   built yet, so change the terms only in ways that do not need consent until it is. The accepted version is stored

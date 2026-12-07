@@ -30,6 +30,19 @@ const schema = z
       .transform((v) => v === '1'),
     // Public sign-up. Off in production unless set: it may be a legal service under the RDG (docs/self-hosting.md).
     TB_PUBLIC_SIGNUP: z.enum(['0', '1']).optional(),
+    // Addresses that may still sign up while public sign-up is closed (a private instance), separated by commas.
+    TB_SIGNUP_ALLOWLIST: z
+      .string()
+      .optional()
+      .transform(
+        (value) =>
+          new Set(
+            (value ?? '')
+              .split(',')
+              .map((address) => address.trim().toLowerCase())
+              .filter(Boolean),
+          ),
+      ),
     // Months after which entries of the security log (audit_events) are deleted; the privacy notice states it.
     TB_RETENTION_SECURITY_LOG_MONTHS: z.coerce.number().int().min(1).max(120).default(12),
   })
@@ -57,6 +70,17 @@ export type Config = z.infer<typeof schema>;
 /** Whether anybody may create an account: on by default outside production, off in production unless enabled. */
 export function publicSignup(config: Pick<Config, 'TB_ENV' | 'TB_PUBLIC_SIGNUP'>): boolean {
   return config.TB_PUBLIC_SIGNUP ? config.TB_PUBLIC_SIGNUP === '1' : config.TB_ENV !== 'production';
+}
+
+/**
+ * Whether this address may create an account: anybody while sign-up is public, otherwise only the addresses on
+ * TB_SIGNUP_ALLOWLIST.
+ */
+export function mayCreateAccount(
+  config: Pick<Config, 'TB_ENV' | 'TB_PUBLIC_SIGNUP' | 'TB_SIGNUP_ALLOWLIST'>,
+  email: string,
+): boolean {
+  return publicSignup(config) || config.TB_SIGNUP_ALLOWLIST.has(email.trim().toLowerCase());
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
