@@ -20,6 +20,10 @@ const filters: Record<string, (item: CaseListItem) => boolean> = {
   team: (item) => item.status === 'action-needed' || item.status === 'failed',
 };
 
+/** Columns of the list header and of every row: the status column stays wide enough for the longest badge. */
+const columns =
+  'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_1.5rem]';
+
 /** All cases of the person with status filters. */
 export function Requests() {
   const t = useTranslations('app');
@@ -41,8 +45,10 @@ export function Requests() {
       {!data ? (
         <Skeleton className="h-96 w-full" />
       ) : list.length ? (
-        <div className="overflow-hidden rounded-xl border bg-card">
-          <div className="hidden grid-cols-[1.6fr_1fr_0.8fr_24px] gap-4 border-b bg-muted/50 px-5 py-3 text-xs font-medium text-muted-foreground md:grid">
+        <div className="overflow-clip rounded-xl border bg-card">
+          <div
+            className={`sticky top-14 z-10 hidden gap-4 border-b bg-muted px-5 py-3 text-xs font-medium text-muted-foreground md:grid lg:top-0 ${columns}`}
+          >
             <span>{t('colBroker')}</span>
             <span>{t('colStatus')}</span>
             <span>{t('colUpdated')}</span>
@@ -53,7 +59,7 @@ export function Requests() {
               <li key={item.id}>
                 <Link
                   href={{ pathname: '/app/requests/[id]', params: { id: item.id } }}
-                  className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/40 md:grid-cols-[1.6fr_1fr_0.8fr_24px] md:gap-4"
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40 md:gap-4 ${columns}`}
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{item.brokerName}</span>

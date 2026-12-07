@@ -69,43 +69,45 @@ export function RequestDetail({ id }: { id: string }) {
   const { data } = useSWR<Detail>(`/api/dashboard/cases/${id}`, fetcher, { refreshInterval: 30_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-3">
         <Link href="/app/requests">
           <ArrowLeftIcon /> {t('requests')}
         </Link>
       </Button>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-2xl font-semibold">{data.broker?.name ?? data.case.id}</h1>
-          {data.broker ? <p className="mt-1 max-w-2xl text-muted-foreground">{data.broker.summary[locale]}</p> : null}
+          <CaseBadge status={data.case.status} outcome={data.case.outcome} className="text-sm" />
         </div>
-        <CaseBadge status={data.case.status} outcome={data.case.outcome} className="text-sm" />
+        {data.broker ? <p className="max-w-3xl text-muted-foreground">{data.broker.summary[locale]}</p> : null}
+        {data.broker ? (
+          <Link
+            href={{ pathname: '/data-brokers/[id]', params: { id: data.broker.id } }}
+            className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+          >
+            {t('brokerPage')} <ExternalLinkIcon className="size-3.5" />
+          </Link>
+        ) : null}
       </header>
-      {data.broker ? (
-        <Link
-          href={{ pathname: '/data-brokers/[id]', params: { id: data.broker.id } }}
-          className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-        >
-          {t('brokerPage')} <ExternalLinkIcon className="size-3.5" />
-        </Link>
-      ) : null}
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section>
           <h2 className="mb-4 font-semibold">{t('timeline')}</h2>
-          <ol className="relative space-y-5 border-l pl-6">
-            {data.events.map((event) => (
-              <li key={event.id} className="relative">
-                <span className="absolute -left-[29px] top-0.5 grid size-4 place-items-center bg-background text-primary">
-                  <PixelIcon name="chevron" size={10} />
-                </span>
-                <p className="text-sm font-medium">
-                  {events.has(eventKey(event.type)) ? events(eventKey(event.type)) : event.type}
-                </p>
-                <time className="text-xs text-muted-foreground">{formatDateTime(event.createdAt, locale, true)}</time>
-              </li>
-            ))}
-          </ol>
+          <div className="rounded-xl border bg-card p-5 xl:p-6">
+            <ol className="relative space-y-5 border-l pl-6">
+              {data.events.map((event) => (
+                <li key={event.id} className="relative">
+                  <span className="absolute -left-[29px] top-0.5 grid size-4 place-items-center bg-card text-primary">
+                    <PixelIcon name="chevron" size={10} />
+                  </span>
+                  <p className="text-sm font-medium">
+                    {events.has(eventKey(event.type)) ? events(eventKey(event.type)) : event.type}
+                  </p>
+                  <time className="text-xs text-muted-foreground">{formatDateTime(event.createdAt, locale, true)}</time>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
         <section>
           <h2 className="mb-4 font-semibold">{t('letters')}</h2>

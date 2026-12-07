@@ -31,22 +31,24 @@ export function MyData() {
   }, [data, values]);
   if (!data || !values) return <Skeleton className="h-96 w-full" />;
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{t('data')}</h1>
-      <section className="rounded-xl border bg-card p-6">
-        <About
-          values={values}
-          setValues={setValues}
-          submitLabel={o('save')}
-          onNext={() => {
-            toast(s('saved'));
-            void mutate();
-          }}
-        />
-      </section>
-      <section className="rounded-xl border bg-card p-6">
-        <Details />
-      </section>
+      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] 2xl:gap-8">
+        <section className="rounded-xl border bg-card p-6">
+          <About
+            values={values}
+            setValues={setValues}
+            submitLabel={o('save')}
+            onNext={() => {
+              toast(s('saved'));
+              void mutate();
+            }}
+          />
+        </section>
+        <section className="rounded-xl border bg-card p-6">
+          <Details />
+        </section>
+      </div>
     </div>
   );
 }
