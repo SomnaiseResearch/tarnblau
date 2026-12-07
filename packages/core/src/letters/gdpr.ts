@@ -40,11 +40,13 @@ On behalf of {name} we request that you:
 3. inform every recipient to whom you have disclosed their personal data of the erasure, and tell us who these recipients are (Article 19 GDPR);
 4. confirm to us in writing once you have done so.
 
+Where you have made their personal data public, please also take reasonable steps to inform other controllers that process it, including search engine providers, of this erasure request (Article 17(2) GDPR).
+
 To help you find their records, these are the details we can share:
 
 {identifiers}
 
-Please use these details only to handle this request. Under Article 12(3) GDPR you must respond within one month of receiving it.
+Please use these details only to handle this request. Under Article 12(3) GDPR you must respond without undue delay and in any event within one month of receiving it.
 
 Please reply to this e-mail and keep the reference {ref} in the subject line. Replies reach us directly.`,
     },
@@ -54,7 +56,7 @@ Please reply to this e-mail and keep the reference {ref} in the subject line. Re
 
 On {date} we sent you a request on behalf of {name} to erase their personal data and to stop using it for direct marketing (Articles 17 and 21 GDPR). The signed authorisation is attached again.
 
-The one-month deadline of Article 12(3) GDPR has passed and we have not received a final answer. Please complete the request and confirm it to us within 14 days.
+The one-month period under Article 12(3) GDPR has ended. You have not informed us of an extension with reasons (Article 12(3), second and third sentences, GDPR) or of the reasons for not taking action (Article 12(4) GDPR), and we have not received a final answer. Please complete the request and confirm it to us within 14 days.
 
 If we do not hear from you, {name} may lodge a complaint with the competent supervisory authority (Article 77 GDPR).
 
@@ -66,9 +68,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to our request on behalf of {name}.
 
-The attached authorisation, signed by {name}, shows that we act on their behalf. The details in our request are enough to find their records. Under Article 12(6) GDPR you may ask for additional information only if you have reasonable doubts about the identity of the person concerned, and any such check must respect the principle of data minimisation (Article 5(1)(c) GDPR). A copy of an identity document is not needed to erase data that you can already match to these details.
-
-Please go ahead with the erasure. If you still have a specific and reasonable doubt, please explain it so that we can address it.
+The attached authorisation, signed by {name}, shows that we act on their behalf. Under Article 12(6) GDPR, a controller that has reasonable doubts concerning the identity of the natural person making the request may request the additional information necessary to confirm the identity of the data subject. If you have such a doubt, please tell us what your doubt is and which information you need, so that we can pass your question on to {name}. If you want {name} to confirm our authorisation or the e-mail address in our request directly to you, please reply to this e-mail and we will arrange this. If our details match more than one record, please tell us which additional detail you need to find the right one.
 
 Please keep the reference {ref} in your reply.`,
     },
@@ -102,11 +102,13 @@ Im Namen von {name} fordern wir Sie auf,
 3. alle Empfänger, denen Sie die Daten offengelegt haben, über die Löschung zu unterrichten und uns diese Empfänger zu nennen (Art. 19 DSGVO),
 4. uns die Erledigung schriftlich zu bestätigen.
 
+Soweit Sie die Daten öffentlich gemacht haben, informieren Sie bitte auch andere Verantwortliche, die sie verarbeiten, einschließlich Suchmaschinenbetreibern, mit angemessenen Maßnahmen über dieses Löschverlangen (Art. 17 Abs. 2 DSGVO).
+
 Damit Sie die Daten zuordnen können, teilen wir Ihnen folgende Angaben mit:
 
 {identifiers}
 
-Bitte verwenden Sie diese Angaben ausschließlich zur Bearbeitung dieses Antrags. Nach Art. 12 Abs. 3 DSGVO haben Sie innerhalb eines Monats nach Eingang zu antworten.
+Bitte verwenden Sie diese Angaben ausschließlich zur Bearbeitung dieses Antrags. Nach Art. 12 Abs. 3 DSGVO haben Sie unverzüglich, spätestens aber innerhalb eines Monats nach Eingang zu antworten.
 
 Bitte antworten Sie auf diese E-Mail und behalten Sie die Referenz {ref} im Betreff bei. Antworten erreichen uns direkt.`,
     },
@@ -116,7 +118,7 @@ Bitte antworten Sie auf diese E-Mail und behalten Sie die Referenz {ref} im Betr
 
 am {date} haben wir Sie im Auftrag von {name} aufgefordert, die personenbezogenen Daten zu löschen und nicht mehr für Direktwerbung zu verwenden (Art. 17 und 21 DSGVO). Die unterschriebene Vollmacht liegt erneut bei.
 
-Die Monatsfrist nach Art. 12 Abs. 3 DSGVO ist abgelaufen, ohne dass uns eine abschließende Antwort vorliegt. Bitte erledigen Sie den Antrag und bestätigen Sie uns dies innerhalb von 14 Tagen.
+Die Monatsfrist nach Art. 12 Abs. 3 DSGVO ist abgelaufen. Sie haben uns weder eine Fristverlängerung mit Gründen mitgeteilt (Art. 12 Abs. 3 Satz 2 und 3 DSGVO) noch die Gründe genannt, aus denen Sie nicht tätig werden (Art. 12 Abs. 4 DSGVO), und eine abschließende Antwort liegt uns nicht vor. Bitte erledigen Sie den Antrag und bestätigen Sie uns dies innerhalb von 14 Tagen.
 
 Andernfalls kann sich {name} bei der zuständigen Aufsichtsbehörde beschweren (Art. 77 DSGVO).
 
@@ -128,9 +130,7 @@ Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
 
 vielen Dank für Ihre Antwort auf unseren Antrag im Auftrag von {name}.
 
-Die beigefügte, von {name} unterschriebene Vollmacht belegt, dass wir im Auftrag von {name} handeln. Die Angaben in unserem Antrag genügen, um die Daten zuzuordnen. Nach Art. 12 Abs. 6 DSGVO dürfen Sie zusätzliche Informationen nur bei begründeten Zweifeln an der Identität der betroffenen Person verlangen, und jede solche Prüfung muss den Grundsatz der Datenminimierung beachten (Art. 5 Abs. 1 Buchst. c DSGVO). Eine Ausweiskopie ist nicht erforderlich, um Daten zu löschen, die Sie diesen Angaben bereits zuordnen können.
-
-Bitte führen Sie die Löschung durch. Sollten Sie dennoch einen konkreten und begründeten Zweifel haben, teilen Sie uns diesen bitte mit, damit wir ihn ausräumen können.
+Die beigefügte, von {name} unterschriebene Vollmacht belegt, dass wir im Auftrag von {name} handeln. Nach Art. 12 Abs. 6 DSGVO kann der Verantwortliche bei begründeten Zweifeln an der Identität der natürlichen Person, die den Antrag stellt, zusätzliche Informationen anfordern, die zur Bestätigung der Identität der betroffenen Person erforderlich sind. Haben Sie einen solchen Zweifel, teilen Sie uns bitte mit, welcher Zweifel besteht und welche Angaben Sie benötigen, damit wir Ihre Frage an {name} weiterleiten können. Soll {name} Ihnen die Vollmacht oder die in unserem Antrag genannte E-Mail-Adresse direkt bestätigen, antworten Sie bitte auf diese E-Mail; wir veranlassen das dann. Passen unsere Angaben auf mehrere Datensätze, nennen Sie uns bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
 
 Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
     },
@@ -164,11 +164,13 @@ Au nom de {name}, nous vous demandons :
 3. d'informer de l'effacement chaque destinataire auquel vous avez communiqué ces données et de nous indiquer qui sont ces destinataires (article 19 du RGPD) ;
 4. de nous confirmer par écrit l'exécution de cette demande.
 
+Si vous avez rendu publiques ses données personnelles, merci de prendre également des mesures raisonnables pour informer de la présente demande d'effacement les autres responsables du traitement qui les traitent, y compris les fournisseurs de moteurs de recherche (article 17, paragraphe 2, du RGPD).
+
 Pour vous permettre de retrouver ses données, voici les informations que nous pouvons vous communiquer :
 
 {identifiers}
 
-Ces informations ne doivent servir qu'au traitement de la présente demande. Conformément à l'article 12, paragraphe 3, du RGPD, vous disposez d'un mois à compter de sa réception pour y répondre.
+Ces informations ne doivent servir qu'au traitement de la présente demande. Conformément à l'article 12, paragraphe 3, du RGPD, vous devez y répondre dans les meilleurs délais et en tout état de cause dans un délai d'un mois à compter de sa réception.
 
 Merci de répondre à ce courriel en conservant la référence {ref} dans l'objet. Les réponses nous parviennent directement.`,
     },
@@ -178,7 +180,7 @@ Merci de répondre à ce courriel en conservant la référence {ref} dans l'obje
 
 Le {date}, nous vous avons demandé, au nom de {name}, d'effacer ses données personnelles et de cesser de les utiliser à des fins de prospection (articles 17 et 21 du RGPD). Le mandat signé est de nouveau joint.
 
-Le délai d'un mois prévu à l'article 12, paragraphe 3, du RGPD est écoulé et nous n'avons pas reçu de réponse définitive. Merci de traiter la demande et de nous le confirmer sous 14 jours.
+Le délai d'un mois prévu à l'article 12, paragraphe 3, du RGPD est écoulé. Vous ne nous avez informés ni d'une prolongation motivée (article 12, paragraphe 3, deuxième et troisième phrases, du RGPD) ni des motifs de votre inaction (article 12, paragraphe 4, du RGPD), et nous n'avons pas reçu de réponse définitive. Merci de traiter la demande et de nous le confirmer sous 14 jours.
 
 À défaut, {name} pourra introduire une réclamation auprès de l'autorité de contrôle compétente (article 77 du RGPD).
 
@@ -190,9 +192,7 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 
 Nous vous remercions de votre réponse à notre demande présentée au nom de {name}.
 
-Le mandat joint, signé par {name}, atteste que nous agissons en son nom. Les informations figurant dans notre demande suffisent à retrouver ses données. Selon l'article 12, paragraphe 6, du RGPD, vous ne pouvez demander des informations supplémentaires qu'en cas de doutes raisonnables quant à l'identité de la personne concernée, et toute vérification doit respecter le principe de minimisation des données (article 5, paragraphe 1, point c, du RGPD). Une copie de pièce d'identité n'est pas nécessaire pour effacer des données que vous pouvez déjà rattacher à ces informations.
-
-Nous vous prions donc de procéder à l'effacement. Si vous avez néanmoins un doute précis et raisonnable, merci de nous l'exposer afin que nous puissions y répondre.
+Le mandat joint, signé par {name}, atteste que nous agissons en son nom. Selon l'article 12, paragraphe 6, du RGPD, lorsque le responsable du traitement a des doutes raisonnables quant à l'identité de la personne physique présentant la demande, il peut demander que lui soient fournies des informations supplémentaires nécessaires pour confirmer l'identité de la personne concernée. Si vous avez un tel doute, merci de nous indiquer en quoi il consiste et de quelles informations vous avez besoin, afin que nous puissions transmettre votre question à {name}. Si vous souhaitez que {name} vous confirme directement notre mandat ou l'adresse e-mail figurant dans notre demande, merci de répondre à ce courriel et nous organiserons cette confirmation. Si nos informations correspondent à plusieurs enregistrements, merci de nous indiquer quelle information supplémentaire vous permettrait d'identifier le bon.
 
 Merci de conserver la référence {ref} dans votre réponse.`,
     },
@@ -226,11 +226,13 @@ En nombre de {name}, les solicitamos que:
 3. comuniquen la supresión a cada destinatario al que hayan comunicado los datos y nos indiquen quiénes son esos destinatarios (artículo 19 del RGPD);
 4. nos confirmen por escrito que han atendido esta solicitud.
 
+Si han hecho públicos sus datos personales, adopten también medidas razonables para informar de esta solicitud de supresión a los demás responsables que los traten, incluidos los proveedores de motores de búsqueda (artículo 17, apartado 2, del RGPD).
+
 Para que puedan localizar sus datos, les facilitamos la siguiente información:
 
 {identifiers}
 
-Utilicen estos datos únicamente para tramitar esta solicitud. Conforme al artículo 12, apartado 3, del RGPD, deben responder en el plazo de un mes a partir de su recepción.
+Utilicen estos datos únicamente para tramitar esta solicitud. Conforme al artículo 12, apartado 3, del RGPD, deben responder sin dilación indebida y, en cualquier caso, en el plazo de un mes a partir de su recepción.
 
 Respondan a este correo manteniendo la referencia {ref} en el asunto. Las respuestas nos llegan directamente.`,
     },
@@ -240,7 +242,7 @@ Respondan a este correo manteniendo la referencia {ref} en el asunto. Las respue
 
 El {date} les solicitamos, en nombre de {name}, que suprimieran sus datos personales y dejaran de utilizarlos con fines de mercadotecnia directa (artículos 17 y 21 del RGPD). Adjuntamos de nuevo la autorización firmada.
 
-El plazo de un mes del artículo 12, apartado 3, del RGPD ha vencido sin que hayamos recibido una respuesta definitiva. Les rogamos que atiendan la solicitud y nos lo confirmen en un plazo de 14 días.
+El plazo de un mes del artículo 12, apartado 3, del RGPD ha vencido. No nos han informado de ninguna prórroga indicando los motivos de la dilación (artículo 12, apartado 3, del RGPD) ni de las razones de su no actuación (artículo 12, apartado 4, del RGPD), y no hemos recibido una respuesta definitiva. Les rogamos que atiendan la solicitud y nos lo confirmen en un plazo de 14 días.
 
 En caso contrario, {name} podrá presentar una reclamación ante la autoridad de control competente (artículo 77 del RGPD).
 
@@ -252,9 +254,7 @@ Mantengan la referencia {ref} en su respuesta.`,
 
 Les agradecemos su respuesta a nuestra solicitud en nombre de {name}.
 
-La autorización adjunta, firmada por {name}, acredita que actuamos en su nombre. Los datos facilitados en nuestra solicitud bastan para localizar sus registros. Según el artículo 12, apartado 6, del RGPD, solo pueden solicitar información adicional cuando tengan dudas razonables sobre la identidad de la persona interesada, y cualquier comprobación debe respetar el principio de minimización de datos (artículo 5, apartado 1, letra c, del RGPD). No es necesaria una copia de un documento de identidad para suprimir datos que ya pueden vincular a esta información.
-
-Les rogamos que procedan a la supresión. Si aun así tienen una duda concreta y razonable, indíquennosla para que podamos resolverla.
+La autorización adjunta, firmada por {name}, acredita que actuamos en su nombre. Según el artículo 12, apartado 6, del RGPD, cuando el responsable del tratamiento tenga dudas razonables en relación con la identidad de la persona física que cursa la solicitud, podrá solicitar que se facilite la información adicional necesaria para confirmar la identidad del interesado. Si tienen una duda de este tipo, indíquennos en qué consiste y qué información necesitan, para que podamos trasladar su pregunta a {name}. Si desean que {name} les confirme directamente nuestra autorización o la dirección de correo electrónico indicada en nuestra solicitud, respondan a este correo y lo organizaremos. Si nuestros datos coinciden con más de un registro, indíquennos qué dato adicional necesitan para identificar el correcto.
 
 Mantengan la referencia {ref} en su respuesta.`,
     },
@@ -288,11 +288,13 @@ Per conto di {name} vi chiediamo di:
 3. comunicare la cancellazione a ciascun destinatario cui avete comunicato i dati e indicarci tali destinatari (articolo 19 del GDPR);
 4. confermarci per iscritto di aver dato seguito alla richiesta.
 
+Se avete reso pubblici i suoi dati personali, vi preghiamo di adottare anche misure ragionevoli per informare della presente richiesta di cancellazione gli altri titolari del trattamento che li trattano, compresi i fornitori di motori di ricerca (articolo 17, paragrafo 2, del GDPR).
+
 Per consentirvi di individuare i dati, vi comunichiamo le seguenti informazioni:
 
 {identifiers}
 
-Utilizzate queste informazioni esclusivamente per gestire la presente richiesta. Ai sensi dell'articolo 12, paragrafo 3, del GDPR, siete tenuti a rispondere entro un mese dal ricevimento.
+Utilizzate queste informazioni esclusivamente per gestire la presente richiesta. Ai sensi dell'articolo 12, paragrafo 3, del GDPR, siete tenuti a rispondere senza ingiustificato ritardo e comunque al più tardi entro un mese dal ricevimento.
 
 Vi preghiamo di rispondere a questa e-mail mantenendo il riferimento {ref} nell'oggetto. Le risposte ci arrivano direttamente.`,
     },
@@ -302,7 +304,7 @@ Vi preghiamo di rispondere a questa e-mail mantenendo il riferimento {ref} nell'
 
 il {date} vi abbiamo chiesto, per conto di {name}, di cancellare i dati personali che riguardano {name} e di non utilizzarli più per finalità di marketing diretto (articoli 17 e 21 del GDPR). Alleghiamo nuovamente la delega firmata.
 
-Il termine di un mese previsto dall'articolo 12, paragrafo 3, del GDPR è scaduto senza che abbiamo ricevuto una risposta definitiva. Vi preghiamo di dare seguito alla richiesta e di confermarcelo entro 14 giorni.
+Il termine di un mese previsto dall'articolo 12, paragrafo 3, del GDPR è scaduto. Non ci avete comunicato né una proroga motivata (articolo 12, paragrafo 3, secondo e terzo periodo, del GDPR) né i motivi dell'inottemperanza (articolo 12, paragrafo 4, del GDPR), e non abbiamo ricevuto una risposta definitiva. Vi preghiamo di dare seguito alla richiesta e di confermarcelo entro 14 giorni.
 
 In caso contrario, {name} potrà proporre reclamo all'autorità di controllo competente (articolo 77 del GDPR).
 
@@ -314,9 +316,7 @@ Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
 
 vi ringraziamo per la risposta alla nostra richiesta per conto di {name}.
 
-La delega allegata, firmata da {name}, dimostra che agiamo per suo conto. Le informazioni contenute nella richiesta sono sufficienti per individuare i dati. Ai sensi dell'articolo 12, paragrafo 6, del GDPR potete richiedere informazioni aggiuntive solo in presenza di ragionevoli dubbi circa l'identità dell'interessato, e ogni verifica deve rispettare il principio di minimizzazione dei dati (articolo 5, paragrafo 1, lettera c, del GDPR). Una copia di un documento d'identità non è necessaria per cancellare dati che potete già ricondurre a queste informazioni.
-
-Vi preghiamo pertanto di procedere alla cancellazione. Se aveste comunque un dubbio concreto e ragionevole, vi preghiamo di indicarcelo affinché possiamo chiarirlo.
+La delega allegata, firmata da {name}, dimostra che agiamo per suo conto. Ai sensi dell'articolo 12, paragrafo 6, del GDPR, qualora il titolare del trattamento nutra ragionevoli dubbi circa l'identità della persona fisica che presenta la richiesta, può richiedere ulteriori informazioni necessarie per confermare l'identità dell'interessato. Se avete un dubbio di questo tipo, vi preghiamo di indicarci in che cosa consiste e quali informazioni vi servono, affinché possiamo inoltrare la vostra domanda a {name}. Se desiderate che {name} vi confermi direttamente la delega o l'indirizzo e-mail indicato nella nostra richiesta, vi preghiamo di rispondere a questa e-mail e ce ne occuperemo noi. Se i nostri dati corrispondono a più registrazioni, vi preghiamo di indicarci quale dato aggiuntivo vi serve per individuare quella corretta.
 
 Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
     },
@@ -350,11 +350,13 @@ Namens {name} verzoeken wij u:
 3. elke ontvanger aan wie u de gegevens hebt verstrekt van de wissing op de hoogte te stellen en ons te laten weten wie deze ontvangers zijn (artikel 19 AVG);
 4. ons schriftelijk te bevestigen dat u aan dit verzoek hebt voldaan.
 
+Hebt u de persoonsgegevens openbaar gemaakt, neem dan ook redelijke maatregelen om andere verwerkingsverantwoordelijken die ze verwerken, waaronder aanbieders van zoekmachines, van dit verzoek om wissing op de hoogte te stellen (artikel 17, lid 2, AVG).
+
 Om de gegevens te kunnen terugvinden, delen wij de volgende informatie:
 
 {identifiers}
 
-Gebruik deze gegevens uitsluitend voor de behandeling van dit verzoek. Op grond van artikel 12, lid 3, AVG moet u binnen een maand na ontvangst reageren.
+Gebruik deze gegevens uitsluitend voor de behandeling van dit verzoek. Op grond van artikel 12, lid 3, AVG moet u onverwijld en in ieder geval binnen een maand na ontvangst reageren.
 
 Wilt u op deze e-mail antwoorden en de referentie {ref} in de onderwerpregel laten staan? Antwoorden komen rechtstreeks bij ons aan.`,
     },
@@ -364,7 +366,7 @@ Wilt u op deze e-mail antwoorden en de referentie {ref} in de onderwerpregel lat
 
 Op {date} hebben wij u namens {name} verzocht de persoonsgegevens te wissen en niet langer voor direct marketing te gebruiken (artikelen 17 en 21 AVG). De ondertekende machtiging is opnieuw bijgevoegd.
 
-De termijn van een maand uit artikel 12, lid 3, AVG is verstreken zonder dat wij een definitief antwoord hebben ontvangen. Wij verzoeken u het verzoek af te handelen en dit binnen 14 dagen aan ons te bevestigen.
+De termijn van een maand uit artikel 12, lid 3, AVG is verstreken. U hebt ons niet in kennis gesteld van een verlenging met de redenen daarvoor (artikel 12, lid 3, tweede en derde zin, AVG) of van de redenen waarom u geen gevolg geeft aan het verzoek (artikel 12, lid 4, AVG), en wij hebben geen definitief antwoord ontvangen. Wij verzoeken u het verzoek af te handelen en dit binnen 14 dagen aan ons te bevestigen.
 
 Anders kan {name} een klacht indienen bij de bevoegde toezichthoudende autoriteit (artikel 77 AVG).
 
@@ -376,9 +378,7 @@ Wilt u de referentie {ref} in uw antwoord laten staan?`,
 
 Hartelijk dank voor uw reactie op ons verzoek namens {name}.
 
-De bijgevoegde, door {name} ondertekende machtiging toont aan dat wij namens deze persoon optreden. De gegevens in ons verzoek zijn voldoende om de persoonsgegevens terug te vinden. Op grond van artikel 12, lid 6, AVG mag u alleen aanvullende informatie vragen als u redelijke twijfel hebt over de identiteit van de betrokkene, en elke controle moet het beginsel van minimale gegevensverwerking respecteren (artikel 5, lid 1, onder c, AVG). Een kopie van een identiteitsbewijs is niet nodig om gegevens te wissen die u al aan deze informatie kunt koppelen.
-
-Wij verzoeken u daarom de wissing uit te voeren. Hebt u toch een concrete en redelijke twijfel, laat ons die dan weten zodat wij die kunnen wegnemen.
+De bijgevoegde, door {name} ondertekende machtiging toont aan dat wij namens deze persoon optreden. Op grond van artikel 12, lid 6, AVG kan de verwerkingsverantwoordelijke, wanneer hij redenen heeft om te twijfelen aan de identiteit van de natuurlijke persoon die het verzoek indient, om aanvullende informatie vragen die nodig is ter bevestiging van de identiteit van de betrokkene. Hebt u zo'n twijfel, laat ons dan weten waaruit die bestaat en welke informatie u nodig hebt, zodat wij uw vraag aan {name} kunnen doorgeven. Wilt u dat {name} onze machtiging of het e-mailadres in ons verzoek rechtstreeks aan u bevestigt, antwoord dan op deze e-mail; wij regelen dat dan. Komen onze gegevens overeen met meer dan één registratie, laat ons dan weten welk aanvullend gegeven u nodig hebt om de juiste te vinden.
 
 Wilt u de referentie {ref} in uw antwoord laten staan?`,
     },
@@ -412,11 +412,13 @@ W imieniu tej osoby wnosimy o:
 3. poinformowanie o usunięciu każdego odbiorcy, któremu ujawniono dane, oraz wskazanie nam tych odbiorców (art. 19 RODO);
 4. pisemne potwierdzenie wykonania żądania.
 
+Jeżeli upublicznili Państwo dane osobowe tej osoby, prosimy również o podjęcie rozsądnych działań w celu poinformowania innych administratorów, którzy je przetwarzają, w tym dostawców wyszukiwarek, o niniejszym żądaniu usunięcia danych (art. 17 ust. 2 RODO).
+
 Aby umożliwić Państwu odnalezienie danych, przekazujemy następujące informacje:
 
 {identifiers}
 
-Prosimy wykorzystać te informacje wyłącznie do rozpatrzenia niniejszego żądania. Zgodnie z art. 12 ust. 3 RODO odpowiedź powinna nastąpić w terminie miesiąca od otrzymania żądania.
+Prosimy wykorzystać te informacje wyłącznie do rozpatrzenia niniejszego żądania. Zgodnie z art. 12 ust. 3 RODO odpowiedź powinna nastąpić bez zbędnej zwłoki, a w każdym razie w terminie miesiąca od otrzymania żądania.
 
 Prosimy o odpowiedź na tę wiadomość z zachowaniem numeru referencyjnego {ref} w temacie. Odpowiedzi trafiają bezpośrednio do nas.`,
     },
@@ -426,7 +428,7 @@ Prosimy o odpowiedź na tę wiadomość z zachowaniem numeru referencyjnego {ref
 
 w dniu {date} zwróciliśmy się do Państwa w imieniu następującej osoby: {name}, o usunięcie jej danych osobowych i zaprzestanie ich wykorzystywania na potrzeby marketingu bezpośredniego (art. 17 i 21 RODO). Ponownie załączamy podpisane upoważnienie.
 
-Termin miesiąca określony w art. 12 ust. 3 RODO upłynął, a nie otrzymaliśmy ostatecznej odpowiedzi. Prosimy o wykonanie żądania i potwierdzenie tego w ciągu 14 dni.
+Termin miesiąca określony w art. 12 ust. 3 RODO upłynął. Nie poinformowali nas Państwo ani o przedłużeniu terminu wraz z jego przyczynami (art. 12 ust. 3 zdanie drugie i trzecie RODO), ani o powodach niepodjęcia działań (art. 12 ust. 4 RODO), a ostatecznej odpowiedzi nie otrzymaliśmy. Prosimy o wykonanie żądania i potwierdzenie tego w ciągu 14 dni.
 
 W przeciwnym razie osoba ta może wnieść skargę do właściwego organu nadzorczego (art. 77 RODO).
 
@@ -438,9 +440,7 @@ Prosimy o zachowanie numeru referencyjnego {ref} w odpowiedzi.`,
 
 dziękujemy za odpowiedź na nasze żądanie złożone w imieniu następującej osoby: {name}.
 
-Załączone upoważnienie, podpisane przez tę osobę, potwierdza, że działamy w jej imieniu. Informacje zawarte w żądaniu wystarczają do odnalezienia danych. Zgodnie z art. 12 ust. 6 RODO mogą Państwo zażądać dodatkowych informacji wyłącznie w przypadku uzasadnionych wątpliwości co do tożsamości osoby, której dane dotyczą, a każda weryfikacja musi uwzględniać zasadę minimalizacji danych (art. 5 ust. 1 lit. c RODO). Kopia dokumentu tożsamości nie jest potrzebna do usunięcia danych, które mogą Państwo już powiązać z tymi informacjami.
-
-Prosimy zatem o usunięcie danych. Jeśli mimo to mają Państwo konkretne i uzasadnione wątpliwości, prosimy o ich wskazanie, abyśmy mogli je wyjaśnić.
+Załączone upoważnienie, podpisane przez tę osobę, potwierdza, że działamy w jej imieniu. Zgodnie z art. 12 ust. 6 RODO, jeżeli administrator ma uzasadnione wątpliwości co do tożsamości osoby fizycznej składającej żądanie, może zażądać dodatkowych informacji niezbędnych do potwierdzenia tożsamości osoby, której dane dotyczą. Jeśli mają Państwo takie wątpliwości, prosimy o wskazanie, na czym one polegają i jakich informacji Państwo potrzebują, abyśmy mogli przekazać Państwa pytanie tej osobie. Jeśli chcą Państwo, aby ta osoba bezpośrednio potwierdziła Państwu nasze upoważnienie lub adres e-mail podany w naszym żądaniu, prosimy o odpowiedź na tę wiadomość, a my to zorganizujemy. Jeśli nasze dane pasują do więcej niż jednego rekordu, prosimy o wskazanie, jakiej dodatkowej informacji Państwo potrzebują, aby zidentyfikować właściwy.
 
 Prosimy o zachowanie numeru referencyjnego {ref} w odpowiedzi.`,
     },
