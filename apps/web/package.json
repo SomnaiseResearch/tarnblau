@@ -1,6 +1,6 @@
 {
   "name": "@tarnblau/web",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@tarnblau/catalog": "0.1.0",
+    "@tarnblau/catalog": "0.1.0-alpha.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",

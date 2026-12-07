@@ -1,6 +1,6 @@
 {
   "name": "@tarnblau/platform",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,12 +11,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@tarnblau/catalog": "0.1.0",
-    "@tarnblau/core": "0.1.0",
-    "@tarnblau/db": "0.1.0",
-    "@tarnblau/documents": "0.1.0",
-    "@tarnblau/mail": "0.1.0",
-    "@tarnblau/security": "0.1.0",
+    "@tarnblau/catalog": "0.1.0-alpha.1",
+    "@tarnblau/core": "0.1.0-alpha.1",
+    "@tarnblau/db": "0.1.0-alpha.1",
+    "@tarnblau/documents": "0.1.0-alpha.1",
+    "@tarnblau/mail": "0.1.0-alpha.1",
+    "@tarnblau/security": "0.1.0-alpha.1",
     "drizzle-orm": "0.45.4",
     "zod": "4.6.7"
   }

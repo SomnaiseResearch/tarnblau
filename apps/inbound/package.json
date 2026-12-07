@@ -1,6 +1,6 @@
 {
   "name": "@tarnblau/inbound",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,10 +8,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@tarnblau/db": "0.1.0",
-    "@tarnblau/mail": "0.1.0",
-    "@tarnblau/platform": "0.1.0",
-    "@tarnblau/security": "0.1.0",
+    "@tarnblau/db": "0.1.0-alpha.1",
+    "@tarnblau/mail": "0.1.0-alpha.1",
+    "@tarnblau/platform": "0.1.0-alpha.1",
+    "@tarnblau/security": "0.1.0-alpha.1",
     "@hono/node-server": "2.1.11",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
