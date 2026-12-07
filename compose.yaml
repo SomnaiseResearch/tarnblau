@@ -6,6 +6,8 @@
 #   docker compose up -d --scale engine=4 --scale dispatcher=3
 #
 # Local test without a real mail provider: add `--profile local-mail` and set FM_SMTP_URL=smtp://mailpit:1025.
+# Own mail server for broker replies (docker-mailserver): add `--profile mail`, see docs/self-hosting.md; local test
+# of it: `-f compose.yaml -f compose.mail-test.yaml --profile mail --profile local-mail`.
 name: forget-me
 
 x-hardening: &hardening
@@ -108,7 +110,8 @@ services:
     environment:
       <<: *server-env
       PORT: "4002"
-    networks: [internal, vault, edge, egress]
+    # mail: IMAPS to the optional mail server (profile "mail"); unused without it.
+    networks: [internal, vault, edge, egress, mail]
     healthcheck:
       test:
         [
@@ -131,7 +134,8 @@ services:
   dispatcher:
     <<: *server
     command: ["apps/dispatcher/src/main.ts"]
-    networks: [internal, vault, egress]
+    # mail: SMTP submission to the optional mail server in relay mode (profile "mail"); unused without it.
+    networks: [internal, vault, egress, mail]
     deploy:
       replicas: 2
 
@@ -196,13 +200,21 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
+    # FM_CADDYFILE=Caddyfile.mail adds the certificate of the mail server and the MTA-STS policy (profile "mail").
+    command: ["caddy", "run", "--config", "/etc/caddy/${FM_CADDYFILE:-Caddyfile}", "--adapter", "caddyfile"]
     environment:
       FM_SITE_ADDRESS: ${FM_SITE_ADDRESS:-:80}
+      FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
+      FM_MAIL_CERT_ISSUER: ${FM_MAIL_CERT_ISSUER:-acme}
+      FM_MTA_STS_HOSTS: ${FM_MTA_STS_HOSTS:-mta-sts.${FM_INBOUND_DOMAIN:-inbound.localhost.test}}
+      FM_MTA_STS_MODE: ${FM_MTA_STS_MODE:-testing}
+      FM_MTA_STS_MAX_AGE: ${FM_MTA_STS_MAX_AGE:-86400}
     ports:
       - "${FM_HTTP_PORT:-80}:80"
       - "${FM_HTTPS_PORT:-443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/Caddyfile.mail:/etc/caddy/Caddyfile.mail:ro
       - caddy_data:/data
       - caddy_config:/config
     networks: [public, edge]
@@ -220,8 +232,124 @@ services:
     ports: ["127.0.0.1:${FM_MAILPIT_PORT:-8025}:8025"]
     networks: [egress]
 
-# Only Caddy (public, for HTTPS and certificates), the dispatcher and the inbound service (egress, for mail) can reach
-# the internet. The database network and the network between Caddy and the app containers are internal.
+  # Optional own mail server (docker-mailserver, profile "mail"): MX for broker replies, which the inbound service
+  # reads over IMAPS, and in relay mode a submission server for the dispatcher that relays through FM_MAIL_RELAY_HOST.
+  # It never delivers mail to recipient servers itself. Setup: docs/self-hosting.md, decision: docs/adr/0006.
+  mail:
+    profiles: [mail]
+    image: ghcr.io/docker-mailserver/docker-mailserver:17.0.0-r7@sha256:b53507295f768ecaed4a2568a3cf4398cb28ce7a6e5c65f7c2f8be2c8bf56eb8
+    hostname: ${FM_MAIL_HOSTNAME:-}
+    # deploy/mail/start.sh renders the configuration from the variables below, then starts docker-mailserver.
+    command: ["/bin/bash", "/opt/forget-me/mail/start.sh"]
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # docker-mailserver rewrites its configuration in the root file system at start, so it cannot run read-only.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, NET_BIND_SERVICE, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 1g
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # No env file: it holds the master keys. Only these variables reach the mail server.
+    environment:
+      FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
+      FM_INBOUND_DOMAIN: ${FM_INBOUND_DOMAIN:-}
+      FM_REQUESTS_FROM: ${FM_REQUESTS_FROM:-}
+      FM_ACCOUNT_FROM: ${FM_ACCOUNT_FROM:-}
+      FM_MAIL_RECEIVE_SENDERS: ${FM_MAIL_RECEIVE_SENDERS:-1}
+      FM_MAIL_IMAP_PASSWORD: ${FM_MAIL_IMAP_PASSWORD:-}
+      FM_MAIL_SUBMISSION_PASSWORD: ${FM_MAIL_SUBMISSION_PASSWORD:-}
+      FM_MAIL_RELAY_HOST: ${FM_MAIL_RELAY_HOST:-}
+      FM_MAIL_RELAY_USER: ${FM_MAIL_RELAY_USER:-}
+      FM_MAIL_RELAY_PASSWORD: ${FM_MAIL_RELAY_PASSWORD:-}
+      FM_MAIL_DKIM_SELECTOR: ${FM_MAIL_DKIM_SELECTOR:-fm1}
+      FM_MAIL_TLS: ${FM_MAIL_TLS:-caddy}
+      # docker-mailserver: Postfix and Dovecot; OpenDKIM, OpenDMARC and policyd-spf verify incoming mail (and OpenDKIM
+      # signs submitted mail). Rspamd stays off until a release ships 4.2.0 or later (librdns advisory).
+      ACCOUNT_PROVISIONER: FILE
+      PERMIT_DOCKER: none
+      POSTFIX_INET_PROTOCOLS: ipv4
+      DOVECOT_INET_PROTOCOLS: ipv4
+      POSTFIX_MESSAGE_SIZE_LIMIT: "26214400"
+      POSTMASTER_ADDRESS: postmaster@${FM_INBOUND_DOMAIN:-localhost}
+      TLS_LEVEL: modern
+      ENABLE_IMAP: "1"
+      ENABLE_POP3: "0"
+      ENABLE_MANAGESIEVE: "0"
+      ENABLE_OPENDKIM: "1"
+      ENABLE_OPENDMARC: "1"
+      ENABLE_POLICYD_SPF: "1"
+      ENABLE_RSPAMD: "0"
+      ENABLE_AMAVIS: "0"
+      ENABLE_SPAMASSASSIN: "0"
+      ENABLE_CLAMAV: "0"
+      ENABLE_POSTGREY: "0"
+      ENABLE_DNSBL: "0"
+      ENABLE_FAIL2BAN: "0"
+      ENABLE_QUOTAS: "0"
+      ENABLE_SRS: "0"
+      ENABLE_UPDATE_CHECK: "0"
+      MOVE_SPAM_TO_JUNK: "0"
+      SPOOF_PROTECTION: "0"
+      LOGROTATE_INTERVAL: daily
+      LOGROTATE_COUNT: "7"
+    # Only SMTP (25) is published. Submission (587, relay mode) and IMAPS (993) are reachable on the internal network
+    # "mail" only, under FM_MAIL_HOSTNAME so certificates verify. Each login can do one job: the dispatcher's may only
+    # send as FM_REQUESTS_FROM and FM_ACCOUNT_FROM, the inbound service's cannot send at all.
+    ports:
+      - "${FM_MAIL_SMTP_ADDRESS:-0.0.0.0}:${FM_MAIL_SMTP_PORT:-25}:25"
+    volumes:
+      - ./deploy/mail:/opt/forget-me/mail:ro
+      - mail_config:/tmp/docker-mailserver
+      - mail_data:/var/mail
+      - mail_state:/var/mail-state
+      - mail_tls:/run/forget-me/mail-tls:ro
+    networks:
+      mail-edge: {}
+      mail:
+        aliases: ["${FM_MAIL_HOSTNAME:-}"]
+    healthcheck:
+      test:
+        ["CMD-SHELL", "dms-healthcheck && ss -Hltn 'sport = :25' | grep -q . && ss -Hltn 'sport = :993' | grep -q ."]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  # Copies the certificate Caddy obtains for FM_MAIL_HOSTNAME into mail_tls, so the mail server needs no access to
+  # Caddy's storage (it holds the website's private key too). No network, no capabilities, read-only.
+  mail-certs:
+    profiles: [mail]
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    entrypoint: ["/bin/sh", "/opt/forget-me/mail/certs.sh"]
+    command: []
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    network_mode: none
+    pids_limit: 32
+    environment:
+      FM_MAIL_HOSTNAME: ${FM_MAIL_HOSTNAME:-}
+      FM_MAIL_CERT_ISSUER: ${FM_MAIL_CERT_ISSUER:-acme}
+      FM_MAIL_TLS: ${FM_MAIL_TLS:-caddy}
+    volumes:
+      - ./deploy/mail:/opt/forget-me/mail:ro
+      - caddy_data:/caddy:ro
+      - mail_tls:/out
+    logging:
+      driver: local
+      options:
+        max-size: "1m"
+        max-file: "2"
+
+# Only Caddy (public, for HTTPS and certificates), the dispatcher and the inbound service (egress, for mail), and the
+# optional mail server (mail-edge) can reach the internet. The database network, the network between Caddy and the app
+# containers and the network between the mail server and the dispatcher and inbound service are internal.
 networks:
   internal:
     internal: true
@@ -231,8 +359,16 @@ networks:
     internal: true
   public: {}
   egress: {}
+  mail-edge: {}
+  mail:
+    internal: true
 
 volumes:
   pgdata: {}
   caddy_data: {}
   caddy_config: {}
+  # Mail server (profile "mail"): configuration and DKIM keys, mailboxes, Postfix queue and state, TLS certificate.
+  mail_config: {}
+  mail_data: {}
+  mail_state: {}
+  mail_tls: {}
