@@ -111,6 +111,8 @@ export const LEGAL_FLAGS = [
   'vsbg.willing',
   'vsbg.notWilling',
   'bfsg.exempt',
+  'retention.mailProviderForDays',
+  'retention.mailProviderWhileDomain',
 ] as const;
 
 /** The security log period the engine applies (TB_RETENTION_SECURITY_LOG_MONTHS), shown in the privacy notice. */
@@ -140,6 +142,12 @@ export function legalSettings(locale: string): { values: Record<string, string |
   if (vsbg === 'not-willing') flags.add('vsbg.notWilling');
   // The operator is a micro-enterprise in the sense of section 2 no. 17 BFSG and so exempt for services.
   if (setting('TB_BFSG_EXEMPT') === '1') flags.add('bfsg.exempt');
+  // Some mail providers keep delivery records for as long as the sending domain is set up with them
+  // (TB_RETENTION_MAIL_PROVIDER_DAYS=domain) rather than for a number of days.
+  if (setting('TB_RETENTION_MAIL_PROVIDER_DAYS') === 'domain') {
+    values['retention.mailProviderDays'] = null;
+    flags.add('retention.mailProviderWhileDomain');
+  } else flags.add('retention.mailProviderForDays');
   return { values, flags };
 }
 

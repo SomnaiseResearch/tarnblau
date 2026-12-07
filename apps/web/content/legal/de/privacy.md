@@ -138,7 +138,13 @@ Wir schicken dir die E-Mails, die der Dienst braucht: Bestätigungscodes und Ben
 
 **Wöchentliche Zusammenfassung.** Ist sie in deinen Einstellungen eingeschaltet, schicken wir dir einmal pro Woche, und nur wenn etwas passiert ist, eine E-Mail mit der Zahl neuer Antworten, verschickter Anträge, Erinnerungen und Fälle bei unserem Team. Sie enthält keine Brokernamen und keine Antworttexte. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Du kannst sie jederzeit in den Einstellungen abschalten oder mit dem Link in jeder Zusammenfassung, ohne dich anzumelden. Sie ist bei der Kontoerstellung eingeschaltet.
 
-Den Inhalt dieser E-Mails entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort. Unser E-Mail-Anbieter bewahrt Zustellprotokolle {{retention.mailProviderDays}} Tage auf.
+Den Inhalt dieser E-Mails entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort.
+<!-- if retention.mailProviderForDays -->
+Unser E-Mail-Anbieter bewahrt Zustellprotokolle {{retention.mailProviderDays}} Tage auf.
+<!-- endif -->
+<!-- if retention.mailProviderWhileDomain -->
+Unser E-Mail-Anbieter bewahrt Zustellprotokolle (Absender, Empfänger, Betreff, Zeitpunkte, Zustellstatus) auf, solange unsere Absenderdomain bei ihm eingerichtet ist.
+<!-- endif -->
 
 ## 10. Wenn du uns schreibst
 
@@ -197,7 +203,13 @@ Die Angemessenheitsbeschlüsse listet die Kommission unter https://commission.eu
 - Einträge der Ratenbegrenzung: ein Tag.
 - Registrierungen, die nie bestätigt werden: werden nach 7 Tagen gelöscht. E-Mail-Adressen, die du hinzufügst, aber nie bestätigst: werden nach 30 Tagen gelöscht.
 - Sitzungen: werden mit Ablauf gelöscht. Einmalcodes: einen Tag nach Ablauf.
-- Konto-E-Mails: Den Inhalt entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort. Unser E-Mail-Anbieter bewahrt Zustellprotokolle {{retention.mailProviderDays}} Tage auf.
+- Konto-E-Mails: Den Inhalt entfernen wir aus unserem System, sobald unser E-Mail-Anbieter sie angenommen hat, bei endgültig fehlgeschlagener Zustellung sofort.
+<!-- if retention.mailProviderForDays -->
+  Unser E-Mail-Anbieter bewahrt Zustellprotokolle {{retention.mailProviderDays}} Tage auf.
+<!-- endif -->
+<!-- if retention.mailProviderWhileDomain -->
+  Unser E-Mail-Anbieter bewahrt Zustellprotokolle (Absender, Empfänger, Betreff, Zeitpunkte, Zustellstatus) auf, solange unsere Absenderdomain bei ihm eingerichtet ist.
+<!-- endif -->
 - Texte unserer Schreiben: werden 400 Tage nach ihrer Erstellung entfernt.
 - Texte von Antworten: werden 180 Tage nach Eingang entfernt.
 - Kopien eingehender E-Mails bei dem Anbieter, der sie für uns empfängt: werden sofort nach dem Speichern gelöscht.
