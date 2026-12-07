@@ -49,7 +49,7 @@ const settings: MailSettings = {
 };
 const sender = { account: 'hello@vergissmich.example', requests: 'requests@vergissmich.example' };
 const code = '48213907';
-const reference = 'FM-7Q2K-9XRT';
+const reference = 'VM-7Q2K-9XRT';
 
 interface Preview {
   group: string;
@@ -191,11 +191,13 @@ const variants: Array<[Jurisdiction, LetterLanguage, string]> = [
   ['ccpa', 'en', 'us'],
   ['generic', 'en', 'en'],
 ];
+// As agentFrom() builds it in production: the brand names the service, the name the operator behind it.
 const agent = {
   name: settings.operator.name,
   address: settings.operator.address,
   email: 'privacy@vergissmich.example',
   website: 'https://vergissmich.example',
+  brand: settings.brand,
 };
 const kinds: LetterKind[] = ['request', 'followup', 'identity-reply'];
 for (const [jurisdiction, language, who] of variants) {
