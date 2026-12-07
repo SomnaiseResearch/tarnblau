@@ -25,10 +25,13 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
 
 - **Purpose:** prepare and file data protection requests on the user's behalf.
 - **Data:** full name, alternate names, country, optional date of birth, e-mail addresses, postal addresses, phone
-  numbers, optional listing links and advertising IDs; signed authorisation (PDF, name, time, version, hash).
-- **Legal basis:** Art. 6(1)(b) GDPR (contract and authorisation).
-- **Recipients:** data brokers (only the identifiers each needs, plus the authorisation PDF); mail provider.
-- **Third countries:** brokers or providers outside the EEA, if any; document the transfer mechanism.
+  numbers, optional listing links and advertising IDs; signed authorisation (PDF, name, time, version, hash); the
+  consents for optional details, the login address and third-country requests, with their times.
+- **Legal basis:** Art. 6(1)(b) GDPR (contract and authorisation); requests to brokers in countries without an
+  adequacy decision only with explicit consent (Art. 49(1)(a) GDPR).
+- **Recipients:** data brokers (only the identifiers each needs, plus helpful ones the person switched on, and the
+  authorisation PDF); mail provider.
+- **Third countries:** brokers outside the EEA as in section 8; providers outside the EEA need their own mechanism.
 - **Retention:** until account deletion or until the user removes an entry.
 
 ## 4. Requests and replies
@@ -58,7 +61,8 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
 - **Free plan.** Data of users on the free plan is processed only to provide the service and to meet legal
   requirements, not for advertising, analytics or other purposes (relevant for Section 312(1a) sentence 2 BGB).
 - **Data protection officer.** Whether a data protection officer is appointed and why (Art. 37 GDPR, Section 38 BDSG),
-  including the outcome of the [DPIA screening](dpia-screening.md).
+  including the outcome of the [DPIA screening](dpia-screening.md) and the [DPIA](dpia.md). A German operator whose
+  processing requires a DPIA must appoint one regardless of headcount (Section 38(1) sentence 2 BDSG).
 - **Broker staff and other people named in replies (Art. 6(1)(f) GDPR).** Interest: exercising and documenting the
   users' data protection rights. Necessity: the replies are needed to show users the outcome and to follow up.
   Balancing: the data comes from the broker's own business correspondence, is used only for the case, is stored
@@ -77,7 +81,10 @@ Controller: `FM_OPERATOR_NAME`, `FM_OPERATOR_ADDRESS`, contact `FM_OPERATOR_EMAI
 | Switzerland | Adequacy decision 2000/518/EC |
 | Canada | Adequacy decision 2002/2/EC, for brokers subject to PIPEDA |
 | Israel | Adequacy decision 2011/61/EU |
-| United States | Adequacy decision (EU) 2023/1795, only for brokers on the Data Privacy Framework List |
-| All other countries, and US brokers not on that list | No adequacy decision and no safeguards: send only with the user's explicit consent after information about the risks (Art. 49(1)(a) GDPR) or leave these brokers out; to be confirmed with legal advice |
+| United States | Adequacy decision (EU) 2023/1795 covers only organisations on the Data Privacy Framework List. The catalog does not record that, so the software treats every US broker like the next row |
+| All other countries, and brokers whose country is not recorded | No adequacy decision and no safeguards: the software sends only after the user's explicit consent with information about the risks (Art. 49(1)(a) GDPR, settings and onboarding), leaves these brokers out without it, and cancels pending cases when the consent is withdrawn; to be confirmed with legal advice |
 
-Requests to brokers count as transfers in every repeat round.
+The catalog records the seat of a broker for the EU and EEA countries, the United Kingdom, Switzerland, the United
+States and Canada; every other country is stored as "other" and treated as a country without an adequacy decision,
+even where one exists (for example Japan or New Zealand). Requests to brokers count as transfers in every repeat
+round. `transferBasis` in `packages/catalog/src/index.ts` implements this table.
