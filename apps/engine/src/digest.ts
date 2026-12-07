@@ -18,7 +18,7 @@ const texts = {
     },
     outro: 'Alle Einzelheiten findest du in deinem Dashboard:',
     footer:
-      'Du bekommst diese Zusammenfassung, weil du sie in den Einstellungen aktiviert hast. Dort kannst du sie auch abschalten.',
+      'Du bekommst diese Zusammenfassung, weil sie in deinen Einstellungen eingeschaltet ist. Dort kannst du sie abschalten.',
   },
   en: {
     subject: (n: number) =>
@@ -31,7 +31,7 @@ const texts = {
       team: 'cases with our team',
     },
     outro: 'You find every detail in your dashboard:',
-    footer: 'You receive this summary because you turned it on in your settings. You can turn it off there.',
+    footer: 'You receive this summary because it is turned on in your settings. You can turn it off there.',
   },
 } as const;
 
