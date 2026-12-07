@@ -9,7 +9,7 @@ const templates: Record<'de' | 'en', Record<Kind, Template>> = {
   de: {
     verify: {
       subject: 'Bestätige deine E-Mail-Adresse',
-      body: 'Hallo,\n\ndein Bestätigungscode für {brand} lautet:\n\n    {code}\n\nDer Code ist 15 Minuten gültig. Wenn du kein Konto angelegt hast, kannst du diese E-Mail ignorieren.',
+      body: 'Hallo,\n\nwir haben deine Registrierung bei {brand} erhalten. Dein Bestätigungscode lautet:\n\n    {code}\n\nDer Code ist 15 Minuten gültig. Mit der Eingabe des Codes ist dein Konto eingerichtet und der Vertrag geschlossen. Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren.',
     },
     'account-exists': {
       subject: 'Anmeldeversuch bei {brand}',
@@ -29,13 +29,13 @@ const templates: Record<'de' | 'en', Record<Kind, Template>> = {
     },
     deleted: {
       subject: 'Dein Konto wurde gelöscht',
-      body: 'Hallo,\n\ndein Konto bei {brand} und alle gespeicherten Daten wurden gelöscht. Bereits versandte Anträge bearbeiten die Empfänger weiter. Danke, dass du {brand} genutzt hast.',
+      body: 'Hallo,\n\ndein Konto bei {brand} und deine gespeicherten Daten wurden gelöscht. Kopien in unseren Datensicherungen folgen innerhalb der Frist aus unseren Datenschutzhinweisen. Bereits versandte Anträge bearbeiten die Empfänger weiter. Antworten, die uns jetzt noch erreichen, können wir dir nicht mehr zuordnen; wir löschen sie nach 30 Tagen. Danke, dass du {brand} genutzt hast.',
     },
   },
   en: {
     verify: {
       subject: 'Confirm your e-mail address',
-      body: 'Hello,\n\nyour confirmation code for {brand} is:\n\n    {code}\n\nThe code is valid for 15 minutes. If you did not create an account, you can ignore this e-mail.',
+      body: 'Hello,\n\nwe have received your sign-up for {brand}. Your confirmation code is:\n\n    {code}\n\nThe code is valid for 15 minutes. When you enter it, your account is set up and the contract is concluded. If you did not sign up, you can ignore this e-mail.',
     },
     'account-exists': {
       subject: 'Sign-up attempt at {brand}',
@@ -55,9 +55,15 @@ const templates: Record<'de' | 'en', Record<Kind, Template>> = {
     },
     deleted: {
       subject: 'Your account was deleted',
-      body: 'Hello,\n\nyour {brand} account and all stored data were deleted. Recipients keep processing requests that were already sent. Thank you for using {brand}.',
+      body: 'Hello,\n\nyour {brand} account and your stored data were deleted. Copies in our backups follow within the period stated in our privacy notice. Recipients keep processing requests that were already sent. We can no longer assign replies that reach us from now on; we delete them after 30 days. Thank you for using {brand}.',
     },
   },
+};
+
+/** Every account e-mail links the privacy notice, also for people who receive a code they did not ask for. */
+const privacyLine: Record<'de' | 'en', string> = {
+  de: 'Datenschutz: {origin}/de/datenschutz',
+  en: 'Privacy: {origin}/en/privacy',
 };
 
 export async function sendAccountMail(
@@ -66,7 +72,8 @@ export async function sendAccountMail(
   config: Config,
   input: { userId: string | null; to: string; locale: string; kind: Kind; code?: string },
 ): Promise<void> {
-  const template = templates[input.locale === 'de' ? 'de' : 'en'][input.kind];
+  const language = input.locale === 'de' ? 'de' : 'en';
+  const template = templates[language][input.kind];
   const fill = (text: string) =>
     text
       .replaceAll('{brand}', config.FM_BRAND_NAME)
@@ -81,7 +88,7 @@ export async function sendAccountMail(
       to: [input.to],
       replyTo: null,
       subject: fill(template.subject),
-      text: `${fill(template.body)}\n\n${config.FM_BRAND_NAME}\n${config.FM_PUBLIC_ORIGIN}\n`,
+      text: `${fill(template.body)}\n\n${config.FM_BRAND_NAME}\n${config.FM_PUBLIC_ORIGIN}\n${fill(privacyLine[language])}\n`,
       inReplyTo: null,
       references: [],
       attachAuthorization: null,
