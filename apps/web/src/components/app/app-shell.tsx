@@ -2,7 +2,7 @@
 
 import { LogOutIcon, MenuIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { LanguageSwitch } from '@/components/site/language-switch';
 import { Logo } from '@/components/site/logo';
@@ -58,15 +58,46 @@ function Nav({ admin, onNavigate }: { admin: boolean; onNavigate?: () => void })
   );
 }
 
+/** Signed-in e-mail address, language and sign-out: the foot of the sidebar and of the mobile menu. */
+function Account({ email, onSignOut }: { email?: string; onSignOut: () => void }) {
+  const t = useTranslations('app');
+  return (
+    <div className="space-y-3">
+      {email ? (
+        <div className="flex items-center gap-3">
+          <span
+            className="grid size-8 shrink-0 place-items-center rounded-md bg-petal-100 font-pixel text-sm text-primary"
+            aria-hidden="true"
+          >
+            {email.charAt(0).toUpperCase()}
+          </span>
+          <p className="min-w-0 truncate text-xs text-muted-foreground" title={email}>
+            {email}
+          </p>
+        </div>
+      ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <LanguageSwitch />
+        <Button variant="ghost" size="sm" onClick={onSignOut}>
+          <LogOutIcon /> {t('signOut')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Frame of the signed-in app. Checks the session, sends signed-out visitors to the sign-in page and people
- * without an active profile to the onboarding.
+ * without an active profile to the onboarding. From the lg breakpoint the sidebar is pinned to the viewport:
+ * the page scrolls next to it, and only its navigation scrolls when a short window cannot fit every item.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations('app');
+  const nav = useTranslations('nav');
   const router = useRouter();
   const pathname = usePathname();
   const { data, error, isLoading } = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) router.replace('/login');
@@ -88,54 +119,66 @@ export function AppShell({ children }: { children: ReactNode }) {
   const admin = data?.user.role === 'operator' || data?.user.role === 'admin';
 
   return (
-    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="hidden border-r bg-sidebar lg:flex lg:flex-col lg:gap-8 lg:p-5">
-        <Logo />
-        <Nav admin={admin} />
-        <div className="mt-auto space-y-4">
-          <LanguageSwitch />
-          {data ? <p className="truncate text-xs text-muted-foreground">{data.user.email}</p> : null}
-          <Button variant="ghost" size="sm" className="w-full justify-start" onClick={signOut}>
-            <LogOutIcon /> {t('signOut')}
-          </Button>
-        </div>
-      </aside>
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur lg:hidden">
-          <Logo />
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Menu">
-                <MenuIcon />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-5">
-              <SheetHeader className="p-0">
-                <SheetTitle className="sr-only">Menu</SheetTitle>
-                <Logo />
-              </SheetHeader>
-              <Nav admin={admin} />
-              <div className="mt-auto space-y-3">
-                <LanguageSwitch />
-                <Button variant="outline" className="w-full" onClick={signOut}>
-                  <LogOutIcon /> {t('signOut')}
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
+      >
+        {nav('skip')}
+      </a>
+      <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside className="hidden border-r bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
+          <div className="flex h-16 shrink-0 items-center px-5">
+            <Logo />
+          </div>
+          <div className="min-h-24 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3">
+            <Nav admin={admin} />
+          </div>
+          <div className="shrink-0 border-t p-4">
+            <Account email={data?.user.email} onSignOut={signOut} />
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-col">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur sm:px-6 lg:hidden">
+            <Logo />
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={nav('menu')}>
+                  <MenuIcon />
                 </Button>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </header>
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-          {isLoading || !data ? (
-            <div className="space-y-4" role="status" aria-busy="true" aria-label={t('loading')}>
-              <Skeleton className="h-10 w-64" />
-              <Skeleton className="h-40 w-full" />
-              <Skeleton className="h-64 w-full" />
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 gap-0 bg-sidebar">
+                <SheetHeader className="h-14 shrink-0 justify-center px-5 py-0">
+                  <SheetTitle className="sr-only">{nav('menu')}</SheetTitle>
+                  <Logo />
+                </SheetHeader>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3">
+                  <Nav admin={admin} onNavigate={() => setMenuOpen(false)} />
+                </div>
+                <div className="shrink-0 border-t p-4">
+                  <Account email={data?.user.email} onSignOut={signOut} />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </header>
+          <main id="main" className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12">
+            <div className="mx-auto w-full max-w-[110rem]">
+              {isLoading || !data ? (
+                <div className="space-y-6" role="status" aria-busy="true" aria-label={t('loading')}>
+                  <Skeleton className="h-8 w-56" />
+                  <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-6">
+                    <Skeleton className="h-64" />
+                    <Skeleton className="h-64" />
+                  </div>
+                  <Skeleton className="h-80 w-full" />
+                </div>
+              ) : (
+                children
+              )}
             </div>
-          ) : (
-            children
-          )}
-        </main>
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

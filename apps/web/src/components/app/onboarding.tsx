@@ -24,11 +24,18 @@ function Steps({ step }: { step: Step }) {
   const t = useTranslations('onboarding');
   const labels = [t('step1'), t('step2'), t('step3'), t('step4')];
   return (
-    <ol className="mb-10 grid grid-cols-4 gap-2">
+    <ol className="mb-10 grid grid-cols-4 gap-2 2xl:sticky 2xl:top-10 2xl:mb-0 2xl:grid-cols-1 2xl:gap-1 2xl:self-start">
       {labels.map((label, index) => (
-        <li key={label} className="space-y-2">
-          <span className={cn('block h-1.5', index <= step ? 'bg-primary' : 'bg-border')} />
-          <span className={cn('eyebrow block text-[10px]', index === step ? 'text-primary' : 'text-muted-foreground')}>
+        <li key={label} className="space-y-2 2xl:flex 2xl:items-center 2xl:gap-4 2xl:space-y-0">
+          <span
+            className={cn('block h-1.5 2xl:h-10 2xl:w-1.5 2xl:shrink-0', index <= step ? 'bg-primary' : 'bg-border')}
+          />
+          <span
+            className={cn(
+              'eyebrow block text-[10px] 2xl:text-xs',
+              index === step ? 'text-primary' : 'text-muted-foreground',
+            )}
+          >
             {String(index + 1).padStart(2, '0')} {label}
           </span>
         </li>
@@ -37,9 +44,21 @@ function Steps({ step }: { step: Step }) {
   );
 }
 
-function Field({ label, hint, children, id }: { label: string; hint?: string; children: ReactNode; id: string }) {
+function Field({
+  label,
+  hint,
+  children,
+  id,
+  className,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+  id: string;
+  className?: string;
+}) {
   return (
-    <div className="space-y-2">
+    <div className={cn('space-y-2', className)}>
       <Label htmlFor={id}>{label}</Label>
       {children}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
@@ -119,7 +138,7 @@ export function About({
   const sorted = [...residenceCountries].sort((a, b) => countryNames[a][locale].localeCompare(countryNames[b][locale]));
   return (
     <form
-      className="space-y-5"
+      className="@container space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         void run(async () => {
@@ -128,7 +147,7 @@ export function About({
         });
       }}
     >
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2 @min-[50rem]:grid-cols-3">
         <Field id="given" label={t('givenName')}>
           <Input
             id="given"
@@ -147,15 +166,18 @@ export function About({
             onChange={(e) => setValues({ ...values, family: e.target.value })}
           />
         </Field>
-      </div>
-      <Field id="alternates" label={t('alternates')} hint={t('alternatesHint')}>
-        <Input
+        <Field
           id="alternates"
-          value={values.alternates}
-          onChange={(e) => setValues({ ...values, alternates: e.target.value })}
-        />
-      </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
+          label={t('alternates')}
+          hint={t('alternatesHint')}
+          className="sm:col-span-2 @min-[50rem]:col-span-1"
+        >
+          <Input
+            id="alternates"
+            value={values.alternates}
+            onChange={(e) => setValues({ ...values, alternates: e.target.value })}
+          />
+        </Field>
         <Field id="country" label={t('country')}>
           <Select
             value={values.country}
@@ -211,7 +233,9 @@ function IdentifierRow({ identifier, onChange }: { identifier: Identifier; onCha
   return (
     <li className="rounded-lg border bg-card p-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium">{identifierText(identifier)}</span>
+        <span className="min-w-0 truncate text-sm font-medium" title={identifierText(identifier)}>
+          {identifierText(identifier)}
+        </span>
         <div className="flex shrink-0 items-center gap-2">
           {identifier.kind === 'email' || identifier.kind === 'workEmail' ? (
             <span className={cn('text-xs', identifier.verified ? 'text-success' : 'text-warning')}>
@@ -282,108 +306,111 @@ export function Details({ onBack, onNext }: { onBack?: () => void; onNext?: () =
     });
   const group = (kinds: Identifier['kind'][]) => list.filter((item) => kinds.includes(item.kind));
   return (
-    <div className="space-y-8">
+    <div className="@container space-y-8">
       <p className="text-muted-foreground">{t('detailsLead')}</p>
-      <section className="space-y-3">
-        <h2 className="font-semibold">{t('emails')}</h2>
-        <p className="text-xs text-muted-foreground">{t('emailsHint')}</p>
-        <ul className="space-y-2">
-          {group(['email', 'workEmail']).map((item) => (
-            <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
-          ))}
-        </ul>
-        <form
-          className="flex flex-col gap-2 sm:flex-row sm:items-center"
-          onSubmit={(event) => {
-            event.preventDefault();
-            add({ kind: work ? 'workEmail' : 'email', value: email }, () => setEmail(''));
-          }}
-        >
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@example.org"
-            aria-label={t('addEmail')}
-          />
-          <label className="flex shrink-0 items-center gap-2 text-sm">
-            <Checkbox checked={work} onCheckedChange={(checked) => setWork(checked === true)} /> {t('workEmail')}
-          </label>
-          <Button type="submit" variant="outline" disabled={busy || !email}>
-            <PlusIcon /> {t('addEmail')}
-          </Button>
-        </form>
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-semibold">{t('addresses')}</h2>
-        <p className="text-xs text-muted-foreground">{t('addressesHint')}</p>
-        <ul className="space-y-2">
-          {group(['address']).map((item) => (
-            <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
-          ))}
-        </ul>
-        <form
-          className="grid gap-2 sm:grid-cols-[2fr_1fr_1.4fr_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            add({ kind: 'address', value: { ...address, country } }, () =>
-              setAddress({ street: '', postalCode: '', city: '' }),
-            );
-          }}
-        >
-          <Input
-            value={address.street}
-            onChange={(e) => setAddress({ ...address, street: e.target.value })}
-            placeholder={t('street')}
-            aria-label={t('street')}
-            autoComplete="street-address"
-          />
-          <Input
-            value={address.postalCode}
-            onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
-            placeholder={t('postalCode')}
-            aria-label={t('postalCode')}
-            autoComplete="postal-code"
-          />
-          <Input
-            value={address.city}
-            onChange={(e) => setAddress({ ...address, city: e.target.value })}
-            placeholder={t('city')}
-            aria-label={t('city')}
-            autoComplete="address-level2"
-          />
-          <Button type="submit" variant="outline" disabled={busy || !address.street || !address.city}>
-            <PlusIcon /> {t('addAddress')}
-          </Button>
-        </form>
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-semibold">{t('phones')}</h2>
-        <ul className="space-y-2">
-          {group(['phone']).map((item) => (
-            <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
-          ))}
-        </ul>
-        <form
-          className="flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            add({ kind: 'phone', value: phone }, () => setPhone(''));
-          }}
-        >
-          <Input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder={t('phonePlaceholder')}
-            aria-label={t('addPhone')}
-            autoComplete="tel"
-          />
-          <Button type="submit" variant="outline" disabled={busy || !phone}>
-            <PlusIcon /> {t('addPhone')}
-          </Button>
-        </form>
-      </section>
+      {/* One column in the wizard; side by side once there is room. Each section sizes its own add form. */}
+      <div className="grid gap-8 @min-[50rem]:grid-cols-2 @min-[50rem]:gap-x-10 @6xl:grid-cols-3">
+        <section className="@container space-y-3">
+          <h2 className="font-semibold">{t('emails')}</h2>
+          <p className="text-xs text-muted-foreground">{t('emailsHint')}</p>
+          <ul className="space-y-2">
+            {group(['email', 'workEmail']).map((item) => (
+              <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
+            ))}
+          </ul>
+          <form
+            className="flex flex-col gap-2 @xl:flex-row @xl:items-center"
+            onSubmit={(event) => {
+              event.preventDefault();
+              add({ kind: work ? 'workEmail' : 'email', value: email }, () => setEmail(''));
+            }}
+          >
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.org"
+              aria-label={t('addEmail')}
+            />
+            <label className="flex shrink-0 items-center gap-2 text-sm">
+              <Checkbox checked={work} onCheckedChange={(checked) => setWork(checked === true)} /> {t('workEmail')}
+            </label>
+            <Button type="submit" variant="outline" disabled={busy || !email}>
+              <PlusIcon /> {t('addEmail')}
+            </Button>
+          </form>
+        </section>
+        <section className="@container space-y-3 @min-[50rem]:col-start-2 @min-[50rem]:row-span-2 @6xl:row-span-1">
+          <h2 className="font-semibold">{t('addresses')}</h2>
+          <p className="text-xs text-muted-foreground">{t('addressesHint')}</p>
+          <ul className="space-y-2">
+            {group(['address']).map((item) => (
+              <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
+            ))}
+          </ul>
+          <form
+            className="grid gap-2 @xl:grid-cols-[2fr_1fr_1.4fr_auto]"
+            onSubmit={(event) => {
+              event.preventDefault();
+              add({ kind: 'address', value: { ...address, country } }, () =>
+                setAddress({ street: '', postalCode: '', city: '' }),
+              );
+            }}
+          >
+            <Input
+              value={address.street}
+              onChange={(e) => setAddress({ ...address, street: e.target.value })}
+              placeholder={t('street')}
+              aria-label={t('street')}
+              autoComplete="street-address"
+            />
+            <Input
+              value={address.postalCode}
+              onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
+              placeholder={t('postalCode')}
+              aria-label={t('postalCode')}
+              autoComplete="postal-code"
+            />
+            <Input
+              value={address.city}
+              onChange={(e) => setAddress({ ...address, city: e.target.value })}
+              placeholder={t('city')}
+              aria-label={t('city')}
+              autoComplete="address-level2"
+            />
+            <Button type="submit" variant="outline" disabled={busy || !address.street || !address.city}>
+              <PlusIcon /> {t('addAddress')}
+            </Button>
+          </form>
+        </section>
+        <section className="@container space-y-3">
+          <h2 className="font-semibold">{t('phones')}</h2>
+          <ul className="space-y-2">
+            {group(['phone']).map((item) => (
+              <IdentifierRow key={item.id} identifier={item} onChange={() => void mutate()} />
+            ))}
+          </ul>
+          <form
+            className="flex flex-col gap-2 @xl:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              add({ kind: 'phone', value: phone }, () => setPhone(''));
+            }}
+          >
+            <Input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder={t('phonePlaceholder')}
+              aria-label={t('addPhone')}
+              autoComplete="tel"
+            />
+            <Button type="submit" variant="outline" disabled={busy || !phone}>
+              <PlusIcon /> {t('addPhone')}
+            </Button>
+          </form>
+        </section>
+      </div>
       <ErrorLine error={error} />
       {onBack && onNext ? (
         <div className="flex justify-between">
@@ -641,24 +668,26 @@ export function Onboarding() {
     }
   }, [data, loaded]);
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="mb-8 text-3xl font-semibold">{t('title')}</h1>
+    <div className="mx-auto max-w-3xl 2xl:grid 2xl:max-w-5xl 2xl:grid-cols-[13rem_minmax(0,1fr)] 2xl:gap-x-14">
+      <h1 className="mb-8 text-3xl font-semibold 2xl:col-span-2">{t('title')}</h1>
       {step < 4 ? <Steps step={step} /> : null}
-      {step === 0 ? <About values={values} setValues={setValues} onNext={() => setStep(1)} /> : null}
-      {step === 1 ? <Details onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
-      {step === 2 ? (
-        <Coverage values={values} setValues={setValues} onBack={() => setStep(1)} onNext={() => setStep(3)} />
-      ) : null}
-      {step === 3 ? (
-        <Authorize
-          onBack={() => setStep(2)}
-          onDone={() => {
-            void refreshSession();
-            setStep(4);
-          }}
-        />
-      ) : null}
-      {step === 4 ? <Done /> : null}
+      <div className={cn('min-w-0', step === 4 && '2xl:col-span-2')}>
+        {step === 0 ? <About values={values} setValues={setValues} onNext={() => setStep(1)} /> : null}
+        {step === 1 ? <Details onBack={() => setStep(0)} onNext={() => setStep(2)} /> : null}
+        {step === 2 ? (
+          <Coverage values={values} setValues={setValues} onBack={() => setStep(1)} onNext={() => setStep(3)} />
+        ) : null}
+        {step === 3 ? (
+          <Authorize
+            onBack={() => setStep(2)}
+            onDone={() => {
+              void refreshSession();
+              setStep(4);
+            }}
+          />
+        ) : null}
+        {step === 4 ? <Done /> : null}
+      </div>
     </div>
   );
 }

@@ -128,7 +128,10 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
-/** Operator queue: cases that need a person. Opening a case is written to the audit log. */
+/**
+ * Operator queue: cases that need a person. Opening a case is written to the audit log. From xl the unmatched mail
+ * and the catalog health sit in a column next to the queue instead of below it.
+ */
 export function Admin() {
   const t = useTranslations('admin');
   const { data, mutate } = useSWR<Review>('/api/admin/review', fetcher, { refreshInterval: 30_000 });
@@ -140,51 +143,57 @@ export function Admin() {
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
         <p className="mt-1 text-muted-foreground">{t('lead')}</p>
       </div>
-      {data.cases.length ? (
-        <ul className="overflow-hidden rounded-xl border bg-card">
-          {data.cases.map((item) => (
-            <li key={item.id} className="border-b last:border-0">
-              <button
-                type="button"
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-muted/40"
-                onClick={() => setOpen(open === item.id ? null : item.id)}
-              >
-                <span>
-                  <span className="block font-medium">{item.brokerName}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {item.automation} {item.formUrl ? `· ${item.formUrl}` : ''}
-                  </span>
-                </span>
-                <CaseBadge status={item.status} outcome={null} />
-              </button>
-              {open === item.id ? (
-                <CasePanel
-                  id={item.id}
-                  onDone={() => {
-                    setOpen(null);
-                    void mutate();
-                  }}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted-foreground">{t('empty')}</p>
-      )}
-      {data.unmatched.length ? (
-        <section>
-          <h2 className="mb-3 font-semibold">{t('unmatched')}</h2>
-          <ul className="space-y-1 text-sm text-muted-foreground">
-            {data.unmatched.map((item) => (
-              <li key={item.id}>
-                {item.senderDomain} · {item.receivedAt}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <CatalogHealth />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] 2xl:gap-8">
+        <div className="min-w-0">
+          {data.cases.length ? (
+            <ul className="overflow-hidden rounded-xl border bg-card">
+              {data.cases.map((item) => (
+                <li key={item.id} className="border-b last:border-0">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-muted/40"
+                    onClick={() => setOpen(open === item.id ? null : item.id)}
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium">{item.brokerName}</span>
+                      <span className="block text-xs break-words text-muted-foreground">
+                        {item.automation} {item.formUrl ? `· ${item.formUrl}` : ''}
+                      </span>
+                    </span>
+                    <CaseBadge status={item.status} outcome={null} />
+                  </button>
+                  {open === item.id ? (
+                    <CasePanel
+                      id={item.id}
+                      onDone={() => {
+                        setOpen(null);
+                        void mutate();
+                      }}
+                    />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">{t('empty')}</p>
+          )}
+        </div>
+        <div className="space-y-6">
+          {data.unmatched.length ? (
+            <section className="rounded-xl border bg-card p-5">
+              <h2 className="mb-3 font-semibold">{t('unmatched')}</h2>
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {data.unmatched.map((item) => (
+                  <li key={item.id}>
+                    {item.senderDomain} · {item.receivedAt}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <CatalogHealth />
+        </div>
+      </div>
     </div>
   );
 }

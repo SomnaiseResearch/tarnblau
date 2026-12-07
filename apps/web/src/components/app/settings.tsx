@@ -183,201 +183,213 @@ export function Settings() {
     <div className="space-y-6">
       {dialog}
       <h1 className="text-2xl font-semibold">{app('settings')}</h1>
-      <Card title={s('account')}>
-        <p className="text-sm text-muted-foreground">{account.email}</p>
-        <label className="flex items-start gap-3">
-          <Switch
-            checked={account.notifyDigest}
-            onCheckedChange={(checked) =>
-              void act(
-                () => api('/api/account', { method: 'PATCH', body: { notifyDigest: checked } }).then(() => mutate()),
-                s('saved'),
-              )
-            }
-          />
-          <span>
-            <span className="block text-sm font-medium">{s('digest')}</span>
-            <span className="block text-xs text-muted-foreground">{s('digestHint')}</span>
-          </span>
-        </label>
-      </Card>
+      <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8">
+        <div className="space-y-6 xl:space-y-8">
+          <Card title={s('account')}>
+            <p className="text-sm text-muted-foreground">{account.email}</p>
+            <label className="flex items-start gap-3">
+              <Switch
+                checked={account.notifyDigest}
+                onCheckedChange={(checked) =>
+                  void act(
+                    () =>
+                      api('/api/account', { method: 'PATCH', body: { notifyDigest: checked } }).then(() => mutate()),
+                    s('saved'),
+                  )
+                }
+              />
+              <span>
+                <span className="block text-sm font-medium">{s('digest')}</span>
+                <span className="block text-xs text-muted-foreground">{s('digestHint')}</span>
+              </span>
+            </label>
+          </Card>
 
-      <Card title={s('security')}>
-        <form
-          className="grid max-w-md gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void act(
-              () =>
-                api('/api/account/password', { body: passwords }).then(() => setPasswords({ current: '', next: '' })),
-              s('saved'),
-            );
-          }}
-        >
-          <p className="text-sm font-medium">{s('changePassword')}</p>
-          <Label htmlFor="current">{s('currentPassword')}</Label>
-          <Input
-            id="current"
-            type="password"
-            autoComplete="current-password"
-            value={passwords.current}
-            onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
-          />
-          <Label htmlFor="next">{s('newPassword')}</Label>
-          <Input
-            id="next"
-            type="password"
-            autoComplete="new-password"
-            minLength={10}
-            value={passwords.next}
-            onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
-          />
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={busy || !passwords.current || passwords.next.length < 10}
-            className="justify-self-start"
-          >
-            {s('changePassword')}
-          </Button>
-        </form>
-        <div className="border-t pt-5">
-          <p className="mb-3 text-sm font-medium">
-            {s('mfa')}:{' '}
-            <span className={account.mfa ? 'text-success' : 'text-muted-foreground'}>
-              {account.mfa ? s('mfaOn') : s('mfaOff')}
-            </span>
-          </p>
-          {account.mfa ? (
-            <Button
-              variant="outline"
-              onClick={() => confirm(() => api('/api/account/mfa/disable', { body: {} }).then(() => void mutate()))}
-            >
-              {s('mfaDisable')}
-            </Button>
-          ) : (
-            <MfaSetup onDone={() => void mutate()} />
-          )}
-        </div>
-        <div className="border-t pt-5">
-          <p className="mb-3 text-sm font-medium">{s('sessions')}</p>
-          <ul className="space-y-2">
-            {account.sessions.map((session) => (
-              <li
-                key={session.id}
-                className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate">{session.userAgent ?? 'Unknown'}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatDateTime(session.lastSeenAt, locale, true)}
-                  </span>
-                </span>
-                {session.current ? (
-                  <span className="text-xs text-success">{s('thisDevice')}</span>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      void act(() =>
-                        api(`/api/account/sessions/${session.id}`, { method: 'DELETE' }).then(() => mutate()),
-                      )
-                    }
-                  >
-                    {s('signOutDevice')}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Card>
-
-      {profile?.authorization ? (
-        <Card title={s('authorization')}>
-          <p className="text-sm text-muted-foreground">
-            {s('authorizationSigned', { date: formatDateTime(profile.authorization.signedAt, locale) })}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="outline">
-              <a href="/api/profile/authorization/pdf">
-                <DownloadIcon /> {s('downloadPdf')}
-              </a>
-            </Button>
-            {profile.profile?.status === 'paused' ? (
-              <Button
-                variant="outline"
-                onClick={() => void act(() => api('/api/profile/resume', { body: {} }).then(() => refreshProfile()))}
-              >
-                {s('resume')}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => void act(() => api('/api/profile/pause', { body: {} }).then(() => refreshProfile()))}
-              >
-                {s('pause')}
-              </Button>
-            )}
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (window.confirm(s('revokeConfirm')))
-                  void act(() =>
-                    api('/api/profile/revoke', { body: {} }).then(() =>
-                      Promise.all([refreshProfile(), refreshSession()]),
+          <Card title={s('security')}>
+            <form
+              className="grid max-w-md gap-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void act(
+                  () =>
+                    api('/api/account/password', { body: passwords }).then(() =>
+                      setPasswords({ current: '', next: '' }),
                     ),
-                  );
+                  s('saved'),
+                );
               }}
             >
-              {s('revoke')}
-            </Button>
-          </div>
-        </Card>
-      ) : null}
+              <p className="text-sm font-medium">{s('changePassword')}</p>
+              <Label htmlFor="current">{s('currentPassword')}</Label>
+              <Input
+                id="current"
+                type="password"
+                autoComplete="current-password"
+                value={passwords.current}
+                onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+              />
+              <Label htmlFor="next">{s('newPassword')}</Label>
+              <Input
+                id="next"
+                type="password"
+                autoComplete="new-password"
+                minLength={10}
+                value={passwords.next}
+                onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
+              />
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={busy || !passwords.current || passwords.next.length < 10}
+                className="justify-self-start"
+              >
+                {s('changePassword')}
+              </Button>
+            </form>
+            <div className="border-t pt-5">
+              <p className="mb-3 text-sm font-medium">
+                {s('mfa')}:{' '}
+                <span className={account.mfa ? 'text-success' : 'text-muted-foreground'}>
+                  {account.mfa ? s('mfaOn') : s('mfaOff')}
+                </span>
+              </p>
+              {account.mfa ? (
+                <Button
+                  variant="outline"
+                  onClick={() => confirm(() => api('/api/account/mfa/disable', { body: {} }).then(() => void mutate()))}
+                >
+                  {s('mfaDisable')}
+                </Button>
+              ) : (
+                <MfaSetup onDone={() => void mutate()} />
+              )}
+            </div>
+            <div className="border-t pt-5">
+              <p className="mb-3 text-sm font-medium">{s('sessions')}</p>
+              <ul className="space-y-2">
+                {account.sessions.map((session) => (
+                  <li
+                    key={session.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate">{session.userAgent ?? 'Unknown'}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDateTime(session.lastSeenAt, locale, true)}
+                      </span>
+                    </span>
+                    {session.current ? (
+                      <span className="text-xs text-success">{s('thisDevice')}</span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          void act(() =>
+                            api(`/api/account/sessions/${session.id}`, { method: 'DELETE' }).then(() => mutate()),
+                          )
+                        }
+                      >
+                        {s('signOutDevice')}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+        </div>
+        <div className="space-y-6 xl:space-y-8">
+          {profile?.authorization ? (
+            <Card title={s('authorization')}>
+              <p className="text-sm text-muted-foreground">
+                {s('authorizationSigned', { date: formatDateTime(profile.authorization.signedAt, locale) })}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button asChild variant="outline">
+                  <a href="/api/profile/authorization/pdf">
+                    <DownloadIcon /> {s('downloadPdf')}
+                  </a>
+                </Button>
+                {profile.profile?.status === 'paused' ? (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      void act(() => api('/api/profile/resume', { body: {} }).then(() => refreshProfile()))
+                    }
+                  >
+                    {s('resume')}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={() => void act(() => api('/api/profile/pause', { body: {} }).then(() => refreshProfile()))}
+                  >
+                    {s('pause')}
+                  </Button>
+                )}
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    if (window.confirm(s('revokeConfirm')))
+                      void act(() =>
+                        api('/api/profile/revoke', { body: {} }).then(() =>
+                          Promise.all([refreshProfile(), refreshSession()]),
+                        ),
+                      );
+                  }}
+                >
+                  {s('revoke')}
+                </Button>
+              </div>
+            </Card>
+          ) : null}
 
-      <Card title={s('privacy')}>
-        <div>
-          <Button
-            variant="outline"
-            onClick={() =>
-              confirm(async () => {
-                const response = await fetch('/api/account/export', { credentials: 'same-origin' });
-                const blob = await response.blob();
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'forget-me-export.json';
-                link.click();
-                URL.revokeObjectURL(url);
-              })
-            }
-          >
-            <DownloadIcon /> {s('export')}
-          </Button>
-          <p className="mt-2 text-xs text-muted-foreground">{s('exportHint')}</p>
+          <Card title={s('privacy')}>
+            <div>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  confirm(async () => {
+                    const response = await fetch('/api/account/export', { credentials: 'same-origin' });
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'forget-me-export.json';
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  })
+                }
+              >
+                <DownloadIcon /> {s('export')}
+              </Button>
+              <p className="mt-2 text-xs text-muted-foreground">{s('exportHint')}</p>
+            </div>
+            <div className="space-y-3 border-t pt-5">
+              <p className="text-sm font-medium text-destructive">{s('delete')}</p>
+              <p className="text-xs text-muted-foreground">{s('deleteHint')}</p>
+              <div className="flex max-w-md gap-2">
+                <Input
+                  value={deleteText}
+                  onChange={(e) => setDeleteText(e.target.value)}
+                  placeholder={s('deleteConfirm')}
+                  aria-label={s('deleteConfirm')}
+                />
+                <Button
+                  variant="destructive"
+                  disabled={deleteText !== deleteWord}
+                  onClick={() =>
+                    confirm(() => api('/api/account', { method: 'DELETE' }).then(() => router.replace('/')))
+                  }
+                >
+                  {s('delete')}
+                </Button>
+              </div>
+            </div>
+          </Card>
         </div>
-        <div className="space-y-3 border-t pt-5">
-          <p className="text-sm font-medium text-destructive">{s('delete')}</p>
-          <p className="text-xs text-muted-foreground">{s('deleteHint')}</p>
-          <div className="flex max-w-md gap-2">
-            <Input
-              value={deleteText}
-              onChange={(e) => setDeleteText(e.target.value)}
-              placeholder={s('deleteConfirm')}
-              aria-label={s('deleteConfirm')}
-            />
-            <Button
-              variant="destructive"
-              disabled={deleteText !== deleteWord}
-              onClick={() => confirm(() => api('/api/account', { method: 'DELETE' }).then(() => router.replace('/')))}
-            >
-              {s('delete')}
-            </Button>
-          </div>
-        </div>
-      </Card>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRightIcon } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import useSWR from 'swr';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { Button } from '@/components/ui/button';
@@ -12,21 +12,29 @@ import { eventKey, formatDateTime, type Summary, useSession } from './hooks';
 
 function Stat({ label, value, icon, tone }: { label: string; value: number; icon: PixelIconName; tone: string }) {
   return (
-    <div className="rounded-xl border bg-card p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <span className={`grid size-8 place-items-center rounded-lg ${tone}`}>
+    <div className="flex flex-col justify-between gap-4 rounded-xl border bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 text-sm text-wrap hyphens-auto break-words text-muted-foreground">{label}</p>
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
           <PixelIcon name={icon} size={16} />
         </span>
       </div>
-      <p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="text-3xl font-semibold tabular-nums 2xl:text-4xl">{value}</p>
     </div>
   );
 }
 
-/** Bars for the last 30 days: requests sent and confirmations received. */
+/**
+ * Columns of both overview rows, so the cards line up. Up to 2xl the right column gets more room to keep the stat
+ * labels on one or two lines.
+ */
+const rows =
+  'grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]';
+
+/** Bars for the last 30 days: requests sent and confirmations received. The chart grows with its card. */
 function History({ history }: { history: Summary['history'] }) {
   const t = useTranslations('app');
+  const format = useFormatter();
   const days = Array.from({ length: 30 }, (_, index) => {
     const date = new Date(Date.now() - (29 - index) * 86_400_000).toISOString().slice(0, 10);
     const sent = history.find((row) => row.day === date && row.type === 'request.sent')?.n ?? 0;
@@ -34,30 +42,62 @@ function History({ history }: { history: Summary['history'] }) {
     return { date, sent, done };
   });
   const max = Math.max(1, ...days.map((day) => Math.max(day.sent, day.done)));
+  const sent = days.reduce((sum, day) => sum + day.sent, 0);
+  const done = days.reduce((sum, day) => sum + day.done, 0);
+  const label = (date: string) => format.dateTime(new Date(date), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
-    <div className="rounded-xl border bg-card p-5">
-      <p className="font-semibold">{t('history')}</p>
-      <div className="mt-6 flex h-32 items-end gap-1" role="img" aria-label={t('history')}>
-        {days.map((day) => (
-          <div
-            key={day.date}
-            className="flex h-full flex-1 items-end gap-px"
-            title={`${day.date}: ${day.sent} / ${day.done}`}
-          >
-            <span className="w-1/2 bg-petal-300" style={{ height: `${(day.sent / max) * 100}%` }} />
-            <span className="w-1/2 bg-leaf-400" style={{ height: `${(day.done / max) * 100}%` }} />
+    <section className="flex flex-col rounded-xl border bg-card p-5 xl:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 className="font-semibold">{t('history')}</h2>
+        <div className="flex gap-5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <span className="size-2.5 bg-petal-300" /> {t('historySent')}
+            <span className="font-medium text-foreground tabular-nums">{sent}</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="size-2.5 bg-leaf-400" /> {t('historyResolved')}
+            <span className="font-medium text-foreground tabular-nums">{done}</span>
+          </span>
+        </div>
+      </div>
+      <div
+        className="relative mt-6 min-h-44 flex-1"
+        role="img"
+        aria-label={`${t('history')}: ${t('historySent')} ${sent}, ${t('historyResolved')} ${done}`}
+      >
+        <div
+          className="absolute inset-y-0 left-0 flex w-8 flex-col justify-between text-[11px] leading-none text-muted-foreground tabular-nums"
+          aria-hidden="true"
+        >
+          <span className="-translate-y-1/2">{max}</span>
+          <span className="translate-y-1/2">0</span>
+        </div>
+        <div className="absolute inset-y-0 right-0 left-8 border-b">
+          <div className="absolute inset-0 flex flex-col justify-between" aria-hidden="true">
+            {[0, 1, 2].map((line) => (
+              <span key={line} className="border-t border-dashed" />
+            ))}
+            <span />
           </div>
-        ))}
+          <div className="absolute inset-0 flex items-end gap-1">
+            {days.map((day) => (
+              <div
+                key={day.date}
+                className="flex h-full flex-1 items-end gap-px"
+                title={`${day.date}: ${day.sent} / ${day.done}`}
+              >
+                <span className="w-1/2 bg-petal-300" style={{ height: `${(day.sent / max) * 100}%` }} />
+                <span className="w-1/2 bg-leaf-400" style={{ height: `${(day.done / max) * 100}%` }} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <div className="mt-4 flex gap-5 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <span className="size-2.5 bg-petal-300" /> {t('historySent')}
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="size-2.5 bg-leaf-400" /> {t('historyResolved')}
-        </span>
+      <div className="mt-2 ml-8 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
+        <span>{label(days[0]!.date)}</span>
+        <span>{label(days[days.length - 1]!.date)}</span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -91,19 +131,19 @@ export function Overview() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section className="relative overflow-hidden rounded-2xl bg-ink-900 p-7 text-white">
+      <div className={rows}>
+        <section className="relative flex flex-col overflow-hidden rounded-2xl bg-ink-900 p-7 text-white xl:p-8">
           <div className="pixel-grid absolute inset-0 opacity-60" aria-hidden="true" />
-          <div className="relative">
+          <div className="relative flex flex-1 flex-col">
             <p className="eyebrow text-petal-300">{t('progressTitle')}</p>
-            <p className="mt-4 text-6xl font-semibold tabular-nums">
+            <p className="mt-4 text-6xl font-semibold tabular-nums 2xl:text-7xl">
               {data.progress}
-              <span className="text-3xl text-white/60">%</span>
+              <span className="text-3xl text-white/60 2xl:text-4xl">%</span>
             </p>
             <p className="mt-1 text-white/70">
               {t('progressResolved', { resolved: totals.resolved, total: totals.brokers })}
             </p>
-            <div className="mt-6 flex gap-1" aria-hidden="true">
+            <div className="mt-6 flex gap-1 xl:mt-auto xl:pt-8" aria-hidden="true">
               {Array.from({ length: segments }, (_, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed row of identical segments
                 <span key={index} className={`h-3 flex-1 ${index < filled ? 'bg-petal-300' : 'bg-white/15'}`} />
@@ -117,7 +157,7 @@ export function Overview() {
             ) : null}
           </div>
         </section>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 xl:gap-6">
           <Stat label={t('statBrokers')} value={totals.brokers} icon="db" tone="bg-petal-100 text-primary" />
           <Stat label={t('statResolved')} value={totals.resolved} icon="shield" tone="bg-success-soft text-success" />
           <Stat label={t('statInProgress')} value={totals.inProgress} icon="clock" tone="bg-info-soft text-primary" />
@@ -125,10 +165,11 @@ export function Overview() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <section className="rounded-xl border bg-card p-5">
+      <div className={rows}>
+        <History history={data.history} />
+        <section className="rounded-xl border bg-card p-5 xl:p-6">
           <div className="flex items-center justify-between">
-            <p className="font-semibold">{t('activity')}</p>
+            <h2 className="font-semibold">{t('activity')}</h2>
             <Button asChild variant="link" size="sm" className="px-0">
               <Link href="/app/requests">
                 {t('viewAll')} <ArrowRightIcon />
@@ -136,14 +177,17 @@ export function Overview() {
             </Button>
           </div>
           {data.recent.length ? (
-            <ol className="mt-4 space-y-3">
+            <ol className="mt-4 divide-y">
               {data.recent.slice(0, 8).map((event) => (
-                <li key={event.id} className="flex items-start justify-between gap-4 text-sm">
+                <li
+                  key={event.id}
+                  className="flex items-start justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0"
+                >
                   <Link
                     href={{ pathname: '/app/requests/[id]', params: { id: event.caseId } }}
                     className="min-w-0 hover:text-primary"
                   >
-                    <span className="font-medium">{event.brokerName}</span>
+                    <span className="block truncate font-medium">{event.brokerName}</span>
                     <span className="block text-muted-foreground">
                       {events.has(eventKey(event.type)) ? events(eventKey(event.type)) : event.type}
                     </span>
@@ -158,7 +202,6 @@ export function Overview() {
             <p className="mt-4 text-sm text-muted-foreground">{t('activityEmpty')}</p>
           )}
         </section>
-        <History history={data.history} />
       </div>
     </div>
   );

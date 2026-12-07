@@ -8,7 +8,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useProfile } from './hooks';
 import { About, type AboutValues, Details } from './onboarding';
 
-/** Edit the protection profile and the details to protect at any time. Changes apply to the next requests. */
+/**
+ * Edit the protection profile and the details to protect at any time. Changes apply to the next requests. Both cards
+ * span the page; on wide screens their fields and identifier lists spread into columns.
+ */
 export function MyData() {
   const t = useTranslations('app');
   const s = useTranslations('settings');
@@ -31,7 +34,7 @@ export function MyData() {
   }, [data, values]);
   if (!data || !values) return <Skeleton className="h-96 w-full" />;
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{t('data')}</h1>
       <section className="rounded-xl border bg-card p-6">
         <About
