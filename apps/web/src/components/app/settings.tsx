@@ -153,10 +153,9 @@ function MfaSetup({ onDone }: { onDone: () => void }) {
 }
 
 /** Account, security, authorisation and data settings. */
-export function Settings({ operatorEmail }: { operatorEmail: string | null }) {
+export function Settings() {
   const s = useTranslations('settings');
   const app = useTranslations('app');
-  const legal = useTranslations('legal');
   const locale = useLocale();
   const router = useRouter();
   const message = useErrorMessage();
@@ -365,9 +364,7 @@ export function Settings({ operatorEmail }: { operatorEmail: string | null }) {
               >
                 <DownloadIcon /> {s('export')}
               </Button>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {s('exportHint', { email: operatorEmail ?? legal('notConfigured') })}
-              </p>
+              <p className="mt-2 text-xs text-muted-foreground">{s('exportHint')}</p>
             </div>
             <div className="space-y-3 border-t pt-5">
               <p className="text-sm font-medium text-destructive">{s('delete')}</p>
