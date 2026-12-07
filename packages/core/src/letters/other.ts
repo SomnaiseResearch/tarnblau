@@ -2,9 +2,9 @@ import type { GdprTexts } from './gdpr.ts';
 import { gdprTexts } from './gdpr.ts';
 
 /**
- * Letters outside the GDPR: UK GDPR (same article numbers, ICO as regulator), the revised Swiss Federal Act on Data
- * Protection (FADP/DSG/LPD), the California Consumer Privacy Act and a generic request for residents without a
- * statutory erasure right.
+ * Letters outside the GDPR: UK GDPR (same article numbers plus Article 12A, complaints to the controller first and
+ * then to the Information Commission), the revised Swiss Federal Act on Data Protection (FADP/DSG/LPD), the
+ * California Consumer Privacy Act and a generic request for residents without a statutory erasure right.
  */
 
 const en = gdprTexts.en;
@@ -13,18 +13,47 @@ export const ukGdprTexts: GdprTexts = {
   ...en,
   request: {
     subject: 'Erasure request under Article 17 UK GDPR · {ref}',
-    body: en.request.body.replaceAll(' GDPR', ' UK GDPR'),
+    body: `Dear {broker} privacy team,
+
+We are writing on behalf of {name}, who has authorised us to exercise their data protection rights. The signed authorisation is attached to this e-mail.
+
+On behalf of {name} we request that you:
+
+1. erase all personal data you hold about them without undue delay (Article 17 UK GDPR);
+2. stop using their personal data for direct marketing, including profiling. Please treat this as an objection under Article 21(2) and (3) UK GDPR and keep only what you need to honour it;
+3. inform every recipient to whom you have disclosed their personal data of the erasure, and tell us who these recipients are (Article 19 UK GDPR);
+4. confirm to us in writing once you have done so.
+
+Where you have made their personal data public, please also take reasonable steps to inform other controllers that process it, including search engine providers, of this erasure request (Article 17(2) UK GDPR).
+
+To help you find their records, these are the details we can share:
+
+{identifiers}
+
+Please use these details only to handle this request. Under Articles 12(3) and 12A UK GDPR you must respond without undue delay and in any event within one month of receiving this request.
+
+Please reply to this e-mail and keep the reference {ref} in the subject line. Replies reach us directly.`,
   },
   followup: {
     subject: en.followup.subject,
-    body: en.followup.body
-      .replaceAll(' GDPR', ' UK GDPR')
-      .replace(
-        'the competent supervisory authority (Article 77 UK GDPR)',
-        "the Information Commissioner's Office (Article 77 UK GDPR)",
-      ),
+    body: `Dear {broker} privacy team,
+
+On {date} we sent you a request on behalf of {name} to erase their personal data and to stop using it for direct marketing (Articles 17 and 21 UK GDPR). The signed authorisation is attached again.
+
+The applicable time period under Articles 12(3) and 12A UK GDPR has ended, and you have not given us notice of an extension under Article 12A(3). Please treat this message as a complaint to you under section 164A of the Data Protection Act 2018, acknowledge it within 30 days and complete the request. If the matter is not resolved, {name} may complain to the Information Commission under section 165 of the Data Protection Act 2018.
+
+Please keep the reference {ref} in your reply.`,
   },
-  identity: { subject: en.identity.subject, body: en.identity.body.replaceAll(' GDPR', ' UK GDPR') },
+  identity: {
+    subject: en.identity.subject,
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to our request on behalf of {name}.
+
+The attached authorisation, signed by {name}, shows that we act on their behalf. Under Article 12(6) UK GDPR, a controller that has reasonable doubts concerning the identity of the natural person making the request may request the additional information necessary to confirm the identity of the data subject and may delay dealing with the request until the identity is confirmed. If you have such a doubt, please tell us what your doubt is and which information you need, so that we can pass your question on to {name}. If you want {name} to confirm our authorisation or the e-mail address in our request directly to you, please reply to this e-mail and we will arrange this. If our details match more than one record, please tell us which additional detail you need to find the right one.
+
+Please keep the reference {ref} in your reply.`,
+  },
 };
 
 export const ccpaTexts: GdprTexts = {
@@ -38,15 +67,15 @@ We are an authorized agent acting on behalf of {name}, a California resident. Th
 
 On behalf of {name} we request that you:
 
-1. delete the personal information you have collected about them, and notify your service providers and contractors to do the same (Cal. Civ. Code § 1798.105);
-2. stop selling or sharing their personal information (Cal. Civ. Code § 1798.120);
+1. delete the personal information you have collected about them, direct your service providers and contractors to delete it and notify all third parties to whom you have sold or shared it to delete it (Cal. Civ. Code § 1798.105(c)(1); Cal. Code Regs. tit. 11, § 7022(b));
+2. stop selling and sharing their personal information as soon as feasibly possible and no later than 15 business days after receiving this request, and notify the third parties that received it after this request (Cal. Civ. Code §§ 1798.120 and 1798.135(e); Cal. Code Regs. tit. 11, § 7026(f)). This opt-out request does not require verification (§§ 7026(d) and 7060(b)); the signed permission is attached (§ 7026(j));
 3. confirm to us in writing once you have done so.
 
 To help you find their records, these are the details we can share:
 
 {identifiers}
 
-Please use these details only to process this request. Please confirm receipt within 10 business days and respond within 45 calendar days (Cal. Civ. Code § 1798.130 and Cal. Code Regs. tit. 11, § 7021).
+Please use these details only to process this request. Please confirm receipt of the deletion request within 10 business days and respond within 45 calendar days of receipt (Cal. Civ. Code § 1798.130(a)(2)(A); Cal. Code Regs. tit. 11, § 7021).
 
 Please reply to this e-mail and keep the reference {ref} in the subject line. Replies reach us directly.`,
   },
@@ -56,7 +85,7 @@ Please reply to this e-mail and keep the reference {ref} in the subject line. Re
 
 On {date} we sent you a request on behalf of {name}, a California resident, to delete their personal information and to stop selling or sharing it. The signed permission is attached again.
 
-The 45-day response period under Cal. Civ. Code § 1798.130 has passed and we have not received a final answer. Please complete the request and confirm it to us within 14 days.
+The 45-day period under Cal. Civ. Code § 1798.130(a)(2)(A) has passed and you have not notified us of an extension. The 15 business days for the opt-out under Cal. Code Regs. tit. 11, § 7026(f)(1) have passed as well. Please complete the request and confirm it to us within 14 days.
 
 Please keep the reference {ref} in your reply.`,
   },
@@ -66,7 +95,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to our request on behalf of {name}.
 
-The attached signed permission shows that we are authorized to act on their behalf (Cal. Code Regs. tit. 11, § 7063). Please verify the request using the details we provided, which match the information you hold. If you need the consumer to verify their identity directly with you, please tell us exactly what you need and how, and we will pass it on.
+The attached permission is signed by {name} (Cal. Code Regs. tit. 11, § 7063). The request to opt out of sale and sharing does not require verification (§§ 7026(d) and 7060(b)); please process it now. For the deletion request, if you need {name} to verify their identity or to confirm our permission directly with you, please tell us how, and we will pass it on.
 
 Please keep the reference {ref} in your reply.`,
   },
@@ -112,7 +141,7 @@ Please complete the request and confirm it to us within 14 days, keeping the ref
 
 Thank you for your reply to our request on behalf of {name}.
 
-The attached signed authorisation shows that we act on their behalf, and the details in our request match the information you hold. Please go ahead with the deletion. If you need anything specific to verify the request, please tell us exactly what and why.
+The attached signed authorisation shows that we act on their behalf. Please go ahead with the deletion if you can match the details in our request to your records. If you need anything specific to verify the request, please tell us exactly what and why, and we will pass your question on to {name}.
 
 Please keep the reference {ref} in your reply.`,
   },
@@ -129,9 +158,9 @@ Wir schreiben Ihnen im Auftrag von {name}. {name} hat uns bevollmächtigt, die D
 
 Im Namen von {name} verlangen wir, dass Sie
 
-1. sämtliche Personendaten über {name} löschen (Art. 32 Abs. 2 Bst. c DSG),
-2. die Bearbeitung dieser Daten für Werbezwecke einstellen. {name} widerspricht dieser Bearbeitung ausdrücklich (Art. 30 Abs. 2 Bst. b DSG),
-3. die Löschung allen Empfängern mitteilen, denen Sie die Daten bekanntgegeben haben, und
+1. jede Bearbeitung der Personendaten über {name} einstellen. {name} widerspricht hiermit ausdrücklich jeder Bearbeitung dieser Personendaten, insbesondere zu Werbezwecken (Art. 30 Abs. 2 Bst. b DSG). Eine Bearbeitung entgegen diesem Widerspruch ist widerrechtlich, soweit sie nicht nach Art. 31 DSG gerechtfertigt ist,
+2. sämtliche Personendaten über {name} löschen (vgl. Art. 32 Abs. 2 Bst. c DSG),
+3. die Löschung allen Empfängern mitteilen, denen Sie die Daten bekanntgegeben haben (vgl. Art. 32 Abs. 4 DSG), und
 4. uns die Erledigung schriftlich bestätigen.
 
 Damit Sie die Daten zuordnen können, teilen wir Ihnen folgende Angaben mit:
@@ -158,7 +187,7 @@ Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
 
 Vielen Dank für Ihre Antwort auf unser Begehren im Auftrag von {name}.
 
-Die beigefügte, von {name} unterzeichnete Vollmacht belegt, dass wir im Auftrag von {name} handeln, und die Angaben in unserem Begehren genügen, um die Daten zuzuordnen. Eine Ausweiskopie ist für die Löschung nicht erforderlich und widerspräche dem Grundsatz der Verhältnismässigkeit (Art. 6 Abs. 2 DSG). Bitte führen Sie die Löschung durch oder teilen Sie uns einen konkreten Zweifel mit.
+Die beigefügte, von {name} unterzeichnete Vollmacht belegt, dass wir im Auftrag von {name} handeln. Nach Art. 16 Abs. 5 DSV treffen Sie angemessene Massnahmen, um die betroffene Person zu identifizieren. Haben Sie einen konkreten Zweifel, teilen Sie uns bitte mit, welche Angaben Sie benötigen, damit wir Ihre Frage an {name} weiterleiten können. Soll {name} Ihnen die Vollmacht oder die in unserem Begehren genannte E-Mail-Adresse direkt bestätigen, antworten Sie bitte auf diese E-Mail; wir veranlassen das dann.
 
 Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
   },
@@ -179,9 +208,9 @@ Nous vous écrivons au nom de {name}, qui nous a mandatés pour exercer ses droi
 
 Au nom de {name}, nous vous demandons :
 
-1. d'effacer toutes les données personnelles concernant {name} (art. 32, al. 2, let. c, LPD) ;
-2. de cesser de traiter ces données à des fins publicitaires, {name} s'y opposant expressément (art. 30, al. 2, let. b, LPD) ;
-3. d'informer de l'effacement tous les destinataires auxquels vous avez communiqué ces données ;
+1. de cesser tout traitement des données personnelles concernant {name}. {name} s'oppose expressément par la présente à tout traitement de ces données personnelles, en particulier à des fins publicitaires (art. 30, al. 2, let. b, LPD). Un traitement contraire à cette opposition est illicite, sauf s'il est justifié au sens de l'art. 31 LPD ;
+2. d'effacer toutes les données personnelles concernant {name} (cf. art. 32, al. 2, let. c, LPD) ;
+3. d'informer de l'effacement tous les destinataires auxquels vous avez communiqué ces données (cf. art. 32, al. 4, LPD) ;
 4. de nous confirmer par écrit l'exécution de cette demande.
 
 Pour vous permettre de retrouver ses données, voici les informations que nous pouvons vous communiquer :
@@ -208,7 +237,7 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 
 Nous vous remercions de votre réponse à notre demande présentée au nom de {name}.
 
-Le mandat joint, signé par {name}, atteste que nous agissons en son nom, et les informations de notre demande suffisent à retrouver ses données. Une copie de pièce d'identité n'est pas nécessaire pour l'effacement et serait contraire au principe de proportionnalité (art. 6, al. 2, LPD). Nous vous prions de procéder à l'effacement ou de nous indiquer un doute précis.
+Le mandat joint, signé par {name}, atteste que nous agissons en son nom. Selon l'art. 16, al. 5, OPDo, vous prenez des mesures appropriées pour identifier la personne concernée. Si vous avez un doute concret, merci de nous indiquer de quelles informations vous avez besoin, afin que nous puissions transmettre votre question à {name}. Si vous souhaitez que {name} vous confirme directement notre mandat ou l'adresse e-mail figurant dans notre demande, merci de répondre à ce courriel et nous organiserons cette confirmation.
 
 Merci de conserver la référence {ref} dans votre réponse.`,
   },
@@ -225,9 +254,9 @@ vi scriviamo per conto di {name}, che ci ha autorizzati a esercitare i propri di
 
 Per conto di {name} vi chiediamo di:
 
-1. cancellare tutti i dati personali che riguardano {name} (art. 32 cpv. 2 lett. c LPD);
-2. cessare il trattamento di questi dati a scopi pubblicitari, al quale {name} si oppone espressamente (art. 30 cpv. 2 lett. b LPD);
-3. comunicare la cancellazione a tutti i destinatari ai quali avete comunicato i dati;
+1. cessare qualsiasi trattamento dei dati personali che riguardano {name}. {name} si oppone espressamente con la presente a qualsiasi trattamento di tali dati personali, in particolare a scopi pubblicitari (art. 30 cpv. 2 lett. b LPD). Un trattamento contrario a tale opposizione è illecito, salvo che sia giustificato ai sensi dell'art. 31 LPD;
+2. cancellare tutti i dati personali che riguardano {name} (cfr. art. 32 cpv. 2 lett. c LPD);
+3. comunicare la cancellazione a tutti i destinatari ai quali avete comunicato i dati (cfr. art. 32 cpv. 4 LPD);
 4. confermarci per iscritto di aver dato seguito alla richiesta.
 
 Per consentirvi di individuare i dati, vi comunichiamo le seguenti informazioni:
@@ -254,7 +283,7 @@ Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
 
 vi ringraziamo per la risposta alla nostra richiesta per conto di {name}.
 
-La delega allegata, firmata da {name}, dimostra che agiamo per suo conto, e le informazioni della richiesta sono sufficienti per individuare i dati. Una copia di un documento d'identità non è necessaria per la cancellazione e contrasterebbe con il principio di proporzionalità (art. 6 cpv. 2 LPD). Vi preghiamo di procedere alla cancellazione o di indicarci un dubbio concreto.
+La delega allegata, firmata da {name}, dimostra che agiamo per suo conto. Secondo l'art. 16 cpv. 5 OPDa, adottate misure adeguate per identificare la persona interessata. Se avete un dubbio concreto, vi preghiamo di indicarci quali informazioni vi servono, affinché possiamo inoltrare la vostra domanda a {name}. Se desiderate che {name} vi confermi direttamente la delega o l'indirizzo e-mail indicato nella nostra richiesta, vi preghiamo di rispondere a questa e-mail e ce ne occuperemo noi.
 
 Vi preghiamo di mantenere il riferimento {ref} nella risposta.`,
   },
@@ -270,9 +299,9 @@ We are writing on behalf of {name}, who has authorised us to exercise their data
 
 On behalf of {name} we request that you:
 
-1. erase all personal data you hold about them (Art. 32(2)(c) FADP);
-2. stop processing their personal data for advertising. {name} expressly objects to this processing (Art. 30(2)(b) FADP);
-3. inform every recipient to whom you have disclosed their personal data of the erasure;
+1. stop all processing of personal data about {name}. {name} hereby expressly objects to any processing of these personal data, in particular for advertising (Art. 30(2)(b) FADP). Processing against this objection is unlawful unless justified under Art. 31 FADP;
+2. erase all personal data you hold about them (see Art. 32(2)(c) FADP);
+3. inform every recipient to whom you have disclosed their personal data of the erasure (see Art. 32(4) FADP);
 4. confirm to us in writing once you have done so.
 
 To help you find their records, these are the details we can share:
@@ -299,7 +328,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to our request on behalf of {name}.
 
-The attached authorisation, signed by {name}, shows that we act on their behalf, and the details in our request are enough to find their records. A copy of an identity document is not needed for the erasure and would not be proportionate (Art. 6(2) FADP). Please go ahead with the erasure or tell us about a specific doubt.
+The attached authorisation, signed by {name}, shows that we act on their behalf. Under Art. 16(5) DPO you take appropriate measures to identify the data subject. If you have a specific doubt, please tell us which information you need, so that we can pass your question on to {name}. If you want {name} to confirm our authorisation or the e-mail address in our request directly to you, please reply to this e-mail and we will arrange this.
 
 Please keep the reference {ref} in your reply.`,
   },
