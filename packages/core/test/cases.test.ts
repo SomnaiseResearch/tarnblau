@@ -36,6 +36,15 @@ describe('onReply', () => {
     expect(t.actions.some((action) => action.type === 'schedule-next-round')).toBe(false);
   });
 
+  it('moves the deadline to the end of an announced extension', () => {
+    const t = onReply(base, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(t.request).toMatchObject({ status: 'replied', dueAt: new Date('2027-02-01T00:00:00Z') });
+    expect(t.actions).toEqual([{ type: 'schedule-deadline', at: new Date('2027-02-01T00:00:00Z') }]);
+    const swiss = { ...base, request: { ...base.request, jurisdiction: 'ch-fadp' as const } };
+    const review = onReply(swiss, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(review.actions).toEqual([{ type: 'review', reason: 'extension' }]);
+  });
+
   it('answers the first identity request itself and escalates the second', () => {
     const first = onReply(base, { label: 'identity-required', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     expect(first.actions).toEqual([{ type: 'send-identity-reply' }]);
@@ -100,6 +109,11 @@ describe('onDeadline', () => {
       { intervalMonths: 3 },
     )!;
     expect(replied.case).toMatchObject({ status: 'completed', outcome: 'unresponsive' });
+  });
+
+  it('sends no reminder while an operator looks at the case', () => {
+    const inReview = { ...base, case: { ...base.case, status: 'action-needed' as const } };
+    expect(onDeadline(inReview, now, { intervalMonths: 3 })).toBeNull();
   });
 
   it('does nothing before the deadline', () => {

@@ -41,7 +41,8 @@ export type ReviewReason =
   | 'form-required'
   | 'bounced'
   | 'rejected'
-  | 'unexpected-sender';
+  | 'unexpected-sender'
+  | 'extension';
 
 export interface Transition {
   case: Partial<CaseSnapshot> & { nextActionAt?: Date | null };
@@ -126,6 +127,29 @@ export function onReply(
       event: event('case.completed', { outcome }),
     };
   }
+  if (label === 'extension') {
+    // The deadline moves to the end of the extension the law allows, counted from when the request went out; the
+    // reminder comes only after that. Other regimes need an operator to judge the announcement.
+    const sentAt = current.request.sentAt ?? now;
+    const regime = current.request.jurisdiction;
+    const extended =
+      regime === 'gdpr' || regime === 'uk-gdpr' ? addMonths(sentAt, 3) : regime === 'ccpa' ? addDays(sentAt, 90) : null;
+    if (!extended) {
+      return {
+        case: { status: 'action-needed' },
+        request: { status: 'replied' },
+        actions: [{ type: 'review', reason: 'extension' }],
+        event: event('reply.extension'),
+      };
+    }
+    const due = current.request.dueAt && current.request.dueAt > extended ? current.request.dueAt : extended;
+    return {
+      case: { status: 'awaiting-reply', nextActionAt: due },
+      request: { status: 'replied', dueAt: due },
+      actions: [{ type: 'schedule-deadline', at: due }],
+      event: event('reply.extension'),
+    };
+  }
   if (label === 'acknowledged') {
     const due = current.request.dueAt ?? responseDeadline(current.request.sentAt ?? now, current.request.jurisdiction);
     return {
@@ -183,6 +207,8 @@ export function onDeadline(
 ): Transition | null {
   const open = ['sent', 'delivered', 'replied', 'overdue'].includes(current.request.status);
   if (!open || !current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
+  // While an operator looks at the case (an unclear reply, an identity question), no reminder goes out.
+  if (current.case.status === 'action-needed') return null;
   if (current.request.followupsSent === 0) {
     const grace = addDays(now, REMINDER_GRACE_DAYS);
     return {

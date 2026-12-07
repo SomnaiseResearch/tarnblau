@@ -10,6 +10,7 @@ export const replyLabels = [
   'suppressed',
   'identity-required',
   'use-form',
+  'extension',
   'acknowledged',
   'rejected',
   'auto-reply',
@@ -117,6 +118,16 @@ const rules: Rules = {
     /\b(non\s+possiamo\s+(dare\s+seguito|cancellare)|obbligo\s+di\s+legge\s+di\s+conservare)\b/,
     /\b(kunnen\s+(niet|geen\s+gevolg\s+geven)\s+aan\s+(uw|dit)\s+verzoek|wettelijke\s+bewaarplicht)\b/,
     /\b(nie\s+możemy\s+(usunąć|spełnić|uwzględnić)|obowiązek\s+prawny\s+przechowywania)\b/,
+  ],
+  // The broker extends the response period (Art. 12(3) GDPR: by two further months; CCPA: by 45 days).
+  extension: [
+    /\b(extend(ed|ing)?\s+(the|our)\s+(response\s+)?(period|deadline|time\s+limit)|extension\s+of\s+(the\s+)?(response\s+)?(period|deadline|time\s+limit)|(two|2)\s+(further|additional)\s+months|additional\s+45\s+days)\b/,
+    /\b(fristverlängerung|verlängern\s+(wir\s+)?die\s+(antwort)?frist|frist\s+(um\s+(zwei|2)\s+(weitere\s+)?monate\s+)?verlänger|(zwei|2)\s+weitere\s+monate)\b/,
+    /\b(prolong(er|ons|ation\s+du)\s+(le\s+)?délai|(deux|2)\s+mois\s+supplémentaires)\b/,
+    /\b(prorrog(ar|amos|a)\s+el\s+plazo|ampli(ar|amos)\s+el\s+plazo|(dos|2)\s+meses\s+(más|adicionales))\b/,
+    /\b(proroga(re|to)?\s+(del\s+|il\s+)?termine|(ulteriori|altri)\s+(due|2)\s+mesi)\b/,
+    /\b(verleng(en|d)\s+(wij\s+)?de\s+termijn|termijn\s+(met\s+(twee|2)\s+maanden\s+)?verleng|(twee|2)\s+maanden\s+extra)\b/,
+    /\b(przedłuż(yć|amy|enie)\s+termin|o\s+kolejne\s+(dwa|2)\s+miesiące|dodatkowe\s+(dwa|2)\s+miesiące)\b/,
   ],
   acknowledged: [
     /\b(we\s+have|we'?ve)\s+received\s+your\s+(request|e-?mail|message|inquiry)\b/,
@@ -242,6 +253,7 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
   if (hit['no-data']) return { label: 'no-data', confidence: 0.85, rule: hit['no-data'] };
   if (hit.suppressed) return { label: 'suppressed', confidence: 0.75, rule: hit.suppressed };
   if (hit['out-of-office']) return { label: 'auto-reply', confidence: 0.85, rule: hit['out-of-office'] };
+  if (hit.extension) return { label: 'extension', confidence: 0.8, rule: hit.extension };
   if (hit.acknowledged) return { label: 'acknowledged', confidence: 0.75, rule: hit.acknowledged };
   if (isAutomated(reply.headers, reply.subject)) return { label: 'auto-reply', confidence: 0.6, rule: 'headers' };
   return { label: 'unknown', confidence: 0, rule: null };

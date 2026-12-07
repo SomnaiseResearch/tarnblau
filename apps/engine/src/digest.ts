@@ -256,6 +256,7 @@ export function digestCounts(rows: ReadonlyArray<{ type: string; outcome: string
       'case.completed',
       'case.rejected',
       'reply.acknowledged',
+      'reply.extension',
       'reply.identity-requested',
       'reply.review',
     ]),

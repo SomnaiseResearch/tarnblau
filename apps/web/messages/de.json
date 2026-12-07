@@ -585,7 +585,8 @@
     "request_held": "Zur Prüfung angehalten",
     "case_cancelled": "Ausgeschlossen",
     "request_submitted_by_team": "Unser Team hat den Antrag eingereicht",
-    "request_retried": "Antrag erneut gesendet"
+    "request_retried": "Antrag erneut gesendet",
+    "reply_extension": "Broker hat die Frist verlängert"
   },
   "onboarding": {
     "title": "Deine Anträge einrichten",

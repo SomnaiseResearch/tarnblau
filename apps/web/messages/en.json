@@ -585,7 +585,8 @@
     "request_held": "Held for review",
     "case_cancelled": "Excluded",
     "request_submitted_by_team": "Our team filed the request",
-    "request_retried": "Request sent again"
+    "request_retried": "Request sent again",
+    "reply_extension": "Broker extended the deadline"
   },
   "onboarding": {
     "title": "Set up your requests",
