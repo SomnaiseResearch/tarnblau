@@ -167,6 +167,11 @@ describe('automatic removal flow', () => {
     expect(alpha!.text).toContain('Musterweg 1, 72762 Reutlingen');
     expect(alpha!.text).toContain('mika@example.org');
     expect(alpha!.attachments?.[0]?.content.subarray(0, 5).toString()).toBe('%PDF-');
+    // The HTML part shows the same letter: every paragraph of the text, in the formal layout.
+    expect(mailProblems(alpha!.html!, { lang: 'de' })).toEqual([]);
+    const shown = visibleText(alpha!.html!).replace(/\s+/g, ' ');
+    for (const paragraph of alpha!.text.split(/\n{2,}/)) expect(shown).toContain(paragraph.replace(/\s+/g, ' ').trim());
+    expect(beta!.html).toContain('<html lang="en"');
     expect(alpha!.replyTo).toMatch(new RegExp(`^r-[a-z2-7]{20}@${t.config.FM_INBOUND_DOMAIN}$`));
     const [request] = await t.db
       .select()
@@ -230,6 +235,7 @@ describe('automatic removal flow', () => {
     expect(transport.sent).toHaveLength(beforeIdentity + 1);
     expect(transport.sent.at(-1)!.subject).toMatch(/^Reminder: erasure request of/);
     expect(transport.sent.at(-1)!.text).toContain('Erasure request under Article 17 GDPR');
+    expect(visibleText(transport.sent.at(-1)!.html!)).toContain('Erasure request under Article 17 GDPR');
 
     clock = new Date('2027-01-22T09:00:00Z');
     expect(await checkDeadline(engine, betaRequest!.id)).toBe(true);
