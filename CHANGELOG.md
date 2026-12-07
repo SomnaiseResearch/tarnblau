@@ -28,11 +28,14 @@ All notable changes to this project are documented here. The format follows
   no remote content, one progressive style block; `npm run emails:preview` renders every mail and can send them to
   Mailpit.
 - Optional Compose profile `mail` (docker-mailserver 17): an own MX for broker replies that the inbound service reads
-  over IMAPS, with SPF, DKIM and DMARC checks, MTA-STS and a certificate from Caddy; optionally a DKIM-signing
-  submission server for the dispatcher that relays through the provider. `compose.mail-test.yaml` tests it locally
-  with Mailpit, and `npm run keys -- --mail` creates its logins.
+  over IMAPS, with SPF, DKIM and DMARC checks, MTA-STS, a certificate from Caddy, rate limits and mailbox quotas. It
+  only receives; letters and account mail still go through the mail provider. `compose.mail-test.yaml` tests it
+  locally with Mailpit, and `npm run --silent keys -- --mail` creates its login.
 - The inbound service deletes polled IMAP messages once they are stored (`FM_IMAP_AFTER_INGEST=move` keeps them in
   `Processed`), and one message that fails no longer holds up the others.
+- Delivery status notifications about our letters are recognised: a letter that bounced is marked as such and its case
+  goes to operator review instead of waiting for the deadline. The case page shows them as delivery failure notices.
+- Received mail is stored once per Message-ID (unique index), so several inbound replicas may poll the same mailbox.
 
 ### Security
 
@@ -41,3 +44,11 @@ All notable changes to this project are documented here. The format follows
   longer work; create new ones in the settings.
 - Letters keep a keyed digest of their content instead of a plain SHA-256; account mails keep none.
 - The HTML-to-text conversion of incoming mail runs in linear time and decodes character references in one pass.
+- A matched reply changes a case automatically only when it comes from one of the broker's own domains (its website,
+  its privacy mailbox or the recipient of the letter) and does not fail DMARC; other replies go to operator review.
+- A bounce that arrives after the broker has answered, or after the request was closed, no longer reopens it.
+
+### Fixed
+
+- Log fields named `message`, `level`, `service` or `time` no longer replace the line's own keys; they are written as
+  `field_message` and so on.
