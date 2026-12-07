@@ -51,8 +51,26 @@ All notable changes to this project are documented here. The format follows
   broker merely lists as helpful go to it only for the kinds the person switches on, and brokers that document
   nothing receive the name. The account e-mail address is used in requests only after an explicit choice, and every
   e-mail address can be removed again (migration 0004).
+- Every retention period of the privacy notice is applied: unconfirmed sign-ups after 7 days, unconfirmed e-mail
+  addresses after 30 days, unmatched mail after 30 days and security log entries after
+  `FM_RETENTION_SECURITY_LOG_MONTHS` (default 12); account mail loses its content at the final delivery failure.
+- Legal texts read providers, locations, the supervisory authority, retention periods and representatives from the
+  configuration; in production an incomplete legal page fails and the web healthcheck with it.
+- Sign-up records the accepted terms version, time, language and age confirmation, and stays closed in production
+  until `FM_PUBLIC_SIGNUP=1`.
+- The data export contains everything stored about a person: every authorisation with its PDF, sessions, excluded
+  brokers, settings, the full security log and message metadata.
+- One-click unsubscribe from the weekly summary (List-Unsubscribe, RFC 8058) with a signed link.
+- Other names entered in the setup are named in requests; the birth date goes only where it is needed or allowed.
+- Brokers that accept only a form or a letter are shown as such, with the form, the postal address and the
+  authorisation, and no longer count as contacted or as "with our team". The site counts only brokers that
+  production writes to.
 
 ### Fixed
 
 - Log fields named `message`, `level`, `service` or `time` no longer replace the line's own keys; they are written as
   `field_message` and so on.
+- The session cookie is renewed whenever the session is extended, so it lasts 14 days after the last use.
+- Mail typesetting runs in linear time; the HTML mails keep link colours in Samsung Email, no longer wrap the code
+  label, stack tiles and key value rows on phones, and show the business details of letters in both parts.
+- Sign-in pages keep the scene below the text at every window height; long URLs in the operator console wrap.
