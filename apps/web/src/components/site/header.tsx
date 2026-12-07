@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import { AccountActions } from './account-actions';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
 
@@ -52,18 +53,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
         </nav>
         <div className="ml-auto hidden items-center gap-3 lg:flex">
           <LanguageSwitch tone={tone} />
-          <Link
-            href="/login"
-            className={cn(
-              'text-sm font-medium',
-              light ? 'text-white/80 hover:text-white' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t('signIn')}
-          </Link>
-          <Button asChild variant={light ? 'light' : 'default'} size="sm">
-            <Link href="/signup">{t('getStarted')}</Link>
-          </Button>
+          <AccountActions tone={tone} place="bar" />
         </div>
         <Sheet>
           <SheetTrigger asChild>
@@ -97,12 +87,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
             </nav>
             <div className="mt-auto flex flex-col gap-3 p-4">
               <LanguageSwitch />
-              <Button asChild variant="outline">
-                <Link href="/login">{t('signIn')}</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/signup">{t('getStarted')}</Link>
-              </Button>
+              <AccountActions place="sheet" />
             </div>
           </SheetContent>
         </Sheet>

@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Signed-in people who open sign-in or sign-up go straight to their account, and the site header offers the
+  dashboard instead of sign-in.
 - "Next" in the setup wizard saves an e-mail address, a postal address or a phone number that was typed but not
   added with its own button, and asks to complete a half-filled address instead of dropping it.
 
