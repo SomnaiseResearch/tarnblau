@@ -33,7 +33,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/landing.png" width="860" alt="The Tarnblau website with the pixel night scene">
+  <img src="docs/assets/tarnblau-overview.gif" width="720" alt="Fourteen-second preview: Tarnblau sends erasure requests to three data brokers, the listings dissolve into pixels and the progress reaches 100 percent">
 </p>
 
 > [!WARNING]
@@ -45,10 +45,10 @@
 
 | | |
 | --- | --- |
-| **One-time setup** | Name, addresses, e-mail addresses (each confirmed by code), phone numbers and optional details. One authorisation, signed by typing your name. |
-| **Automatic requests** | An erasure request (Art. 17 GDPR) and an objection to direct marketing (Art. 21) for every broker that concerns your country, in the broker's language, with only the details that broker needs. |
-| **Replies handled** | Replies are matched through per-letter reply addresses and sorted: deleted, no data, blocked, identity check, form required, refused. Identity requests get an automatic answer based on Art. 12(6) GDPR; anything unclear goes to an operator, not to you. |
-| **Deadlines and repeats** | A reminder after the one-month deadline, a record when brokers stay silent, and a new round every 2, 3 or 6 months, including brokers added to the catalog later. |
+| **One-time setup** | Name, addresses, e-mail addresses (each confirmed by code), phone numbers and optional details. One confirmation and authorisation, signed with your own signature drawn on screen (or by typing your name, if drawing is not possible). |
+| **Automatic requests** | Your own erasure request (Art. 17 GDPR), objection to direct marketing (Art. 21) and request to name the recipients (Art. 19), transmitted unchanged in your name to every broker that concerns your country, in the broker's language and under the law of its seat, with only the details that broker needs. |
+| **Replies handled** | Replies are matched through per-letter reply addresses and sorted by fixed rules: deleted, no data, blocked, identity check, form required, refused. A first identity question gets one standard answer based on Art. 12(6) GDPR; if the broker insists, or wants a form or a paper original, the case waits for you. Unclear replies are sorted by a person, without a legal assessment. |
+| **Deadlines and repeats** | A reminder once the statutory period (or, where the law sets none, the 30 days asked for) has passed, a record when brokers stay silent, and a new round every 2, 3 or 6 months, including brokers added to the catalog later. |
 | **Your data protected** | A data key per person, wrapped by rotating master keys that only a separate Rust vault holds; deleting the account shreds the key. Blind indexes, scrypt, TOTP, rate limits, an audit log, no tracking. |
 | **Open catalog** | One JSON file per broker with the privacy contact, the details it needs and sources with quotes, validated in CI. |
 | **Two languages** | Website, app and e-mails in English and German; letters in English, German, French, Spanish, Italian, Dutch and Polish, plus UK GDPR, Swiss FADP and CCPA variants. |
