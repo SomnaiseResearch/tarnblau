@@ -20,6 +20,8 @@ export interface DispatcherContext {
   logger: Logger;
   /** Maximum messages per recipient domain and hour, so a broker's mail system is not flooded. */
   perDomainHourly: number;
+  /** Maximum letters per UTC day across all brokers, to stay within a mailbox's sending quota; 0 or unset: no limit. */
+  dailyLimit?: number;
   now: () => Date;
 }
 
@@ -35,6 +37,28 @@ export function errorText(error: unknown): string {
     .map((part) => (part.includes('@') ? '[address]' : part))
     .join('')
     .slice(0, 500);
+}
+
+/**
+ * When a letter to this domain may go out: now (null), or at the start of the next hour (per-domain pacing) or of the
+ * next UTC day (daily limit, TB_SEND_DAILY_LIMIT), each with a little jitter so held letters do not all leave at once.
+ */
+export async function nextSendSlot(
+  db: Db,
+  domain: string,
+  limits: { perDomainHourly: number; daily: number },
+  now: Date,
+  random: () => number = Math.random,
+): Promise<{ at: Date; reason: string } | null> {
+  if (limits.daily > 0 && !(await rateLimit(db, 'send:letters', limits.daily, 86_400, now))) {
+    const nextDay = Math.ceil(now.getTime() / 86_400_000) * 86_400_000;
+    return { at: new Date(nextDay + Math.floor(random() * 1_800_000)), reason: 'daily sending limit' };
+  }
+  if (!(await rateLimit(db, `send:${domain}`, limits.perDomainHourly, 3600, now))) {
+    const nextHour = Math.ceil(now.getTime() / 3600_000) * 3600_000;
+    return { at: new Date(nextHour + Math.floor(random() * 300_000)), reason: `pacing ${domain}` };
+  }
+  return null;
 }
 
 /**
@@ -77,12 +101,13 @@ export async function sendMessage(
         contentType: 'application/pdf',
       },
     ];
-    const domain = message.recipientDomain ?? 'unknown';
-    const now = ctx.now();
-    if (!(await rateLimit(db, `send:${domain}`, ctx.perDomainHourly, 3600, now))) {
-      const nextHour = new Date(Math.ceil(now.getTime() / 3600_000) * 3600_000 + Math.floor(Math.random() * 300_000));
-      throw new PostponeJob(nextHour, `pacing ${domain}`);
-    }
+    const slot = await nextSendSlot(
+      db,
+      message.recipientDomain ?? 'unknown',
+      { perDomainHourly: ctx.perDomainHourly, daily: ctx.dailyLimit ?? 0 },
+      ctx.now(),
+    );
+    if (slot) throw new PostponeJob(slot.at, slot.reason);
   }
 
   await db

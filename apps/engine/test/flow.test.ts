@@ -365,6 +365,50 @@ describe('automatic removal flow', () => {
     expect(row).toMatchObject({ status: 'review', userId: null, kind: 'unmatched' });
   });
 
+  it('matches a reply through the reference in its subject when the reply address and thread are gone', async () => {
+    const original = transport.sent.find((m) => m.to[0] === 'privacy@delta.example')!;
+    const reference = original.subject.match(/TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}/)![0];
+    const result = await ingestMail(inbound, {
+      messageId: '<ticket-7@delta.example>',
+      inReplyTo: null,
+      references: [],
+      from: 'privacy@delta.example',
+      to: [t.config.TB_REQUESTS_FROM],
+      cc: [],
+      subject: `[Ticket #7] Your request ${reference}`,
+      text: 'We received your request.',
+      headers: {},
+      attachments: [],
+      authentication: { dkim: null, dmarc: null, spf: null },
+    });
+    expect(result.status).toBe('matched');
+    const [reply] = await t.db.select().from(messages).where(eq(messages.id, result.messageId!));
+    const [letter] = await t.db.select().from(messages).where(eq(messages.messageIdHeader, original.messageId!));
+    expect(reply).toMatchObject({ kind: 'broker-reply', requestId: letter!.requestId, caseId: letter!.caseId });
+  });
+
+  it('neither stores nor answers unrelated mail in mailbox mode', async () => {
+    const result = await ingestMail(
+      { ...inbound, keepUnmatched: false },
+      {
+        messageId: '<newsletter@else.example>',
+        inReplyTo: null,
+        references: [],
+        from: 'news@else.example',
+        to: [t.config.TB_REQUESTS_FROM],
+        cc: [],
+        subject: 'Our offers',
+        text: 'Unrelated',
+        headers: {},
+        attachments: [],
+        authentication: { dkim: null, dmarc: null, spf: null },
+      },
+    );
+    expect(result).toEqual({ status: 'unmatched', messageId: null });
+    const rows = await t.db.select().from(messages).where(eq(messages.messageIdHeader, '<newsletter@else.example>'));
+    expect(rows).toHaveLength(0);
+  });
+
   it('ignores a delivery failure report for a request that is already settled', async () => {
     const original = transport.sent.find((m) => m.to[0] === 'privacy@alpha.example')!;
     const [before] = await t.db.select().from(cases).where(eq(cases.brokerId, 'alpha'));

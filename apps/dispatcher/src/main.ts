@@ -16,6 +16,7 @@ const ctx: DispatcherContext = {
   config,
   logger,
   perDomainHourly: Number(process.env.TB_SEND_PER_DOMAIN_HOURLY ?? 60),
+  dailyLimit: Number(process.env.TB_SEND_DAILY_LIMIT ?? 0),
   now: () => new Date(),
 };
 const controller = new AbortController();

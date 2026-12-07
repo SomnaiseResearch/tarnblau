@@ -74,6 +74,15 @@ async function hold(db: Db, request: { id: string; caseId: string }, userId: str
  * must still be active, the authorisation valid and the broker still automated, because time passes between
  * planning and composing.
  */
+
+/**
+ * The reply address of a letter: its own address on the inbound domain, or none in mailbox mode, where brokers answer
+ * the sending mailbox and the replies are matched through the thread headers or the reference in the subject.
+ */
+export function replyTo(config: Pick<Config, 'TB_MAIL_MODE' | 'TB_INBOUND_DOMAIN'>, token: string): string | null {
+  return config.TB_MAIL_MODE === 'mailbox' ? null : replyAddress(token, config.TB_INBOUND_DOMAIN);
+}
+
 export async function composeRequest(ctx: EngineContext, requestId: string): Promise<'queued' | 'skipped' | 'held'> {
   const { db, vault, config } = ctx;
   const now = ctx.now();
@@ -149,7 +158,7 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
       content: {
         from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
         to: [broker.removal.email!],
-        replyTo: replyAddress(token, config.TB_INBOUND_DOMAIN),
+        replyTo: replyTo(config, token),
         subject: letter.subject,
         text: letter.text,
         html: letterHtml(config, letter.document, {
@@ -214,7 +223,7 @@ export async function composeFollowup(
     content: {
       from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
       to: [broker.removal.email],
-      replyTo: replyAddress(token, config.TB_INBOUND_DOMAIN),
+      replyTo: replyTo(config, token),
       subject: letter.subject,
       text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
       html: letterHtml(

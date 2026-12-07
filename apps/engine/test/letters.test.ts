@@ -9,6 +9,7 @@ import {
 import { htmlToText, type MailSettings, renderLetter, renderLetterBody } from '@tarnblau/mail';
 import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import { describe, expect, it } from 'vitest';
+import { replyTo } from '../src/compose.ts';
 
 const settings: MailSettings = {
   brand: 'Tarnblau',
@@ -87,5 +88,14 @@ describe('letters to brokers', () => {
     expect(html).not.toMatch(/<script|<img/);
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(mailProblems(html, { lang: 'en' })).toEqual([]);
+  });
+});
+
+describe('reply address', () => {
+  it('gives each letter its own reply address, and none in mailbox mode', () => {
+    expect(replyTo({ TB_MAIL_MODE: 'domain', TB_INBOUND_DOMAIN: 'in.tarnblau.example' }, 'abc')).toBe(
+      'r-abc@in.tarnblau.example',
+    );
+    expect(replyTo({ TB_MAIL_MODE: 'mailbox', TB_INBOUND_DOMAIN: 'in.tarnblau.example' }, 'abc')).toBeNull();
   });
 });

@@ -16,6 +16,8 @@ const ctx: InboundContext = {
   logger,
   inboundDomain: config.TB_INBOUND_DOMAIN,
   now: () => new Date(),
+  // A shared mailbox may hold other mail; that stays where it is (TB_MAIL_MODE=mailbox).
+  keepUnmatched: config.TB_MAIL_MODE !== 'mailbox',
 };
 const controller = new AbortController();
 const app = inboundApp(ctx, {

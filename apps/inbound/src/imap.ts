@@ -23,7 +23,8 @@ export interface InboxClient {
 /**
  * Stores every unseen message of the selected mailbox, then deletes the stored ones (or moves them to "Processed"),
  * so replies with personal data do not pile up on the mail server. Fetching does not mark messages as seen: one that
- * fails to store stays in the inbox for the next poll and does not hold up the others.
+ * fails to store stays in the inbox for the next poll and does not hold up the others. In mailbox mode, mail that
+ * belongs to no request is not stored and stays in the mailbox untouched.
  */
 export async function drainInbox(
   ctx: InboundContext,
@@ -35,8 +36,8 @@ export async function drainInbox(
   for await (const message of client.fetch({ seen: false }, { uid: true, source: true })) {
     if (!message.source) continue;
     try {
-      await ingestMail(ctx, await parseRawMail(message.source));
-      stored.push(message.uid);
+      const result = await ingestMail(ctx, await parseRawMail(message.source));
+      if (result.messageId) stored.push(message.uid);
     } catch (error) {
       failed += 1;
       ctx.logger.error('imap message not stored, retrying with the next poll', { uid: message.uid, error });

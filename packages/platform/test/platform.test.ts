@@ -249,6 +249,20 @@ describe('configuration', () => {
     expect(() => loadConfig({ TB_ENV: 'production', TB_OPERATOR_NAME: '' })).toThrow(/TB_OPERATOR_NAME/);
   });
 
+  it('needs no reply domain in mailbox mode', () => {
+    const production = {
+      TB_ENV: 'production',
+      TB_PUBLIC_ORIGIN: 'https://tarnblau.example',
+      TB_OPERATOR_NAME: 'Erika Beispiel',
+      TB_OPERATOR_ADDRESS: 'Musterweg 1, 10115 Berlin',
+      TB_OPERATOR_EMAIL: 'privacy@tarnblau.example',
+      TB_REQUESTS_FROM: 'erika@mailbox.example',
+      TB_ACCOUNT_FROM: 'erika@mailbox.example',
+    };
+    expect(() => loadConfig(production)).toThrow(/TB_INBOUND_DOMAIN/);
+    expect(loadConfig({ ...production, TB_MAIL_MODE: 'mailbox' }).TB_MAIL_MODE).toBe('mailbox');
+  });
+
   it('keeps public sign-up closed in production unless it is enabled', () => {
     expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: undefined })).toBe(false);
     expect(publicSignup({ TB_ENV: 'production', TB_PUBLIC_SIGNUP: '1' })).toBe(true);

@@ -23,11 +23,15 @@ flowchart LR
 ## Requirements
 
 - A Linux server in the EU with Docker Engine and Compose v2, ports 80 and 443 open, 2 vCPU and 4 GB RAM to start.
-- A domain for the site (for example `tarnblau.example`) and a second domain or subdomain that receives replies
-  (`TB_INBOUND_DOMAIN`, for example `in.tarnblau.example`, with an MX record pointing at your mail provider).
-- A mail provider that can send through SMTP or the Resend API. Received mail comes through a signed webhook or an IMAP
-  mailbox at the provider, or from [your own mail server](#your-own-mail-server-profile-mail), which keeps replies off
-  third-party servers. Check the provider's data processing agreement and where it stores message content and logs.
+- A domain for the site (for example `tarnblau.example`).
+- Mail, in one of two ways:
+  - **One ordinary mailbox** with SMTP and IMAP, for a private instance: no domain for mail, no DNS records, no
+    account at a mail service. See [Mail through an ordinary mailbox](#mail-through-an-ordinary-mailbox).
+  - **Your own mail domain**: a second domain or subdomain that receives replies (`TB_INBOUND_DOMAIN`, for example
+    `in.tarnblau.example`, with an MX record pointing at your mail provider) and a mail provider that can send through
+    SMTP or the Resend API. Received mail comes through a signed webhook or an IMAP mailbox at the provider, or from
+    [your own mail server](#your-own-mail-server-profile-mail), which keeps replies off third-party servers.
+- Check the data processing agreement of every provider and where it stores message content and logs.
 
 ## Install
 
@@ -176,6 +180,40 @@ console.
   by its Message-ID. Delivery status notifications about our own letters are recognised and mark the letter as
   bounced, so a letter that never arrived goes to operator review instead of waiting for its deadline.
 - **Own mail server:** the Compose profile `mail`, described in the next section.
+
+## Mail through an ordinary mailbox
+
+The simplest setup for an instance that you run for yourself and the people close to you. Create a mailbox that is
+used only for Tarnblau, at a provider that offers SMTP and IMAP with an app password, and set:
+
+```dotenv
+TB_MAIL_MODE=mailbox
+TB_REQUESTS_FROM=tarnblau-erika@mail.example
+TB_ACCOUNT_FROM=tarnblau-erika@mail.example
+TB_MAIL_TRANSPORT=smtp
+TB_SMTP_URL=smtp://tarnblau-erika%40mail.example:APP-PASSWORD@smtp.mail.example:587/?requireTLS=true
+TB_IMAP_URL=imaps://tarnblau-erika%40mail.example:APP-PASSWORD@imap.mail.example:993
+TB_IMAP_AFTER_INGEST=move
+TB_SEND_DAILY_LIMIT=100
+```
+
+Write `@` in the login as `%40`, and other special characters of the password percent-encoded too.
+`?requireTLS=true` refuses to send if the server does not offer encryption.
+
+How it differs from your own mail domain:
+
+- Letters go out from the mailbox and carry no reply address of their own, so brokers answer the mailbox. Replies are
+  matched through their thread headers (`In-Reply-To`, `References`) or, failing that, the request reference in the
+  subject (`TB-XXXX-XXXX`), which the letters ask brokers to keep.
+- Mail in the mailbox that belongs to no request is neither stored nor deleted; it stays where it is. Matched replies
+  are stored encrypted and then deleted from the mailbox, or moved to `Processed` with `TB_IMAP_AFTER_INGEST=move`.
+- As for every reply, a case changes automatically only for mail from the broker's own domains. A reply from a
+  ticket system on another domain waits for an operator.
+- Mailbox providers limit how many messages a mailbox may send a day, and the first round can be larger than that.
+  Set `TB_SEND_DAILY_LIMIT` below your provider's limit: letters beyond it go out the next day (UTC), confirmation
+  codes are never held back. Without it, a permanent refusal (`5xx`), which some providers send once their limit is
+  reached, marks the letter as failed and the case then waits for you; a temporary one (`4xx`) is retried.
+- In the legal settings, name the mailbox provider as `TB_MAIL_PROVIDER` and `TB_INBOUND_PROVIDER`.
 
 ## Your own mail server (profile `mail`)
 

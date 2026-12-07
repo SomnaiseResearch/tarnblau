@@ -20,6 +20,10 @@ const schema = z
     TB_OPERATOR_REPRESENTATIVE: z.string().max(200).optional(),
     TB_REQUESTS_FROM: z.email().default('requests@localhost.test'),
     TB_ACCOUNT_FROM: z.email().default('hello@localhost.test'),
+    // How replies come back. "domain": every letter carries its own reply address on TB_INBOUND_DOMAIN (own domain,
+    // MX records). "mailbox": letters go out from one ordinary mailbox (TB_REQUESTS_FROM, sent through TB_SMTP_URL)
+    // and the replies are read from that mailbox over IMAP (TB_IMAP_URL); no domain and no DNS records needed.
+    TB_MAIL_MODE: z.enum(['domain', 'mailbox']).default('domain'),
     TB_INBOUND_DOMAIN: z
       .string()
       .regex(/^[a-z0-9.-]+$/)
@@ -61,7 +65,8 @@ const schema = z
     require('TB_OPERATOR_EMAIL', !config.TB_OPERATOR_EMAIL.endsWith('.test'), 'set a monitored privacy address');
     require('TB_REQUESTS_FROM', !config.TB_REQUESTS_FROM.endsWith('.test'), 'set the sender of request letters');
     require('TB_ACCOUNT_FROM', !config.TB_ACCOUNT_FROM.endsWith('.test'), 'set the sender of account mail');
-    require('TB_INBOUND_DOMAIN', !config.TB_INBOUND_DOMAIN.endsWith('.test'), 'set the domain that receives replies');
+    require('TB_INBOUND_DOMAIN', config.TB_MAIL_MODE === 'mailbox' ||
+      !config.TB_INBOUND_DOMAIN.endsWith('.test'), 'set the domain that receives replies, or use TB_MAIL_MODE=mailbox');
     require('TB_SEND_TO_UNVERIFIED_BROKERS', !config.TB_SEND_TO_UNVERIFIED_BROKERS, 'is not allowed in production');
   });
 

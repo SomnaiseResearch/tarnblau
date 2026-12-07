@@ -139,6 +139,14 @@ describe('IMAP polling', () => {
     await t.db.insert(messages).values(row('01938a00-0000-7000-8000-000000000003', 'outbound'));
   });
 
+  it('leaves mail that belongs to no request in the mailbox in mailbox mode', async () => {
+    const { client, calls } = inbox([{ uid: 21, source: raw('mailbox-1') }]);
+    expect(await drainInbox({ ...ctx, keepUnmatched: false }, client, 'delete')).toEqual({ stored: 0, failed: 0 });
+    expect(calls.deleted).toEqual([]);
+    expect(calls.moved).toEqual([]);
+    expect(await storedCount('mailbox-1')).toBe(0);
+  });
+
   it('touches nothing when the inbox is empty', async () => {
     const { client, calls } = inbox([]);
     expect(await drainInbox(ctx, client, 'delete')).toEqual({ stored: 0, failed: 0 });

@@ -1,8 +1,8 @@
-import { emailDomain, uuidv7 } from '@tarnblau/core';
+import { emailDomain, findReference, referenceTail, uuidv7 } from '@tarnblau/core';
 import { type Db, enqueue, messages } from '@tarnblau/db';
 import { type InboundMail, replyTokenFrom } from '@tarnblau/mail';
 import { encryptContent, inboundHeaders, type Logger, QUEUES, SYSTEM_SUBJECT, type Vault } from '@tarnblau/platform';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 export interface InboundContext {
   db: Db;
@@ -10,6 +10,11 @@ export interface InboundContext {
   logger: Logger;
   inboundDomain: string;
   now: () => Date;
+  /**
+   * Whether mail that matches no request is kept for an operator (default). Mailbox mode turns this off: the mailbox
+   * may hold other mail, which the service then neither stores nor deletes.
+   */
+  keepUnmatched?: boolean;
 }
 
 export type IngestResult = {
@@ -24,7 +29,9 @@ const UNSETTLED = ['queued', 'sending', 'sent', 'delivered'] as const;
 
 /**
  * Stores a received mail and queues it for classification. Replies are matched through the per-message reply
- * address (unguessable token) or, failing that, through In-Reply-To/References against our Message-IDs. A delivery
+ * address (unguessable token), failing that through In-Reply-To/References against our Message-IDs, and last through
+ * the request reference in the subject (TB-XXXX-XXXX). As for every reply, the engine changes a case automatically
+ * only for mail from the broker's own domains. A delivery
  * status notification about one of our messages is stored as a bounce of that message instead and never classified.
  * Unmatched mail is kept encrypted with the system key for a short time so an operator can look at it.
  */
@@ -38,7 +45,7 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
     if (duplicate) return { status: 'duplicate', messageId: duplicate.id };
   }
   let origin: MessageRow | undefined;
-  let via: 'report' | 'token' | 'thread' | 'none' = 'none';
+  let via: 'report' | 'token' | 'thread' | 'reference' | 'none' = 'none';
   const reported = mail.delivery?.originalMessageId;
   if (reported) {
     [origin] = await db
@@ -62,6 +69,29 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
       if (origin) via = 'thread';
     }
   }
+  if (!origin) {
+    const tail = referenceTail(findReference(mail.subject) ?? '');
+    if (tail) {
+      const letters = await db
+        .select()
+        .from(messages)
+        .where(
+          and(
+            eq(messages.direction, 'outbound'),
+            eq(messages.kind, 'request'),
+            sql`right(${messages.requestId}::text, 10) = ${tail}`,
+          ),
+        )
+        .orderBy(desc(messages.createdAt))
+        .limit(5);
+      // A reference names one request; two requests with the same tail would be ambiguous, so neither is taken.
+      if (letters.length && letters.every((letter) => letter.requestId === letters[0]!.requestId)) {
+        origin = letters[0];
+        via = 'reference';
+      }
+    }
+  }
+  if (!origin && ctx.keepUnmatched === false) return { status: 'unmatched', messageId: null };
   const bounce = via === 'report';
   const userId = origin?.userId ?? null;
   const id = uuidv7(ctx.now().getTime());
