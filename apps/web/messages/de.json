@@ -246,7 +246,11 @@
     "countryEu": "EU-weit tätige Broker",
     "categoryMetaTitle": "{category}: Datenbroker und wie du deine Daten löschen lässt",
     "categoryTitle": "{category}",
-    "none": "Noch keine Broker in dieser Liste."
+    "none": "Noch keine Broker in dieser Liste.",
+    "automationHelp_unverified": "Diesen Eintrag prüfen wir gerade neu. Bis dahin schickt {brand} keine Anträge an diesen Broker. Du kannst ihm selbst schreiben; was er braucht, steht unten.",
+    "detailMetaDescription_unverified": "{summary} So beantragst du die Löschung bei {name} und welche Angaben nötig sind.",
+    "faqHowAnswerEmailSelf": "Schick einen Löschantrag nach Art. 17 DSGVO an {email}.",
+    "transferConsent": "Für diesen Broker gilt kein Angemessenheitsbeschluss der EU, oder sein Sitzland ist nicht bekannt. {brand} schreibt ihn deshalb nur an, wenn du dem in deinem Konto ausdrücklich zustimmst."
   },
   "howItWorks": {
     "metaTitle": "So funktioniert {brand}: automatische Löschung bei Datenbrokern Schritt für Schritt",

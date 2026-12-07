@@ -246,7 +246,11 @@
     "countryEu": "Brokers active across the EU",
     "categoryMetaTitle": "{category}: data brokers and how to remove your data",
     "categoryTitle": "{category}",
-    "none": "No brokers in this list yet."
+    "none": "No brokers in this list yet.",
+    "automationHelp_unverified": "We are re-checking this entry. Until then, {brand} sends no requests to this broker. You can write to it yourself; what it needs is listed below.",
+    "detailMetaDescription_unverified": "{summary} How to request deletion from {name} and what it needs from you.",
+    "faqHowAnswerEmailSelf": "Send an erasure request under Article 17 GDPR to {email}.",
+    "transferConsent": "No EU adequacy decision covers this broker, or its country is not known. {brand} therefore writes to it only if you explicitly agree to this in your account."
   },
   "howItWorks": {
     "metaTitle": "How {brand} works: automatic data broker removal step by step",

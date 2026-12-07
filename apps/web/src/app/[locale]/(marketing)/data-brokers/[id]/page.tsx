@@ -1,4 +1,12 @@
-import { brokerById, brokers, categoryLabels, dataCategoryLabels, identifierLabels } from '@forget-me/catalog';
+import {
+  type Broker,
+  brokerById,
+  brokers,
+  categoryLabels,
+  dataCategoryLabels,
+  identifierLabels,
+  transferBasis,
+} from '@forget-me/catalog';
 import { ArrowRightIcon, ExternalLinkIcon, MailIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -25,6 +33,9 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
+/** An e-mail entry that is not verified yet: production does not write to it, so no page promises that it does. */
+const pending = (broker: Broker) => broker.automation === 'email' && broker.verification === 'unverified';
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, id } = (await params) as { locale: Locale; id: string };
   const broker = brokerById.get(id);
@@ -32,8 +43,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'brokers' });
   const summary = broker.summary[locale];
   // Only brokers we write to by e-mail are described as handled automatically.
-  const description =
-    broker.automation === 'email'
+  const description = pending(broker)
+    ? t('detailMetaDescription_unverified', { name: broker.name, summary })
+    : broker.automation === 'email'
       ? t('detailMetaDescription', { name: broker.name, summary, brand: site.brand })
       : t(`detailMetaDescription_${broker.automation}`, { name: broker.name, summary });
   return pageMetadata({
@@ -56,15 +68,26 @@ export default async function BrokerPage({ params }: Props) {
     broker.verification === 'verified' ? 'verified' : broker.verification === 'partial' ? 'partial' : 'unverified';
   const needs = removal.identifiers.length ? removal.identifiers : [];
   const issueUrl = `${site.github}/issues/new?template=broker-correction.yml&title=${encodeURIComponent(`Correction: ${broker.name}`)}`;
+  const waiting = pending(broker);
+  const help = waiting
+    ? t('automationHelp_unverified', { brand: site.brand })
+    : t(`automationHelp_${broker.automation}`, { brand: site.brand });
+  // Outside the EEA without an adequacy decision: requests go out only with the person's explicit consent.
+  const consentNote =
+    broker.automation === 'email' && !waiting && transferBasis(broker) === 'consent'
+      ? t('transferConsent', { brand: site.brand })
+      : null;
 
   const faq = [
     {
       q: t('faqHow', { name: broker.name }),
       a: removal.email
-        ? t('faqHowAnswerEmail', { email: removal.email, brand: site.brand })
+        ? waiting
+          ? t('faqHowAnswerEmailSelf', { email: removal.email })
+          : t('faqHowAnswerEmail', { email: removal.email, brand: site.brand })
         : removal.formUrl
           ? t('faqHowAnswerForm', { url: removal.formUrl, brand: site.brand })
-          : t(`automationHelp_${broker.automation}`, { brand: site.brand }),
+          : help,
     },
     { q: t('faqAgents', { name: broker.name }), a: t(`agents_${removal.agents}`) },
   ];
@@ -84,7 +107,7 @@ export default async function BrokerPage({ params }: Props) {
           lead={broker.summary[locale]}
         >
           <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <AutomationBadge mode={broker.automation} />
+            <AutomationBadge mode={broker.automation} pending={waiting} />
             <span>{t(verifiedKey, { date: formatDate(broker.verifiedAt, locale) })}</span>
             <a
               href={broker.website}
@@ -218,12 +241,11 @@ export default async function BrokerPage({ params }: Props) {
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-2xl bg-ink-900 p-6 text-white shadow-xl shadow-ink-900/20">
               <p className="eyebrow text-petal-300">{t('handleTitle', { brand: site.brand })}</p>
-              <p className="mt-3 leading-relaxed text-white/80">
-                {t(`automationHelp_${broker.automation}`, { brand: site.brand })}
-              </p>
+              <p className="mt-3 leading-relaxed text-white/80">{help}</p>
+              {consentNote ? <p className="mt-3 text-sm leading-relaxed text-white/70">{consentNote}</p> : null}
               <Button asChild variant="light" className="mt-6 w-full">
                 <Link href="/signup">
-                  {broker.automation === 'unsupported' || removal.agents === 'not-accepted'
+                  {waiting || broker.automation === 'unsupported' || removal.agents === 'not-accepted'
                     ? t('handleCtaOther')
                     : t('handleCta', { brand: site.brand })}
                 </Link>

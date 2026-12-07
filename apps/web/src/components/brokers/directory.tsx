@@ -19,6 +19,8 @@ export interface DirectoryEntry {
   categories: Category[];
   jurisdictions: string[];
   automation: 'email' | 'assisted' | 'unsupported';
+  /** An e-mail entry that is not verified yet; production does not write to it. */
+  pending: boolean;
 }
 
 const gdpr = new Set([
@@ -78,7 +80,7 @@ export function BrokerDirectory({
       (entry) =>
         (!q || entry.name.toLowerCase().includes(q)) &&
         (category === 'all' || entry.categories.includes(category as Category)) &&
-        (!automated || entry.automation === 'email') &&
+        (!automated || (entry.automation === 'email' && !entry.pending)) &&
         (country === 'all' ||
           entry.jurisdictions.includes(country) ||
           (gdpr.has(country) && entry.jurisdictions.includes('EU'))),
@@ -157,7 +159,7 @@ export function BrokerDirectory({
             >
               <div className="flex items-start justify-between gap-3">
                 <span className="font-semibold leading-snug group-hover:text-primary">{entry.name}</span>
-                <AutomationBadge mode={entry.automation} className="shrink-0" />
+                <AutomationBadge mode={entry.automation} pending={entry.pending} className="shrink-0" />
               </div>
               <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{entry.summary}</p>
               <p className="mt-auto pt-4 text-xs text-muted-foreground">

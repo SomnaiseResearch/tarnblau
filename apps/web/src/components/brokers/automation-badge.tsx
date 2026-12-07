@@ -9,14 +9,34 @@ const styles: Record<AutomationMode, string> = {
   unsupported: 'bg-muted text-muted-foreground',
 };
 
-export function AutomationBadge({ mode, className }: { mode: AutomationMode; className?: string }) {
+/**
+ * How a broker's requests are filed. An e-mail entry that is not verified yet is shown as pending, because
+ * production does not write to it until it is.
+ */
+export function AutomationBadge({
+  mode,
+  pending = false,
+  className,
+}: {
+  mode: AutomationMode;
+  pending?: boolean;
+  className?: string;
+}) {
   const t = useTranslations('brokers');
+  const waiting = pending && mode === 'email';
   return (
     <span
-      className={cn('eyebrow inline-flex items-center gap-1.5 rounded px-2 py-1 text-[10px]', styles[mode], className)}
+      className={cn(
+        'eyebrow inline-flex items-center gap-1.5 rounded px-2 py-1 text-[10px]',
+        waiting ? styles.unsupported : styles[mode],
+        className,
+      )}
     >
-      <PixelIcon name={mode === 'email' ? 'send' : mode === 'assisted' ? 'user' : 'book'} size={11} />
-      {t(`automation_${mode}`)}
+      <PixelIcon
+        name={waiting ? 'clock' : mode === 'email' ? 'send' : mode === 'assisted' ? 'user' : 'book'}
+        size={11}
+      />
+      {waiting ? t('automation_unverified') : t(`automation_${mode}`)}
     </span>
   );
 }

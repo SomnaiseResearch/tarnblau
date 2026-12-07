@@ -21,7 +21,11 @@ export function BrokerCard({ broker }: { broker: Broker }) {
       >
         <div className="flex items-start justify-between gap-3">
           <span className="font-semibold leading-snug group-hover:text-primary">{broker.name}</span>
-          <AutomationBadge mode={broker.automation} className="shrink-0" />
+          <AutomationBadge
+            mode={broker.automation}
+            pending={broker.verification === 'unverified'}
+            className="shrink-0"
+          />
         </div>
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{broker.summary[locale]}</p>
         <p className="mt-auto pt-4 text-xs text-muted-foreground">

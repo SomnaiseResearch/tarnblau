@@ -34,6 +34,7 @@ export default async function DirectoryPage({ params }: PageProps<'/[locale]'>) 
     categories: broker.categories,
     jurisdictions: broker.jurisdictions,
     automation: broker.automation,
+    pending: broker.verification === 'unverified',
   }));
   const countries = countriesWithBrokers();
   const usedCategories = categories.filter((category) => all.some((broker) => broker.categories.includes(category)));
