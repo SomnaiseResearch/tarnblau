@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Invitations for private instances: an admin invites an address in the console and sends the sign-up link
+  personally; only that address can join, and the invitation ends once the account is confirmed or after 30 days.
 - An own host for the app (`TB_APP_ORIGIN`, for example `app.tarnblau.example`): account pages and sign-in answer
   there, the website on its own host, and each redirects to the other. Mails link to the app on its host.
 

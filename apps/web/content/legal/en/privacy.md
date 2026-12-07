@@ -59,6 +59,8 @@ The legal basis is Art. 6(1)(b) GDPR, because we need this data to provide your 
 
 You are not obliged to provide this data, but without an e-mail address and a password we cannot create an account.
 
+**Invitations.** While sign-up is closed, we can invite people. For this we store the invited person's e-mail address encrypted, together with a check value formed with a secret key, so that only this address can sign up. We receive the address from you or from someone who wants to invite you. We give you the sign-up link in person; this service sends no invitations by e-mail. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is to open the service to invited people first.
+
 ## 5. Your profile
 
 Your profile holds the details that data brokers need to find you. You enter them once, and we use them for all your requests:
@@ -201,6 +203,7 @@ The Commission lists its adequacy decisions at https://commission.europa.eu/law/
 ## 14. How long we keep data
 
 - Rate-limit entries: one day.
+- Invitations: we delete an invited person's address once they have confirmed their account, otherwise after 30 days.
 - Sign-ups that are never confirmed: deleted after 7 days. E-mail addresses you add but never confirm: deleted after 30 days.
 - Sessions: deleted when they expire. One-time codes: deleted one day after they expire.
 - Account e-mails: their content is removed from our system as soon as our e-mail provider has accepted them, and immediately if delivery finally fails.
@@ -232,7 +235,7 @@ Invoices and accounting records are kept for the statutory periods described in 
 
 - **Art. 6(1)(b) GDPR:** everything needed to provide the service you asked for, including your account, your profile, the authorisation, the requests, the replies and the weekly summary.
 - **Art. 6(1)(c) GDPR:** processing that a legal obligation requires, for example answering requests under data protection law, the confirmation after you delete your account and keeping accounting records.
-- **Art. 6(1)(f) GDPR:** access logs, rate limiting, the security log, security notices, the logging of team access, messages that do not concern your account and data about other people in broker replies (section 19). Our legitimate interests are a secure and available service, the prevention and investigation of misuse, answering messages, and handling and documenting our users' requests.
+- **Art. 6(1)(f) GDPR:** invitations, access logs, rate limiting, the security log, security notices, the logging of team access, messages that do not concern your account and data about other people in broker replies (section 19). Our legitimate interests are opening the service step by step to invited people, a secure and available service, the prevention and investigation of misuse, answering messages, and handling and documenting our users' requests.
 - **Art. 9(2)(f) GDPR:** special categories of personal data that a broker reply may contain (section 8).
 - **Art. 49(1)(a) GDPR:** requests to brokers in countries without an adequacy decision, if you explicitly agreed (section 13).
 
