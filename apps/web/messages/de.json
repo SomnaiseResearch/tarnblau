@@ -1,7 +1,7 @@
 {
   "meta": {
     "homeTitle": "{brand}: Persönliche Daten bei Datenbrokern automatisch löschen lassen",
-    "homeDescription": "Angaben einmal eintragen, eine Vollmacht unterschreiben. {brand} kennt {count} Datenbroker, schickt jedem, der dich betrifft, einen Löschantrag nach DSGVO, hakt nach und wiederholt ihn. Open Source und aus der EU."
+    "homeDescription": "Angaben einmal eintragen, eine Vollmacht unterschreiben. {brand} kennt {count} Datenbroker und schickt jedem, der für dein Land relevant ist, einen Löschantrag nach der DSGVO oder dem Recht deines Landes, hakt nach und wiederholt ihn. Open Source, entwickelt in Deutschland."
   },
   "nav": {
     "howItWorks": "So funktioniert's",
@@ -18,7 +18,7 @@
     "skip": "Zum Inhalt springen"
   },
   "footer": {
-    "tagline": "Entfernt deine persönlichen Daten bei Datenbrokern. Automatisch, wiederkehrend, transparent.",
+    "tagline": "Beantragt bei Datenbrokern die Löschung deiner persönlichen Daten. Automatisch, wiederkehrend, transparent.",
     "product": "Produkt",
     "resources": "Ratgeber",
     "countries": "Länder",
@@ -33,10 +33,10 @@
     "noTracking": "Diese Seite nutzt kein Tracking, keine Analyse und keine Skripte von Dritten."
   },
   "home": {
-    "eyebrow": "Open Source · Made in the EU",
+    "eyebrow": "Open Source · Entwickelt in Deutschland",
     "title": "Lass deine Daten bei Datenbrokern löschen.",
     "highlight": "Automatisch.",
-    "lead": "Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. {brand} kennt {count} Datenbroker, schickt jedem, der dich betrifft, einen Löschantrag nach DSGVO, beantwortet Rückfragen, hakt nach und wiederholt alles alle paar Monate. Du verfolgst nur noch den Fortschritt.",
+    "lead": "Du trägst deine Angaben einmal ein und unterschreibst eine Vollmacht. {brand} kennt {count} Datenbroker. Jedem, der für dein Land relevant ist und für den du die nötigen Angaben gemacht hast, schickt {brand} einen Löschantrag nach der DSGVO oder dem Recht deines Landes, hakt nach und wiederholt ihn alle paar Monate. Den Fortschritt siehst du in deinem Dashboard.",
     "cta": "Jetzt starten",
     "secondary": "So funktioniert's",
     "trust1": "Ein eigener Schlüssel für jede Person",
@@ -44,7 +44,7 @@
     "trust3": "Open Source, Apache 2.0",
     "previewLabel": "Beispiel-Dashboard",
     "statBrokers": "Datenbroker im Katalog",
-    "statAutomated": "vollautomatisch angeschrieben",
+    "statAutomated": "automatisch per E-Mail angeschrieben",
     "statLanguages": "Sprachen für Anträge",
     "statTrackers": "Tracker auf dieser Seite",
     "stepsEyebrow": "So funktioniert's",
@@ -53,21 +53,21 @@
     "step1Text": "Dein Name sowie die E-Mail-Adressen, Anschriften und Telefonnummern, die verschwinden sollen. Jede E-Mail-Adresse bestätigen wir, bevor wir sie verwenden.",
     "step2Title": "Eine Vollmacht unterschreiben",
     "step2Text": "Du unterschreibst, indem du deinen Namen eintippst. Mit der Vollmacht machen wir deine DSGVO-Rechte gegenüber Datenbrokern in deinem Namen geltend. Du kannst sie jederzeit widerrufen.",
-    "step3Title": "Wir erledigen den Rest",
+    "step3Title": "Wir verschicken und verfolgen die Anträge",
     "step3Text": "Anträge, Antworten, Identitätsfragen, Erinnerungen und Folgerunden. Dein Dashboard zeigt, was jeder Broker bestätigt hat.",
     "autoEyebrow": "Automatisierung",
-    "autoTitle": "Nach der Einrichtung läuft alles ohne dich",
-    "autoLead": "Datenbroker setzen darauf, dass Menschen aufgeben. {brand} gibt nicht auf und dokumentiert jeden Schritt.",
-    "auto1Title": "Anträge gehen noch am selben Tag raus",
-    "auto1Text": "Jeder Broker erhält einen Löschantrag und einen Widerspruch gegen Direktwerbung in seiner Sprache, mit genau den Angaben, die er zur Zuordnung braucht.",
+    "autoTitle": "Nach der Einrichtung läuft das meiste ohne dich",
+    "autoLead": "{brand} verschickt die Anträge, erinnert nach Fristablauf und hält jeden Schritt fest.",
+    "auto1Title": "Anträge per E-Mail gehen meist noch am selben Tag raus",
+    "auto1Text": "Jeder Broker erhält einen Löschantrag und einen Widerspruch gegen Direktwerbung, in seiner Sprache, wenn wir dafür ein Schreiben haben, sonst auf Englisch, mit den Angaben, die er nach eigener Angabe zur Zuordnung braucht.",
     "auto2Title": "Antworten werden gelesen und eingeordnet",
     "auto2Text": "Gelöscht, keine Daten gefunden, gesperrt, Identitätsprüfung, Formular verlangt: Jede Antwort bringt deinen Fall weiter oder landet bei unserem Team.",
     "auto3Title": "Identitätsfragen beantworten wir für dich",
-    "auto3Text": "Verlangt ein Broker eine Ausweiskopie, antworten wir mit deiner Vollmacht und der DSGVO-Regel, die solche Nachweise begrenzt. Du schickst selbst nichts.",
+    "auto3Text": "Fragt ein Broker nach einer Ausweiskopie, schicken wir ihm deine Vollmacht und einen Standardhinweis. Besteht er darauf, sagen wir dir Bescheid.",
     "auto4Title": "Erinnerungen nach Fristablauf",
-    "auto4Text": "Broker haben einen Monat Zeit. Schweigen sie, erinnern wir. Bleibt es still, halten wir das fest, damit du dich bei der Aufsicht beschweren kannst.",
+    "auto4Text": "Broker haben einen Monat Zeit und dürfen die Frist mit Begründung um zwei Monate verlängern. Danach erinnern wir. Bleibt es still, halten wir das fest, damit du dich bei der Aufsicht beschweren kannst.",
     "auto5Title": "Alle paar Monate wiederholt",
-    "auto5Text": "Broker kaufen und sammeln Daten immer wieder. Alle zwei, drei oder sechs Monate startet eine neue Runde, und neue Broker im Katalog kommen automatisch dazu.",
+    "auto5Text": "Broker kaufen und sammeln Daten immer wieder. Alle zwei, drei oder sechs Monate startet für jeden Broker, dessen letzte Runde abgeschlossen ist, eine neue Runde. Neue Broker im Katalog kommen dazu, wenn du das nicht abschaltest.",
     "coverageEyebrow": "Abdeckung",
     "coverageTitle": "Von der Personensuche bis zur Werbetechnik",
     "coverageLead": "Der Katalog ist offen, jeder Eintrag ist mit Quellen belegt, und die Community kann Broker ergänzen. Anträge gehen an die Broker, die für dein Wohnsitzland relevant sind.",
@@ -76,9 +76,9 @@
     "securityEyebrow": "Datenschutz durch Technik",
     "securityTitle": "Wir schützen deine Daten, während wir sie anderswo löschen",
     "security1Title": "Ein Schlüssel pro Person",
-    "security1Text": "Dein Profil ist mit einem eigenen Schlüssel verschlüsselt. Löschst du dein Konto, vernichten wir diesen Schlüssel. Verbleibende verschlüsselte Kopien sind dann nicht mehr lesbar.",
+    "security1Text": "Dein Profil ist mit einem eigenen Schlüssel verschlüsselt. Löschst du dein Konto, vernichten wir diesen Schlüssel. Verschlüsselte Kopien in unseren Sicherungen sind nicht mehr lesbar, sobald die Sicherung der Schlüssel abgelaufen ist; die Fristen stehen in den Datenschutzhinweisen.",
     "security2Title": "Nur, was jeder Broker braucht",
-    "security2Text": "Ein Broker, der über die Anschrift zuordnet, erfährt deine E-Mail-Adresse nicht. Die Vollmacht selbst enthält nur deinen Namen und dein Land.",
+    "security2Text": "Jeder Broker erhält die Angaben, die er nach eigener Angabe zur Zuordnung braucht, weitere nur, wenn du es erlaubst. Die Vollmacht enthält deinen Namen, dein Land, den Zeitpunkt der Unterschrift und eine Referenz, aber keine deiner Kontaktdaten.",
     "security3Title": "Kein Tracking, keine Werbung",
     "security3Text": "Keine Analyse, keine Werbepixel, keine Skripte von Dritten. Das einzige Cookie hält dich angemeldet.",
     "security4Title": "Offen und überprüfbar",
@@ -97,7 +97,7 @@
     "finalCta": "Jetzt starten",
     "previewEyebrow": "Dein Dashboard",
     "previewTitle": "Sieh zu, wie die Antworten eintreffen",
-    "previewLead": "Jede Antwort eines Brokers wird für dich eingeordnet: bestätigt, keine Daten, wartet noch oder bei unserem Team. Nichts zu lesen, nichts weiterzuleiten."
+    "previewLead": "Jede Antwort eines Brokers wird für dich eingeordnet: bestätigt, keine Daten, wartet noch oder bei unserem Team."
   },
   "preview": {
     "title": "Dein Fortschritt",
@@ -133,7 +133,7 @@
     "items": [
       {
         "q": "Muss ich selbst etwas verschicken?",
-        "a": "Nein. Nachdem du die Vollmacht unterschrieben hast, schreibt, versendet und verfolgt {brand} jeden Antrag. Verlangt ein Broker etwas, das nur du liefern kannst, übernimmt unser Team und meldet sich nur bei dir, wenn es keinen anderen Weg gibt."
+        "a": "Meistens nicht. Nachdem du die Vollmacht unterschrieben hast, schreibt, versendet und verfolgt {brand} deine Anträge. Manche Broker handeln erst, wenn die betroffene Person selbst etwas bestätigt, etwa über einen Link an deine E-Mail-Adresse oder in Kalifornien durch eine Identitätsprüfung beim Broker. Verlangt ein Broker etwas, das nur du liefern kannst, sagen wir dir, was er verlangt. Dein Dashboard zeigt dir, wenn ein Schritt von dir nötig ist."
       },
       {
         "q": "Welche Datenbroker schreibt ihr an?",
@@ -141,7 +141,7 @@
       },
       {
         "q": "Ist es erlaubt, Anträge von anderen stellen zu lassen?",
-        "a": "Ja. Nach der DSGVO kannst du deine Rechte über eine bevollmächtigte Vertretung geltend machen. Zusätzliche Informationen darf ein Broker nur bei begründeten Zweifeln an deiner Identität verlangen (Art. 12 Abs. 6 DSGVO)."
+        "a": "Ja. Du kannst deine Rechte durch eine bevollmächtigte Stelle wahrnehmen lassen. Die DSGVO selbst regelt die Vertretung nicht; wie sie funktioniert und welche Nachweise ein Unternehmen verlangen darf, richtet sich nach nationalem Recht, in Deutschland nach den Regeln über die Vollmacht. Ein Broker darf prüfen, ob wir bevollmächtigt sind, und bei begründeten Zweifeln an der Identität der antragstellenden Person zusätzliche Informationen verlangen (Art. 12 Abs. 6 DSGVO). Einige Broker nehmen trotzdem nur Anträge der betroffenen Person selbst an. Dann sagen wir dir Bescheid."
       },
       {
         "q": "Warum werden die Anträge wiederholt?",
@@ -149,11 +149,11 @@
       },
       {
         "q": "Was macht ihr mit meinen Daten?",
-        "a": "Wir nutzen sie nur, um deine Anträge zu stellen und zu verfolgen. Sie sind mit einem eigenen Schlüssel deines Profils verschlüsselt, und jeder Broker erhält nur die Angaben, die er braucht. Du kannst alles jederzeit exportieren oder löschen."
+        "a": "Wir nutzen sie, um deine Anträge zu stellen und zu verfolgen, dir die gewählten Benachrichtigungen zu schicken und den Dienst sicher zu betreiben. Deine Kontaktdaten sind mit einem Schlüssel verschlüsselt, der nur für dein Konto verwendet wird, und jeder Broker erhält die Angaben, die er nach eigener Angabe braucht. Wie es die DSGVO vorsieht, kannst du deine Daten jederzeit exportieren und dein Konto jederzeit löschen."
       },
       {
         "q": "Wie lange dauert das?",
-        "a": "Broker haben einen Monat Zeit für die Antwort und können die Frist in komplexen Fällen um zwei Monate verlängern. Viele antworten innerhalb weniger Tage. Dein Dashboard zeigt jede Antwort, sobald sie eingeht."
+        "a": "Broker haben einen Monat Zeit für die Antwort und können die Frist in komplexen Fällen mit Begründung um zwei Monate verlängern. Dein Dashboard zeigt jede Antwort, sobald sie eingeht."
       },
       {
         "q": "Können Datenbroker wirklich alles löschen?",
@@ -226,7 +226,7 @@
     "countryMetaTitle": "Datenbroker in {country}: persönliche Daten löschen lassen",
     "countryMetaDescription": "{count} Datenbroker betreffen Menschen mit Wohnsitz in {country}. Sieh, was sie sammeln und wie du die Löschung beantragst, oder lass {brand} das automatisch erledigen.",
     "countryTitle": "Datenbroker in {country}",
-    "countryLead": "{count, plural, one {# Datenbroker betrifft} other {# Datenbroker betreffen}} Menschen mit Wohnsitz in {country}. {automated} davon schreibt {brand} vollautomatisch an.",
+    "countryLead": "{count, plural, one {# Datenbroker betrifft} other {# Datenbroker betreffen}} Menschen mit Wohnsitz in {country}. {automated} davon schreibt {brand} automatisch per E-Mail an.",
     "countryLaw_gdpr": "In {country} gilt die DSGVO: Du kannst die Löschung verlangen (Art. 17) und der Direktwerbung widersprechen (Art. 21). Broker müssen innerhalb eines Monats antworten.",
     "countryLaw_uk": "Im Vereinigten Königreich gilt die UK GDPR mit denselben Rechten auf Löschung und Widerspruch. Beschwerden nimmt das Information Commissioner's Office entgegen.",
     "countryLaw_ch": "In der Schweiz kannst du nach dem Datenschutzgesetz die Löschung verlangen und der Bearbeitung für Werbung widersprechen.",
