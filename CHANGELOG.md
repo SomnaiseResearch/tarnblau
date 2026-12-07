@@ -23,3 +23,7 @@ All notable changes to this project are documented here. The format follows
 - Website in English and German with a page per broker, country and category, guides, sitemap and structured data.
 - Dashboard: setup wizard, progress, case timelines with letters and replies, settings and an operator review console.
 - Open-source project setup: Apache-2.0, DCO and CLA checks, issue claims, CodeQL, dependency review and secret scans.
+- HTML e-mails in the design of the website, next to the plain text: account mails and the weekly digest with the pixel
+  night band, letters to brokers in a sober letterhead with exactly the words of the plain-text letter. No images,
+  no remote content, one progressive style block; `npm run emails:preview` renders every mail and can send them to
+  Mailpit.

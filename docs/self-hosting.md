@@ -44,7 +44,7 @@ Edit `.env`:
 | `FM_SITE_ADDRESS` | your domain, for example `forgetme.example`; Caddy obtains certificates automatically |
 | `FM_PUBLIC_ORIGIN` | `https://forgetme.example` |
 | `POSTGRES_PASSWORD` | a long random password |
-| `FM_OPERATOR_*` | the legal entity that sends requests: name, postal address, privacy e-mail, phone and register details for the imprint |
+| `FM_OPERATOR_*` | the legal entity that sends requests: name, postal address, privacy e-mail, phone and register details for the imprint; name, address, `FM_OPERATOR_REGISTER` and `FM_OPERATOR_REPRESENTATIVE` also appear in the footer of every e-mail |
 | `FM_REQUESTS_FROM`, `FM_ACCOUNT_FROM` | sender addresses on a domain with SPF, DKIM and DMARC set up at your provider |
 | `FM_INBOUND_DOMAIN` | the domain that receives replies (`r-<token>@...`) |
 | `FM_MAIL_TRANSPORT` | `smtp` with `FM_SMTP_URL`, or `resend` with `FM_RESEND_API_KEY` |
@@ -136,3 +136,12 @@ FM_SMTP_URL=smtp://mailpit:1025 docker compose --profile local-mail up -d --buil
 ```
 
 Mail is visible at <http://localhost:8025>. Never point a test stack at real brokers.
+
+To look at every mail the system sends without running the stack, render them with synthetic data:
+
+```console
+npm run emails:preview -- --out .runtime/email-previews --mailpit http://localhost:8025
+```
+
+The command writes each mail as HTML and plain text with an `index.html` and, with `--mailpit`, also delivers them to
+Mailpit through its HTTP API, letters with a sample authorisation attached.
