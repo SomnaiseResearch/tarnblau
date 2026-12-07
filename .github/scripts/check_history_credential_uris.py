@@ -24,10 +24,13 @@ _SYNTHETIC_PASSWORDS: Final = frozenset(
 _RESERVED_HOSTS: Final = frozenset({"example.com", "example.net", "example.org"})
 _RESERVED_SUFFIXES: Final = (".example", ".invalid", ".localhost", ".test")
 # Reviewed history fixtures, bound to the immutable commit, path and line. The test used a two-letter placeholder
-# password on a reserved domain before it was switched to an allowlisted one.
+# password on a reserved domain before it was switched to an allowlisted one, and the mailbox example in the
+# self-hosting guide used a placeholder address and APP-PASSWORD on a reserved domain the same way.
 _REVIEWED_HISTORY_FIXTURES: Final = frozenset(
     {
         ("0d185fb9a3e1c0883ac843ffed68d89ee8dd23ec", "packages/core/test/normalize.test.ts", 28),
+        ("48899b0e297610829edb7a451536e9f21fbdd381", "docs/self-hosting.md", 194),
+        ("48899b0e297610829edb7a451536e9f21fbdd381", "docs/self-hosting.md", 195),
     }
 )
 # The documented local development database (compose.dev.yaml, .env.example, the config default): a throwaway account
