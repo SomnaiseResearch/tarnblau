@@ -1,7 +1,7 @@
 ---
 title: Impressum
-description: Diese Seite enthält die Anbieterkennzeichnung nach § 5 DDG und die Angaben nach § 18 Abs. 2 MStV.
-updated: 2026-12-06
+description: Diese Seite enthält die Anbieterkennzeichnung nach § 5 DDG und die Angaben nach § 18 MStV.
+updated: 2026-12-07
 ---
 
 ## Angaben gemäß § 5 DDG
@@ -19,11 +19,7 @@ Vertreten durch: {{operator.representative}}
 
 E-Mail: {{operator.email}}
 
-<!-- if operator.phone -->
 Telefon: {{operator.phone}}
-<!-- endif -->
-
-[Operator: Neben der E-Mail-Adresse einen zweiten schnellen und unmittelbaren Kontaktweg ergänzen, zum Beispiel eine Telefonnummer (§ 5 Abs. 1 Nr. 2 DDG).]
 
 <!-- if operator.register -->
 ## Registereintrag
@@ -37,15 +33,39 @@ Telefon: {{operator.phone}}
 ## Umsatzsteuer-Identifikationsnummer
 
 Umsatzsteuer-Identifikationsnummer nach § 27a UStG: {{operator.vatId}}
-
-[Operator: Nur angeben, falls vorhanden, sonst diesen Abschnitt streichen. Statt der Umsatzsteuer-Identifikationsnummer kann auch die Wirtschafts-Identifikationsnummer nach § 139c AO stehen.]
 <!-- endif -->
 
-<!-- if operator.representative -->
-## Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
+<!-- if operator.businessId -->
+## Wirtschafts-Identifikationsnummer
 
-{{operator.representative}}\
-{{operator.address}}
-
-[Operator: Eine natürliche Person mit ständigem Aufenthalt in Deutschland benennen, die voll geschäftsfähig ist, und ihre Anschrift angeben, falls sie abweicht. Ist der Anbieter eine natürliche Person, steht hier deren eigener Name. Pflicht ist diese Angabe bei journalistisch-redaktionellen Inhalten; prüfen, ob etwa der Ratgeber dazu zählt, sonst kann der Abschnitt entfallen.]
+Wirtschafts-Identifikationsnummer nach § 139c AO: {{operator.businessId}}
 <!-- endif -->
+
+<!-- if operator.supervisoryAuthority -->
+## Zuständige Aufsichtsbehörde
+
+{{operator.supervisoryAuthority}}
+<!-- endif -->
+
+<!-- if operator.profession -->
+## Berufsrechtliche Angaben
+
+{{operator.profession}}
+<!-- endif -->
+
+<!-- if operator.insurance -->
+## Berufshaftpflichtversicherung
+
+{{operator.insurance}}
+<!-- endif -->
+
+<!-- if content.responsibleName -->
+## Verantwortlich für journalistisch-redaktionelle Inhalte nach § 18 Abs. 2 MStV
+
+{{content.responsibleName}}\
+{{content.responsibleAddress}}
+<!-- endif -->
+
+## Kontaktstelle nach Art. 11 und 12 DSA
+
+Behörden der Mitgliedstaaten, die EU-Kommission, das Europäische Gremium für digitale Dienste und Nutzer erreichen uns elektronisch unter {{operator.email}}. Sprachen: Deutsch und Englisch.

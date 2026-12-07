@@ -1,7 +1,7 @@
 ---
 title: Imprint
-description: This page contains the provider information under the German Digital Services Act (DDG) and the Interstate Media Treaty (MStV).
-updated: 2026-12-06
+description: This page contains the provider information under Section 5 of the German Digitale-Dienste-Gesetz (DDG) and Section 18 of the Interstate Media Treaty (MStV).
+updated: 2026-12-07
 ---
 
 This English version is for information only. The German [Impressum](/de/impressum) is legally binding.
@@ -21,11 +21,7 @@ Represented by: {{operator.representative}}
 
 E-mail: {{operator.email}}
 
-<!-- if operator.phone -->
 Phone: {{operator.phone}}
-<!-- endif -->
-
-[Operator: Add a second fast and direct means of contact besides e-mail, for example a phone number (Section 5(1) No. 2 DDG).]
 
 <!-- if operator.register -->
 ## Register entry
@@ -39,15 +35,39 @@ Phone: {{operator.phone}}
 ## VAT identification number
 
 VAT identification number under Section 27a of the German VAT Act (UStG): {{operator.vatId}}
-
-[Operator: Only include this if you have one; otherwise remove this section. You can give the business identification number under Section 139c of the German Fiscal Code (AO) instead.]
 <!-- endif -->
 
-<!-- if operator.representative -->
-## Responsible for content under Section 18(2) MStV
+<!-- if operator.businessId -->
+## Business identification number
 
-{{operator.representative}}\
-{{operator.address}}
-
-[Operator: Name a natural person with permanent residence in Germany who has full legal capacity, and give their address if it differs. If the provider is a natural person, their own name goes here. This information is required for journalistic and editorial content; check whether the guides count as such, otherwise you can remove this section.]
+Business identification number under Section 139c of the German Fiscal Code (AO): {{operator.businessId}}
 <!-- endif -->
+
+<!-- if operator.supervisoryAuthority -->
+## Competent supervisory authority
+
+{{operator.supervisoryAuthority}}
+<!-- endif -->
+
+<!-- if operator.profession -->
+## Professional regulations
+
+{{operator.profession}}
+<!-- endif -->
+
+<!-- if operator.insurance -->
+## Professional liability insurance
+
+{{operator.insurance}}
+<!-- endif -->
+
+<!-- if content.responsibleName -->
+## Responsible for journalistic and editorial content under Section 18(2) MStV
+
+{{content.responsibleName}}\
+{{content.responsibleAddress}}
+<!-- endif -->
+
+## Point of contact under Articles 11 and 12 DSA
+
+Authorities of the Member States, the European Commission, the European Board for Digital Services and users can reach us electronically at {{operator.email}}. Languages: German and English.
