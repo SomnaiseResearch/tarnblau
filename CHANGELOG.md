@@ -23,3 +23,9 @@ All notable changes to this project are documented here. The format follows
 - Website in English and German with a page per broker, country and category, guides, sitemap and structured data.
 - Dashboard: setup wizard, progress, case timelines with letters and replies, settings and an operator review console.
 - Open-source project setup: Apache-2.0, DCO and CLA checks, issue claims, CodeQL, dependency review and secret scans.
+- Optional Compose profile `mail` (docker-mailserver 17): an own MX for broker replies that the inbound service reads
+  over IMAPS, with SPF, DKIM and DMARC checks, MTA-STS and a certificate from Caddy; optionally a DKIM-signing
+  submission server for the dispatcher that relays through the provider. `compose.mail-test.yaml` tests it locally
+  with Mailpit, and `npm run keys -- --mail` creates its logins.
+- The inbound service deletes polled IMAP messages once they are stored (`FM_IMAP_AFTER_INGEST=move` keeps them in
+  `Processed`), and one message that fails no longer holds up the others.
