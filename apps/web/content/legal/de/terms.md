@@ -46,7 +46,7 @@ Deine Anträge und die Antworten kannst du in deinem Konto verfolgen. Die Texte 
 - Ein Datenbroker kann deine Daten später erneut sammeln. Deshalb wiederholen sich die Anträge. Dass deine Daten nicht wieder auftauchen, kann aber auch die Wiederholung nicht garantieren.
 - Wir können nur Datenbroker anschreiben, die in unserem Katalog stehen.
 - Wir schulden das sorgfältige Versenden und Nachverfolgen deiner Anträge, nicht einen bestimmten Erfolg.
-- Zum Katalog gehören auch Auskunfteien. Sie dürfen Daten behalten, für die sie eine Rechtsgrundlage haben. Vor dem Start siehst du, welche dabei sind, und kannst sie ausschließen.
+- Zum Katalog gehören auch Auskunfteien. Sie dürfen Daten behalten, für die sie eine Rechtsgrundlage haben, und eine Löschung kann sich auf deine Bonitätsauskunft auswirken. Wir schreiben sie deshalb nur an, wenn du das bei der Einrichtung oder in den Einstellungen einschaltest; dort siehst du auch, welche es für dein Land gibt.
 - Manche Datenbroker verlangen etwas, das nur du liefern kannst, etwa die Bestätigung eines Links an deine E-Mail-Adresse oder eine eigenhändig unterschriebene Vollmacht. Dann sagen wir dir Bescheid; ohne deine Mitwirkung kann der Fall nicht weitergehen.
 - Die automatische Einordnung der Antworten kann sich irren. Hältst du eine Einordnung für falsch, schreib uns; dann prüft sie ein Mensch.
 - Wir erbringen keine Rechtsberatung und prüfen deinen Einzelfall nicht rechtlich. Wir vertreten dich nur, indem wir die in Abschnitt 2 genannten Schreiben versenden und Antworten entgegennehmen, und nicht vor Gerichten oder Behörden. Lehnt ein Datenbroker ab, kannst du dich an die zuständige Datenschutzaufsichtsbehörde, eine Verbraucherzentrale oder eine Rechtsanwältin oder einen Rechtsanwalt deiner Wahl wenden.

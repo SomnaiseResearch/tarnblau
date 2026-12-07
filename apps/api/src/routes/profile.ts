@@ -5,7 +5,7 @@ import {
   residenceCountries,
   transferBasis,
 } from '@forget-me/catalog';
-import { planRequests } from '@forget-me/core';
+import { isCreditBureau, planRequests } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@forget-me/db';
 import { AUTHORIZATION_VERSION, authorizationText } from '@forget-me/documents';
 import {
@@ -102,6 +102,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         includeNewBrokers: profile.includeNewBrokers,
         optionalKinds: profile.optionalKinds,
         thirdCountryConsentAt: profile.thirdCountryConsentAt,
+        creditBureausAt: profile.creditBureausAt,
         activatedAt: profile.activatedAt,
         nextCycleAt: profile.nextCycleAt,
       },
@@ -150,6 +151,28 @@ export const profileRoutes = new Hono<ApiEnv>()
       await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
     }
     return c.json({ consent: input.consent });
+  })
+  // Credit bureaus only on request: a deletion there can affect credit reports. Switching it off ends open cases.
+  .put('/credit-bureaus', async (c) => {
+    const input = await body(c, z.object({ include: z.boolean() }));
+    const profile = await requireProfile(c);
+    const { db, now } = c.get('deps');
+    const user = c.get('user');
+    await db
+      .update(profiles)
+      .set({ creditBureausAt: input.include ? now() : null, updatedAt: now() })
+      .where(eq(profiles.userId, user.id));
+    await audit(db, {
+      userId: user.id,
+      actor: 'user',
+      actorId: user.id,
+      action: 'profile.updated',
+      meta: { creditBureaus: input.include },
+    });
+    if (profile.status === 'active') {
+      await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
+    }
+    return c.json({ include: input.include });
   })
   // Details a broker only lists as helpful go to it only for the kinds the person switched on.
   .put('/optional-kinds', async (c) => {
@@ -260,6 +283,7 @@ export const profileRoutes = new Hono<ApiEnv>()
       paused: new Set(pausedRows.map((row) => row.brokerId)),
       allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
       thirdCountryConsent: !!profile.thirdCountryConsentAt,
+      creditBureaus: !!profile.creditBureausAt,
     });
     const plannedIds = new Map(planned.map((p) => [p.broker.id, p.channel]));
     const skippedIds = new Map(skipped.map((s) => [s.brokerId, s.reason]));
@@ -276,6 +300,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         helps: broker.removal.identifiers.length ? broker.removal.optionalIdentifiers : ['email'],
         country: broker.headquarters,
         transfer: transferBasis(broker),
+        creditBureau: isCreditBureau(broker),
       })),
     });
   })

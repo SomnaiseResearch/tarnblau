@@ -1,17 +1,17 @@
 import { transferBasis } from '@forget-me/catalog';
-import { addMonths, type PlannedRequest, planRequests, uuidv7 } from '@forget-me/core';
+import { addMonths, isCreditBureau, type PlannedRequest, planRequests, uuidv7 } from '@forget-me/core';
 import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@forget-me/db';
 import { currentAuthorization, loadSubject, QUEUES } from '@forget-me/platform';
 import { and, asc, eq, inArray, lte } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { latestRequest, recordEvent } from './state.ts';
 
-async function pausedBrokers(db: Db): Promise<Set<string>> {
+export async function pausedBrokers(db: Db): Promise<Set<string>> {
   const rows = await db.select().from(brokerOverrides).where(eq(brokerOverrides.paused, true));
   return new Set(rows.map((row) => row.brokerId));
 }
 
-async function excludedBrokers(db: Db, userId: string): Promise<Set<string>> {
+export async function excludedBrokers(db: Db, userId: string): Promise<Set<string>> {
   const rows = await db.select().from(brokerExclusions).where(eq(brokerExclusions.userId, userId));
   return new Set(rows.map((row) => row.brokerId));
 }
@@ -69,18 +69,24 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const allowed = profile.includeNewBrokers ? null : new Set(authorization.scope.brokerIds);
   const catalog = allowed ? ctx.catalog.filter((broker) => allowed.has(broker.id)) : ctx.catalog;
   const thirdCountryConsent = !!profile.thirdCountryConsentAt;
+  const creditBureaus = !!profile.creditBureausAt;
   const { planned } = planRequests(subject, catalog, {
     excluded,
     paused,
     allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent,
+    creditBureaus,
   });
   // Without consent (never given or withdrawn), no further letters go to brokers outside the EEA without an
-  // adequacy decision: their open cases end like excluded ones.
-  const stopped = new Set(excluded);
-  if (!thirdCountryConsent) {
-    for (const broker of ctx.catalog) {
-      if (broker.automation === 'email' && transferBasis(broker) === 'consent') stopped.add(broker.id);
+  // adequacy decision, and without the person's choice none go to credit bureaus: their open cases end like
+  // excluded ones.
+  const stopped = new Map<string, string>([...excluded].map((id) => [id, 'excluded']));
+  for (const broker of ctx.catalog) {
+    if (stopped.has(broker.id)) continue;
+    if (!thirdCountryConsent && broker.automation === 'email' && transferBasis(broker) === 'consent') {
+      stopped.set(broker.id, 'third-country');
+    } else if (!creditBureaus && isCreditBureau(broker)) {
+      stopped.set(broker.id, 'credit-bureau');
     }
   }
 
@@ -124,7 +130,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
         .where(
           and(
             eq(cases.userId, userId),
-            inArray(cases.brokerId, [...stopped]),
+            inArray(cases.brokerId, [...stopped.keys()]),
             inArray(cases.status, [...openStatuses]),
           ),
         );
@@ -133,8 +139,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           .update(cases)
           .set({ status: 'cancelled', nextActionAt: null, updatedAt: now })
           .where(eq(cases.id, row.id));
-        const reason = excluded.has(row.brokerId) ? 'excluded' : 'third-country';
-        await recordEvent(t, { id: row.id, userId }, 'case.cancelled', { reason }, now);
+        await recordEvent(t, { id: row.id, userId }, 'case.cancelled', { reason: stopped.get(row.brokerId)! }, now);
         cancelled++;
       }
     }
@@ -174,6 +179,7 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
     paused: await pausedBrokers(db),
     allowUnverified: config.FM_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent: !!profile.thirdCountryConsentAt,
+    creditBureaus: !!profile.creditBureausAt,
   });
   const plan = planned[0];
   const previous = await latestRequest(db, caseId);

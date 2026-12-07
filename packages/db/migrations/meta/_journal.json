@@ -50,6 +50,13 @@
       "when": 1796647474342,
       "tag": "0006_third_country_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796650880656,
+      "tag": "0007_credit_bureaus",
+      "breakpoints": true
     }
   ]
 }

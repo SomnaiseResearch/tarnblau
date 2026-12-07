@@ -62,9 +62,10 @@ until the provider accepted it, everything else until the account is deleted, wi
   as such because the catalog does not record which brokers are on the Data Privacy Framework List. Legitimate
   interests (Art. 6(1)(f)) for security logs and for the data of broker staff in replies. Records of consents are kept
   with their times (Art. 7(1)).
-- **Minimisation (Art. 5(1)(c), Art. 25(2)).** Each broker receives what it states it needs to find the person.
-  Details it lists as helpful, the date of birth among them, go out only for kinds the person switched on. The login
-  address is used only if the person allows it. Only confirmed e-mail addresses appear in requests. The authorisation
+- **Minimisation (Art. 5(1)(c), Art. 25(2)).** Each broker receives what it states it needs to find the person. Details
+  it lists as helpful, the date of birth among them, go out only for kinds the person switched on. The login address is
+  used only if the person allows it. Credit bureaus are written to only if the person switches them on, because a
+  deletion there can affect credit reports. Only confirmed e-mail addresses appear in requests. The authorisation
   contains no contact data. Job payloads carry ids only, and logs redact personal fields.
 - **Accuracy.** E-mail addresses are confirmed by code. The person can change or remove every detail at any time.
 - **Storage limitation.** Sweeps delete on the periods above; backups exclude the keystore so that a deleted account

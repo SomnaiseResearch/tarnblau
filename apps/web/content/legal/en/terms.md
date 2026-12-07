@@ -46,7 +46,7 @@ You can follow your requests and the replies in your account. We keep the texts 
 - A broker may collect your data again later. This is why the requests are repeated, but repetition cannot guarantee that your data will not reappear.
 - We can only contact data brokers that are in our catalog.
 - Our obligation is to send and follow up your requests with due care. We do not promise a particular result.
-- The catalog also includes credit reference agencies. They may keep data for which they have a legal basis. Before the start you see which ones are included and can exclude them.
+- The catalog also includes credit reference agencies. They may keep data for which they have a legal basis, and a deletion can affect your credit report. We therefore write to them only if you switch this on during setup or in your settings, where you also see which ones there are for your country.
 - Some brokers ask for something only you can provide, such as confirming a link sent to your e-mail address or a hand-signed authorisation. We then let you know; without your help the case cannot proceed.
 - The automatic sorting of replies can be wrong. If you think a reply was sorted wrongly, tell us, and a person will check it.
 - We do not give legal advice and do not assess your individual case legally. We only represent you by sending the letters described in section 2 and receiving the replies, and not before courts or authorities. If a broker refuses, you can contact the competent data protection authority, a consumer organisation or a lawyer of your choice.

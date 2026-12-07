@@ -92,6 +92,8 @@ export interface ProfileResponse {
     includeNewBrokers: boolean;
     optionalKinds: string[];
     thirdCountryConsentAt: string | null;
+    /** When the person chose to include credit bureaus; null if not. */
+    creditBureausAt: string | null;
     activatedAt: string | null;
     nextCycleAt: string | null;
   } | null;

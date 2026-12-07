@@ -50,7 +50,8 @@ export type SkipReason =
   | 'missing-identifiers'
   | 'unverified'
   | 'not-covered'
-  | 'third-country';
+  | 'third-country'
+  | 'credit-bureau';
 
 export interface PlanOptions {
   /** Brokers the person deselected. */
@@ -64,7 +65,15 @@ export interface PlanOptions {
    * GDPR). Without it those brokers are left out of e-mail requests.
    */
   thirdCountryConsent?: boolean;
+  /**
+   * The person chose to include credit bureaus. They may keep data they have a legal basis for, a deletion can
+   * affect credit reports, and objections there need reasons of the person's own situation, so they are opt-in.
+   */
+  creditBureaus?: boolean;
 }
+
+/** Brokers that are credit bureaus, among other things or only. */
+export const isCreditBureau = (broker: Pick<Broker, 'categories'>) => broker.categories.includes('credit-bureau');
 
 const gdprCountries = new Set<string>([...euCountries, ...eeaCountries]);
 
@@ -185,6 +194,10 @@ export function planRequests(
     }
     if (options.paused?.has(broker.id)) {
       skip('paused');
+      continue;
+    }
+    if (isCreditBureau(broker) && !options.creditBureaus) {
+      skip('credit-bureau');
       continue;
     }
     if (broker.automation === 'email' && broker.verification === 'unverified' && !options.allowUnverified) {

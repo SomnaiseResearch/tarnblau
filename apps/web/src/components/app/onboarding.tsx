@@ -454,6 +454,7 @@ interface CoverageBroker {
   /** ISO code of the broker's country, 'other' or null when not recorded. */
   country: string | null;
   transfer: 'eea' | 'adequacy' | 'consent';
+  creditBureau: boolean;
 }
 
 function countryLabel(code: string | null, locale: string, unknown: string): string {
@@ -512,6 +513,51 @@ export function ThirdCountryConsent({ brand }: { brand: string }) {
             </li>
           ))}
         </ul>
+      </details>
+      <ErrorLine error={error} />
+    </section>
+  );
+}
+
+/**
+ * Credit bureaus are written to only if the person switches them on: they may keep data they have a legal basis for,
+ * and a deletion can affect credit reports. Switching it off later ends their open cases.
+ */
+export function CreditBureaus() {
+  const t = useTranslations('onboarding');
+  const { data: profile, mutate } = useProfile();
+  const { data: coverage, mutate: refreshCoverage } = useSWR<{ brokers: CoverageBroker[] }>(
+    profile?.profile ? '/api/profile/coverage' : null,
+    fetcher,
+  );
+  const { busy, error, run } = useAction();
+  if (!profile?.profile || !coverage) return null;
+  const bureaus = coverage.brokers.filter(
+    (broker) => broker.creditBureau && (broker.route !== null || broker.skipped === 'credit-bureau'),
+  );
+  if (!bureaus.length) return null;
+  const included = !!profile.profile.creditBureausAt;
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
+      <h2 className="font-semibold">{t('creditBureausTitle', { count: bureaus.length })}</h2>
+      <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{t('creditBureausText')}</p>
+      <label className="flex max-w-[75ch] items-start gap-3 text-sm">
+        <Checkbox
+          className="mt-0.5"
+          checked={included}
+          disabled={busy}
+          onCheckedChange={(checked) =>
+            void run(async () => {
+              await api('/api/profile/credit-bureaus', { method: 'PUT', body: { include: checked === true } });
+              await Promise.all([mutate(), refreshCoverage()]);
+            })
+          }
+        />
+        <span>{t('creditBureausSwitch')}</span>
+      </label>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">{t('creditBureausList')}</summary>
+        <p className="mt-2 text-muted-foreground">{bureaus.map((broker) => broker.name).join(', ')}</p>
       </details>
       <ErrorLine error={error} />
     </section>
@@ -675,6 +721,7 @@ function Coverage({
         ) : null,
       )}
       <ThirdCountryConsent brand={brand} />
+      <CreditBureaus />
       {missing.length ? (
         <details className="rounded-lg border bg-muted/40 p-4 text-sm">
           <summary className="cursor-pointer font-medium">

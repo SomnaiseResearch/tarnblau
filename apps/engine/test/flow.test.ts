@@ -65,6 +65,7 @@ const catalog = [
   broker('delta'),
   broker('epsilon'),
   broker('zeta', { headquarters: 'US' }),
+  broker('eta', { categories: ['credit-bureau'] }),
 ];
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
@@ -382,6 +383,22 @@ describe('automatic removal flow', () => {
     await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
     await drain();
     expect(await zeta()).toMatchObject({ status: 'cancelled' });
+  });
+
+  it('writes to a credit bureau only once the person includes them, and stops when they are left out again', async () => {
+    const eta = async () => (await t.db.select().from(cases).where(eq(cases.brokerId, 'eta')))[0];
+    expect(await eta()).toBeUndefined();
+    await t.db.update(profiles).set({ creditBureausAt: clock }).where(eq(profiles.userId, userId));
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
+    await drain();
+    expect(await eta()).toMatchObject({ status: 'awaiting-reply' });
+    await t.db.update(profiles).set({ creditBureausAt: null }).where(eq(profiles.userId, userId));
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
+    await drain();
+    const cancelled = await eta();
+    expect(cancelled).toMatchObject({ status: 'cancelled' });
+    const events = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, cancelled!.id));
+    expect(events.find((event) => event.type === 'case.cancelled')?.data).toEqual({ reason: 'credit-bureau' });
   });
 
   it('refers to the earlier request when a later round starts', async () => {

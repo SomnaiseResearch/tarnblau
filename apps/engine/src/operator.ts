@@ -3,6 +3,7 @@ import { cases, type Db, enqueue, profiles, requests } from '@forget-me/db';
 import { loadSubject, QUEUES } from '@forget-me/platform';
 import { eq } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
+import { excludedBrokers, pausedBrokers } from './planning.ts';
 import { latestRequest, recordEvent } from './state.ts';
 
 export type OperatorAction = 'submitted' | 'resolve' | 'cancel' | 'retry';
@@ -23,7 +24,11 @@ export async function applyOperatorAction(
   if (!row) return false;
   const request = await latestRequest(db, caseId);
   const [profile] = await db
-    .select({ intervalMonths: profiles.intervalMonths })
+    .select({
+      intervalMonths: profiles.intervalMonths,
+      thirdCountryConsentAt: profiles.thirdCountryConsentAt,
+      creditBureausAt: profiles.creditBureausAt,
+    })
     .from(profiles)
     .where(eq(profiles.userId, row.userId));
   const interval = profile?.intervalMonths ?? 3;
@@ -65,8 +70,14 @@ export async function applyOperatorAction(
     const broker = ctx.brokerById.get(row.brokerId);
     const subject = await loadSubject(db, vault, row.userId);
     if (!broker || !subject) return false;
-    const plan = planRequests(subject, [broker], { allowUnverified: ctx.config.FM_SEND_TO_UNVERIFIED_BROKERS })
-      .planned[0];
+    // A retry follows the person's choices like any round: exclusions, third-country consent, credit bureaus.
+    const plan = planRequests(subject, [broker], {
+      excluded: await excludedBrokers(db, row.userId),
+      paused: await pausedBrokers(db),
+      allowUnverified: ctx.config.FM_SEND_TO_UNVERIFIED_BROKERS,
+      thirdCountryConsent: !!profile?.thirdCountryConsentAt,
+      creditBureaus: !!profile?.creditBureausAt,
+    }).planned[0];
     if (!plan) return false;
     await db.transaction(async (tx) => {
       const t = tx as unknown as Db;

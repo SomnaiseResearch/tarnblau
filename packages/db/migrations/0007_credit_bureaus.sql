@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "credit_bureaus_at" timestamp with time zone;

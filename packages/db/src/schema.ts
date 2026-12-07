@@ -163,6 +163,11 @@ export const profiles = pgTable(
     optionalKinds: text('optional_kinds').array().notNull().default(sql`'{}'::text[]`),
     /** When the person agreed to requests to brokers outside the EEA without an adequacy decision; null if not. */
     thirdCountryConsentAt: at('third_country_consent_at'),
+    /**
+     * When the person chose to include credit bureaus; null if not. A deletion there can affect credit reports and
+     * may need a case by case assessment, so they are left out unless the person asks for them.
+     */
+    creditBureausAt: at('credit_bureaus_at'),
     activatedAt: at('activated_at'),
     nextCycleAt: at('next_cycle_at'),
     createdAt: createdAt(),

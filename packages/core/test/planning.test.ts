@@ -111,6 +111,14 @@ describe('planRequests', () => {
     expect(planRequests(californian, [eu]).planned[0]!.jurisdiction).toBe('gdpr');
   });
 
+  it('writes to credit bureaus only when the person chose to include them', () => {
+    const bureau = broker({ id: 'bureau', categories: ['credit-bureau', 'address-trading'] });
+    expect(planRequests(subject, [bureau]).skipped).toEqual([{ brokerId: 'bureau', reason: 'credit-bureau' }]);
+    expect(planRequests(subject, [bureau], { creditBureaus: true }).planned.map((p) => p.broker.id)).toEqual([
+      'bureau',
+    ]);
+  });
+
   it('picks jurisdiction and letter language', () => {
     expect(jurisdictionFor('AT', false)).toBe('gdpr');
     expect(jurisdictionFor('NO', false)).toBe('gdpr');
