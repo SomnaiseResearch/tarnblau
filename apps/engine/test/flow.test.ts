@@ -387,6 +387,46 @@ describe('automatic removal flow', () => {
     expect(reply).toMatchObject({ kind: 'broker-reply', requestId: letter!.requestId, caseId: letter!.caseId });
   });
 
+  it('matches an unambiguous request reference in the body and leaves ambiguous ones unmatched', async () => {
+    const delta = transport.sent.find((m) => m.to[0] === 'privacy@delta.example')!;
+    const alpha = transport.sent.find((m) => m.to[0] === 'privacy@alpha.example')!;
+    const deltaRef = delta.subject.match(/TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}/)![0];
+    const alphaRef = alpha.subject.match(/TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}/)![0];
+    const single = await ingestMail(inbound, {
+      messageId: '<ticket-body-1@delta.example>',
+      inReplyTo: null,
+      references: [],
+      from: 'privacy@delta.example',
+      to: [t.config.TB_REQUESTS_FROM],
+      cc: [],
+      subject: '[Ticket #99] Ihre Datenschutzanfrage',
+      text: `Bezugnehmend auf Ihr Zeichen ${deltaRef} bearbeiten wir Ihren Antrag.`,
+      headers: {},
+      attachments: [],
+      authentication: { dkim: null, dmarc: null, spf: null },
+    });
+    expect(single.status).toBe('matched');
+    const [letter] = await t.db.select().from(messages).where(eq(messages.messageIdHeader, delta.messageId!));
+    const [matched] = await t.db.select().from(messages).where(eq(messages.id, single.messageId!));
+    expect(matched).toMatchObject({ kind: 'broker-reply', requestId: letter!.requestId, caseId: letter!.caseId });
+
+    // Two distinct references in one mail are ambiguous and stay unmatched for an operator.
+    const ambiguous = await ingestMail(inbound, {
+      messageId: '<ticket-body-2@delta.example>',
+      inReplyTo: null,
+      references: [],
+      from: 'privacy@delta.example',
+      to: [t.config.TB_REQUESTS_FROM],
+      cc: [],
+      subject: '[Ticket #100] Ihre Anfragen',
+      text: `Betrifft ${deltaRef} und ${alphaRef}.`,
+      headers: {},
+      attachments: [],
+      authentication: { dkim: null, dmarc: null, spf: null },
+    });
+    expect(ambiguous.status).toBe('unmatched');
+  });
+
   it('neither stores nor answers unrelated mail in mailbox mode', async () => {
     const result = await ingestMail(
       { ...inbound, keepUnmatched: false },

@@ -30,11 +30,21 @@ export function requestReference(requestId: string): string {
 }
 
 const REFERENCE = /\bTB-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/;
+const ALL_REFERENCES = /\bTB-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/g;
 
 /** The first request reference in a text, for example the subject of a reply. */
 export function findReference(text: string): string | null {
   const match = REFERENCE.exec(text.toUpperCase());
   return match ? `${match[0].slice(0, 2)}-${match[1]}-${match[2]}` : null;
+}
+
+/** Every distinct request reference in a text, in order of first appearance. */
+export function findReferences(text: string): string[] {
+  const seen = new Set<string>();
+  for (const match of text.toUpperCase().matchAll(ALL_REFERENCES)) {
+    seen.add(`TB-${match[1]}-${match[2]}`);
+  }
+  return [...seen];
 }
 
 /**
