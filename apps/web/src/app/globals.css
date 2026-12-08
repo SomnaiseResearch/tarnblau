@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant pixel (&:is(.pixel *));
 
 /*
  * Design tokens. The palette comes from the forget-me-not: petal blue, ink navy for depth, a warm sun yellow
@@ -70,6 +71,136 @@
   --sidebar-accent-foreground: #0e1f3a;
   --sidebar-border: #e1e7f2;
   --sidebar-ring: #7ea2f5;
+}
+
+/*
+ * Dark mode: deep forget-me-not ink navy with crisp ice-white copy and WCAG AA accents across
+ * both buttons and inline links.
+ */
+.dark {
+  --background: #081224;
+  --foreground: #edf3ff;
+  --card: #0e1c36;
+  --card-foreground: #edf3ff;
+  --popover: #112242;
+  --popover-foreground: #edf3ff;
+  --primary: #6f95f3;
+  --primary-foreground: #071326;
+  --primary-shadow: #3158bf;
+  --secondary: #15284c;
+  --secondary-foreground: #dbe7ff;
+  --muted: #122342;
+  --muted-foreground: #9fb2d1;
+  --accent: #19305c;
+  --accent-foreground: #edf3ff;
+  --destructive: #f06a60;
+  --destructive-foreground: #ffffff;
+  --border: #1e355e;
+  --input: #274375;
+  --ring: #87a8f7;
+
+  --success: #63c7a3;
+  --success-soft: #102d26;
+  --warning: #f5ca63;
+  --warning-soft: #2e2410;
+  --info-soft: #142852;
+
+  --ink-950: #050c1a;
+  --ink-900: #0f2140;
+  --ink-800: #162b52;
+  --ink-700: #213c6e;
+  --ink-600: #30508a;
+  --ink-300: #9fb2d1;
+  --petal-600: #5c87f2;
+  --petal-500: #87a8f7;
+  --petal-400: #7fa2f5;
+  --petal-300: #9db8fa;
+  --petal-200: #253d6e;
+  --petal-100: #15284c;
+  --petal-50: #0d1930;
+  --sun-400: #f2c14e;
+  --sun-300: #f7d77f;
+  --leaf-600: #63c7a3;
+  --leaf-400: #63c7a3;
+
+  --chart-1: #6f95f3;
+  --chart-2: #63c7a3;
+  --chart-3: #f5ca63;
+  --chart-4: #9db8fa;
+  --chart-5: #9fb2d1;
+
+  --sidebar: #0a162b;
+  --sidebar-foreground: #edf3ff;
+  --sidebar-primary: #6f95f3;
+  --sidebar-primary-foreground: #071326;
+  --sidebar-accent: #15284c;
+  --sidebar-accent-foreground: #edf3ff;
+  --sidebar-border: #1b3158;
+  --sidebar-ring: #87a8f7;
+}
+
+/*
+ * Pixel mode: playful 8-bit forget-me-not arcade theme. Layers onto .dark with sharp 0px corners,
+ * crisp 2px pixel borders, hard offset drop shadows, dot-grid backdrop and the local Pixelify Sans face.
+ */
+.pixel {
+  --radius: 0px;
+
+  --background: #0b1026;
+  --foreground: #f4f7ff;
+  --card: #131c3f;
+  --card-foreground: #f4f7ff;
+  --popover: #17234d;
+  --popover-foreground: #f4f7ff;
+  --primary: #5e97ff;
+  --primary-foreground: #070c1f;
+  --primary-shadow: #1e429f;
+  --secondary: #1b2859;
+  --secondary-foreground: #eef4ff;
+  --muted: #141f46;
+  --muted-foreground: #a8bce6;
+  --accent: #22336e;
+  --accent-foreground: #ffd24c;
+  --destructive: #ff6174;
+  --destructive-foreground: #ffffff;
+  --border: #3d59a6;
+  --input: #5274cc;
+  --ring: #ffd24c;
+
+  --success: #52e5a5;
+  --success-soft: #10362b;
+  --warning: #ffd24c;
+  --warning-soft: #36290c;
+  --info-soft: #1a2c66;
+
+  --ink-950: #070b1c;
+  --ink-900: #10193b;
+  --ink-800: #182554;
+  --ink-700: #243678;
+  --ink-600: #364ea3;
+  --ink-300: #a8bce6;
+  --petal-600: #5e97ff;
+  --petal-500: #87b4ff;
+  --petal-400: #7daeff;
+  --petal-300: #8fbaff;
+  --petal-200: #2b4182;
+  --petal-100: #1b2859;
+  --petal-50: #101838;
+  --sun-400: #ffd24c;
+  --sun-300: #ffe17d;
+  --leaf-600: #52e5a5;
+  --leaf-400: #52e5a5;
+
+  --sidebar: #0d1430;
+  --sidebar-foreground: #f4f7ff;
+  --sidebar-primary: #ffd24c;
+  --sidebar-primary-foreground: #070c1f;
+  --sidebar-accent: #1d2d63;
+  --sidebar-accent-foreground: #ffd24c;
+  --sidebar-border: #3d59a6;
+  --sidebar-ring: #ffd24c;
+
+  --pixel-shadow: #040714;
 }
 
 @theme inline {
@@ -179,6 +310,14 @@
     background: var(--petal-200);
     color: var(--ink-900);
   }
+  .dark ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .pixel ::selection {
+    background: var(--sun-400);
+    color: #070c1f;
+  }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -215,12 +354,19 @@
     background-image: radial-gradient(rgb(47 95 219 / 0.08) 1px, transparent 1px);
     background-size: 16px 16px;
   }
+  .dark .pixel-grid-light {
+    background-image: radial-gradient(rgb(157 184 250 / 0.14) 1px, transparent 1px);
+  }
 
   /* Stepped divider made of pixels. */
   .pixel-rule {
     height: 4px;
     background-image: linear-gradient(90deg, var(--petal-300) 50%, transparent 50%);
     background-size: 8px 4px;
+  }
+  .pixel .pixel-rule {
+    background-image: linear-gradient(90deg, var(--sun-400) 50%, var(--petal-300) 50%);
+    background-size: 16px 4px;
   }
 
   .prose-content {
@@ -269,4 +415,152 @@
   .prose-content code {
     @apply rounded bg-muted px-1.5 py-0.5 text-[0.9em];
   }
+}
+
+/*
+ * Unlayered pixel-mode craft overrides: in Tailwind v4 unlayered rules outrank @layer utilities
+ * without needing !important, giving every card, button, dialog and heading sharp 8-bit geometry.
+ */
+.pixel *,
+.pixel *::before,
+.pixel *::after {
+  border-radius: 0;
+}
+
+.pixel body {
+  background-image:
+    radial-gradient(rgb(143 186 255 / 0.14) 1px, transparent 1px),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 4px);
+  background-size:
+    16px 16px,
+    100% 4px;
+}
+
+.pixel img,
+.pixel svg {
+  image-rendering: pixelated;
+}
+
+.pixel h1,
+.pixel h2,
+.pixel h3,
+.pixel h4,
+.pixel nav a,
+.pixel [data-slot="button"],
+.pixel [data-slot="badge"],
+.pixel [data-slot="card-title"],
+.pixel [data-slot="tabs-trigger"],
+.pixel [data-slot="tooltip-content"],
+.pixel th,
+.pixel label,
+.pixel .tabular-nums {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.02em;
+}
+
+.pixel h1,
+.pixel h2 {
+  text-shadow: 2px 2px 0 var(--pixel-shadow);
+}
+
+.pixel header.border-b {
+  border-bottom-width: 2px;
+}
+
+.pixel aside.border-r {
+  border-right-width: 2px;
+}
+
+.pixel fieldset.border {
+  border-width: 2px;
+  box-shadow: 2px 2px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="card"],
+.pixel main section.border,
+.pixel main article.border,
+.pixel main li.border,
+.pixel main a.border {
+  border-width: 2px;
+  box-shadow: 4px 4px 0 0 var(--pixel-shadow);
+}
+
+.pixel main a.border:hover {
+  border-color: var(--sun-400);
+}
+
+.pixel [data-slot="button"] {
+  transition:
+    transform 80ms steps(2),
+    box-shadow 80ms steps(2),
+    background-color 80ms steps(2),
+    border-color 80ms steps(2);
+}
+
+.pixel [data-slot="button"][data-variant="default"] {
+  border: 2px solid #9ec2ff;
+  box-shadow: 3px 3px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="button"][data-variant="light"] {
+  background-color: var(--sun-400);
+  color: #070c1f;
+  border: 2px solid #fff2c2;
+  box-shadow: 3px 3px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="button"][data-variant="light"]:hover {
+  background-color: var(--sun-300);
+}
+
+.pixel [data-slot="button"][data-variant="outline"],
+.pixel [data-slot="button"][data-variant="outline-dark"],
+.pixel [data-slot="button"][data-variant="secondary"] {
+  border-width: 2px;
+  box-shadow: 3px 3px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="button"][data-variant="destructive"] {
+  border: 2px solid #ffa3ae;
+  box-shadow: 3px 3px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="button"]:not([data-variant="ghost"]):not([data-variant="link"]):active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="input"],
+.pixel [data-slot="textarea"],
+.pixel [data-slot="select-trigger"] {
+  border-width: 2px;
+  background-color: #0c1330;
+  box-shadow: inset 2px 2px 0 0 rgb(4 7 20 / 0.65);
+}
+
+.pixel [data-slot="badge"] {
+  border-width: 2px;
+  border-color: currentColor;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pixel [data-slot="tabs-list"] {
+  border: 2px solid var(--border);
+  box-shadow: 2px 2px 0 0 var(--pixel-shadow);
+}
+
+.pixel [data-slot="dialog-content"],
+.pixel [data-slot="sheet-content"],
+.pixel [data-slot="popover-content"],
+.pixel [data-slot="select-content"],
+.pixel [data-slot="tooltip-content"] {
+  border-width: 2px;
+  border-color: var(--petal-300);
+  box-shadow: 6px 6px 0 0 var(--pixel-shadow);
+}
+
+.pixel :focus-visible {
+  outline: 2px solid var(--sun-400);
+  outline-offset: 2px;
 }

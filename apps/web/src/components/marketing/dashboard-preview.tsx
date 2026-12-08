@@ -28,7 +28,7 @@ export async function DashboardPreview() {
         <span className="eyebrow ml-3 text-muted-foreground">{t('subtitle')}</span>
       </div>
       <div className="grid gap-6 p-6 md:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-xl bg-ink-900 p-6 text-white">
+        <div className="rounded-xl bg-ink-900 p-6 text-white dark:border dark:border-border">
           <p className="eyebrow text-petal-300">{t('title')}</p>
           <p className="mt-3 text-5xl font-semibold tabular-nums">
             62<span className="text-2xl text-white/60">%</span>

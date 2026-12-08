@@ -7,6 +7,7 @@ import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { LanguageSwitch } from '@/components/site/language-switch';
 import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
+import { ThemeSwitch } from '@/components/site/theme-switch';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -80,11 +81,12 @@ function Account({ email, signingOut, onSignOut }: { email?: string; signingOut:
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-2">
+        <ThemeSwitch />
         <LanguageSwitch />
-        <Button variant="ghost" size="sm" disabled={signingOut} onClick={onSignOut}>
-          <LogOutIcon /> {t('signOut')}
-        </Button>
       </div>
+      <Button variant="ghost" size="sm" className="w-full justify-start" disabled={signingOut} onClick={onSignOut}>
+        <LogOutIcon /> {t('signOut')}
+      </Button>
       <LegalLinks className="leading-relaxed" />
     </div>
   );
@@ -193,29 +195,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur sm:px-6 lg:hidden">
             <Logo />
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={nav('menu')}>
-                  <MenuIcon />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-72 gap-0 bg-sidebar">
-                <SheetHeader className="h-14 shrink-0 justify-center px-5 py-0">
-                  <SheetTitle className="sr-only">{nav('menu')}</SheetTitle>
-                  <Logo />
-                </SheetHeader>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3">
-                  <Nav admin={admin} onNavigate={() => setMenuOpen(false)} />
-                </div>
-                <div className="shrink-0 border-t p-4">
-                  <Account
-                    email={state === 'signed-in' ? data?.user.email : undefined}
-                    signingOut={signingOut}
-                    onSignOut={signOut}
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
+            <div className="flex items-center gap-2">
+              <ThemeSwitch />
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={nav('menu')}>
+                    <MenuIcon />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-72 gap-0 bg-sidebar">
+                  <SheetHeader className="h-14 shrink-0 justify-center px-5 py-0">
+                    <SheetTitle className="sr-only">{nav('menu')}</SheetTitle>
+                    <Logo />
+                  </SheetHeader>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3">
+                    <Nav admin={admin} onNavigate={() => setMenuOpen(false)} />
+                  </div>
+                  <div className="shrink-0 border-t p-4">
+                    <Account
+                      email={state === 'signed-in' ? data?.user.email : undefined}
+                      signingOut={signingOut}
+                      onSignOut={signOut}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
           </header>
           <main id="main" className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12">
             <div className="mx-auto w-full max-w-[110rem]">

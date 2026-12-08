@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Light, dark and playful 8-bit pixel appearance modes across the website, authentication pages and signed-in
+  dashboard, controlled by a zero-storage, zero-cookie theme switcher that respects `prefers-color-scheme` on load
+  and adapts toasts, borders, shadows and typography without third-party scripts or browser storage.
 - Zero-touch broker reply automation:
   - HTML-to-text conversion (`htmlToText`) now preserves `https://` and `mailto:` link targets when the visible link
     label does not already show them, so HTML-only confirmation buttons remain detectable and clickable.

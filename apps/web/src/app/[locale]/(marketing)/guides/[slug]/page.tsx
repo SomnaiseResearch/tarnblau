@@ -83,7 +83,7 @@ export default async function GuidePage({ params }: Props) {
             dangerouslySetInnerHTML={{ __html: renderMarkdown(guide.body, { brand: site.brand }) }}
           />
           <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl bg-ink-900 p-6 text-white">
+            <div className="rounded-2xl bg-ink-900 p-6 text-white dark:border dark:border-border">
               <p className="font-semibold">{t('ctaTitle', { brand: site.brand })}</p>
               <p className="mt-2 text-sm leading-relaxed text-white/75">{t('ctaText', { brand: site.brand })}</p>
               <Button asChild variant="light" className="mt-5 w-full">

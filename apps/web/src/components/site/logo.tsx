@@ -31,7 +31,10 @@ export function Logo({
         priority
       />
       <span
-        className={cn('text-[17px] font-semibold tracking-tight', tone === 'light' ? 'text-white' : 'text-foreground')}
+        className={cn(
+          'text-[17px] font-semibold tracking-tight pixel:font-pixel pixel:text-[18px] pixel:tracking-normal',
+          tone === 'light' ? 'text-white' : 'text-foreground',
+        )}
       >
         {site.brand}
       </span>

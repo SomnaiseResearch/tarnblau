@@ -43,7 +43,7 @@ export default async function SecurityPage({ params }: PageProps<'/[locale]'>) {
           sections={sections}
           numbered={false}
           aside={
-            <section className="rounded-2xl bg-ink-900 p-8 text-white">
+            <section className="rounded-2xl bg-ink-900 p-8 text-white dark:border dark:border-border">
               <h2 className="text-xl font-semibold">{t('neverTitle')}</h2>
               <ul className="mt-5 space-y-3">
                 {never.map((item) => (

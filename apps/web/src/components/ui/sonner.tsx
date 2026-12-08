@@ -1,12 +1,14 @@
 'use client';
 
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { useTheme } from '@/components/site/theme-provider';
 
-/** Toast notifications in the light theme of the app. */
+/** Toast notifications matching the active theme of the app. */
 function Toaster(props: ToasterProps) {
+  const { theme } = useTheme();
   return (
     <Sonner
-      theme="light"
+      theme={theme === 'light' ? 'light' : 'dark'}
       className="toaster group"
       style={
         {
