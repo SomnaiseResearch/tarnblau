@@ -356,6 +356,9 @@ export const requests = pgTable(
       .references(() => cases.id, { onDelete: 'cascade' }),
     round: integer('round').notNull(),
     channel: text('channel', { enum: ['email', 'assisted'] }).notNull(),
+    // Who filed the request outside our e-mail: the person on the broker's form or by letter, or our team. A broker
+    // answers a person who filed themselves directly, so at the deadline we ask them instead of reminding the broker.
+    submittedBy: text('submitted_by', { enum: ['person', 'team'] }),
     status: text('status', { enum: requestStatuses }).notNull().default('draft'),
     language: text('language').notNull(),
     jurisdiction: text('jurisdiction', { enum: ['gdpr', 'uk-gdpr', 'ch-fadp', 'ccpa', 'generic'] }).notNull(),

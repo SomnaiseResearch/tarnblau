@@ -24,6 +24,15 @@ interface Detail {
     automation: 'email' | 'assisted' | 'unsupported';
     removal: { email: string | null; formUrl: string | null; postal: string | null };
   } | null;
+  rounds: Array<{
+    id: string;
+    round: number;
+    status: string;
+    jurisdiction: string;
+    submittedBy: 'person' | 'team' | null;
+    sentAt: string | null;
+    dueAt: string | null;
+  }>;
   events: Array<{ id: string; type: string; createdAt: string }>;
   messages: Array<{
     id: string;
@@ -70,13 +79,25 @@ function Message({ message }: { message: Detail['messages'][number] }) {
   );
 }
 
+type FilingReason = Exclude<SelfServiceReason, 'outcome'>;
+
 const SELF_SERVICE_TEXT = {
-  assisted: { title: 'selfServiceTitle', text: 'selfServiceText' },
-  form: { title: 'selfServiceFormTitle', text: 'selfServiceFormText' },
-  original: { title: 'selfServiceOriginalTitle', text: 'selfServiceOriginalText' },
-  identity: { title: 'selfServiceIdentityTitle', text: 'selfServiceIdentityText' },
-  confirmation: { title: 'selfServiceConfirmationTitle', text: 'selfServiceConfirmationText' },
+  assisted: { title: 'selfServiceTitle', text: 'selfServiceText', done: 'selfServiceDoneFiled' },
+  form: { title: 'selfServiceFormTitle', text: 'selfServiceFormText', done: 'selfServiceDoneFiled' },
+  original: { title: 'selfServiceOriginalTitle', text: 'selfServiceOriginalText', done: 'selfServiceDoneFiled' },
+  identity: { title: 'selfServiceIdentityTitle', text: 'selfServiceIdentityText', done: 'selfServiceDoneIdentity' },
+  confirmation: {
+    title: 'selfServiceConfirmationTitle',
+    text: 'selfServiceConfirmationText',
+    done: 'selfServiceDoneConfirmation',
+  },
 } as const;
+
+/** Reloads the case a moment after a step was queued, so the page shows the state the engine wrote. */
+function refreshSoon(onDone: () => void) {
+  setTimeout(onDone, 1500);
+  setTimeout(onDone, 5000);
+}
 
 /**
  * Cases the service cannot carry on: the broker accepts only a form or a letter, or it asked for its form or for an
@@ -84,14 +105,20 @@ const SELF_SERVICE_TEXT = {
  * authorisation.
  */
 function SelfService({
+  caseId,
   reason,
   removal,
+  onDone,
 }: {
-  reason: SelfServiceReason;
+  caseId: string;
+  reason: FilingReason;
   removal: NonNullable<Detail['broker']>['removal'];
+  onDone: () => void;
 }) {
   const t = useTranslations('app');
   const text = SELF_SERVICE_TEXT[reason];
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   return (
     <section className="space-y-3 rounded-xl border border-warning/30 bg-warning-soft p-5 lg:col-span-2 3xl:col-span-3">
       <h2 className="font-semibold">{t(text.title)}</h2>
@@ -119,6 +146,108 @@ function SelfService({
           </p>
         ) : null}
       </div>
+      <div className="space-y-2 border-t border-warning/30 pt-4">
+        {saved ? (
+          <p className="text-sm font-medium text-success">{t('selfServiceDoneSaved')}</p>
+        ) : (
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void api(`/api/dashboard/cases/${caseId}/done`, { body: {} })
+                .then(() => {
+                  setSaved(true);
+                  refreshSoon(onDone);
+                })
+                .finally(() => setBusy(false));
+            }}
+          >
+            <CheckIcon className="size-4" />
+            {t(text.done)}
+          </Button>
+        )}
+        <p className="max-w-[70ch] text-xs text-muted-foreground">
+          {t(reason === 'confirmation' ? 'selfServiceDoneConfirmationHint' : 'selfServiceDoneFiledHint')}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+const OUTCOME_CHOICES = [
+  { outcome: 'deleted', label: 'outcomeDeleted' },
+  { outcome: 'no-data', label: 'outcomeNoData' },
+  { outcome: 'suppressed', label: 'outcomeSuppressed' },
+  { outcome: 'rejected', label: 'outcomeRejected' },
+  { outcome: 'extended', label: 'outcomeExtended' },
+  { outcome: 'unresponsive', label: 'outcomeUnresponsive' },
+] as const;
+
+/**
+ * A request the person filed themselves: the broker answers them, so they tell us how it went. Before the deadline a
+ * reported extension or answer is enough; "no answer" only counts once the deadline has passed.
+ */
+function PersonOutcome({
+  caseId,
+  round,
+  onDone,
+}: {
+  caseId: string;
+  round: Detail['rounds'][number];
+  onDone: () => void;
+}) {
+  const t = useTranslations('app');
+  const locale = useLocale() as Locale;
+  const [choice, setChoice] = useState<(typeof OUTCOME_CHOICES)[number] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const overdue = round.dueAt !== null && new Date(round.dueAt).getTime() <= Date.now();
+  const extendable = ['gdpr', 'uk-gdpr', 'ccpa'].includes(round.jurisdiction);
+  const choices = OUTCOME_CHOICES.filter(
+    (item) => (item.outcome !== 'unresponsive' || overdue) && (item.outcome !== 'extended' || (extendable && !overdue)),
+  );
+  const due = round.dueAt ? formatDateTime(round.dueAt, locale) : '';
+  const save = (picked: (typeof OUTCOME_CHOICES)[number]) => {
+    setBusy(true);
+    void api(`/api/dashboard/cases/${caseId}/outcome`, { body: { outcome: picked.outcome } })
+      .then(() => {
+        setMessage(t('outcomeSaved'));
+        refreshSoon(onDone);
+      })
+      .catch(() => setMessage(picked.outcome === 'extended' ? t('outcomeCannotExtend') : null))
+      .finally(() => {
+        setBusy(false);
+        setChoice(null);
+      });
+  };
+  return (
+    <section className="space-y-3 rounded-xl border border-primary/25 bg-info-soft p-5 lg:col-span-2 3xl:col-span-3">
+      <h2 className="font-semibold">{t(overdue ? 'outcomeOverdueTitle' : 'outcomeTitle')}</h2>
+      <p className="max-w-[70ch] text-sm leading-relaxed">
+        {overdue
+          ? t('outcomeOverdueText', { due })
+          : t('outcomeText', { sent: round.sentAt ? formatDateTime(round.sentAt, locale) : '', due })}
+      </p>
+      {message ? <p className="text-sm font-medium">{message}</p> : null}
+      {choice ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm">{t('outcomeConfirm', { choice: t(choice.label) })}</span>
+          <Button size="sm" disabled={busy} onClick={() => save(choice)}>
+            {t('outcomeConfirmYes')}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setChoice(null)}>
+            {t('outcomeConfirmNo')}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {choices.map((item) => (
+            <Button key={item.outcome} size="sm" variant="outline" onClick={() => setChoice(item)}>
+              {t(item.label)}
+            </Button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -249,6 +378,10 @@ export function RequestDetail({ id }: { id: string }) {
   const { data, mutate } = useSWR<Detail>(`/api/dashboard/cases/${id}`, fetcher, { refreshInterval: 30_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
   const selfService = data.case.status === 'action-needed' ? data.case.selfService : null;
+  const latestRound = data.rounds.at(-1) ?? null;
+  const filedByPerson =
+    latestRound?.submittedBy === 'person' &&
+    (data.case.status === 'awaiting-reply' || data.case.status === 'action-needed');
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-3">
@@ -271,7 +404,17 @@ export function RequestDetail({ id }: { id: string }) {
           data.broker && '3xl:grid-cols-[minmax(0,22rem)_minmax(0,1.6fr)_minmax(0,1fr)]',
         )}
       >
-        {selfService && data.broker ? <SelfService reason={selfService} removal={data.broker.removal} /> : null}
+        {selfService && selfService !== 'outcome' && data.broker ? (
+          <SelfService
+            caseId={data.case.id}
+            reason={selfService}
+            removal={data.broker.removal}
+            onDone={() => void mutate()}
+          />
+        ) : null}
+        {filedByPerson && latestRound ? (
+          <PersonOutcome caseId={data.case.id} round={latestRound} onDone={() => void mutate()} />
+        ) : null}
         {data.case.status === 'completed' && data.case.outcome === 'rejected' ? (
           <Refused caseId={data.case.id} onDone={() => void mutate()} />
         ) : null}

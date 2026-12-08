@@ -27,6 +27,11 @@ export interface ComplaintInput {
   reminderAt?: Date | null;
   rejectedAt?: Date | null;
   brand: string;
+  /**
+   * The person filed the request with the controller themselves (its form, a letter): no reference of ours, no signed
+   * confirmation, and we do not know whether it carried the objection to direct marketing.
+   */
+  filedByPerson?: boolean;
 }
 
 export interface ComplaintDraft {
@@ -211,13 +216,15 @@ export function composeComplaintDraft(input: ComplaintInput): ComplaintDraft {
   const law = lawReference(input.jurisdiction, input.locale);
   const slug = slugify(input.brokerName) || 'broker';
   const filename = `${input.locale === 'de' ? 'beschwerde' : 'complaint'}-${slug}-${input.reference.toLowerCase()}.txt`;
+  const own = Boolean(input.filedByPerson);
+  const ref = own ? '' : ` (${input.reference})`;
 
   if (input.locale === 'de') {
     const basis = authority.legalBasis.de;
     const subject =
       input.outcome === 'unresponsive'
-        ? `Beschwerde nach ${basis} wegen unbeantwortetem Löschantrag gegen ${input.brokerName} (${input.reference})`
-        : `Beschwerde nach ${basis} wegen abgelehntem Löschantrag gegen ${input.brokerName} (${input.reference})`;
+        ? `Beschwerde nach ${basis} wegen unbeantwortetem Löschantrag gegen ${input.brokerName}${ref}`
+        : `Beschwerde nach ${basis} wegen abgelehntem Löschantrag gegen ${input.brokerName}${ref}`;
     const brokerLines = [
       `Verantwortlicher: ${respondent}`,
       `Website: ${input.brokerWebsite}`,
@@ -225,9 +232,11 @@ export function composeComplaintDraft(input: ComplaintInput): ComplaintDraft {
       ...(input.brokerPostal ? [`Anschrift: ${input.brokerPostal}`] : []),
     ];
     const timeline = [
-      sent
-        ? `1. Am ${sent} habe ich über ${input.brand} (mit von mir unterschriebener Bestätigung im Anhang) einen Antrag auf Löschung meiner personenbezogenen Daten sowie einen Werbewiderspruch nach ${law} gestellt (Referenz: ${input.reference}).`
-        : `1. Ich habe über ${input.brand} (mit von mir unterschriebener Bestätigung im Anhang) einen Antrag auf Löschung meiner personenbezogenen Daten sowie einen Werbewiderspruch nach ${law} gestellt (Referenz: ${input.reference}).`,
+      own
+        ? `1. ${sent ? `Am ${sent} habe ich` : 'Ich habe'} beim Verantwortlichen selbst die Löschung meiner personenbezogenen Daten beantragt.`
+        : sent
+          ? `1. Am ${sent} habe ich über ${input.brand} (mit von mir unterschriebener Bestätigung im Anhang) einen Antrag auf Löschung meiner personenbezogenen Daten sowie einen Werbewiderspruch nach ${law} gestellt (Referenz: ${input.reference}).`
+          : `1. Ich habe über ${input.brand} (mit von mir unterschriebener Bestätigung im Anhang) einen Antrag auf Löschung meiner personenbezogenen Daten sowie einen Werbewiderspruch nach ${law} gestellt (Referenz: ${input.reference}).`,
       ...(reminder
         ? [
             `2. Nach Ablauf der gesetzlichen Antwortfrist habe ich am ${reminder} eine schriftliche Erinnerung mit einer Nachfrist von 14 Tagen übermittelt.`,
@@ -253,7 +262,9 @@ export function composeComplaintDraft(input: ComplaintInput): ComplaintDraft {
       '',
       ...timeline,
       '',
-      'Ich bitte Sie, den Vorgang aufsichtsrechtlich zu prüfen und gegenüber dem Verantwortlichen auf die unverzügliche Löschung meiner personenbezogenen Daten sowie die Beachtung meines Werbewiderspruchs hinzuwirken. Den vollständigen E-Mail-Verlauf inklusive meiner unterschriebenen Bestätigung stelle ich auf Anfrage gerne zur Verfügung.',
+      own
+        ? 'Ich bitte Sie, den Vorgang aufsichtsrechtlich zu prüfen und gegenüber dem Verantwortlichen auf die unverzügliche Löschung meiner personenbezogenen Daten hinzuwirken. Nachweise über meinen Antrag stelle ich auf Anfrage gerne zur Verfügung.'
+        : 'Ich bitte Sie, den Vorgang aufsichtsrechtlich zu prüfen und gegenüber dem Verantwortlichen auf die unverzügliche Löschung meiner personenbezogenen Daten sowie die Beachtung meines Werbewiderspruchs hinzuwirken. Den vollständigen E-Mail-Verlauf inklusive meiner unterschriebenen Bestätigung stelle ich auf Anfrage gerne zur Verfügung.',
       '',
       'Mit freundlichen Grüßen',
       '',
@@ -266,8 +277,8 @@ export function composeComplaintDraft(input: ComplaintInput): ComplaintDraft {
   const basis = authority.legalBasis.en;
   const subject =
     input.outcome === 'unresponsive'
-      ? `Complaint under ${basis} regarding unanswered erasure request to ${input.brokerName} (${input.reference})`
-      : `Complaint under ${basis} regarding refused erasure request to ${input.brokerName} (${input.reference})`;
+      ? `Complaint under ${basis} regarding unanswered erasure request to ${input.brokerName}${ref}`
+      : `Complaint under ${basis} regarding refused erasure request to ${input.brokerName}${ref}`;
   const brokerLines = [
     `Controller: ${respondent}`,
     `Website: ${input.brokerWebsite}`,
@@ -275,9 +286,11 @@ export function composeComplaintDraft(input: ComplaintInput): ComplaintDraft {
     ...(input.brokerPostal ? [`Postal address: ${input.brokerPostal}`] : []),
   ];
   const timeline = [
-    sent
-      ? `1. On ${sent}, I submitted an erasure request and marketing objection under ${law} through ${input.brand}, accompanied by my signed confirmation (reference: ${input.reference}).`
-      : `1. I submitted an erasure request and marketing objection under ${law} through ${input.brand}, accompanied by my signed confirmation (reference: ${input.reference}).`,
+    own
+      ? `1. ${sent ? `On ${sent}, I` : 'I'} asked the controller directly to erase my personal data.`
+      : sent
+        ? `1. On ${sent}, I submitted an erasure request and marketing objection under ${law} through ${input.brand}, accompanied by my signed confirmation (reference: ${input.reference}).`
+        : `1. I submitted an erasure request and marketing objection under ${law} through ${input.brand}, accompanied by my signed confirmation (reference: ${input.reference}).`,
     ...(reminder
       ? [
           `2. After the statutory response period expired, I sent a written reminder on ${reminder} allowing a further 14 days to comply.`,
@@ -303,7 +316,9 @@ export function composeComplaintDraft(input: ComplaintInput): ComplaintDraft {
     '',
     ...timeline,
     '',
-    'I kindly ask you to investigate this matter and require the controller to erase my personal data without undue delay and honour my objection to direct marketing. I can provide the full correspondence history and my signed confirmation on request.',
+    own
+      ? 'I kindly ask you to investigate this matter and require the controller to erase my personal data without undue delay. I can provide evidence of my request if needed.'
+      : 'I kindly ask you to investigate this matter and require the controller to erase my personal data without undue delay and honour my objection to direct marketing. I can provide the full correspondence history and my signed confirmation on request.',
     '',
     'Yours faithfully,',
     '',

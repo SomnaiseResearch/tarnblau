@@ -25,6 +25,8 @@ export interface RequestSnapshot {
   followupsSent: number;
   identityRepliesSent: number;
   formRepliesSent?: number;
+  /** Set when the request went out outside our e-mail: filed by the person themselves or by our team. */
+  submittedBy?: 'person' | 'team' | null;
 }
 
 export type EngineAction =
@@ -372,6 +374,16 @@ export function onDeadline(
   if (!open || !current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
   // While an operator looks at the case (an unclear reply, an identity question), no reminder goes out.
   if (current.case.status === 'action-needed') return null;
+  // The person filed this request themselves (the broker's form, a letter, their own answer): the broker answers
+  // them, not us. Instead of reminding the broker we ask the person how it went.
+  if (current.request.submittedBy === 'person') {
+    return {
+      case: { status: 'action-needed', nextActionAt: null },
+      request: { status: 'overdue' },
+      actions: [{ type: 'notify', event: 'action-needed' }],
+      event: { type: 'request.outcome-asked', data: {} },
+    };
+  }
   if (current.request.followupsSent === 0) {
     const grace = periodEnd(now, { days: REMINDER_GRACE_DAYS });
     return {
@@ -390,5 +402,109 @@ export function onDeadline(
       { type: 'schedule-next-round', at: next },
     ],
     event: { type: 'case.unresponsive', data: {} },
+  };
+}
+
+/** Why a person filed a request themselves; the case page offers it for these waiting reasons. */
+export type PersonFiling = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation';
+
+/** What a person can report about a request they filed themselves. */
+export const personOutcomes = ['deleted', 'no-data', 'suppressed', 'rejected', 'unresponsive', 'extended'] as const;
+export type PersonOutcome = (typeof personOutcomes)[number];
+
+/**
+ * The person did what only they could do. After a confirmation link the broker carries on with us, so the deadline
+ * restarts and the usual reminder applies. In every other case they filed the request themselves (the broker's form,
+ * a letter, their own answer to an identity question), the broker answers them, and the deadline runs from now.
+ */
+export function onPersonFiled(
+  current: { case: CaseSnapshot; request: RequestSnapshot },
+  filing: PersonFiling,
+  now: Date,
+): Transition {
+  const due = responseDeadline(now, current.request.jurisdiction);
+  if (filing === 'confirmation') {
+    return {
+      case: { status: 'awaiting-reply', nextActionAt: due },
+      request: { status: 'replied', dueAt: due },
+      actions: [{ type: 'schedule-deadline', at: due }],
+      event: { type: 'request.confirmed-by-person', data: {} },
+    };
+  }
+  return {
+    case: { status: 'awaiting-reply', outcome: null, nextActionAt: due },
+    request: {
+      status: 'sent',
+      sentAt: now,
+      dueAt: due,
+      submittedBy: 'person',
+      followupsSent: 0,
+      outcome: null,
+      closedAt: null,
+    },
+    actions: [{ type: 'schedule-deadline', at: due }],
+    event: { type: 'request.filed-by-person', data: { reason: filing } },
+  };
+}
+
+/**
+ * The longest response period the law allows once a controller extends it, counted from when the request went out:
+ * three months under the GDPR and the UK GDPR (Art. 12(3)), 90 days under the CCPA. Other regimes: none.
+ */
+export function extendedDeadline(request: Pick<RequestSnapshot, 'jurisdiction' | 'sentAt'>): Date | null {
+  if (!request.sentAt) return null;
+  if (request.jurisdiction === 'gdpr' || request.jurisdiction === 'uk-gdpr') {
+    return periodEnd(request.sentAt, { months: 3 });
+  }
+  if (request.jurisdiction === 'ccpa') return periodEnd(request.sentAt, { days: 90 });
+  return null;
+}
+
+/**
+ * What the person reports about a request they filed themselves: the broker's answer reached them, not us. Returns
+ * null when the report does not fit the request: not filed by the person, "no answer" before the deadline, or an
+ * extension the law does not allow (or that is already in place).
+ */
+export function onPersonOutcome(
+  current: { case: CaseSnapshot; request: RequestSnapshot },
+  outcome: PersonOutcome,
+  now: Date,
+  options: { intervalMonths: number },
+): Transition | null {
+  if (current.request.submittedBy !== 'person') return null;
+  if (current.case.status !== 'awaiting-reply' && current.case.status !== 'action-needed') return null;
+  if (outcome === 'extended') {
+    const extended = extendedDeadline(current.request);
+    if (!extended || (current.request.dueAt && extended.getTime() <= current.request.dueAt.getTime())) return null;
+    return {
+      case: { status: 'awaiting-reply', nextActionAt: extended },
+      request: { status: 'sent', dueAt: extended },
+      actions: [{ type: 'schedule-deadline', at: extended }],
+      event: { type: 'request.extended-by-person', data: {} },
+    };
+  }
+  if (outcome === 'unresponsive') {
+    if (!current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
+    const next = addMonths(now, options.intervalMonths);
+    return {
+      case: { status: 'completed', outcome: 'unresponsive', nextActionAt: next },
+      request: { status: 'closed', outcome: 'unresponsive', closedAt: now },
+      actions: [
+        { type: 'notify', event: 'unresponsive' },
+        { type: 'schedule-next-round', at: next },
+      ],
+      event: { type: 'case.unresponsive', data: { by: 'person' } },
+    };
+  }
+  // A refusal is not repeated on its own; the person can start a new round from the case page.
+  const next = outcome === 'rejected' ? null : addMonths(now, options.intervalMonths);
+  return {
+    case: { status: 'completed', outcome, nextActionAt: next },
+    request: { status: 'closed', outcome, closedAt: now },
+    actions: [
+      { type: 'notify', event: 'completed' },
+      ...(next ? [{ type: 'schedule-next-round' as const, at: next }] : []),
+    ],
+    event: { type: 'case.completed', data: { outcome, by: 'person' } },
   };
 }

@@ -36,7 +36,10 @@ export async function applyOperatorAction(
     const t = tx as unknown as Db;
     if (action === 'submitted' && request) {
       const dueAt = responseDeadline(now, request.jurisdiction);
-      await t.update(requests).set({ status: 'sent', sentAt: now, dueAt }).where(eq(requests.id, request.id));
+      await t
+        .update(requests)
+        .set({ status: 'sent', sentAt: now, dueAt, submittedBy: 'team' })
+        .where(eq(requests.id, request.id));
       await t
         .update(cases)
         .set({ status: 'awaiting-reply', nextActionAt: dueAt, lastEventAt: now, updatedAt: now })

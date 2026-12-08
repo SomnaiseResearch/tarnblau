@@ -30,7 +30,7 @@ import {
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { base32Decode, hotp } from '@tarnblau/security';
-import { desc, eq, isNotNull } from 'drizzle-orm';
+import { asc, desc, eq, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 
@@ -578,6 +578,79 @@ describe('cases that wait for the person', () => {
     ).toMatchObject({
       reviewEvent: 'request.failed',
     });
+  });
+});
+
+describe('requests the person files themselves', () => {
+  it('queues the step for the engine and accepts only reports that fit the request', async () => {
+    const client = await signedIn('selbst@example.org');
+    const userId: string = (await client.call('GET', '/api/auth/session')).body.user.id;
+    brokerById.set('self-form', { id: 'self-form', name: 'Self Form', automation: 'assisted' } as Broker);
+    const caseId = uuidv7();
+    const requestId = uuidv7();
+    await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'self-form', status: 'action-needed' });
+    await t.db
+      .insert(caseEvents)
+      .values({ id: uuidv7(), caseId, userId, type: 'case.created', data: {}, createdAt: clock });
+    await t.db.insert(requests).values({
+      id: requestId,
+      caseId,
+      round: 1,
+      channel: 'assisted',
+      status: 'draft',
+      language: 'de',
+      jurisdiction: 'gdpr',
+      identifierIds: [],
+    });
+    const queued = async () =>
+      (await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.personAction)).orderBy(asc(jobs.id))).map(
+        (job) => job.payload,
+      );
+
+    // Nothing filed yet: no report.
+    expect((await client.call('POST', `/api/dashboard/cases/${caseId}/outcome`, { outcome: 'deleted' })).status).toBe(
+      409,
+    );
+    expect((await client.call('POST', `/api/dashboard/cases/${caseId}/done`, {})).status).toBe(202);
+    expect(await queued()).toContainEqual({ caseId, userId, action: 'filed', filing: 'assisted' });
+    await t.db.delete(jobs).where(eq(jobs.queue, QUEUES.personAction));
+
+    // Filed by the person, deadline still open: answers yes, "no answer" not yet, an extension only once.
+    const sentAt = new Date(clock.getTime() - 5 * 86_400_000);
+    await t.db
+      .update(requests)
+      .set({ status: 'sent', submittedBy: 'person', sentAt, dueAt: new Date(clock.getTime() + 20 * 86_400_000) })
+      .where(eq(requests.id, requestId));
+    await t.db.update(cases).set({ status: 'awaiting-reply' }).where(eq(cases.id, caseId));
+    const report = (outcome: string) => client.call('POST', `/api/dashboard/cases/${caseId}/outcome`, { outcome });
+    expect((await report('unresponsive')).status).toBe(409);
+    expect((await report('whatever')).status).toBe(422);
+    expect((await report('extended')).status).toBe(202);
+    expect((await report('deleted')).status).toBe(202);
+    // Two reports, both queued in order for the engine.
+    expect(await queued()).toEqual([
+      { caseId, userId, action: 'outcome', outcome: 'extended' },
+      { caseId, userId, action: 'outcome', outcome: 'deleted' },
+    ]);
+    await t.db.delete(jobs).where(eq(jobs.queue, QUEUES.personAction));
+    await t.db
+      .update(requests)
+      .set({ dueAt: new Date(sentAt.getTime() + 100 * 86_400_000) })
+      .where(eq(requests.id, requestId));
+    expect((await report('extended')).status).toBe(409);
+
+    // Only the owner, and only for steps that are the person's.
+    const other = await signedIn('nachbar@example.org');
+    expect((await other.call('POST', `/api/dashboard/cases/${caseId}/done`, {})).status).toBe(404);
+    expect((await other.call('POST', `/api/dashboard/cases/${caseId}/outcome`, { outcome: 'deleted' })).status).toBe(
+      404,
+    );
+    const teamCase = uuidv7();
+    await t.db.insert(cases).values({ id: teamCase, userId, brokerId: 'mail-x', status: 'action-needed' });
+    await t.db
+      .insert(caseEvents)
+      .values({ id: uuidv7(), caseId: teamCase, userId, type: 'reply.review', data: {}, createdAt: clock });
+    expect((await client.call('POST', `/api/dashboard/cases/${teamCase}/done`, {})).status).toBe(409);
   });
 });
 

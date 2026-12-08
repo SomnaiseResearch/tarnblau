@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A person can mark a waiting case as done after filing the request themselves: on the broker's form, by letter,
+  by answering an identity question, or by confirming the broker's link. The case then waits for the broker. Because
+  the broker answers the person directly, we ask them at the deadline how it went instead of reminding the broker.
+  They can report the answer, an extension or no answer at all. A complaint draft for such a request says they filed
+  it themselves, without our reference or authorisation.
 - `TB_LLM_SCOPE=all` lets the model read every broker reply as a cross-check of the rules. If both read a reply the
   same way, the rules' result stands; a reading the model contests applies only if the second model confirms it,
   otherwise the team decides. The privacy notice says whether only unclear replies or all replies go to the model.

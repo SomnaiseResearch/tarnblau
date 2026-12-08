@@ -1,5 +1,5 @@
 import type { Broker } from '@tarnblau/catalog';
-import { composeComplaintDraft, requestReference } from '@tarnblau/core';
+import { composeComplaintDraft, extendedDeadline, personOutcomes, requestReference } from '@tarnblau/core';
 import { caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
 import {
   fullName,
@@ -12,16 +12,18 @@ import {
 } from '@tarnblau/platform';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
-import { requireSession } from '../security.ts';
+import { body, requireSession } from '../security.ts';
 
 const caseStatus = ['queued', 'sent', 'awaiting-reply', 'action-needed', 'completed', 'failed', 'cancelled'] as const;
 
 /**
  * Why a waiting case needs the person rather than our team: the broker accepts only a form or a letter ("assisted"),
- * or answered our e-mail by asking for its form or for an authorisation on paper. We file neither yet.
+ * or answered our e-mail by asking for its form or for an authorisation on paper. We file neither yet. "outcome": the
+ * person filed the request themselves, its deadline has passed, and only they know the broker's answer.
  */
-type SelfService = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation';
+type SelfService = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation' | 'outcome';
 
 const SELF_SERVICE_EVENTS: Record<string, SelfService> = {
   'reply.form-required': 'form',
@@ -30,6 +32,7 @@ const SELF_SERVICE_EVENTS: Record<string, SelfService> = {
   'reply.identity-insisted': 'identity',
   // The broker sent a confirmation link (e.g. OneTrust/TrustArc): we never auto-click external links.
   'reply.confirmation-link': 'confirmation',
+  'request.outcome-asked': 'outcome',
 };
 
 /** Events that move a case to "action needed"; the latest one says why it waits. */
@@ -282,8 +285,65 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       reminderAt: reminderAt ?? null,
       rejectedAt: row.outcome === 'rejected' ? (rejectedAt ?? null) : null,
       brand: config.TB_BRAND_NAME,
+      filedByPerson: latest.submittedBy === 'person',
     });
     return c.json(draft);
+  })
+  // The person did what only they can do for a waiting case: filed it on the broker's form or by letter, answered an
+  // identity question themselves, or confirmed the broker's link. The engine moves the case on.
+  .post('/cases/:id/done', async (c) => {
+    const { db, brokerById } = c.get('deps');
+    const user = c.get('user');
+    const [row] = await db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.id, c.req.param('id')), eq(cases.userId, user.id)));
+    if (!row) throw new ApiError(404, 'not-found');
+    const reason = (await selfServiceOf(db, brokerById, user.id)).get(row.id);
+    if (!reason || reason === 'outcome') throw new ApiError(409, 'nothing-to-file');
+    await enqueue(
+      db,
+      QUEUES.personAction,
+      { caseId: row.id, userId: user.id, action: 'filed', filing: reason },
+      { uniqueKey: `person:${row.id}:filed` },
+    );
+    return c.json({ status: 'queued' }, 202);
+  })
+  // How a request the person filed themselves went: the broker answers them, not us.
+  .post('/cases/:id/outcome', async (c) => {
+    const input = await body(c, z.object({ outcome: z.enum(personOutcomes) }));
+    const { db, now } = c.get('deps');
+    const user = c.get('user');
+    const [row] = await db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.id, c.req.param('id')), eq(cases.userId, user.id)));
+    if (!row) throw new ApiError(404, 'not-found');
+    const [request] = await db
+      .select()
+      .from(requests)
+      .where(eq(requests.caseId, row.id))
+      .orderBy(desc(requests.round))
+      .limit(1);
+    if (request?.submittedBy !== 'person' || (row.status !== 'awaiting-reply' && row.status !== 'action-needed')) {
+      throw new ApiError(409, 'not-filed-by-person');
+    }
+    if (input.outcome === 'unresponsive' && (!request.dueAt || request.dueAt > now())) {
+      throw new ApiError(409, 'deadline-open');
+    }
+    if (input.outcome === 'extended') {
+      const extended = extendedDeadline(request);
+      if (!extended || (request.dueAt && extended <= request.dueAt)) throw new ApiError(409, 'cannot-extend');
+    }
+    // No unique key: an extension and then an answer are two reports, applied in order; a repeated report finds the
+    // case closed and changes nothing.
+    await enqueue(db, QUEUES.personAction, {
+      caseId: row.id,
+      userId: user.id,
+      action: 'outcome',
+      outcome: input.outcome,
+    });
+    return c.json({ status: 'queued' }, 202);
   })
   // A refused request is not repeated on our own; the person may start a new round here.
   .post('/cases/:id/repeat', async (c) => {
