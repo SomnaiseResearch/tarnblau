@@ -11,9 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
-import { ApiError, api } from '@/lib/api';
+import { api } from '@/lib/api';
+import { appSessionState } from '@/lib/session-guard';
 import { cn } from '@/lib/utils';
-import { formatDateTime, useSession } from './hooks';
+import { clearAccountCache, formatDateTime, useSession } from './hooks';
 
 const items: Array<{
   href: '/app' | '/app/requests' | '/app/data' | '/app/settings' | '/app/admin';
@@ -61,7 +62,7 @@ function Nav({ admin, onNavigate }: { admin: boolean; onNavigate?: () => void })
 }
 
 /** Signed-in e-mail address, language and sign-out: the foot of the sidebar and of the mobile menu. */
-function Account({ email, onSignOut }: { email?: string; onSignOut: () => void }) {
+function Account({ email, signingOut, onSignOut }: { email?: string; signingOut: boolean; onSignOut: () => void }) {
   const t = useTranslations('app');
   return (
     <div className="space-y-3">
@@ -80,7 +81,7 @@ function Account({ email, onSignOut }: { email?: string; onSignOut: () => void }
       ) : null}
       <div className="flex items-center justify-between gap-2">
         <LanguageSwitch />
-        <Button variant="ghost" size="sm" onClick={onSignOut}>
+        <Button variant="ghost" size="sm" disabled={signingOut} onClick={onSignOut}>
           <LogOutIcon /> {t('signOut')}
         </Button>
       </div>
@@ -136,27 +137,34 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data, error, isLoading, isValidating } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const state = appSessionState({ data, error, isLoading, isValidating, signingOut });
 
   // Only a fresh "signed out" sends to sign-in: a cached one may be older than the sign-in that led here.
+  // Clear cached session and personal data before navigating so sign-in does not bounce straight back.
   useEffect(() => {
-    if (isValidating) return;
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) router.replace('/login');
-  }, [error, isValidating, router]);
+    if (signingOut || state !== 'signed-out') return;
+    void clearAccountCache().finally(() => router.replace('/login'));
+  }, [router, signingOut, state]);
 
   useEffect(() => {
-    if (!data) return;
+    if (state !== 'signed-in' || !data) return;
     const needsSetup = !data.profile || data.profile.status === 'draft';
     if (needsSetup && !pathname.startsWith('/app/onboarding') && !pathname.startsWith('/app/settings')) {
       router.replace('/app/onboarding');
     }
-  }, [data, pathname, router]);
+  }, [data, pathname, router, state]);
 
   const signOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setMenuOpen(false);
     await api('/api/auth/logout', { body: {} }).catch(() => undefined);
+    await clearAccountCache();
     router.replace('/login');
   };
 
-  const admin = data?.user.role === 'operator' || data?.user.role === 'admin';
+  const admin = state === 'signed-in' && (data?.user.role === 'operator' || data?.user.role === 'admin');
 
   return (
     <>
@@ -175,7 +183,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Nav admin={admin} />
           </div>
           <div className="shrink-0 border-t p-4">
-            <Account email={data?.user.email} onSignOut={signOut} />
+            <Account
+              email={state === 'signed-in' ? data?.user.email : undefined}
+              signingOut={signingOut}
+              onSignOut={signOut}
+            />
           </div>
         </aside>
         <div className="flex min-w-0 flex-col">
@@ -196,15 +208,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Nav admin={admin} onNavigate={() => setMenuOpen(false)} />
                 </div>
                 <div className="shrink-0 border-t p-4">
-                  <Account email={data?.user.email} onSignOut={signOut} />
+                  <Account
+                    email={state === 'signed-in' ? data?.user.email : undefined}
+                    signingOut={signingOut}
+                    onSignOut={signOut}
+                  />
                 </div>
               </SheetContent>
             </Sheet>
           </header>
           <main id="main" className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12">
             <div className="mx-auto w-full max-w-[110rem]">
-              {data && data.terms.accepted !== data.terms.current ? <TermsNotice version={data.terms.current} /> : null}
-              {isLoading || !data ? (
+              {state === 'signed-in' && data && data.terms.accepted !== data.terms.current ? (
+                <TermsNotice version={data.terms.current} />
+              ) : null}
+              {state !== 'signed-in' ? (
                 <div className="space-y-6" role="status" aria-busy="true" aria-label={t('loading')}>
                   <Skeleton className="h-8 w-56" />
                   <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-6">

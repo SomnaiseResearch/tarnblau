@@ -1,6 +1,6 @@
 'use client';
 
-import useSWR from 'swr';
+import useSWR, { mutate } from 'swr';
 import { fetcher } from '@/lib/api';
 
 export interface SessionInfo {
@@ -19,6 +19,14 @@ export interface SessionInfo {
 
 export function useSession() {
   return useSWR<SessionInfo>('/api/auth/session', fetcher, { revalidateOnFocus: false, shouldRetryOnError: false });
+}
+
+/**
+ * Drops all cached API responses from SWR without revalidating them. Called on sign-out, session expiry and account
+ * deletion so neither stale session data (causing a redirect loop) nor personal data stays in memory.
+ */
+export async function clearAccountCache() {
+  await mutate(() => true, undefined, { revalidate: false });
 }
 
 export interface Summary {
