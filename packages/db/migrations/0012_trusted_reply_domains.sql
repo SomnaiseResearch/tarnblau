@@ -1,0 +1,1 @@
+ALTER TABLE "broker_overrides" ADD COLUMN "reply_domains" jsonb DEFAULT '[]'::jsonb NOT NULL;

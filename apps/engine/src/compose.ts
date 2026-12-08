@@ -36,7 +36,7 @@ import {
 import { randomMailToken } from '@tarnblau/security';
 import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
-import { brokerDomains, loadRequest, recordEvent } from './state.ts';
+import { brokerDomains, loadRequest, recordEvent, trustedReplyDomains } from './state.ts';
 
 function display(identifier: SubjectIdentifier): { kind: IdentifierKind; value: string } {
   switch (identifier.kind) {
@@ -225,7 +225,7 @@ export async function composeFollowup(
   const redirected = [...thread].reverse().find((message) => message.kind === 'redirect');
   const redirectedContent = redirected ? await messageContent<OutboundContent>(vault, redirected) : null;
   const recipientEmail = redirectedContent?.to[0] ?? broker.removal.email;
-  const allowedDomains = brokerDomains(broker, thread);
+  const allowedDomains = brokerDomains(broker, thread, await trustedReplyDomains(db, row.brokerId));
   const reference = requestReference(request.id);
 
   const identifiers: LetterContext['identifiers'] = [];
@@ -401,7 +401,7 @@ export async function composeRedirect(
     ...(broker.removal.email ? [broker.removal.email] : []),
     ...sentContents.flatMap((c) => c?.to ?? []),
   ];
-  const allowedDomains = brokerDomains(broker, thread);
+  const allowedDomains = brokerDomains(broker, thread, await trustedReplyDomains(db, row.brokerId));
   let targetEmail = extractRedirectEmail(
     {
       from: sourceContent.from,

@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Operators can confirm a reply's sender domain as the broker's own, for example its external data protection
+  officer, from the review card. This works only for a reply that passed DMARC and never for a public mailbox
+  provider. Replies from that domain then count like the broker's own for every person. The step is logged, waiting
+  replies from there are checked again, and the admin page lists every confirmed domain with a way to remove it.
 - A person can mark a waiting case as done after filing the request themselves: on the broker's form, by letter,
   by answering an identity question, or by confirming the broker's link. The case then waits for the broker. Because
   the broker answers the person directly, we ask them at the deadline how it went instead of reminding the broker.

@@ -1,6 +1,15 @@
 import type { Broker } from '@tarnblau/catalog';
 import { type ModelPrediction, uuidv7, type VerifierDecision } from '@tarnblau/core';
-import { brokerTemplateCache, caseEvents, cases, claim, complete, messages, users } from '@tarnblau/db';
+import {
+  brokerOverrides,
+  brokerTemplateCache,
+  caseEvents,
+  cases,
+  claim,
+  complete,
+  messages,
+  users,
+} from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { addIdentifier, createUser, memoryLogger, QUEUES, saveProfile, signAuthorization } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
@@ -464,5 +473,53 @@ describe('reprocessing a reply that held its case in review', () => {
     expect(after!.status).toBe('awaiting-reply');
     const [replyAfter] = await t.db.select().from(messages).where(eq(messages.id, reply!.id));
     expect(replyAfter!.classification).toMatchObject({ label: 'auto-reply' });
+  });
+});
+
+describe('reply domains an operator confirmed', () => {
+  it('treats a reply from a confirmed domain like one from the broker itself', async () => {
+    const engine: EngineContext = {
+      db: t.db,
+      vault: t.vault,
+      config: { ...t.config, TB_LLM_MODE: 'off' },
+      logger: memoryLogger(),
+      catalog,
+      brokerById: new Map(catalog.map((b) => [b.id, b])),
+      now: () => clock,
+    };
+    const replyFrom = async (tag: string, from: string) => {
+      const user = await setupUser(`${tag}@example.org`, 'Dora', tag);
+      const before = transport.sent.length;
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+      await drain(engine);
+      const letter = transport.sent.slice(before).find((m) => m.to[0] === 'privacy@beta.example')!;
+      await ingestMail(
+        inbound,
+        await parseRawMail(
+          rawReply(
+            from,
+            letter.replyTo!,
+            `Re: ${letter.subject}`,
+            'Guten Tag, wir haben Ihre personenbezogenen Daten vollständig gelöscht. Mit freundlichen Grüßen',
+            letter.messageId,
+          ),
+        ),
+      );
+      await drain(engine);
+      const [row] = await t.db
+        .select()
+        .from(cases)
+        .where(and(eq(cases.userId, user.id), eq(cases.brokerId, 'beta')));
+      return row!;
+    };
+
+    // Before: a deletion confirmed from another domain waits for a person.
+    expect((await replyFrom('dpo-before', 'datenschutz@dpo-beta.example')).status).toBe('action-needed');
+    // After an operator confirmed the domain for this broker: it counts like the broker's own reply.
+    await t.db.insert(brokerOverrides).values({ brokerId: 'beta', replyDomains: ['dpo-beta.example'] });
+    expect(await replyFrom('dpo-after', 'datenschutz@dpo-beta.example')).toMatchObject({
+      status: 'completed',
+      outcome: 'deleted',
+    });
   });
 });

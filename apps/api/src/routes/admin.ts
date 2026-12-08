@@ -1,9 +1,18 @@
-import { AUTOMATIC_CONFIDENCE, findReference, referenceTail, replyLabels } from '@tarnblau/core';
+import {
+  AUTOMATIC_CONFIDENCE,
+  brokerDomains,
+  findReference,
+  isSharedMailDomain,
+  referenceTail,
+  replyLabels,
+  senderMatchesDomains,
+} from '@tarnblau/core';
 import {
   brokerOverrides,
   caseEvents,
   cases,
   catalogChecks,
+  type Db,
   enqueue,
   jobs,
   messages,
@@ -37,6 +46,24 @@ import { country, identifierInput } from './profile.ts';
  * Operator console: replies the classifier could not decide, routes that need a person (web forms), bounces and
  * broker switches. Every look at personal data is written to the audit log.
  */
+
+/** What the receiving mail server recorded about DMARC for a reply. */
+function dmarcOf(content: InboundContent | null): 'pass' | 'fail' | 'none' {
+  const results = (content?.headers['authentication-results'] ?? '').toLowerCase();
+  if (/\bdmarc=pass\b/.test(results)) return 'pass';
+  if (/\bdmarc=fail\b/.test(results)) return 'fail';
+  return 'none';
+}
+
+/** Domains an operator confirmed as the broker's own. */
+async function trustedDomainsOf(db: Db, brokerId: string): Promise<string[]> {
+  const [row] = await db
+    .select({ replyDomains: brokerOverrides.replyDomains })
+    .from(brokerOverrides)
+    .where(eq(brokerOverrides.brokerId, brokerId));
+  return row?.replyDomains ?? [];
+}
+
 export const adminRoutes = new Hono<ApiEnv>()
   .use('*', requireSession(), requireRole('operator', 'admin'))
   .get('/review', async (c) => {
@@ -190,6 +217,12 @@ export const adminRoutes = new Hono<ApiEnv>()
       .from(messages)
       .where(and(eq(messages.caseId, row.id), eq(messages.direction, 'inbound')))
       .orderBy(asc(messages.createdAt));
+    const sent = await db
+      .select({ recipientDomain: messages.recipientDomain })
+      .from(messages)
+      .where(and(eq(messages.caseId, row.id), eq(messages.direction, 'outbound')));
+    const trusted = await trustedDomainsOf(db, row.brokerId);
+    const own = brokerDomains(brokerById.get(row.brokerId), sent, trusted);
     await audit(db, {
       userId: row.userId,
       actor: 'operator',
@@ -201,6 +234,7 @@ export const adminRoutes = new Hono<ApiEnv>()
     return c.json({
       case: { id: row.id, brokerId: row.brokerId, status: row.status, outcome: row.outcome, round: row.round },
       broker: brokerById.get(row.brokerId) ?? null,
+      trustedDomains: trusted,
       replies: await Promise.all(
         replies.map(async (message) => {
           const content = message.contentEnc ? await messageContent<InboundContent>(vault, message) : null;
@@ -210,6 +244,8 @@ export const adminRoutes = new Hono<ApiEnv>()
             classification: message.classification,
             receivedAt: message.receivedAt,
             senderDomain: message.senderDomain,
+            dmarc: dmarcOf(content),
+            ownDomain: senderMatchesDomains(content?.from ?? null, own),
             subject: content?.subject ?? null,
             text: content?.text ?? null,
           };
@@ -424,6 +460,91 @@ export const adminRoutes = new Hono<ApiEnv>()
     });
     return c.json({ status: 'saved' });
   })
+  // An operator confirms the sender domain of a reply as the broker's own, for every person: a reply that passed
+  // DMARC, from a domain that is neither the broker's yet nor a public mailbox provider. Logged; the replies of that
+  // broker from there that wait for review are checked again right away.
+  .post('/brokers/:id/reply-domains', async (c) => {
+    const input = await body(c, z.object({ messageId: z.uuid() }));
+    const { db, vault, brokerById, now } = c.get('deps');
+    const brokerId = c.req.param('id');
+    const broker = brokerById.get(brokerId);
+    if (!broker) throw new ApiError(404, 'not-found');
+    const [reply] = await db
+      .select({ message: messages, brokerId: cases.brokerId })
+      .from(messages)
+      .innerJoin(cases, eq(cases.id, messages.caseId))
+      .where(and(eq(messages.id, input.messageId), eq(messages.direction, 'inbound')));
+    if (!reply || reply.brokerId !== brokerId) throw new ApiError(404, 'not-found');
+    const content = reply.message.contentEnc ? await messageContent<InboundContent>(vault, reply.message) : null;
+    const domain = reply.message.senderDomain?.toLowerCase() ?? null;
+    if (!domain || !content) throw new ApiError(409, 'no-sender');
+    if (isSharedMailDomain(domain)) throw new ApiError(409, 'shared-mail-domain');
+    if (dmarcOf(content) !== 'pass') throw new ApiError(409, 'dmarc-not-passed');
+    const trusted = await trustedDomainsOf(db, brokerId);
+    if (senderMatchesDomains(content.from, brokerDomains(broker, [], trusted))) throw new ApiError(409, 'already-own');
+    const domains = [...trusted, domain].slice(-10);
+    const operatorId = c.get('user').id;
+    await db
+      .insert(brokerOverrides)
+      .values({ brokerId, replyDomains: domains, updatedBy: operatorId })
+      .onConflictDoUpdate({
+        target: brokerOverrides.brokerId,
+        set: { replyDomains: domains, updatedBy: operatorId, updatedAt: now() },
+      });
+    await audit(db, {
+      actor: 'operator',
+      actorId: operatorId,
+      action: 'operator.trusted-reply-domain',
+      targetType: 'broker',
+      targetId: brokerId,
+      meta: { domain, messageId: reply.message.id },
+    });
+    const waiting = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .innerJoin(cases, eq(cases.id, messages.caseId))
+      .where(
+        and(
+          eq(cases.brokerId, brokerId),
+          eq(messages.direction, 'inbound'),
+          eq(messages.status, 'review'),
+          eq(messages.senderDomain, domain),
+        ),
+      );
+    const stamp = now().getTime();
+    for (const row of waiting) {
+      await enqueue(
+        db,
+        QUEUES.classifyReply,
+        { messageId: row.id, reprocess: true },
+        { uniqueKey: `reprocess-trusted:${row.id}:${stamp}` },
+      );
+    }
+    return c.json({ domains, requeued: waiting.length });
+  })
+  .delete('/brokers/:id/reply-domains/:domain', async (c) => {
+    const { db, brokerById, now } = c.get('deps');
+    const brokerId = c.req.param('id');
+    if (!brokerById.has(brokerId)) throw new ApiError(404, 'not-found');
+    const domain = c.req.param('domain').toLowerCase();
+    const trusted = await trustedDomainsOf(db, brokerId);
+    if (!trusted.includes(domain)) throw new ApiError(404, 'not-found');
+    const domains = trusted.filter((item) => item !== domain);
+    const operatorId = c.get('user').id;
+    await db
+      .update(brokerOverrides)
+      .set({ replyDomains: domains, updatedBy: operatorId, updatedAt: now() })
+      .where(eq(brokerOverrides.brokerId, brokerId));
+    await audit(db, {
+      actor: 'operator',
+      actorId: operatorId,
+      action: 'operator.removed-reply-domain',
+      targetType: 'broker',
+      targetId: brokerId,
+      meta: { domain },
+    });
+    return c.json({ domains });
+  })
   .get('/catalog-health', async (c) => {
     const { db, brokerById } = c.get('deps');
     const name = (id: string) => brokerById.get(id)?.name ?? id;
@@ -434,6 +555,10 @@ export const adminRoutes = new Hono<ApiEnv>()
       .orderBy(desc(catalogChecks.consecutiveFailures), asc(catalogChecks.brokerId))
       .limit(200);
     const paused = await db.select().from(brokerOverrides).where(eq(brokerOverrides.paused, true));
+    const confirmed = await db
+      .select({ brokerId: brokerOverrides.brokerId, replyDomains: brokerOverrides.replyDomains })
+      .from(brokerOverrides)
+      .where(sql`jsonb_array_length(${brokerOverrides.replyDomains}) > 0`);
     const [last] = await db.select({ at: max(catalogChecks.checkedAt) }).from(catalogChecks);
     return c.json({
       lastCheckedAt: last?.at ?? null,
@@ -446,6 +571,11 @@ export const adminRoutes = new Hono<ApiEnv>()
           row.updatedBy === null &&
           ((row.reason ?? '').startsWith('catalog-monitor: ') || (row.reason ?? '').startsWith('bounce-monitor: ')),
         updatedAt: row.updatedAt,
+      })),
+      replyDomains: confirmed.map((row) => ({
+        brokerId: row.brokerId,
+        brokerName: name(row.brokerId),
+        domains: row.replyDomains,
       })),
     });
   })

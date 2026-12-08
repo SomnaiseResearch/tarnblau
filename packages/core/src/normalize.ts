@@ -1,4 +1,4 @@
-import type { Country } from '@tarnblau/catalog';
+import type { Broker, Country } from '@tarnblau/catalog';
 import { type CountryCode, parsePhoneNumberFromString } from 'libphonenumber-js';
 
 /** Canonical forms used for blind indexes and duplicate detection. */
@@ -186,4 +186,77 @@ export function normalizeAdvertisingId(input: string): string | null {
 export function normalizeName(input: string): string | null {
   const value = input.normalize('NFKC').replace(/\s+/g, ' ').trim();
   return value.length >= 1 && value.length <= 120 ? value : null;
+}
+
+/**
+ * Domains a genuine reply from a broker may arrive from: its website (including a safely stripped parent domain for
+ * common web/country prefixes), its privacy mailbox, the catalog's `replyDomains`, domains an operator confirmed for
+ * it (`trusted`), and every domain a letter of this request went to.
+ */
+export function brokerDomains(
+  broker: Broker | undefined,
+  sent: ReadonlyArray<{ recipientDomain: string | null }>,
+  trusted: readonly string[] = [],
+): string[] {
+  const domains = new Set<string>();
+  for (const row of sent) {
+    if (row.recipientDomain) domains.add(row.recipientDomain.toLowerCase());
+  }
+  if (broker) {
+    for (const host of knownHostDomains(new URL(broker.website).hostname)) domains.add(host);
+    if (broker.removal.email) domains.add(emailDomain(broker.removal.email));
+    for (const extra of [...(broker.removal.replyDomains ?? []), ...trusted]) {
+      for (const host of knownHostDomains(extra)) domains.add(host);
+    }
+  }
+  return [...domains];
+}
+
+/** Mailbox providers anyone can sign up with: never a broker's own reply domain. */
+const SHARED_MAIL_DOMAINS = new Set([
+  'aol.com',
+  'aol.de',
+  'fastmail.com',
+  'freenet.de',
+  'gmail.com',
+  'gmx.at',
+  'gmx.ch',
+  'gmx.com',
+  'gmx.de',
+  'gmx.net',
+  'googlemail.com',
+  'hey.com',
+  'hotmail.com',
+  'hotmail.de',
+  'icloud.com',
+  'live.com',
+  'live.de',
+  'mac.com',
+  'mail.com',
+  'mail.ru',
+  'mailbox.org',
+  'me.com',
+  'msn.com',
+  'outlook.com',
+  'outlook.de',
+  'pm.me',
+  'posteo.de',
+  'posteo.net',
+  'proton.me',
+  'protonmail.com',
+  't-online.de',
+  'tuta.io',
+  'tutanota.com',
+  'tutanota.de',
+  'web.de',
+  'yahoo.com',
+  'yahoo.de',
+  'yandex.com',
+  'yandex.ru',
+  'ymail.com',
+  'zoho.com',
+]);
+
+export function isSharedMailDomain(domain: string): boolean {
+  return SHARED_MAIL_DOMAINS.has(domain.trim().toLowerCase());
 }
