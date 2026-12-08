@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LanguageSwitch } from '@/components/site/language-switch';
 import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
+import { ThemeSwitch } from '@/components/site/theme-switch';
 import type { Locale } from '@/i18n/routing';
 import { site, stats } from '@/lib/site';
 
@@ -87,9 +88,12 @@ export default async function AuthLayout({ children, params }: LayoutProps<'/[lo
           </div>
         </aside>
         <main id="main" className="flex min-h-dvh flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-16">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <Logo className="lg:invisible" href={website} />
-            <LanguageSwitch />
+            <div className="flex items-center gap-2">
+              <ThemeSwitch />
+              <LanguageSwitch />
+            </div>
           </div>
           <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12 xl:max-w-[26rem] 2xl:max-w-md">
             {children}

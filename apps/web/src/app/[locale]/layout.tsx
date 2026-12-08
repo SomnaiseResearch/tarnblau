@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
+import { ThemeProvider } from '@/components/site/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { routing } from '@/i18n/routing';
@@ -51,8 +52,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     <html lang={locale} className={`${dmSans.variable} ${pixelify.variable}`}>
       <body className="min-h-dvh font-sans">
         <NextIntlClientProvider>
-          <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-          <Toaster position="top-center" />
+          <ThemeProvider>
+            <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+            <Toaster position="top-center" />
+          </ThemeProvider>
         </NextIntlClientProvider>
       </body>
     </html>

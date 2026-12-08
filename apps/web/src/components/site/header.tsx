@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { AccountActions } from './account-actions';
 import { LanguageSwitch } from './language-switch';
 import { Logo } from './logo';
+import { ThemeSwitch } from './theme-switch';
 
 const links = [
   { href: '/how-it-works', key: 'howItWorks' },
@@ -32,7 +33,7 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
     >
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:text-foreground"
       >
         {t('skip')}
       </a>
@@ -55,45 +56,52 @@ export async function SiteHeader({ tone = 'dark' }: { tone?: 'dark' | 'light' })
           ))}
         </nav>
         <div className="ml-auto hidden items-center gap-3 lg:flex">
+          <ThemeSwitch tone={tone} />
           <LanguageSwitch tone={tone} />
           <AccountActions tone={tone} place="bar" appOrigin={appHost} />
         </div>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn('ml-auto lg:hidden', light && 'text-white hover:bg-white/10 hover:text-white')}
-              aria-label={t('menu')}
-            >
-              <MenuIcon />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-80">
-            <SheetHeader>
-              <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
-              <Logo />
-            </SheetHeader>
-            <nav aria-label={t('mobile')} className="flex flex-col gap-1 px-4">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="rounded-md px-3 py-2.5 text-[15px] font-medium hover:bg-secondary"
-                >
-                  {t(link.key)}
+        <div className="ml-auto flex items-center gap-2 lg:hidden">
+          <ThemeSwitch tone={tone} />
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(light && 'text-white hover:bg-white/10 hover:text-white')}
+                aria-label={t('menu')}
+              >
+                <MenuIcon />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-80">
+              <SheetHeader>
+                <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
+                <Logo />
+              </SheetHeader>
+              <nav aria-label={t('mobile')} className="flex flex-col gap-1 px-4">
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="rounded-md px-3 py-2.5 text-[15px] font-medium hover:bg-secondary"
+                  >
+                    {t(link.key)}
+                  </Link>
+                ))}
+                <Link href="/faq" className="rounded-md px-3 py-2.5 text-[15px] font-medium hover:bg-secondary">
+                  {t('faq')}
                 </Link>
-              ))}
-              <Link href="/faq" className="rounded-md px-3 py-2.5 text-[15px] font-medium hover:bg-secondary">
-                {t('faq')}
-              </Link>
-            </nav>
-            <div className="mt-auto flex flex-col gap-3 p-4">
-              <LanguageSwitch />
-              <AccountActions place="sheet" appOrigin={appHost} />
-            </div>
-          </SheetContent>
-        </Sheet>
+              </nav>
+              <div className="mt-auto flex flex-col gap-3 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <ThemeSwitch />
+                  <LanguageSwitch />
+                </div>
+                <AccountActions place="sheet" appOrigin={appHost} />
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
     </header>
   );
