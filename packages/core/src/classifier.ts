@@ -335,7 +335,7 @@ function brokerSubject(subject: string, sentText?: string): string {
   if (!sentText || !stripped) return stripped;
   const compact = (value: string) => value.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   const sentCompact = compact(sentText);
-  const cleaned = stripped.replace(/\s*·\s*TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/gi, '').trim();
+  const cleaned = stripped.replace(/·\s{0,4}TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/gi, '').trim();
   if (cleaned.length >= 12 && sentCompact.includes(compact(cleaned))) return '';
   return stripped;
 }
