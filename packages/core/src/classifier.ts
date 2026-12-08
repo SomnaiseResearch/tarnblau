@@ -37,7 +37,9 @@ export interface Classification {
 /** Replies at or above this confidence change the case automatically. */
 export const AUTOMATIC_CONFIDENCE = 0.7;
 
-type Rules = Record<Exclude<ReplyLabel, 'auto-reply' | 'bounce' | 'unknown'> | 'out-of-office', RegExp[]>;
+type RuleCategory = Exclude<ReplyLabel, 'auto-reply' | 'bounce' | 'unknown'> | 'out-of-office' | 'unmonitored';
+
+type Rules = Record<RuleCategory, RegExp[]>;
 
 const rules: Rules = {
   // The broker wants the authorisation on paper, signed by hand or notarised, or rejects the agent for lack of an
@@ -70,11 +72,14 @@ const rules: Rules = {
     /\b(identiteitsbewijs|kopie\s+van\s+(uw|je)\s+(paspoort|id[\s-]?kaart|identiteitskaart)|identiteit\s+(te\s+)?(verifiëren|vast\s+te\s+stellen|controleren))\b/,
     /\b(dokument(u)?\s+tożsamości|potwierdzeni[ae]\s+tożsamości|weryfikacj[aię]\s+tożsamości)\b/,
   ],
+  // Directive patterns only: footers like "for further questions use our contact form" or receipts like "received via
+  // our portal" must not trigger use-form.
   'use-form': [
-    /\b(please\s+)?(use|submit\s+(it\s+)?(via|through)|complete|fill\s+(in|out))\s+(our|the)\s+(online\s+|web\s*|privacy\s+)?(form|portal|privacy\s+(center|centre|portal))\b/,
-    /\b(via|through)\s+(our|the)\s+(online\s+|web\s*)?(form|portal|privacy\s+(center|centre))\b/,
-    /\b(nutzen|verwenden|benutzen)\s+sie\s+(bitte\s+)?(unser|das)\s+(online[\s-]?)?(formular|portal|datenschutzportal)\b/,
-    /\büber\s+(unser|das)\s+(online[\s-]?|kontakt|datenschutz)?(formular|portal)\b/,
+    /\b(please\s+)?(use|submit\s+(your\s+request\s+|it\s+)?(via|through)|complete|fill\s+(in|out))\s+(our|the)\s+(online\s+|web\s*|privacy\s+|opt[\s-]?out\s+|data\s+subject\s+)?(form|portal|privacy\s+(center|centre|portal))\b/,
+    /\b(only\s+(accept|process|handle)|must\s+be\s+submitted|cannot\s+(accept|process)[^.!?\n]{0,40}e-?mail)[^.!?\n]{0,60}(via|through|using)\s+(our|the)\s+(online\s+|web\s*|privacy\s+|opt[\s-]?out\s+)?(form|portal|privacy\s+(center|centre))\b/,
+    /\b(nutzen|verwenden|benutzen)\s+sie\s+(bitte\s+)?(unser|das)\s+(online[\s-]?|datenschutz[\s-]?|lösch[\s-]?)?(formular|portal|datenschutzportal)\b/,
+    /\b(anträge|anfragen|ihren\s+antrag|ihre\s+anfrage)[^.!?\n]{0,45}(nur|ausschließlich|bitte)[^.!?\n]{0,35}über\s+(unser|das)\s+(online[\s-]?|kontakt[\s-]?|datenschutz[\s-]?)?(formular|portal)\b/,
+    /\b(stellen|richten|senden|übermitteln)\s+sie\s+(ihren\s+antrag|ihre\s+anfrage|diesen\s+antrag)\s+(bitte\s+)?über\s+(unser|das)\s+(online[\s-]?|kontakt[\s-]?|datenschutz[\s-]?)?(formular|portal)\b/,
     /\b(utiliser|remplir|compléter)\s+(notre|le)\s+formulaire\b/,
     /\b(utilice|rellene|cumplimente|use)\s+(nuestro|el)\s+formulario\b/,
     /\b(utilizzare|compilare|utilizzi|compili)\s+(il\s+nostro|il)\s+modulo\b/,
@@ -82,12 +87,16 @@ const rules: Rules = {
     /\b(prosimy\s+o\s+)?(skorzystanie\s+z|wypełnienie)\s+formularza\b/,
   ],
   'no-data': [
-    /\b(do\s+not|don'?t|could\s+not|couldn'?t|were\s+unable\s+to|did\s+not|didn'?t|cannot)\s+(hold|have|find|locate|identify|store|process)\s+(any\s+)?(personal\s+)?(data|information|records?|details|profile)\b/,
-    /\bno\s+(personal\s+)?(data|records?|information|profile|details)\s+(was\s+|were\s+)?(found|held|stored|located|associated)\b/,
+    /\b(do\s+not|don'?t|could\s+not|couldn'?t|were\s+unable\s+to|unable\s+to|did\s+not|didn'?t|cannot)\s+(hold|have|find|locate|identify|store|process|keep)\s+(any\s+)?(matching\s+)?(personal\s+)?(data|information|records?|details|profile|account|entry|entries)\b/,
+    /\bwe\s+(found|have|hold|keep|store|maintain|process)\s+no\s+(personal\s+)?(data|information|records?|profile|details|entry|entries)\b/,
+    /\bno\s+(personal\s+)?(data|records?|information|profile|details)\s+(was\s+|were\s+|is\s+|are\s+)?(found|held|stored|located|associated|on\s+file|in\s+our\s+(database|system|systems|records))\b/,
+    /\b(you\s+are|your\s+(personal\s+)?(data|details|information|e-?mail|address|profile)\s+(is|are))\s+not\s+(in\s+our\s+(database|system|systems|records|files)|on\s+file|stored|listed)\b/,
     /\bno\s+(matching\s+)?(records?|results?|matches)\b/,
-    /\b(keine|nicht)\s+(personenbezogenen\s+)?daten\s+(zu\s+ihrer\s+person\s+|von\s+ihnen\s+)?(gespeichert|vorhanden|gefunden|verarbeitet|vorliegen)\b/,
+    /\b(keine|nicht)\s+(personenbezogenen\s+)?daten\s+(zu\s+ihrer\s+person\s+|zu\s+ihnen\s+|von\s+ihnen\s+|bei\s+uns\s+)?(gespeichert|vorhanden|gefunden|verarbeitet|hinterlegt|geführt|vorliegen)\b/,
+    /\bliegen\s+(uns\s+)?keine\s+(personenbezogenen\s+)?daten\b/,
+    /\b(konnten|haben)\s+(wir\s+)?(zu\s+[^.!?\n]{0,35})?(keine|keinen)\s+(personenbezogenen\s+)?(daten|datensatz|datensätze|eintrag|einträge|treffer|angaben|informationen|profil)[^.!?\n]{0,35}(finden|gefunden|ermitteln|feststellen|zuordnen)\b/,
     /\bwir\s+(haben|speichern|verarbeiten|führen)\s+keine\s+(personenbezogenen\s+)?daten\b/,
-    /\b(kein(en)?\s+(datensatz|eintrag|treffer)|nicht\s+in\s+unserer\s+datenbank)\b/,
+    /\b(kein(en)?\s+(datensatz|eintrag|treffer)|nicht\s+in\s+(unserer\s+datenbank|unserem\s+(system|datenbestand|bestand)))\b/,
     /\b(aucune\s+donnée|aucune\s+information\s+(vous\s+)?concernant|nous\s+ne\s+(détenons|disposons|traitons|conservons)\s+(pas|aucune))\b/,
     /\b(no\s+(tenemos|disponemos\s+de|constan|consta|hemos\s+encontrado|tratamos)\s+(ningún|ninguna|datos|información)|no\s+figura\s+en\s+nuestra)\b/,
     /\b(non\s+(abbiamo|risultano|disponiamo\s+di|trattiamo|conserviamo)\s+(alcun|dati|informazioni)|nessun\s+dato)\b/,
@@ -95,33 +104,43 @@ const rules: Rules = {
     /\b(nie\s+(posiadamy|przetwarzamy|odnaleźliśmy|znaleźliśmy)\s+(żadnych\s+)?danych|brak\s+danych)\b/,
   ],
   deleted: [
-    /\b(have|has)\s+been\s+(permanently\s+|successfully\s+|fully\s+)?(deleted|erased|removed)\b/,
-    /\b(were|was|are\s+now|is\s+now)\s+(permanently\s+|successfully\s+)?(deleted|erased|removed)\b/,
-    /\b(we\s+have|we'?ve|we\s+successfully)\s+(now\s+)?(deleted|erased|removed)\b/,
-    /\b(deletion|erasure|removal)\s+(is\s+|has\s+been\s+)?(complete|completed|confirmed|processed)\b/,
-    /\bsuccessfully\s+(removed|deleted|erased|opted\s+out)\b/,
-    /\b(wurden|wurde|sind|ist)\s+(nun\s+|jetzt\s+|vollständig\s+|erfolgreich\s+|endgültig\s+)?(gelöscht|entfernt)\b/,
-    /\bhaben\s+(wir\s+)?(ihre\s+|die\s+|alle\s+|sämtliche\s+)?(personenbezogenen\s+)?(daten\s+)?(gelöscht|entfernt)\b/,
-    /\blöschung\s+(ist\s+|wurde\s+)?(erfolgt|durchgeführt|abgeschlossen|vorgenommen)\b/,
+    /\b(have|has)\s+been\s+(permanently\s+|successfully\s+|fully\s+|now\s+|already\s+)?(deleted|erased|removed|purged)\b/,
+    /\b(were|was|are\s+now|is\s+now)\s+(permanently\s+|successfully\s+|fully\s+)?(deleted|erased|removed|purged)\b/,
+    /\b(we\s+have|we'?ve|we\s+successfully|we\s+permanently|we\s+now)\s+(now\s+|already\s+)?(deleted|erased|removed|purged)\b/,
+    /\bwe\s+(deleted|erased|removed|purged)\s+(your|all|the)\s+(personal\s+)?(data|information|records?|details|profile|account)\b/,
+    /\bwe\s+(hereby\s+)?confirm\s+(the\s+|that\s+your\s+)?(deletion|erasure|removal)\b/,
+    /\b(deletion|erasure|removal)\s+(request\s+)?(is\s+|has\s+been\s+)?(complete|completed|confirmed|processed|fulfilled)\b/,
+    /\bsuccessfully\s+(removed|deleted|erased|purged|opted\s+out)\b/,
+    /\b(wurden|wurde|sind|ist)\s+(?:[^.!?\n]{0,45}\s+)?(gelöscht|entfernt)\b/,
+    /\bhaben\s+(wir\s+)?(?:ihre|die|alle|sämtliche|ihren|den|sie)\s+(?:[^.!?\n]{0,50}\s+)?(gelöscht|entfernt)\b/,
+    /\bbestätigen\s+(wir\s+)?(hiermit\s+)?(ihnen\s+)?(die\s+)?(vollständige\s+|erfolgreiche\s+|unverzügliche\s+)?löschung\b/,
+    /\blöschung\s+(ihrer\s+|der\s+)?(personenbezogenen\s+)?(daten\s+)?(ist\s+|wurde\s+)?(hiermit\s+)?(erfolgt|durchgeführt|abgeschlossen|vorgenommen|bestätigt)\b/,
+    /\bihrem\s+(lösch)?antrag\s+(wurde\s+|haben\s+wir\s+)?(entsprochen|nachgekommen|stattgegeben)\b/,
     /\b(ont\s+été|a\s+été)\s+(définitivement\s+)?(supprimée?s?|effacée?s?)\b/,
-    /\bnous\s+avons\s+(bien\s+)?(supprimé|effacé)\b/,
+    /\bnous\s+(avons\s+(bien\s+)?(supprimé|effacé|procédé\s+à\s+la\s+suppression)|vous\s+confirmons\s+la\s+suppression)\b/,
     /\b(han\s+sido|ha\s+sido|fueron)\s+(suprimid|eliminad|borrad)[oa]s?\b/,
-    /\bhemos\s+(suprimido|eliminado|borrado)\b/,
+    /\b(hemos\s+(suprimido|eliminado|borrado)|confirmamos\s+la\s+(supresión|eliminación))\b/,
     /\b(sono\s+stati|sono\s+state|è\s+stato|è\s+stata)\s+(definitivamente\s+)?(cancellat|eliminat|rimoss)[ioae]\b/,
-    /\babbiamo\s+(provveduto\s+a\s+)?(cancellato|eliminato|rimosso|cancellare|eliminare)\b/,
+    /\b(abbiamo\s+(provveduto\s+a\s+)?(cancellato|eliminato|rimosso|cancellare|eliminare)|confermiamo\s+la\s+cancellazione)\b/,
     /\b(zijn|is|werden)\s+(definitief\s+)?(verwijderd|gewist)\b/,
-    /\bhebben\s+(wij\s+)?(uw\s+|de\s+|alle\s+)?(persoons)?(gegevens\s+)?(verwijderd|gewist)\b/,
+    /\b(hebben\s+(wij\s+)?(uw\s+|de\s+|alle\s+)?(persoons)?(gegevens\s+)?(verwijderd|gewist)|bevestigen\s+(wij\s+)?(hierbij\s+)?de\s+verwijdering)\b/,
     /\b(zostały|zostało|został|została)\s+(trwale\s+)?(usunięte|usunięty|usunięta)\b/,
     /\busunęliśmy\b/,
   ],
+  // Action-bound suppression rules: merely mentioning a suppression list in passing or asking for more info before
+  // adding the person must not close the case as suppressed.
   suppressed: [
-    /\b(suppression|do[\s-]not[\s-](contact|mail|e-?mail|call)|opt[\s-]?out|block)\s*list\b/,
-    /\b(sperrliste|sperrvermerk|sperrdatei|werbesperre|robinsonliste|werbewiderspruch\s+vermerkt)\b/,
-    /\b(liste\s+d'opposition|liste\s+repoussoir)\b/,
-    /\b(lista\s+robinson|lista\s+de\s+exclusión)\b/,
-    /\b(registro\s+delle\s+opposizioni|lista\s+di\s+esclusione)\b/,
-    /\b(blokkeerlijst|bel-me-niet|uitsluitingslijst)\b/,
-    /\b(lista\s+wykluczeń|lista\s+zastrzeżeń)\b/,
+    /\b(added|placed|entered|included|put|registered|recorded)[^.!?\n]{0,45}\b(suppression|do[\s-]not[\s-](contact|mail|e-?mail|call)|opt[\s-]?out|block)\s*list\b/,
+    /\b(have|has|are|is|were|was)\s+(now\s+|been\s+)?(suppressed|opted\s+out|unsubscribed|blocked\s+from\s+(further\s+)?(contact|marketing|advertising))\b/,
+    /\b(sperrliste|sperrdatei|robinsonliste)[^.!?\n]{0,40}(aufgenommen|eingetragen|hinterlegt|gesetzt|vermerkt)\b/,
+    /\b(aufgenommen|eingetragen|hinterlegt|gesetzt|vermerkt)[^.!?\n]{0,40}(sperrliste|sperrdatei|robinsonliste)\b/,
+    /\b(sperrvermerk|werbesperre|werbewiderspruch)\s+(wurde\s+|ist\s+)?(gesetzt|eingetragen|angebracht|hinterlegt|eingerichtet|aktiviert|vermerkt|gespeichert|berücksichtigt|umgesetzt)\b/,
+    /\bfür\s+(weitere\s+)?werbung\s+(wurden\s+sie\s+|sind\s+sie\s+)?gesperrt\b/,
+    /\b(inscrit|ajouté|enregistré)[^.!?\n]{0,40}(liste\s+d'opposition|liste\s+repoussoir)\b/,
+    /\b(incluido|añadido|registrado)[^.!?\n]{0,40}(lista\s+robinson|lista\s+de\s+exclusión)\b/,
+    /\b(inserit[oa]|iscritt[oa])[^.!?\n]{0,40}(registro\s+delle\s+opposizioni|lista\s+di\s+esclusione)\b/,
+    /\b(opgenomen|geplaatst|toegevoegd)[^.!?\n]{0,40}(blokkeerlijst|bel-me-niet|uitsluitingslijst)\b/,
+    /\b(dodano|wpisano|umieszczono)[^.!?\n]{0,40}(lista\s+wykluczeń|lista\s+zastrzeżeń|listy\s+wykluczeń|listy\s+zastrzeżeń)\b/,
   ],
   rejected: [
     /\b(we\s+are|we'?re)\s+(unable|not\s+able)\s+to\s+(comply|delete|process|erase|fulfil+)\b/,
@@ -146,19 +165,20 @@ const rules: Rules = {
     /\b(verleng(en|d)\s+(wij\s+)?de\s+termijn|termijn\s+(met\s+(twee|2)\s+maanden\s+)?verleng|(twee|2)\s+maanden\s+extra)\b/,
     /\b(przedłuż(yć|amy|enie)\s+termin|o\s+kolejne\s+(dwa|2)\s+miesiące|dodatkowe\s+(dwa|2)\s+miesiące)\b/,
   ],
+  // Substantive receipt or processing statements only; bare greetings ("thank you for your inquiry") are excluded
+  // because substantive questions and partial refusals almost always begin with them.
   acknowledged: [
-    /\b(we\s+have|we'?ve)\s+received\s+your\s+(request|e-?mail|message|inquiry)\b/,
-    /\bthank\s+you\s+for\s+(contacting|your\s+(request|e-?mail|message|inquiry))\b/,
+    /\b(we\s+have|we'?ve|we)\s+received\s+your\s+(request|e-?mail|message|inquiry)\b/,
     /\b(ticket|case|reference|request)\s+(number|no\.?|#|id)\b/,
     /\b(we\s+will|we'?ll)\s+(process|respond|get\s+back|review|look\s+into)\b/,
     /\b(being\s+processed|in\s+progress|under\s+review)\b/,
-    /\b(wir\s+haben\s+ihre|ihre)\s+(anfrage|nachricht|e-mail|mail|ihr\s+schreiben)\s+(erhalten|ist\s+(bei\s+uns\s+)?eingegangen)\b/,
-    /\b(vielen\s+dank\s+für\s+ihre\s+(anfrage|nachricht|e-mail)|wird\s+(derzeit\s+)?bearbeitet|in\s+bearbeitung|ticketnummer|vorgangsnummer|eingangsbestätigung)\b/,
-    /\b(nous\s+avons\s+bien\s+reçu|accusé\s+de\s+réception|en\s+cours\s+de\s+traitement|merci\s+pour\s+votre\s+(demande|message))\b/,
-    /\b(hemos\s+recibido\s+(su|tu)\s+(solicitud|correo|mensaje)|acuse\s+de\s+recibo|en\s+trámite|gracias\s+por\s+(su|tu)\s+(solicitud|mensaje))\b/,
-    /\b(abbiamo\s+ricevuto\s+la\s+(sua|vostra)\s+(richiesta|e-mail)|presa\s+in\s+carico|in\s+lavorazione|grazie\s+per\s+la\s+(sua|vostra)\s+(richiesta|e-mail))\b/,
-    /\b(wij\s+hebben\s+uw\s+(verzoek|e-mail|bericht)\s+ontvangen|ontvangstbevestiging|in\s+behandeling|bedankt\s+voor\s+uw\s+(verzoek|bericht))\b/,
-    /\b(otrzymaliśmy\s+(państwa|pana|pani)\s+(wiadomość|żądanie|wniosek)|potwierdzamy\s+otrzymanie|w\s+trakcie\s+(realizacji|rozpatrywania)|dziękujemy\s+za\s+(wiadomość|kontakt))\b/,
+    /\b((wir\s+haben\s+)?(ihre|ihren|ihr)\s+(anfrage|nachricht|e-mail|mail|antrag|löschantrag|schreiben|ersuchen)\s+(erhalten|ist\s+(bei\s+uns\s+)?eingegangen))\b/,
+    /\b(wird\s+(derzeit\s+|aktuell\s+)?bearbeitet|in\s+bearbeitung|ticketnummer|vorgangsnummer|eingangsbestätigung|wir\s+melden\s+uns|wir\s+kommen\s+auf\s+sie\s+zu)\b/,
+    /\b(nous\s+avons\s+bien\s+reçu|accusé\s+de\s+réception|en\s+cours\s+de\s+traitement)\b/,
+    /\b(hemos\s+recibido\s+(su|tu)\s+(solicitud|correo|mensaje)|acuse\s+de\s+recibo|en\s+trámite)\b/,
+    /\b(abbiamo\s+ricevuto\s+la\s+(sua|vostra)\s+(richiesta|e-mail)|presa\s+in\s+carico|in\s+lavorazione)\b/,
+    /\b(wij\s+hebben\s+uw\s+(verzoek|e-mail|bericht)\s+ontvangen|ontvangstbevestiging|in\s+behandeling)\b/,
+    /\b(otrzymaliśmy\s+(państwa|pana|pani)\s+(wiadomość|żądanie|wniosek)|potwierdzamy\s+otrzymanie|w\s+trakcie\s+(realizacji|rozpatrywania))\b/,
   ],
   'out-of-office': [
     /\b(out\s+of\s+(the\s+)?office|on\s+(annual\s+)?leave|on\s+vacation|limited\s+access\s+to\s+(my\s+)?e-?mail)\b/,
@@ -169,27 +189,76 @@ const rules: Rules = {
     /\b(afwezig|met\s+vakantie|niet\s+op\s+kantoor)\b/,
     /\b(poza\s+biurem|na\s+urlopie)\b/,
   ],
+  unmonitored: [
+    /\bthis\s+(e-?mail\s+)?(address|mailbox|inbox)\s+is\s+(no\s+longer|not)\s+(monitored|in\s+use|active|checked)\b/,
+    /\b(diese\s+e-?mail[\s-]?adresse|dieses\s+postfach)\s+(wird|ist)\s+nicht\s+(mehr\s+)?(überwacht|gelesen|bearbeitet|genutzt|aktiv)\b/,
+    /\b(cette\s+adresse|cette\s+boîte)\s+n'est\s+(plus|pas)\s+(surveillée|consultée|utilisée)\b/,
+    /\b(esta\s+dirección|este\s+buzón)\s+(ya\s+)?no\s+(se\s+supervisa|está\s+activ[oa])\b/,
+  ],
 };
 
 const BOUNCE_SENDER = /^(mailer-daemon|postmaster|mail-daemon)@/i;
 const BOUNCE_SUBJECT =
   /\b(undeliverable|undelivered|delivery\s+(status\s+notification|has\s+failed|failure)|mail\s+delivery\s+failed|returned\s+mail|unzustellbar|nicht\s+zugestellt|non\s+remis|no\s+se\s+puede\s+entregar|mancato\s+recapito|onbestelbaar)\b/i;
+/** Temporary MTA warnings ("Delivery Status Notification (Delay)") are not permanent delivery failures. */
+const BOUNCE_DELAY =
+  /\b(delay(ed)?|temporary\s+failure|still\s+trying|will\s+keep\s+trying|verzögert|vorübergehend(e[rs]?)?|retard)\b/i;
 
 const QUOTE_MARKERS = [
-  /^on .{3,200} wrote:\s*$/im,
-  /^am .{3,200} schrieb .{0,200}:\s*$/im,
-  /^le .{3,200} a écrit\s*:\s*$/im,
-  /^el .{3,200} escribió:\s*$/im,
-  /^il giorno .{3,200} ha scritto:\s*$/im,
-  /^op .{3,200} (schreef|heeft .{0,80} geschreven).{0,40}:\s*$/im,
-  /^w dniu .{3,200} napisał.{0,40}:\s*$/im,
+  /^on .{3,200}(?:\n.{0,120})?\bwrote:\s*$/im,
+  /^am .{3,200}(?:\n.{0,120})?\bschrieb .{0,200}:\s*$/im,
+  /^le .{3,200}(?:\n.{0,120})?\ba écrit\s*:\s*$/im,
+  /^el .{3,200}(?:\n.{0,120})?\bescribió:\s*$/im,
+  /^il giorno .{3,200}(?:\n.{0,120})?\bha scritto:\s*$/im,
+  /^op .{3,200}(?:\n.{0,120})?\b(schreef|heeft .{0,80} geschreven).{0,40}:\s*$/im,
+  /^w dniu .{3,200}(?:\n.{0,120})?\bnapisał.{0,40}:\s*$/im,
   /^-{2,}\s*(original message|ursprüngliche nachricht|message d'origine|mensaje original|messaggio originale|oorspronkelijk bericht|wiadomość oryginalna)\s*-{2,}/im,
-  /^(from|von|de|da|van|od):\s.+\n(sent|gesendet|envoyé|enviado|inviato|verzonden|wysłano|date|datum):\s/im,
+  /^(begin forwarded message|anfang der weitergeleiteten nachricht|début du message réexpédié)\s*:/im,
+  /^_{10,}\s*\n+(from|von|de|da|van|od):\s/im,
+  /^(from|von|de|da|van|od):\s.+\n+(sent|gesendet|envoyé|enviado|inviato|verzonden|wysłano|date|datum|to|an|à|para|aan|do|subject|betreff|objet|asunto|oggetto|onderwerp|temat):\s/im,
 ];
+
+/** JavaScript's \\b only knows ASCII letters; this boundary also works next to ä, é, ż and friends. */
+const BOUNDARY = '(?:(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}])|(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}]))';
+const compile = (pattern: RegExp) => new RegExp(pattern.source.replaceAll('\\b', BOUNDARY), 'u');
+
+const compiled = Object.fromEntries(Object.entries(rules).map(([label, list]) => [label, list.map(compile)])) as Rules;
+
+/** Negation or future/conditional markers before a match in the same clause. */
+const CLAUSE_NEGATION = compile(
+  /\b(no|not|don'?t|do\s+not|without|never|kein|keine|keinen|keiner|nicht|ohne|noch\s+nicht|ne\s+\w+\s+pas|aucun|aucune|sin|senza|geen|nie|bez)\b/,
+);
+const DELETED_DISQUALIFIER = compile(
+  /\b(not|cannot|can'?t|unable\s+to|will|would|shall|once|before|nicht|noch\s+nicht|keine|werden|sobald|falls|erst|ne\s+pouvons\s+pas|no\s+podemos|non\s+possiamo|kunnen\s+niet|nie\s+możemy)\b/,
+);
+/** Past-tense confirmation that identity was already verified, not a new demand for ID. */
+const IDENTITY_ALREADY_VERIFIED = compile(
+  /\b((have|has|were|was)\s+(successfully\s+)?(verified|confirmed|validated|authenticated)|konnten\s+(wir\s+)?ihre\s+identität\s+(erfolgreich\s+)?(bestätigen|prüfen|verifizieren)|identität\s+(wurde|ist)\s+(erfolgreich\s+)?(bestätigt|geprüft|verifiziert)|nach\s+(erfolgreicher\s+)?(prüfung|bestätigung)\s+ihrer\s+identität)\b/,
+);
+/** Direct demand for an ID document (as opposed to generic mention of identity verification). */
+const IDENTITY_EXPLICIT_DEMAND = compile(
+  /\b((send|provide|submit|upload|attach)\s+(us\s+)?(a\s+)?(copy|scan|proof)\s+of|ausweiskopie|personalausweis|identitätsnachweis|lichtbildausweis|pièce\s+d'identité|copia\s+del?\s+dni|carta\s+d'identità|identiteitsbewijs|dokument(u)?\s+tożsamości)\b/,
+);
+/** Conditional boilerplate in auto-responders ("we may ask to verify your identity if there are doubts"). */
+const CONDITIONAL_BOILERPLATE = compile(
+  /\b(may\s+(ask|request|require|need)|if\s+(we\s+have\s+doubts|necessary|needed|required)|should\s+we\s+need|ggf\.?|gegebenenfalls|falls\s+(zweifel|erforderlich|nötig)|sofern\s+(zweifel|erforderlich)|bei\s+begründeten\s+zweifeln)\b/,
+);
+/** Standard legal caveat attached to a confirmation ("deleted unless statutory retention applies"). */
+const RETENTION_RESERVATION = compile(
+  /\b(soweit|sofern|insoweit)\s+(dem\s+)?keine\s+gesetzlichen?\s+aufbewahrungspflicht|\bvorbehaltlich\s+gesetzlicher\s+aufbewahrungspflicht|\b(except\s+(where|as)|unless)\s+[^.!?\n]{0,30}legal\s+(obligation|requirement)s?\s+to\s+(retain|keep|store)|\bsubject\s+to\s+(statutory|legal)\s+(retention|obligation)|\bsous\s+réserve\s+d'?obligations?\s+légales?\s+de\s+conserv|\bsalvo\s+obligación\s+legal\s+de\s+conservar|\bsalvo\s+obbligh[io]\s+di\s+legge\s+di\s+conservare|\bbehoudens\s+wettelijke\s+bewaarplicht|\bz\s+zastrzeżeniem\s+obowiązk/,
+);
+/** Generic footer/OOO pointer ("for further questions use our contact form") that must not trigger use-form. */
+const FURTHER_QUESTIONS_CONTEXT = compile(
+  /\b(for\s+(further|other|additional|general)\s+(questions|inquiries|enquiries)|in\s+urgent\s+cases|bei\s+(weiteren|sonstigen|allgemeinen)\s+fragen|in\s+dringenden\s+fällen|pour\s+toute\s+autre\s+question|para\s+más\s+preguntas|per\s+ulteriori\s+domande|voor\s+(verdere|overige)\s+vragen)\b/,
+);
+/** Questions asking the requester for more details (must go to review instead of sitting as acknowledged). */
+const INFO_REQUEST_QUESTION = compile(
+  /\b(please\s+(provide|send|share|tell\s+us|let\s+us\s+know|specify|clarify)|could\s+you\s+(please\s+)?(provide|send|share|tell\s+us|confirm|clarify)|we\s+need\s+(more|additional|further)\s+(information|details)|bitte\s+(teilen\s+sie\s+uns|nennen\s+sie\s+uns|senden\s+sie\s+uns|geben\s+sie\s+(uns\s+)?[^.!?\n]{0,35}an)|könn(en|ten)\s+sie\s+uns\s+[^.!?\n]{0,35}(nennen|mitteilen|zusenden)|wir\s+benötigen\s+(noch\s+)?(weitere|zusätzliche)\s+(angaben|informationen|daten)|merci\s+de\s+(nous\s+)?(préciser|communiquer|fournir)|por\s+favor\s+(indíquenos|facilítenos|envíenos)|la\s+preghiamo\s+di\s+(fornirci|indicarci)|kunt\s+u\s+ons\s+[^.!?\n]{0,30}(doorgeven|sturen))\b/,
+);
 
 /**
  * Removes quoted history: lines starting with ">", everything after a reply header, and lines that appear verbatim
- * in the letter we sent (top-posted clients often paste the original without markers).
+ * (or re-wrapped across 72-char lines) in the letter we sent.
  */
 export function stripQuoted(text: string, sentText?: string): string {
   let body = text.replace(/\r\n?/g, '\n');
@@ -208,24 +277,41 @@ export function stripQuoted(text: string, sentText?: string): string {
       .filter((line) => line.trim().length > 20)
       .map(key),
   );
+  const sentCompact = sentText ? key(sentText) : '';
   return body
     .split('\n')
-    .filter((line) => !line.trimStart().startsWith('>') && !sentLines.has(key(line)))
+    .filter((line) => {
+      if (line.trimStart().startsWith('>')) return false;
+      const normalized = key(line);
+      if (sentLines.has(normalized)) return false;
+      // Mail clients frequently re-wrap quoted paragraphs at ~72 characters without ">" prefixes.
+      if (sentCompact && normalized.length >= 28 && sentCompact.includes(normalized)) return false;
+      return true;
+    })
     .join('\n')
     .trim();
 }
 
-/** JavaScript's \\b only knows ASCII letters; this boundary also works next to ä, é, ż and friends. */
-const BOUNDARY = '(?:(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}])|(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}]))';
-const compiled = Object.fromEntries(
-  Object.entries(rules).map(([label, list]) => [
-    label,
-    list.map((rule) => new RegExp(rule.source.replaceAll('\\b', BOUNDARY), 'u')),
-  ]),
-) as Rules;
+/** Splits text into lowercase sentence-like clauses for context-sensitive checks (negation, reservations). */
+function clauses(text: string): string[] {
+  return text
+    .split(/(?:[.!?\n]+|;\s+)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
 
-function matching(label: keyof Rules, text: string): string | null {
-  for (const [index, rule] of compiled[label].entries()) if (rule.test(text)) return `${label}#${index}`;
+/** Finds the first rule matching any clause where the optional guard accepts that clause. */
+function matchingClause(
+  label: RuleCategory,
+  parts: readonly string[],
+  accept?: (clause: string, ruleIndex: number, match: RegExpExecArray) => boolean,
+): string | null {
+  for (const [index, rule] of compiled[label].entries()) {
+    for (const clause of parts) {
+      const match = rule.exec(clause);
+      if (match && (!accept || accept(clause, index, match))) return `${label}#${index}`;
+    }
+  }
   return null;
 }
 
@@ -243,38 +329,145 @@ function isAutomated(headers: Readonly<Record<string, string>>, subject: string)
   );
 }
 
+/** Removes our own echoed subject from the reply subject so our own wording is not classified as the broker's. */
+function brokerSubject(subject: string, sentText?: string): string {
+  const stripped = subject.replace(/^((re|aw|wg|fw|fwd|tr|rif|odp|antw)\s*:\s*)+/i, '').trim();
+  if (!sentText || !stripped) return stripped;
+  const compact = (value: string) => value.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  const sentCompact = compact(sentText);
+  const cleaned = stripped.replace(/\s*·\s*TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\b/gi, '').trim();
+  if (cleaned.length >= 12 && sentCompact.includes(compact(cleaned))) return '';
+  return stripped;
+}
+
 /** Classifies a reply. Pass the text of the request we sent so that quoted copies of it are ignored. */
 export function classifyReply(reply: InboundReply, sentText?: string): Classification {
   const contentType = reply.headers['content-type']?.toLowerCase() ?? '';
-  if (
+  const looksBounce =
     BOUNCE_SENDER.test(reply.from) ||
     BOUNCE_SUBJECT.test(reply.subject) ||
-    contentType.includes('report-type=delivery-status')
-  ) {
+    contentType.includes('report-type=delivery-status');
+  if (looksBounce) {
+    // Temporary delivery delay notifications ("Delivery Status Notification (Delay)") are not permanent bounces.
+    const delayNotice =
+      BOUNCE_DELAY.test(reply.subject) ||
+      (!BOUNCE_SUBJECT.test(reply.subject) &&
+        !contentType.includes('report-type=delivery-status') &&
+        BOUNCE_DELAY.test(reply.text.slice(0, 600)));
+    if (delayNotice) return { label: 'auto-reply', confidence: 0.85, rule: 'delivery-delay' };
     return { label: 'bounce', confidence: 0.95, rule: 'bounce' };
   }
-  const body = stripQuoted(reply.text, sentText);
-  const text = `${reply.subject.replace(/^((re|aw|wg|fw|fwd|tr|rif|odp|antw)\s*:\s*)+/i, '')}\n${body}`.toLowerCase();
-  const hit = Object.fromEntries(
-    (Object.keys(rules) as Array<keyof Rules>).map((label) => [label, matching(label, text)]),
-  ) as Record<keyof Rules, string | null>;
 
-  if (hit['authorization-original']) {
-    return { label: 'authorization-original', confidence: 0.75, rule: hit['authorization-original'] };
+  const body = stripQuoted(reply.text, sentText);
+  const subjectPart = brokerSubject(reply.subject, sentText);
+  const text = `${subjectPart}\n${body}`.toLowerCase();
+  const parts = clauses(text);
+  const automated = isAutomated(reply.headers, reply.subject);
+
+  const hitAuthOriginal = matchingClause('authorization-original', parts, (clause, _idx, match) => {
+    const before = clause.slice(Math.max(0, match.index - 40), match.index);
+    return !CLAUSE_NEGATION.test(before);
+  });
+
+  const hitDeleted = matchingClause('deleted', parts, (clause, _idx, match) => {
+    const comma = clause.lastIndexOf(',', match.index);
+    const start = Math.max(comma === -1 ? 0 : comma + 1, match.index - 35);
+    const window = clause.slice(start, match.index + match[0].length);
+    return !DELETED_DISQUALIFIER.test(window);
+  });
+  const hitNoData = matchingClause('no-data', parts);
+  const hitSuppressed = matchingClause('suppressed', parts, (clause, _idx, match) => {
+    const comma = clause.lastIndexOf(',', match.index);
+    const start = Math.max(comma === -1 ? 0 : comma + 1, match.index - 35);
+    const before = clause.slice(start, match.index);
+    return !DELETED_DISQUALIFIER.test(before);
+  });
+  const hasResolution = Boolean(hitDeleted || hitNoData || hitSuppressed);
+
+  const hitRejected = matchingClause('rejected', parts, (clause) => {
+    // A standard legal caveat ("deleted unless statutory retention applies") is not a refusal of deletion.
+    return !(hasResolution && RETENTION_RESERVATION.test(clause));
+  });
+
+  const hitIdentity = matchingClause('identity-required', parts, (clause, _idx, match) => {
+    const before = clause.slice(Math.max(0, match.index - 40), match.index);
+    if (CLAUSE_NEGATION.test(before)) return false;
+    if (IDENTITY_ALREADY_VERIFIED.test(clause)) return false;
+    return true;
+  });
+
+  const hitUseForm = matchingClause('use-form', parts, (clause) => {
+    if (FURTHER_QUESTIONS_CONTEXT.test(clause)) return false;
+    // "Thank you for submitting via our online portal" / "received via our form" is a receipt, not a demand.
+    if (
+      /\b(received|submitted|eingegangen|erhalten)\b/.test(clause) &&
+      !/\b(please|bitte|must|müssen|only|nur)\b/.test(clause)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const hitExtension = matchingClause('extension', parts);
+  const hitOutOfOffice = matchingClause('out-of-office', parts);
+  const hitUnmonitored = matchingClause('unmonitored', parts);
+  const hitAcknowledged = matchingClause('acknowledged', parts);
+
+  // Out-of-office auto-replies beat generic footer links unless the reply also contains a substantive decision.
+  if (hitOutOfOffice && !hasResolution && !hitRejected && !hitAuthOriginal && !hitExtension) {
+    return { label: 'auto-reply', confidence: 0.85, rule: hitOutOfOffice };
   }
-  if (hit['identity-required']) return { label: 'identity-required', confidence: 0.8, rule: hit['identity-required'] };
-  if (hit['use-form'] && !hit.deleted && !hit['no-data'])
-    return { label: 'use-form', confidence: 0.75, rule: hit['use-form'] };
-  if (hit.rejected && (hit.deleted || hit['no-data'])) {
-    return { label: 'rejected', confidence: 0.4, rule: hit.rejected };
+  if (hitAuthOriginal) {
+    return { label: 'authorization-original', confidence: 0.75, rule: hitAuthOriginal };
   }
-  if (hit.rejected) return { label: 'rejected', confidence: 0.7, rule: hit.rejected };
-  if (hit.deleted) return { label: 'deleted', confidence: 0.85, rule: hit.deleted };
-  if (hit['no-data']) return { label: 'no-data', confidence: 0.85, rule: hit['no-data'] };
-  if (hit.suppressed) return { label: 'suppressed', confidence: 0.75, rule: hit.suppressed };
-  if (hit['out-of-office']) return { label: 'auto-reply', confidence: 0.85, rule: hit['out-of-office'] };
-  if (hit.extension) return { label: 'extension', confidence: 0.8, rule: hit.extension };
-  if (hit.acknowledged) return { label: 'acknowledged', confidence: 0.75, rule: hit.acknowledged };
-  if (isAutomated(reply.headers, reply.subject)) return { label: 'auto-reply', confidence: 0.6, rule: 'headers' };
+  if (hitIdentity) {
+    // Automated ticket receipts sometimes include conditional GDPR Art. 12(6) boilerplate ("we may ask for ID if
+    // needed"). Do not send an automated Art. 12(6) reply to a ticket receipt.
+    const boilerplateOnly =
+      automated &&
+      Boolean(hitAcknowledged) &&
+      !parts.some((clause) => IDENTITY_EXPLICIT_DEMAND.test(clause) && !CONDITIONAL_BOILERPLATE.test(clause)) &&
+      parts.some((clause) => CONDITIONAL_BOILERPLATE.test(clause));
+    if (!boilerplateOnly) {
+      if (hasResolution) {
+        // Both completion and an explicit ID demand appear (e.g. partial deletion): send to review instead of
+        // auto-closing or sending an automated pushback.
+        const explicitDemand = parts.some(
+          (clause) =>
+            IDENTITY_EXPLICIT_DEMAND.test(clause) &&
+            !CLAUSE_NEGATION.test(clause) &&
+            !IDENTITY_ALREADY_VERIFIED.test(clause),
+        );
+        if (explicitDemand) return { label: 'identity-required', confidence: 0.45, rule: hitIdentity };
+      } else {
+        return { label: 'identity-required', confidence: 0.8, rule: hitIdentity };
+      }
+    }
+  }
+  if (hitUseForm && !hasResolution) {
+    return { label: 'use-form', confidence: 0.75, rule: hitUseForm };
+  }
+  if (hitRejected && hasResolution) {
+    return { label: 'rejected', confidence: 0.4, rule: hitRejected };
+  }
+  if (hitRejected) {
+    return { label: 'rejected', confidence: 0.7, rule: hitRejected };
+  }
+  if (hitDeleted) return { label: 'deleted', confidence: 0.85, rule: hitDeleted };
+  if (hitNoData) return { label: 'no-data', confidence: 0.85, rule: hitNoData };
+  if (hitSuppressed) return { label: 'suppressed', confidence: 0.75, rule: hitSuppressed };
+  if (hitExtension) return { label: 'extension', confidence: 0.8, rule: hitExtension };
+  if (hitUnmonitored && !hitAcknowledged) return { label: 'bounce', confidence: 0.85, rule: hitUnmonitored };
+  if (hitAcknowledged) {
+    // If the broker is asking the requester for more details (e.g. postal address or customer number), do not mask
+    // it as a plain acknowledgment that waits silently for a month.
+    const asksForDetails = parts.some(
+      (clause) =>
+        INFO_REQUEST_QUESTION.test(clause) && !CLAUSE_NEGATION.test(clause) && !CONDITIONAL_BOILERPLATE.test(clause),
+    );
+    if (asksForDetails) return { label: 'unknown', confidence: 0, rule: null };
+    return { label: 'acknowledged', confidence: 0.75, rule: hitAcknowledged };
+  }
+  if (automated) return { label: 'auto-reply', confidence: 0.6, rule: 'headers' };
   return { label: 'unknown', confidence: 0, rule: null };
 }
