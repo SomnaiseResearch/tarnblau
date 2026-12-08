@@ -138,36 +138,60 @@ export const REMINDER_GRACE_DAYS = 14;
 
 const SUCCESS = { deleted: 'deleted', 'no-data': 'no-data', suppressed: 'suppressed' } as const;
 
-/** Applies a classified reply to an open request. */
+export interface ReplyOptions {
+  intervalMonths: number;
+  /** True when an operator explicitly classified the message, allowing recovery from review or closed states. */
+  fromOperator?: boolean;
+  /** Explicit review reason (for example "unexpected-sender" when a reply fails domain or DMARC checks). */
+  reviewReason?: ReviewReason;
+}
+
+/** Applies a classified reply to an open request (or an operator reclassification / late resolution). */
 export function onReply(
   current: { case: CaseSnapshot; request: RequestSnapshot },
   classification: Classification,
   now: Date,
-  options: { intervalMonths: number },
+  options: ReplyOptions,
 ): Transition {
   const { label, confidence } = classification;
   const event = (type: string, extra: Record<string, string | number | boolean | null> = {}) => ({
     type,
     data: { label, confidence: Math.round(confidence * 100) / 100, ...extra },
   });
+  const dueOrDefault = () =>
+    current.request.dueAt ?? responseDeadline(current.request.sentAt ?? now, current.request.jurisdiction);
+  const reopenRequest = options.fromOperator ? { outcome: null, closedAt: null } : {};
+  const reopenCase = options.fromOperator ? { outcome: null } : {};
 
   if (label === 'auto-reply') {
+    if (options.fromOperator && (current.case.status === 'action-needed' || current.request.status === 'closed')) {
+      const due = dueOrDefault();
+      const requestStatus: RequestStatus =
+        current.request.status === 'closed' || current.request.status === 'failed' ? 'sent' : current.request.status;
+      return {
+        case: { status: 'awaiting-reply', outcome: null, nextActionAt: due },
+        request: { status: requestStatus, outcome: null, closedAt: null, dueAt: due },
+        actions: [{ type: 'schedule-deadline', at: due }],
+        event: event('reply.ignored'),
+      };
+    }
     return { case: {}, request: {}, actions: [], event: event('reply.ignored') };
   }
   if (label === 'bounce') {
     return {
-      case: { status: 'action-needed' },
-      request: { status: 'failed' },
+      case: { ...reopenCase, status: 'action-needed' },
+      request: { ...reopenRequest, status: 'failed' },
       actions: [{ type: 'review', reason: 'bounced' }],
       event: event('request.bounced'),
     };
   }
   if (label === 'unknown' || confidence < AUTOMATIC_CONFIDENCE) {
+    const reason: ReviewReason = options.reviewReason ?? (label === 'unknown' ? 'unknown-reply' : 'low-confidence');
     return {
-      case: { status: 'action-needed' },
-      request: { status: 'replied' },
-      actions: [{ type: 'review', reason: label === 'unknown' ? 'unknown-reply' : 'low-confidence' }],
-      event: event('reply.review'),
+      case: { ...reopenCase, status: 'action-needed' },
+      request: { ...reopenRequest, status: 'replied' },
+      actions: [{ type: 'review', reason }],
+      event: event('reply.review', { reason }),
     };
   }
   if (label === 'deleted' || label === 'no-data' || label === 'suppressed') {
@@ -196,25 +220,37 @@ export function onReply(
           : null;
     if (!extended) {
       return {
-        case: { status: 'action-needed' },
-        request: { status: 'replied' },
+        case: { ...reopenCase, status: 'action-needed' },
+        request: { ...reopenRequest, status: 'replied' },
         actions: [{ type: 'review', reason: 'extension' }],
         event: event('reply.extension'),
       };
     }
     const due = current.request.dueAt && current.request.dueAt > extended ? current.request.dueAt : extended;
+    if (current.case.status === 'action-needed' && !options.fromOperator) {
+      return {
+        case: {},
+        request: { status: 'replied', dueAt: due },
+        actions: [],
+        event: event('reply.extension'),
+      };
+    }
     return {
-      case: { status: 'awaiting-reply', nextActionAt: due },
-      request: { status: 'replied', dueAt: due },
+      case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
+      request: { ...reopenRequest, status: 'replied', dueAt: due },
       actions: [{ type: 'schedule-deadline', at: due }],
       event: event('reply.extension'),
     };
   }
   if (label === 'acknowledged') {
-    const due = current.request.dueAt ?? responseDeadline(current.request.sentAt ?? now, current.request.jurisdiction);
+    // A delayed receipt must not clear an existing action-needed state (such as a form demand or pending review).
+    if (current.case.status === 'action-needed' && !options.fromOperator) {
+      return { case: {}, request: {}, actions: [], event: event('reply.acknowledged') };
+    }
+    const due = dueOrDefault();
     return {
-      case: { status: 'awaiting-reply', nextActionAt: due },
-      request: { status: 'replied' },
+      case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
+      request: { ...reopenRequest, status: 'replied', dueAt: due },
       actions: [{ type: 'schedule-deadline', at: due }],
       event: event('reply.acknowledged'),
     };
@@ -226,15 +262,15 @@ export function onReply(
       const restarted = responseDeadline(now, current.request.jurisdiction);
       const due = current.request.dueAt && current.request.dueAt > restarted ? current.request.dueAt : restarted;
       return {
-        case: { status: 'awaiting-reply', nextActionAt: due },
-        request: { status: 'replied', identityRepliesSent: 1, dueAt: due },
+        case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
+        request: { ...reopenRequest, status: 'replied', identityRepliesSent: 1, dueAt: due },
         actions: [{ type: 'send-identity-reply' }, { type: 'schedule-deadline', at: due }],
         event: event('reply.identity-requested'),
       };
     }
     return {
-      case: { status: 'action-needed' },
-      request: { status: 'replied' },
+      case: { ...reopenCase, status: 'action-needed' },
+      request: { ...reopenRequest, status: 'replied' },
       actions: [
         { type: 'review', reason: 'identity-insisted' },
         { type: 'notify', event: 'action-needed' },
@@ -246,8 +282,8 @@ export function onReply(
   // request themselves, and the case stays visible to our team. No reminder goes out meanwhile.
   if (label === 'use-form') {
     return {
-      case: { status: 'action-needed' },
-      request: { status: 'replied' },
+      case: { ...reopenCase, status: 'action-needed' },
+      request: { ...reopenRequest, status: 'replied' },
       actions: [
         { type: 'review', reason: 'form-required' },
         { type: 'notify', event: 'action-needed' },
@@ -257,8 +293,8 @@ export function onReply(
   }
   if (label === 'authorization-original') {
     return {
-      case: { status: 'action-needed' },
-      request: { status: 'replied' },
+      case: { ...reopenCase, status: 'action-needed' },
+      request: { ...reopenRequest, status: 'replied' },
       actions: [
         { type: 'review', reason: 'authorization-original' },
         { type: 'notify', event: 'action-needed' },

@@ -98,4 +98,135 @@ describe('classifyReply', () => {
     );
     expect(result.confidence).toBeLessThan(0.7);
   });
+
+  it('recognises real-world German and English deletion and no-data phrasings', () => {
+    expect(
+      classifyReply(
+        reply(
+          'Guten Tag,\n\nvielen Dank für Ihre Anfrage. Wir haben Ihre personenbezogenen Daten aus unserer Datenbank gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten bestehen.',
+        ),
+      ),
+    ).toMatchObject({ label: 'deleted', confidence: 0.85 });
+    expect(
+      classifyReply(
+        reply(
+          'After reviewing your request, your personal data has been removed from our systems, subject to statutory retention obligations.',
+        ),
+      ),
+    ).toMatchObject({ label: 'deleted', confidence: 0.85 });
+    expect(classifyReply(reply('Hiermit bestätigen wir die vollständige Löschung Ihrer Daten.'))).toMatchObject({
+      label: 'deleted',
+      confidence: 0.85,
+    });
+    expect(classifyReply(reply('Es liegen uns keine personenbezogenen Daten zu Ihrer Person vor.'))).toMatchObject({
+      label: 'no-data',
+      confidence: 0.85,
+    });
+    expect(
+      classifyReply(reply('Zu den angegebenen Merkmalen konnten wir keinen Eintrag in unserem Datenbestand finden.')),
+    ).toMatchObject({ label: 'no-data', confidence: 0.85 });
+    expect(classifyReply(reply('We found no personal data on file for this address.'))).toMatchObject({
+      label: 'no-data',
+      confidence: 0.85,
+    });
+  });
+
+  it('does not falsely classify negated or future deletions or bare suppression mentions', () => {
+    expect(classifyReply(reply('Ihre Daten wurden nicht gelöscht.')).label).toBe('unknown');
+    expect(
+      classifyReply(reply('Für eine Aufnahme in unsere Sperrliste benötigen wir noch Ihre aktuelle Postanschrift.'))
+        .label,
+    ).toBe('unknown');
+    expect(
+      classifyReply(
+        reply(
+          'Vielen Dank für Ihre Anfrage. Bitte teilen Sie uns noch Ihre Kundennummer mit, damit wir Sie zuordnen können.',
+        ),
+      ).label,
+    ).toBe('unknown');
+  });
+
+  it('does not trigger use-form on generic footers, receipts or out-of-office messages', () => {
+    expect(
+      classifyReply(
+        reply(
+          'Vielen Dank für Ihre Anfrage. Ihre Ticketnummer lautet #4821. Bei weiteren Fragen erreichen Sie uns jederzeit über unser Kontaktformular.',
+        ),
+      ).label,
+    ).toBe('acknowledged');
+    expect(
+      classifyReply(
+        reply('Ich bin bis 15. Januar im Urlaub. In dringenden Fällen nutzen Sie bitte unser Kontaktformular.'),
+      ).label,
+    ).toBe('auto-reply');
+    expect(
+      classifyReply(reply('We received your request submitted via our privacy portal and will review it shortly.'))
+        .label,
+    ).toBe('acknowledged');
+    expect(
+      classifyReply(
+        reply(
+          'Diese E-Mail-Adresse wird nicht mehr überwacht. Stellen Sie Ihren Antrag bitte über unser Datenschutzportal.',
+        ),
+      ).label,
+    ).toBe('use-form');
+  });
+
+  it('does not trigger identity-required on negations, completed verifications or conditional auto-responders', () => {
+    expect(
+      classifyReply(
+        reply('Bitte senden Sie uns zunächst keine Ausweiskopie. Wir haben Ihre Anfrage erhalten und bearbeiten sie.'),
+      ).label,
+    ).toBe('acknowledged');
+    expect(
+      classifyReply(
+        reply('Wir konnten Ihre Identität bestätigen und haben Ihre personenbezogenen Daten unverzüglich gelöscht.'),
+      ).label,
+    ).toBe('deleted');
+    expect(
+      classifyReply(
+        reply(
+          'Wir haben Ihre Anfrage erhalten (Ticketnummer 9912). Bitte beachten Sie, dass wir ggf. bei begründeten Zweifeln Ihre Identität prüfen.',
+          { headers: { 'auto-submitted': 'auto-replied' } },
+        ),
+      ).label,
+    ).toBe('acknowledged');
+    // Partial deletion that still explicitly asks for an ID copy goes to operator review instead of closing.
+    const partial = classifyReply(
+      reply('We have deleted your marketing profile, please send a copy of your passport to erase billing records.'),
+    );
+    expect(partial.label).toBe('identity-required');
+    expect(partial.confidence).toBeLessThan(0.7);
+  });
+
+  it('treats delivery delay warnings as auto-reply and unmonitored mailboxes as bounce', () => {
+    expect(
+      classifyReply(
+        reply('Delivery is delayed; we will keep trying.', {
+          from: 'MAILER-DAEMON@mx.example',
+          subject: 'Delivery Status Notification (Delay)',
+        }),
+      ).label,
+    ).toBe('auto-reply');
+    expect(classifyReply(reply('This e-mail address is no longer monitored.')).label).toBe('bounce');
+  });
+
+  it('strips multi-line Gmail quotes, Exchange separators and re-wrapped copies of our letter', () => {
+    const sent =
+      'Antrag auf Löschung nach Art. 17 DSGVO · TB-ABCD-EFGH\n1. alle personenbezogenen Daten zu meiner Person unverzüglich zu löschen (Art. 17 DSGVO),\nEine Ausweiskopie ist zur Löschung nicht erforderlich, solange Sie die Daten zuordnen können.';
+    const gmailWrapped =
+      'Ok, wir schauen uns das an.\n\nOn Tue, 8 Dec 2026 at 10:00, Tarnblau <requests@tarnblau.example>\nwrote:\nEine Ausweiskopie ist zur Löschung nicht erforderlich.';
+    expect(stripQuoted(gmailWrapped, sent)).toBe('Ok, wir schauen uns das an.');
+    expect(classifyReply(reply(gmailWrapped), sent).label).toBe('unknown');
+
+    const exchange =
+      'Vielen Dank, Ihr Antrag ist eingegangen.\n\n________________________________\nVon: Tarnblau <requests@tarnblau.example>\nAn: Datenschutz <privacy@broker.example>\nBetreff: Antrag auf Löschung\n\nBitte senden Sie eine Ausweiskopie.';
+    expect(stripQuoted(exchange, sent)).toBe('Vielen Dank, Ihr Antrag ist eingegangen.');
+    expect(classifyReply(reply(exchange), sent).label).toBe('acknowledged');
+
+    // Re-wrapped 60-char lines without ">" prefix.
+    const rewrapped =
+      'Verstanden.\n1. alle personenbezogenen Daten zu meiner Person unverzüglich\nzu löschen (Art. 17 DSGVO),\nEine Ausweiskopie ist zur Löschung nicht erforderlich,\nsolange Sie die Daten zuordnen können.';
+    expect(classifyReply(reply(rewrapped), sent).label).toBe('unknown');
+  });
 });

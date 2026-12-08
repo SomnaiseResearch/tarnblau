@@ -23,6 +23,8 @@ interface Review {
     round: number;
     automation: string | null;
     formUrl: string | null;
+    reviewEvent?: string | null;
+    reviewReason?: string | null;
     lastEventAt: string;
   }>;
   unmatched: Array<{ id: string; senderDomain: string | null; receivedAt: string }>;
@@ -33,7 +35,7 @@ interface CaseDetail {
   replies: Array<{
     id: string;
     status: string;
-    classification: { label: string; confidence: number } | null;
+    classification: { label: string; confidence: number; rule?: string | null; method?: string } | null;
     subject: string | null;
     text: string | null;
     senderDomain: string | null;
@@ -76,7 +78,7 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
           <p className="text-xs text-muted-foreground">
             {reply.senderDomain} ·{' '}
             {reply.classification
-              ? `${reply.classification.label} (${reply.classification.confidence})`
+              ? `${reply.classification.label} (${reply.classification.confidence})${reply.classification.rule ? ` · ${reply.classification.rule}` : ''}`
               : 'unclassified'}
           </p>
           {reply.text ? (
@@ -222,7 +224,7 @@ export function Admin() {
                     <span className="min-w-0">
                       <span className="block font-medium">{item.brokerName}</span>
                       <span className="block text-xs break-words text-muted-foreground">
-                        {item.automation} {item.formUrl ? `· ${item.formUrl}` : ''}
+                        {[item.automation, item.reviewReason, item.formUrl].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <CaseBadge status={item.status} outcome={null} />

@@ -505,25 +505,47 @@ describe('cases that wait for the person', () => {
     };
     const form = await open('mail-a', ['request.sent', 'reply.form-required']);
     const original = await open('mail-b', ['request.sent', 'reply.authorization-original', 'reply.ignored']);
-    // A later reply that needs our team takes over from an earlier demand for the form.
+    // A later reply or delivery failure that needs our team takes over from an earlier demand for the form.
     const team = await open('mail-c', ['reply.form-required', 'reply.review']);
+    const failed = await open('mail-e', ['reply.form-required', 'request.failed']);
     const post = await open('post-only', ['case.created']);
     const identity = await open('mail-d', ['request.sent', 'reply.identity-requested', 'reply.identity-insisted']);
+    // A cancelled case that used to have an outcome must not inflate completed outcome totals.
+    await t.db.insert(cases).values({
+      id: uuidv7(),
+      userId,
+      brokerId: 'cancelled-old',
+      status: 'cancelled',
+      outcome: 'deleted',
+    });
     const list = (await client.call('GET', '/api/dashboard/cases')).body.cases as Array<{
       id: string;
       selfService: string;
     }>;
     const reason = (id: string) => list.find((item) => item.id === id)?.selfService;
-    expect([reason(form), reason(original), reason(team), reason(post), reason(identity)]).toEqual([
+    expect([reason(form), reason(original), reason(team), reason(failed), reason(post), reason(identity)]).toEqual([
       'form',
       'original',
+      null,
       null,
       'assisted',
       'identity',
     ]);
     const { totals } = (await client.call('GET', '/api/dashboard/summary')).body;
-    expect(totals).toMatchObject({ needsYou: 3, selfService: 1, handledByTeam: 1, brokers: 4 });
+    expect(totals).toMatchObject({ needsYou: 3, selfService: 1, handledByTeam: 2, brokers: 5, deleted: 0 });
     expect((await client.call('GET', `/api/dashboard/cases/${original}`)).body.case.selfService).toBe('original');
+
+    // The operator review queue puts email cases needing review ahead of assisted form/post routes.
+    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, userId));
+    const review = await client.call('GET', '/api/admin/review');
+    const reviewIds = (review.body.cases as Array<{ id: string }>).map((item) => item.id);
+    expect(reviewIds.indexOf(team)).toBeLessThan(reviewIds.indexOf(post));
+    expect(reviewIds.indexOf(failed)).toBeLessThan(reviewIds.indexOf(post));
+    expect(
+      (review.body.cases as Array<{ id: string; reviewEvent: string }>).find((item) => item.id === failed),
+    ).toMatchObject({
+      reviewEvent: 'request.failed',
+    });
   });
 });
 

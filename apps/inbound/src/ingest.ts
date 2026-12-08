@@ -1,4 +1,4 @@
-import { emailDomain, findReference, referenceTail, uuidv7 } from '@tarnblau/core';
+import { emailDomain, findReference, findReferences, referenceTail, uuidv7 } from '@tarnblau/core';
 import { type Db, enqueue, messages } from '@tarnblau/db';
 import { type InboundMail, replyTokenFrom } from '@tarnblau/mail';
 import { encryptContent, inboundHeaders, type Logger, QUEUES, SYSTEM_SUBJECT, type Vault } from '@tarnblau/platform';
@@ -27,13 +27,33 @@ type MessageRow = typeof messages.$inferSelect;
 /** Outbound states a delivery failure may still change; later ones (bounced, failed) stay as they are. */
 const UNSETTLED = ['queued', 'sending', 'sent', 'delivered'] as const;
 
+/** Matches an unambiguous request reference tail against our outbound request letters. */
+async function matchByReferenceTail(db: Db, tail: string): Promise<MessageRow | undefined> {
+  const letters = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.direction, 'outbound'),
+        eq(messages.kind, 'request'),
+        sql`right(${messages.requestId}::text, 10) = ${tail}`,
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(5);
+  // A reference names one request; two requests with the same tail would be ambiguous, so neither is taken.
+  return letters.length && letters.every((letter) => letter.requestId === letters[0]!.requestId)
+    ? letters[0]
+    : undefined;
+}
+
 /**
  * Stores a received mail and queues it for classification. Replies are matched through the per-message reply
  * address (unguessable token), failing that through In-Reply-To/References against our Message-IDs, and last through
- * the request reference in the subject (TB-XXXX-XXXX). As for every reply, the engine changes a case automatically
- * only for mail from the broker's own domains. A delivery
- * status notification about one of our messages is stored as a bounce of that message instead and never classified.
- * Unmatched mail is kept encrypted with the system key for a short time so an operator can look at it.
+ * the request reference (TB-XXXX-XXXX) in the subject or unambiguously in the body. As for every reply, the engine
+ * changes a case automatically only for mail from the broker's own domains (except harmless acknowledgments). A
+ * delivery status notification about one of our messages is stored as a bounce of that message instead and never
+ * classified. Unmatched mail is kept encrypted with the system key for a short time so an operator can look at it.
  */
 export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promise<IngestResult> {
   const { db, vault } = ctx;
@@ -45,7 +65,7 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
     if (duplicate) return { status: 'duplicate', messageId: duplicate.id };
   }
   let origin: MessageRow | undefined;
-  let via: 'report' | 'token' | 'thread' | 'reference' | 'none' = 'none';
+  let via: 'report' | 'token' | 'thread' | 'reference' | 'body-reference' | 'none' = 'none';
   const reported = mail.delivery?.originalMessageId;
   if (reported) {
     [origin] = await db
@@ -72,22 +92,17 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
   if (!origin) {
     const tail = referenceTail(findReference(mail.subject) ?? '');
     if (tail) {
-      const letters = await db
-        .select()
-        .from(messages)
-        .where(
-          and(
-            eq(messages.direction, 'outbound'),
-            eq(messages.kind, 'request'),
-            sql`right(${messages.requestId}::text, 10) = ${tail}`,
-          ),
-        )
-        .orderBy(desc(messages.createdAt))
-        .limit(5);
-      // A reference names one request; two requests with the same tail would be ambiguous, so neither is taken.
-      if (letters.length && letters.every((letter) => letter.requestId === letters[0]!.requestId)) {
-        origin = letters[0];
-        via = 'reference';
+      origin = await matchByReferenceTail(db, tail);
+      if (origin) via = 'reference';
+    }
+  }
+  if (!origin) {
+    const refs = findReferences(mail.text);
+    if (refs.length === 1) {
+      const tail = referenceTail(refs[0]!);
+      if (tail) {
+        origin = await matchByReferenceTail(db, tail);
+        if (origin) via = 'body-reference';
       }
     }
   }

@@ -1,5 +1,15 @@
 import { findReference, referenceTail, replyLabels } from '@tarnblau/core';
-import { brokerOverrides, cases, catalogChecks, enqueue, jobs, messages, profiles, requests } from '@tarnblau/db';
+import {
+  brokerOverrides,
+  caseEvents,
+  cases,
+  catalogChecks,
+  enqueue,
+  jobs,
+  messages,
+  profiles,
+  requests,
+} from '@tarnblau/db';
 import {
   AccountError,
   audit,
@@ -16,7 +26,7 @@ import {
   revokeAuthorization,
   revokeInvitation,
 } from '@tarnblau/platform';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, max, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, max, notInArray, or, sql } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
@@ -31,7 +41,12 @@ export const adminRoutes = new Hono<ApiEnv>()
   .use('*', requireSession(), requireRole('operator', 'admin'))
   .get('/review', async (c) => {
     const { db, brokerById } = c.get('deps');
-    const waiting = await db
+    const assistedIds = [...brokerById.values()]
+      .filter((broker) => broker.automation === 'assisted')
+      .map((broker) => broker.id);
+    // Email cases that need review (unclear replies, bounces, unexpected senders) come before assisted form/post
+    // routes so large numbers of assisted brokers never push real replies past the 200-case limit.
+    const primary = await db
       .select({
         id: cases.id,
         brokerId: cases.brokerId,
@@ -40,9 +55,54 @@ export const adminRoutes = new Hono<ApiEnv>()
         lastEventAt: cases.lastEventAt,
       })
       .from(cases)
-      .where(eq(cases.status, 'action-needed'))
+      .where(
+        assistedIds.length
+          ? and(eq(cases.status, 'action-needed'), notInArray(cases.brokerId, assistedIds))
+          : eq(cases.status, 'action-needed'),
+      )
       .orderBy(asc(cases.lastEventAt))
       .limit(200);
+    const remaining = 200 - primary.length;
+    const assisted =
+      remaining > 0 && assistedIds.length
+        ? await db
+            .select({
+              id: cases.id,
+              brokerId: cases.brokerId,
+              status: cases.status,
+              round: cases.round,
+              lastEventAt: cases.lastEventAt,
+            })
+            .from(cases)
+            .where(and(eq(cases.status, 'action-needed'), inArray(cases.brokerId, assistedIds)))
+            .orderBy(asc(cases.lastEventAt))
+            .limit(remaining)
+        : [];
+    const waiting = [...primary, ...assisted];
+    const waitingIds = waiting.map((row) => row.id);
+    const reviewEventTypes = [
+      'reply.review',
+      'reply.form-required',
+      'reply.authorization-original',
+      'reply.identity-insisted',
+      'reply.extension',
+      'request.bounced',
+      'request.failed',
+      'request.held',
+      'request.assisted',
+    ];
+    const latestEvents = waitingIds.length
+      ? await db
+          .selectDistinctOn([caseEvents.caseId], {
+            caseId: caseEvents.caseId,
+            type: caseEvents.type,
+            data: caseEvents.data,
+          })
+          .from(caseEvents)
+          .where(and(inArray(caseEvents.caseId, waitingIds), inArray(caseEvents.type, reviewEventTypes)))
+          .orderBy(caseEvents.caseId, desc(caseEvents.createdAt))
+      : [];
+    const eventByCase = new Map(latestEvents.map((event) => [event.caseId, event]));
     const unmatched = await db
       .select({ id: messages.id, senderDomain: messages.senderDomain, receivedAt: messages.receivedAt })
       .from(messages)
@@ -51,11 +111,16 @@ export const adminRoutes = new Hono<ApiEnv>()
     return c.json({
       cases: waiting.map((row) => {
         const broker = brokerById.get(row.brokerId);
+        const latest = eventByCase.get(row.id);
+        const reason =
+          latest?.data && typeof latest.data.reason === 'string' ? latest.data.reason : (latest?.type ?? null);
         return {
           ...row,
           brokerName: broker?.name ?? row.brokerId,
           automation: broker?.automation ?? null,
-          formUrl: broker?.removal.formUrl ?? null,
+          formUrl: broker?.removal?.formUrl ?? null,
+          reviewEvent: latest?.type ?? null,
+          reviewReason: reason,
         };
       }),
       unmatched,

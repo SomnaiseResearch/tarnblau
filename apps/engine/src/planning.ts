@@ -2,7 +2,7 @@ import { transferBasis } from '@tarnblau/catalog';
 import { addMonths, isCreditBureau, type PlannedRequest, planRequests, uuidv7 } from '@tarnblau/core';
 import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
 import { currentAuthorization, loadSubject, QUEUES } from '@tarnblau/platform';
-import { and, asc, eq, inArray, lte } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte, ne } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { latestRequest, recordEvent } from './state.ts';
 
@@ -116,7 +116,14 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
         const round = current.round + 1;
         await t
           .update(cases)
-          .set({ status: plan.channel === 'email' ? 'queued' : 'action-needed', outcome: null, round, updatedAt: now })
+          .set({
+            status: plan.channel === 'email' ? 'queued' : 'action-needed',
+            outcome: null,
+            round,
+            nextActionAt: null,
+            lastEventAt: now,
+            updatedAt: now,
+          })
           .where(eq(cases.id, current.id));
         await openRound(t, current.id, userId, round, plan, now);
         opened++;
@@ -134,10 +141,15 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
             inArray(cases.status, [...openStatuses]),
           ),
         );
+      const openRequestStatuses = ['draft', 'queued', 'sent', 'delivered', 'replied', 'overdue'] as const;
       for (const row of toCancel) {
         await t
+          .update(requests)
+          .set({ status: 'closed', closedAt: now })
+          .where(and(eq(requests.caseId, row.id), inArray(requests.status, [...openRequestStatuses])));
+        await t
           .update(cases)
-          .set({ status: 'cancelled', nextActionAt: null, updatedAt: now })
+          .set({ status: 'cancelled', nextActionAt: null, lastEventAt: now, updatedAt: now })
           .where(eq(cases.id, row.id));
         await recordEvent(t, { id: row.id, userId }, 'case.cancelled', { reason: stopped.get(row.brokerId)! }, now);
         cancelled++;
@@ -148,7 +160,14 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
       .select({ id: requests.id })
       .from(requests)
       .innerJoin(cases, eq(cases.id, requests.caseId))
-      .where(and(eq(cases.userId, userId), eq(requests.status, 'queued'), eq(requests.channel, 'email')));
+      .where(
+        and(
+          eq(cases.userId, userId),
+          ne(cases.status, 'cancelled'),
+          eq(requests.status, 'queued'),
+          eq(requests.channel, 'email'),
+        ),
+      );
     for (const { id } of waiting)
       await enqueue(t, QUEUES.composeRequest, { requestId: id }, { uniqueKey: `compose:${id}` });
     await t
@@ -194,6 +213,7 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
         outcome: null,
         round,
         nextActionAt: null,
+        lastEventAt: now,
         updatedAt: now,
       })
       .where(eq(cases.id, caseId));
