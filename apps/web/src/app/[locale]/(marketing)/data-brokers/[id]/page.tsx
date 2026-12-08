@@ -239,7 +239,7 @@ export default async function BrokerPage({ params }: Props) {
           </div>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl bg-ink-900 p-6 text-white shadow-xl shadow-ink-900/20">
+            <div className="rounded-2xl bg-ink-900 p-6 text-white shadow-xl shadow-ink-900/20 dark:border dark:border-border">
               <p className="eyebrow text-petal-300">{t('handleTitle', { brand: site.brand })}</p>
               <p className="mt-3 leading-relaxed text-white/80">{help}</p>
               {consentNote ? <p className="mt-3 text-sm leading-relaxed text-white/70">{consentNote}</p> : null}

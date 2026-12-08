@@ -132,7 +132,7 @@ export function Overview() {
       ) : null}
 
       <div className={rows}>
-        <section className="relative flex flex-col overflow-hidden rounded-2xl bg-ink-900 p-7 text-white xl:p-8">
+        <section className="relative flex flex-col overflow-hidden rounded-2xl bg-ink-900 p-7 text-white dark:border dark:border-border xl:p-8">
           <div className="pixel-grid absolute inset-0 opacity-60" aria-hidden="true" />
           <div className="relative flex flex-1 flex-col">
             <p className="eyebrow text-petal-300">{t('progressTitle')}</p>

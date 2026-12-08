@@ -10,7 +10,7 @@ export async function OpenSourceBand() {
   return (
     <section className="py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="relative grid items-center gap-10 overflow-hidden rounded-2xl border bg-gradient-to-br from-petal-50 via-white to-petal-100 p-8 md:grid-cols-[1.4fr_1fr] md:p-12">
+        <div className="relative grid items-center gap-10 overflow-hidden rounded-2xl border bg-gradient-to-br from-petal-50 via-card to-petal-100 p-8 md:grid-cols-[1.4fr_1fr] md:p-12">
           <div className="pixel-grid-light absolute inset-0" aria-hidden="true" />
           <div className="relative">
             <p className="eyebrow mb-3 text-primary">{t('openEyebrow')}</p>

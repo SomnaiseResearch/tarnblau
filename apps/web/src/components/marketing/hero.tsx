@@ -73,7 +73,7 @@ export async function Hero() {
               className="pixelated absolute left-[52%] top-[36%] w-[24%]"
             />
           </div>
-          <div className="absolute -bottom-8 -left-4 w-[78%] rounded-xl border border-white/15 bg-white/95 p-4 text-foreground shadow-xl shadow-black/30 sm:-left-10">
+          <div className="absolute -bottom-8 -left-4 w-[78%] rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl shadow-black/30 backdrop-blur-sm sm:-left-10">
             <div className="flex items-center justify-between">
               <p className="eyebrow text-muted-foreground">{t('previewLabel')}</p>
               <span className="eyebrow rounded bg-success-soft px-1.5 py-0.5 text-success">{p('deleted')}</span>
