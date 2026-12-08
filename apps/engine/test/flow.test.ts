@@ -584,6 +584,8 @@ describe('zero-touch automation', () => {
       value: { street: 'Hauptstr. 5', postalCode: '10115', city: 'Berlin', country: 'DE' },
     });
     await addIdentifier(t.db, t.vault, autoUser.id, 'DE', { kind: 'phone', value: '+49 151 99887766' });
+    // Alex allows the birth date for brokers that say it helps, but neither the address nor the phone number.
+    await setOptionalKinds(t.db, autoUser.id, ['birthDate']);
     await signAuthorization(t.db, t.vault, t.config, autoUser.id, { signedName: 'Alex Beispiel', locale: 'de' });
 
     const beforePlan = transport.sent.length;
@@ -619,7 +621,8 @@ describe('zero-touch automation', () => {
     expect(alphaCaseAfterSecond).toMatchObject({ status: 'action-needed' });
 
     // 2. Broker asks for postal address and date of birth (not sent initially under data minimisation): Tarnblau
-    // automatically supplies ONLY those requested details in-thread and keeps the case awaiting reply.
+    // automatically supplies in-thread ONLY the requested details Alex agreed to share (the birth date, not the
+    // address) and keeps the case awaiting reply.
     const betaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@beta.example');
     expect(betaIdx).toBeGreaterThanOrEqual(beforePlan);
     expect(transport.sent[betaIdx]!.text).not.toContain('Hauptstr. 5');
@@ -633,8 +636,9 @@ describe('zero-touch automation', () => {
     expect(transport.sent.length).toBe(beforeInfo + 1);
     const infoMail = transport.sent.at(-1)!;
     expect(infoMail.to).toEqual(['privacy@beta.example']);
-    expect(infoMail.text).toContain('Hauptstr. 5');
     expect(infoMail.text).toContain('1991-05-14');
+    // The address was requested, but Alex did not switch it on: it stays private.
+    expect(infoMail.text).not.toContain('Hauptstr. 5');
     // Phone was not requested and must not be disclosed.
     expect(infoMail.text).not.toContain('99887766');
     expect(infoMail.attachments?.[0]?.filename).toBe('authorisation.pdf');
@@ -645,7 +649,7 @@ describe('zero-touch automation', () => {
       .then((rows) => rows.filter((r) => r.brokerId === 'beta'));
     expect(betaCase).toMatchObject({ status: 'awaiting-reply' });
     const [betaReq] = await t.db.select().from(requests).where(eq(requests.caseId, betaCase!.id));
-    expect(betaReq!.identifierIds.length).toBe(2);
+    expect(betaReq!.identifierIds.length).toBe(1);
 
     // 3. Unmonitored-mailbox reply pointing to another address on the broker's own domain automatically redirects the
     // full request once (and subsequent replies from that new address resolve the case).

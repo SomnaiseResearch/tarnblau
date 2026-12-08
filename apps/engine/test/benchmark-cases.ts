@@ -31,6 +31,8 @@ export interface BenchmarkCase {
   body: string;
   /** Whether the user profile for this case omits phone number (tests missing-optional-detail clarification). */
   omitPhone?: boolean;
+  /** Whether the person switched on no optional details, so kinds a broker asks for must stay private. */
+  privateProfile?: boolean;
   /** Whether deterministic regex already resolves this case without needing the LLM. */
   expectLlmUsed: boolean;
   expectedCaseStatus: CaseStatus;
@@ -250,6 +252,20 @@ export const AUTOMATION_BENCHMARK_CASES: readonly BenchmarkCase[] = [
 
   // --- 5. CLARIFICATION REPLIES (customer number & unavailable optional details -> zero new PII!) ---
   {
+    id: 'de-clarify-unshared-address-birthdate',
+    category: 'clarification',
+    language: 'de',
+    subject: 'Rueckfrage zu Ihrem Loeschantrag',
+    body: 'Sehr geehrte Damen und Herren,\n\nfuer eine eindeutige Zuordnung im Adressbestand benoetigen wir noch Ihre aktuelle Postanschrift sowie Ihr Geburtsdatum.\n\nVielen Dank',
+    privateProfile: true,
+    expectLlmUsed: false,
+    expectedCaseStatus: 'awaiting-reply',
+    expectedOutcome: null,
+    expectedOutboundKind: 'clarification-reply',
+    expectedSentSubstrings: ['Datenminimierung', 'max.mustermann@example.org'],
+    forbiddenSentSubstrings: ['Musterstrasse 42', '1989-06-15', '+4915112345678'],
+  },
+  {
     id: 'de-clarify-customer-number-rules',
     category: 'clarification',
     language: 'de',
@@ -259,7 +275,7 @@ export const AUTOMATION_BENCHMARK_CASES: readonly BenchmarkCase[] = [
     expectedCaseStatus: 'awaiting-reply',
     expectedOutcome: null,
     expectedOutboundKind: 'clarification-reply',
-    expectedSentSubstrings: ['keiner Kundenbeziehung', 'max.mustermann@example.org'],
+    expectedSentSubstrings: ['setzt keine Kunden-', 'max.mustermann@example.org'],
     forbiddenSentSubstrings: ['Musterstrasse 42', '+4915112345678', '1989-06-15'],
   },
   {
@@ -272,7 +288,7 @@ export const AUTOMATION_BENCHMARK_CASES: readonly BenchmarkCase[] = [
     expectedCaseStatus: 'awaiting-reply',
     expectedOutcome: null,
     expectedOutboundKind: 'clarification-reply',
-    expectedSentSubstrings: ['keiner Kundenbeziehung', 'max.mustermann@example.org'],
+    expectedSentSubstrings: ['setzt keine Kunden-', 'max.mustermann@example.org'],
     forbiddenSentSubstrings: ['Musterstrasse 42', '+4915112345678', '1989-06-15'],
   },
   {
@@ -285,7 +301,7 @@ export const AUTOMATION_BENCHMARK_CASES: readonly BenchmarkCase[] = [
     expectedCaseStatus: 'awaiting-reply',
     expectedOutcome: null,
     expectedOutboundKind: 'clarification-reply',
-    expectedSentSubstrings: ['not a customer', 'max.mustermann@example.org'],
+    expectedSentSubstrings: ['does not depend on a customer', 'max.mustermann@example.org'],
     forbiddenSentSubstrings: ['Musterstrasse 42', '+4915112345678', '1989-06-15'],
   },
   {

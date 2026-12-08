@@ -77,7 +77,7 @@ Please process my request of {date} and confirm completion in writing, keeping t
 
 Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
 
-I am not a customer of your organisation and do not hold a customer, contract, order or account number. In line with data minimisation (Articles 5(1)(c) and 11(2) UK GDPR), I cannot provide additional optional details beyond those already submitted for this request:
+My request does not depend on a customer, contract, order or account number. In line with data minimisation (Article 5(1)(c) UK GDPR), I am not providing optional details beyond those already submitted for this request:
 
 {identifiers}
 
@@ -242,7 +242,7 @@ Please use these details only to handle this request and confirm completion in w
 
 Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
 
-I am not a customer of your organisation and do not hold a customer, contract or account number, and I cannot provide additional optional details beyond those already submitted for this request:
+My request does not depend on a customer, contract or account number, and I am not providing optional details beyond those already submitted for this request:
 
 {identifiers}
 
@@ -328,7 +328,7 @@ Bitte verwenden Sie diese Angaben ausschliesslich zur Bearbeitung dieses Begehre
 
 Vielen Dank für Ihre Rückmeldung auf mein über {brand} übermitteltes Begehren. Meine unterzeichnete Bestätigung liegt erneut bei.
 
-Ich stehe in keiner Kundenbeziehung zu Ihrem Unternehmen und verfüge daher über keine Kunden-, Vertrags- oder Kontonummer. Im Sinne der Verhältnismässigkeit (Art. 6 DSG) kann ich darüber hinaus keine zusätzlichen freiwilligen Angaben übermitteln. Bitte prüfen Sie Ihren gesamten Datenbestand anhand der bereits mitgeteilten Angaben:
+Mein Begehren setzt keine Kunden-, Vertrags- oder Kontonummer voraus. Im Sinne der Verhältnismässigkeit (Art. 6 DSG) übermittle ich keine zusätzlichen freiwilligen Angaben. Bitte prüfen Sie Ihren gesamten Datenbestand anhand der bereits mitgeteilten Angaben:
 
 {identifiers}
 
@@ -406,7 +406,7 @@ Je vous prie de traiter ma demande du {date} et de me confirmer son exécution p
 
 Je vous remercie de votre réponse à ma demande transmise par l'intermédiaire de {brand}. Ma confirmation signée est de nouveau jointe.
 
-Je n'entretiens aucune relation commerciale avec votre organisation et ne dispose d'aucun numéro de client, de contrat ou de compte. Conformément au principe de proportionnalité (art. 6 LPD), je ne peux pas fournir d'informations facultatives supplémentaires au-delà de celles déjà transmises :
+Ma demande ne suppose aucun numéro de client, de contrat ou de compte. Conformément au principe de proportionnalité (art. 6 LPD), je ne transmets pas d'informations facultatives supplémentaires au-delà de celles déjà fournies :
 
 {identifiers}
 
@@ -484,7 +484,7 @@ Vi prego di evadere la mia richiesta del {date} e di confermarmi per iscritto l'
 
 grazie per la risposta alla mia richiesta trasmessa tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
 
-Non ho alcun rapporto contrattuale con la vostra organizzazione e non dispongo di alcun codice cliente, numero di contratto o account. In conformità al principio di proporzionalità (art. 6 LPD), non posso fornire ulteriori dati facoltativi oltre a quelli già comunicati:
+La mia richiesta non presuppone alcun codice cliente, numero di contratto o account. In conformità al principio di proporzionalità (art. 6 LPD), non fornisco ulteriori dati facoltativi oltre a quelli già comunicati:
 
 {identifiers}
 
@@ -561,7 +561,7 @@ Please process my request of {date} and confirm completion in writing, keeping t
 
 Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
 
-I am not a customer of your organisation and do not hold a customer, contract or account number. In line with proportionality (Art. 6 FADP), I cannot provide additional optional details beyond those already submitted for this request:
+My request does not depend on a customer, contract or account number. In line with proportionality (Art. 6 FADP), I am not providing optional details beyond those already submitted for this request:
 
 {identifiers}
 

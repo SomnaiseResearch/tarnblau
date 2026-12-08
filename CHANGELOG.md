@@ -65,6 +65,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- When a broker asks for further details, the autopilot sends only kinds the broker documents as needed or the person
+  switched on during setup, as the privacy notice says; for any other kind the broker gets the clarification letter,
+  which discloses nothing new. That letter no longer states in the person's name that they are not a customer of the
+  broker, a fact nobody confirmed and the authorization rules out, and it no longer cites Art. 11(2) GDPR.
 - Reply classification and quote stripping are much more accurate across real-world broker e-mails: multi-line Gmail
   quotes, Exchange separators and re-wrapped lines of our own letter are stripped; standard legal retention caveats
   attached to deletion confirmations no longer trigger false refusals; negated or completed identity mentions and
