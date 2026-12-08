@@ -209,6 +209,12 @@ describe('classifyReply', () => {
       ).label,
     ).toBe('auto-reply');
     expect(classifyReply(reply('This e-mail address is no longer monitored.')).label).toBe('bounce');
+    expect(
+      classifyReply(reply('Herr Schmidt hat das Unternehmen verlassen. Bitte wenden Sie sich an dpo@broker.example.')),
+    ).toMatchObject({ label: 'bounce', rule: expect.stringMatching(/^unmonitored#/) });
+    expect(
+      classifyReply(reply('Jane Doe is no longer with the company. Please contact privacy@broker.example.')),
+    ).toMatchObject({ label: 'bounce', rule: expect.stringMatching(/^unmonitored#/) });
   });
 
   it('strips multi-line Gmail quotes, Exchange separators and re-wrapped copies of our letter', () => {

@@ -212,6 +212,13 @@ const rules: Rules = {
     /\b(diese\s+e-?mail[\s-]?adresse|dieses\s+postfach)\s+(wird|ist)\s+nicht\s+(mehr\s+)?(überwacht|gelesen|bearbeitet|genutzt|aktiv)\b/,
     /\b(cette\s+adresse|cette\s+boîte)\s+n'est\s+(plus|pas)\s+(surveillée|consultée|utilisée)\b/,
     /\b(esta\s+dirección|este\s+buzón)\s+(ya\s+)?no\s+(se\s+supervisa|está\s+activ[oa])\b/,
+    /\b(no\s+longer\s+(with|employed\s+(by|at)|works?\s+(at|for))|has\s+left\s+(the\s+)?company|left\s+the\s+company)\b/,
+    /\b(nicht\s+mehr\s+(für|bei|im)\s+[^.!?\n]{0,35}(tätig|beschäftigt|angestellt)|hat\s+(das|unser)\s+unternehmen\s+verlassen|ist\s+aus\s+(dem|unserem)\s+unternehmen\s+ausgeschieden)\b/,
+    /\b(ne\s+(travaille|fait)\s+plus\s+(chez|partie\s+de)|a\s+quitté\s+l'entreprise)\b/,
+    /\b(ya\s+no\s+trabaja\s+(en|para)|ha\s+dejado\s+la\s+empresa)\b/,
+    /\b(non\s+lavora\s+più\s+(presso|per)|ha\s+lasciato\s+l'azienda)\b/,
+    /\b(niet\s+meer\s+werkzaam\s+(bij|voor)|heeft\s+het\s+bedrijf\s+verlaten)\b/,
+    /\b(nie\s+pracuje\s+już\s+w|opuścił\s+firmę)\b/,
   ],
 };
 

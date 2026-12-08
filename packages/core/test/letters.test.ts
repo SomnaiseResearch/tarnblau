@@ -202,6 +202,11 @@ describe('composeLetter', () => {
       expect(findReference(`AW: Löschantrag · ${reference.toLowerCase()} (Ticket 123)`)).toBe(reference);
     }
     expect(referenceTail('TB-0000-1111')).toBeNull();
+    // Ticket systems sometimes replace hyphens with spaces/underscores, wrap across lines, or strip hyphens.
+    expect(findReference('Ticket TB 7K3Q 9XPA')).toBe('TB-7K3Q-9XPA');
+    expect(findReference('Ref: TB_7K3Q_9XPA')).toBe('TB-7K3Q-9XPA');
+    expect(findReference('Ref: TB-7K3Q-\n9XPA')).toBe('TB-7K3Q-9XPA');
+    expect(findReference('Ref: TB7K3Q9XPA')).toBe('TB-7K3Q-9XPA');
     // Only the TB prefix is a reference; similar codes of other senders are not.
     expect(findReference('Re: Antrag · XY-7K3Q-9XPA')).toBeNull();
     expect(referenceTail('VM-7K3Q-9XPA')).toBeNull();

@@ -17,7 +17,7 @@ import {
 } from '@tarnblau/core';
 import { brokerOverrides, caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
 import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
-import { and, asc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { applyTransition, brokerDomains, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
 
@@ -45,6 +45,29 @@ async function intervalOf(db: Db, userId: string): Promise<number> {
     .from(profiles)
     .where(eq(profiles.userId, userId));
   return profile?.intervalMonths ?? 3;
+}
+
+const WAITING_EVENT_TYPES = [
+  'reply.confirmation-link',
+  'reply.form-required',
+  'reply.authorization-original',
+  'reply.identity-insisted',
+  'reply.review',
+  'reply.extension',
+  'request.bounced',
+  'request.failed',
+  'request.held',
+  'request.assisted',
+] as const;
+
+async function latestWaitingEvent(db: Db, caseId: string): Promise<string | null> {
+  const [latest] = await db
+    .select({ type: caseEvents.type })
+    .from(caseEvents)
+    .where(and(eq(caseEvents.caseId, caseId), inArray(caseEvents.type, [...WAITING_EVENT_TYPES])))
+    .orderBy(desc(caseEvents.createdAt))
+    .limit(1);
+  return latest?.type ?? null;
 }
 
 const BOUNCE_WINDOW_MS = 30 * 86_400_000;
@@ -357,10 +380,15 @@ export async function classifyInbound(
       }
     }
   }
+  const waitingEvent =
+    loaded.case.status === 'action-needed' && !override && !authProblem
+      ? await latestWaitingEvent(db, loaded.case.id)
+      : null;
   const transition = onReply(snapshot(loaded, { formRepliesSent }), classification, now, {
     intervalMonths: await intervalOf(db, loaded.case.userId),
     fromOperator: Boolean(override),
     reviewReason,
+    waitingEvent,
   });
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
