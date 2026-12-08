@@ -1,6 +1,6 @@
 import type { Broker } from '@tarnblau/catalog';
-import type { ModelPrediction, VerifierDecision } from '@tarnblau/core';
-import { brokerTemplateCache, cases, claim, complete, messages, users } from '@tarnblau/db';
+import { type ModelPrediction, uuidv7, type VerifierDecision } from '@tarnblau/core';
+import { brokerTemplateCache, caseEvents, cases, claim, complete, messages, users } from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { addIdentifier, createUser, memoryLogger, QUEUES, saveProfile, signAuthorization } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
@@ -398,5 +398,71 @@ describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
     expect(contested.row.outcome).toBeNull();
     expect(contested.reply.status).toBe('review');
     expect(contested.reply.classification).toMatchObject({ label: 'deleted', method: 'rules' });
+  });
+});
+
+describe('reprocessing a reply that held its case in review', () => {
+  it('hands the case back to waiting when the reply now reads as an auto-reply, even after a DMARC failure', async () => {
+    const engine: EngineContext = {
+      db: t.db,
+      vault: t.vault,
+      config: { ...t.config, TB_LLM_MODE: 'off' },
+      logger: memoryLogger(),
+      catalog,
+      brokerById: new Map(catalog.map((b) => [b.id, b])),
+      now: () => clock,
+    };
+    const user = await setupUser('resume@example.org', 'Rita', 'Wieder');
+    const before = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+    await drain(engine);
+    const letter = transport.sent.slice(before).find((m) => m.to[0] === 'privacy@alpha.example')!;
+    const raw = [
+      'From: privacy@alpha.example',
+      `To: ${letter.replyTo}`,
+      `Subject: Automatische Antwort: ${letter.subject}`,
+      'Message-ID: <auto-resume@alpha.example>',
+      `In-Reply-To: ${letter.messageId}`,
+      'Auto-Submitted: auto-replied',
+      'Authentication-Results: mx.test; dmarc=fail',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'Vielen Dank für Ihre Nachricht. Dies ist eine automatische Antwort.',
+    ].join('\r\n');
+    await ingestMail(inbound, await parseRawMail(raw));
+    await drain(engine);
+    const [row] = await t.db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.userId, user.id), eq(cases.brokerId, 'alpha')));
+    const [reply] = await t.db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.caseId, row!.id), eq(messages.direction, 'inbound')));
+
+    // The state of a reply read before an auto-reply rule existed: held for review, its case waiting on that review.
+    await t.db.update(cases).set({ status: 'action-needed' }).where(eq(cases.id, row!.id));
+    await t.db
+      .update(messages)
+      .set({
+        status: 'review',
+        classification: { label: 'acknowledged', confidence: 0.5, rule: 'acknowledged#4', method: 'rules' },
+      })
+      .where(eq(messages.id, reply!.id));
+    await t.db.insert(caseEvents).values({
+      id: uuidv7(clock.getTime()),
+      caseId: row!.id,
+      userId: user.id,
+      type: 'reply.review',
+      data: { label: 'acknowledged', confidence: 0.5 },
+      createdAt: clock,
+    });
+
+    await classifyInbound(engine, reply!.id, undefined, { reprocess: true });
+
+    const [after] = await t.db.select().from(cases).where(eq(cases.id, row!.id));
+    expect(after!.status).toBe('awaiting-reply');
+    const [replyAfter] = await t.db.select().from(messages).where(eq(messages.id, reply!.id));
+    expect(replyAfter!.classification).toMatchObject({ label: 'auto-reply' });
   });
 });
