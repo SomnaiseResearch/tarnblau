@@ -129,29 +129,29 @@ export function detectReplyLanguage(text: string): DetectedLanguage {
   };
   const markers: Record<Exclude<DetectedLanguage, 'other'>, RegExp[]> = {
     de: [
-      /\b(sehr|geehrte[rn]?|ihre[nrs]?|daten|löschung|antrag|anfrage|vielen|dank|freundlichen|grüßen|wir|haben|wurde[n]?|nicht|bitte|dsgvo)\b/g,
+      /\b(sehr|geehrte[rn]?|guten|tag|hallo|frau|herr|ihr[esmn]?|ihre[nrs]?|ihnen|sie|daten|löschung|antrag|anfrage|vielen|dank|freundlichen|grüßen|wir|haben|wurde[n]?|worden|werden|nicht|bitte|dsgvo|und|aus|unser[emns]?|ist|sind|für|mit|über|nach|bestand|profil|vorgang)\b/g,
       /[äöüß]/g,
     ],
     en: [
-      /\b(dear|your|data|request|erasure|deletion|thank|please|regards|sincerely|we|have|been|not|gdpr|privacy|confirm)\b/g,
+      /\b(dear|hello|your|data|request|erasure|deletion|thank|please|regards|sincerely|we|have|been|not|gdpr|privacy|confirm|and|from|our|with|for|the|this|that|your|account|profile)\b/g,
     ],
     fr: [
-      /\b(bonjour|madame|monsieur|vos|données|suppression|demande|merci|cordialement|nous|avons|été|veuillez|rgpd|confidentialité)\b/g,
+      /\b(bonjour|madame|monsieur|vos|votre|données|suppression|demande|merci|cordialement|nous|avons|été|veuillez|rgpd|confidentialité|dans|nos|notre|pour|avec|plus|fichiers)\b/g,
       /[éèêëàâçùûôî]/g,
     ],
     es: [
-      /\b(estimad[oa]|hola|sus|datos|supresión|eliminación|solicitud|gracias|atentamente|hemos|sido|por\s+favor|rgpd|privacidad)\b/g,
+      /\b(estimad[oa]|hola|sus|datos|supresión|eliminación|solicitud|gracias|atentamente|hemos|sido|por\s+favor|rgpd|privacidad|nuestra|nuestro|para|con|los|las)\b/g,
       /[ñáéíóú¿¡]/g,
     ],
     it: [
-      /\b(gentile|salve|suoi|dati|cancellazione|richiesta|grazie|cordiali|saluti|abbiamo|stato|per\s+favore|riservatezza)\b/g,
+      /\b(gentile|salve|suoi|dati|cancellazione|richiesta|grazie|cordiali|saluti|abbiamo|stato|per\s+favore|riservatezza|nostro|nostra|degli|delle|con)\b/g,
       /[àèéìòù]/g,
     ],
     nl: [
-      /\b(geachte|beste|uw|gegevens|verwijdering|verzoek|bedankt|vriendelijke|groet|wij|hebben|zijn|niet|alstublieft|avg)\b/g,
+      /\b(geachte|beste|uw|gegevens|verwijdering|verzoek|bedankt|vriendelijke|groet|wij|hebben|zijn|niet|alstublieft|avg|onze|voor|met|het|een)\b/g,
     ],
     pl: [
-      /\b(szanown[ya]|witam|państwa|dane|danych|usunięcie|wniosek|dziękujemy|pozdrawiam|zostały|prosimy|rodo)\b/g,
+      /\b(szanown[ya]|witam|państwa|dane|danych|usunięcie|wniosek|dziękujemy|pozdrawiam|zostały|prosimy|rodo|naszej|naszego|oraz|jest|nie)\b/g,
       /[ąćęłńóśźż]/g,
     ],
   };

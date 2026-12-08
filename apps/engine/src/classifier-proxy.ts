@@ -104,7 +104,7 @@ export async function classifyViaOpenAiEndpoint(
   const url = `${options.endpoint}/chat/completions`;
   const userContent = `Broker domain: ${input.brokerDomain}\n\nRedacted broker reply:\n${input.text}`;
 
-  const send = async (responseFormat: Record<string, unknown>) =>
+  const send = async (payloadOptions: { responseFormat: Record<string, unknown>; includeReasoningEffort: boolean }) =>
     options.fetchFn(url, {
       method: 'POST',
       headers: {
@@ -114,9 +114,10 @@ export async function classifyViaOpenAiEndpoint(
       body: JSON.stringify({
         model,
         temperature: 0,
-        max_tokens: 220,
+        max_tokens: 600,
+        ...(payloadOptions.includeReasoningEffort ? { reasoning_effort: 'none' } : {}),
         store: false,
-        response_format: responseFormat,
+        response_format: payloadOptions.responseFormat,
         messages: [
           { role: 'system', content: CLASSIFIER_SYSTEM_PROMPT },
           { role: 'user', content: userContent },
@@ -125,11 +126,17 @@ export async function classifyViaOpenAiEndpoint(
       signal: AbortSignal.timeout(options.timeoutMs),
     });
 
-  let response = await send({ type: 'json_schema', json_schema: CLASSIFIER_JSON_SCHEMA });
+  let responseFormat: Record<string, unknown> = { type: 'json_schema', json_schema: CLASSIFIER_JSON_SCHEMA };
+  let includeReasoningEffort = true;
+  let response = await send({ responseFormat, includeReasoningEffort });
   if (response.status === 400) {
     const errText = await response.text().catch(() => '');
-    if (/response_format|json_schema/i.test(errText)) {
-      response = await send({ type: 'json_object' });
+    const dropReasoning = /reasoning_effort/i.test(errText);
+    const dropSchema = /response_format|json_schema/i.test(errText);
+    if (dropReasoning || dropSchema) {
+      if (dropReasoning) includeReasoningEffort = false;
+      if (dropSchema) responseFormat = { type: 'json_object' };
+      response = await send({ responseFormat, includeReasoningEffort });
     } else {
       throw new Error(`upstream-http-400`);
     }

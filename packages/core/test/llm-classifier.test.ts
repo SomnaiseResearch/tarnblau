@@ -133,6 +133,34 @@ describe('LLM classifier guardrails and routing', () => {
     expect(noLink.verified).toBe(false);
     expect(noLink.reason).toBe('missing-https-link');
 
+    const placeholderOnlyQuote = verifyModelPrediction(
+      {
+        label: 'deleted',
+        requestedDetails: [],
+        confidence: 0.96,
+        evidenceQuote: '[PERSON_NAME] [REF] [USER_EMAIL]',
+        model: 'Aleph-Alpha/Kolibri-1',
+      },
+      { text: 'Hello [PERSON_NAME] [REF] [USER_EMAIL] done.', hasHttpsLink: false },
+      'full',
+    );
+    expect(placeholderOnlyQuote.verified).toBe(false);
+    expect(placeholderOnlyQuote.reason).toBe('unverified-evidence-quote');
+
+    const conflicting = verifyModelPrediction(
+      {
+        label: 'deleted',
+        requestedDetails: ['address'],
+        confidence: 0.95,
+        evidenceQuote: 'we removed your entry after checking',
+        model: 'Aleph-Alpha/Kolibri-1',
+      },
+      { text: 'Hello, we removed your entry after checking your account.', hasHttpsLink: false },
+      'full',
+    );
+    expect(conflicting.verified).toBe(false);
+    expect(conflicting.reason).toBe('conflicting-model-output');
+
     expect(
       parseModelPrediction(
         {

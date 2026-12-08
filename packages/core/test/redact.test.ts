@@ -103,6 +103,11 @@ describe('deterministic PII redaction', () => {
 
   it('detects languages cleanly for Kolibri-1 vs. multilingual routing', () => {
     expect(detectReplyLanguage('Sehr geehrte Damen und Herren, Ihre Daten wurden gelöscht.')).toBe('de');
+    expect(
+      detectReplyLanguage(
+        'Guten Tag Frau [PERSON_NAME], Ihr Profil im gewerblichen Vertriebsverzeichnis ist nun vollständig bereinigt und aus unserem aktiven Bestand genommen worden.',
+      ),
+    ).toBe('de');
     expect(detectReplyLanguage('Dear [PERSON_NAME], thank you for your erasure request under GDPR.')).toBe('en');
     expect(detectReplyLanguage('Bonjour, nous avons bien procédé à la suppression de vos données personnelles.')).toBe(
       'fr',
