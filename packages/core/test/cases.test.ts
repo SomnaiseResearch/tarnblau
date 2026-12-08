@@ -120,15 +120,19 @@ describe('onReply', () => {
     ]);
   });
 
-  it('hands a demand for an original authorisation to the person', () => {
-    const t = onReply(base, { label: 'authorization-original', confidence: 0.75, rule: 'x' }, now, {
-      intervalMonths: 3,
-    });
-    expect(t.case.status).toBe('action-needed');
-    expect(t.actions).toEqual([
-      { type: 'review', reason: 'authorization-original' },
-      { type: 'notify', event: 'action-needed' },
-    ]);
+  it('hands a demand for an original authorisation or a confirmation link to the person', () => {
+    for (const [label, reason, eventType] of [
+      ['authorization-original', 'authorization-original', 'reply.authorization-original'],
+      ['confirmation-link', 'confirmation-link', 'reply.confirmation-link'],
+    ] as const) {
+      const t = onReply(base, { label, confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+      expect(t.case.status).toBe('action-needed');
+      expect(t.event.type).toBe(eventType);
+      expect(t.actions).toEqual([
+        { type: 'review', reason },
+        { type: 'notify', event: 'action-needed' },
+      ]);
+    }
     // No reminder while the person decides.
     expect(onDeadline({ ...base, case: { ...base.case, status: 'action-needed' } }, now, { intervalMonths: 3 })).toBe(
       null,

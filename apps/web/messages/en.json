@@ -556,6 +556,8 @@
     "selfServiceOriginalText": "The broker accepts our authorisation only on paper, signed by you. We cannot provide that yet. You can file the request yourself, because you need no authorisation to act for yourself: by e-mail, through the form or by post to the address below.",
     "selfServiceIdentityTitle": "This broker wants to know more about your identity",
     "selfServiceIdentityText": "After our standard answer, the broker asked for more details about your identity. What it wants is in its reply in the history below. You decide whether to give it; then answer the broker directly by e-mail and quote the reference from the subject.",
+    "selfServiceConfirmationTitle": "This broker sent a confirmation link",
+    "selfServiceConfirmationText": "The broker asks to confirm the request through a link in its reply. For security reasons, we never open external links automatically. Open the broker's reply in the history below and click the confirmation link there if it looks genuine.",
     "selfServiceEmail": "E-mail the broker",
     "statSelfService": "Form or post only",
     "selfServiceCount": "{count, plural, one {# broker accepts} other {# brokers accept}} only a form or a letter, which you can send yourself.",
@@ -614,6 +616,12 @@
     "case_cancelled": "Excluded",
     "request_submitted_by_team": "Our team filed the request",
     "request_retried": "Request sent again",
+    "reply_form_pushback": "Broker asked for its form, we replied citing Article 12(2) GDPR",
+    "request_form_pushback": "Reply on form requirement sent",
+    "reply_info_provided": "Broker asked for additional details, we sent them automatically",
+    "request_info_reply": "Additional details sent",
+    "request_redirected": "Request automatically redirected to the broker's new privacy address",
+    "reply_confirmation_link": "Broker sent a confirmation link",
     "reply_extension": "Broker extended the deadline"
   },
   "onboarding": {

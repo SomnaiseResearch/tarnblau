@@ -85,6 +85,7 @@ export const adminRoutes = new Hono<ApiEnv>()
       'reply.form-required',
       'reply.authorization-original',
       'reply.identity-insisted',
+      'reply.confirmation-link',
       'reply.extension',
       'request.bounced',
       'request.failed',

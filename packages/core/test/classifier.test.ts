@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyReply, type ReplyLabel, requestedDetails, stripQuoted } from '../src/index.ts';
+import { classifyReply, extractRedirectEmail, type ReplyLabel, requestedDetails, stripQuoted } from '../src/index.ts';
 
 const reply = (
   text: string,
@@ -256,5 +256,92 @@ describe('classifyReply', () => {
     expect(
       requestedDetails(reply('Bitte senden Sie uns eine Ausweiskopie mit Ihrer Anschrift und Ihrem Geburtsdatum.')),
     ).toEqual([]);
+  });
+
+  it('detects confirmation-link replies only when an https link is present and no deletion is complete', () => {
+    expect(
+      classifyReply(
+        reply(
+          'We received your request. Please click the confirmation link below to confirm your request:\nhttps://broker.example/confirm?token=abc',
+        ),
+      ),
+    ).toMatchObject({ label: 'confirmation-link', confidence: 0.8 });
+    expect(
+      classifyReply(
+        reply(
+          'Bitte klicken Sie auf den Bestätigungslink, um Ihren Antrag zu bestätigen: https://broker.example/verify/123',
+        ),
+      ),
+    ).toMatchObject({ label: 'confirmation-link', confidence: 0.8 });
+    // Verification link mentioning identity without demanding an ID copy routes to confirmation-link, not Art. 12(6).
+    expect(
+      classifyReply(
+        reply(
+          'To verify your identity and confirm your deletion request, click this verification link: https://privacy.broker.example/v/1',
+        ),
+      ).label,
+    ).toBe('confirmation-link');
+    // Without an https URL, a mention of a confirmation link must not trigger confirmation-link.
+    expect(classifyReply(reply('We sent a confirmation link to your e-mail address.')).label).toBe('unknown');
+    // A completed deletion with a survey/privacy link stays deleted.
+    expect(
+      classifyReply(
+        reply('Your data has been deleted. Follow this link to confirm your feedback: https://broker.example/survey'),
+      ).label,
+    ).toBe('deleted');
+  });
+
+  it('extracts an unambiguous same-domain redirect address and rejects external or ambiguous addresses', () => {
+    const allowed = ['broker.example'];
+    expect(
+      extractRedirectEmail(
+        reply('This e-mail address is no longer monitored. Please send your privacy request to dpo@broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBe('dpo@broker.example');
+    expect(
+      extractRedirectEmail(
+        reply('Dieses Postfach wird nicht mehr bearbeitet. Bitte wenden Sie sich an datenschutz@mail.broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBe('datenschutz@mail.broker.example');
+    // External domains must never be auto-redirected to.
+    expect(
+      extractRedirectEmail(
+        reply('This address is not monitored. Please send your request to dpo@other-company.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
+    // No-reply, already-tried, further-questions footers, and multiple ambiguous addresses return null.
+    expect(
+      extractRedirectEmail(
+        reply('Please write to noreply@broker.example instead.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
+    expect(
+      extractRedirectEmail(
+        reply('For further questions please contact info@broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
+    expect(
+      extractRedirectEmail(
+        reply('Please contact dpo@broker.example or legal@broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
   });
 });

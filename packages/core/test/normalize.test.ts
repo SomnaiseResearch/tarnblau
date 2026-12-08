@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addressKey,
+  knownHostDomains,
   normalizeAdvertisingId,
   normalizeEmail,
   normalizePhone,
@@ -62,5 +63,13 @@ describe('senderMatchesDomains', () => {
   it('compares internationalised domains in their ASCII form', () => {
     expect(senderMatchesDomains('info@bücher.example', ['xn--bcher-kva.example'])).toBe(true);
     expect(senderMatchesDomains('info@xn--bcher-kva.example', ['bücher.example'])).toBe(true);
+  });
+
+  it('expands common web/country host prefixes without stripping down to public suffixes', () => {
+    expect(knownHostDomains('de.broker.example')).toEqual(['de.broker.example', 'broker.example']);
+    expect(knownHostDomains('privacy.broker.example')).toEqual(['privacy.broker.example', 'broker.example']);
+    expect(knownHostDomains('www.broker.co.uk')).toEqual(['www.broker.co.uk', 'broker.co.uk']);
+    expect(knownHostDomains('uk.co.uk')).toEqual(['uk.co.uk']);
+    expect(knownHostDomains('broker.example')).toEqual(['broker.example']);
   });
 });

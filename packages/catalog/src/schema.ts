@@ -22,11 +22,17 @@ const localizedNote = z.strictObject({ en: note, de: note });
 const mailbox = z.email({
   pattern: /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/,
 });
+const hostname = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/);
 const isoDate = z.iso.date();
 
 export const sourceFields = [
   'exists',
   'email',
+  'replyDomains',
   'formUrl',
   'postal',
   'identifiers',
@@ -54,6 +60,8 @@ export const automationModes = ['email', 'assisted', 'unsupported'] as const;
 export const removalSchema = z.strictObject({
   email: mailbox.nullable(),
   emailLanguages: z.array(z.string().regex(/^[a-z]{2}$/)).default([]),
+  /** Additional domains from which genuine replies may arrive (for example a group parent or privacy subsidiary). */
+  replyDomains: z.array(hostname).max(5).default([]),
   formUrl: https.nullable(),
   postal: text.nullable(),
   identifiers: z.array(z.enum(identifierKinds)),
@@ -99,7 +107,7 @@ export const brokerSchema = z
       issue('sources', 'no source backs the form URL');
     }
     if (broker.status === 'defunct' && !supported.has('defunct')) issue('sources', 'no source backs "defunct"');
-    for (const list of ['identifiers', 'optionalIdentifiers'] as const) {
+    for (const list of ['identifiers', 'optionalIdentifiers', 'replyDomains'] as const) {
       if (new Set(broker.removal[list]).size !== broker.removal[list].length)
         issue(`removal.${list}`, 'duplicate entry');
     }

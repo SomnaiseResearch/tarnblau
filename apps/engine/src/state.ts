@@ -1,10 +1,34 @@
-import { type EngineAction, type Transition, uuidv7 } from '@tarnblau/core';
+import type { Broker } from '@tarnblau/catalog';
+import { type EngineAction, emailDomain, knownHostDomains, type Transition, uuidv7 } from '@tarnblau/core';
 import { caseEvents, cases, type Db, enqueue, requests } from '@tarnblau/db';
 import { QUEUES } from '@tarnblau/platform';
 import { eq } from 'drizzle-orm';
 
 export type CaseRow = typeof cases.$inferSelect;
 export type RequestRow = typeof requests.$inferSelect;
+
+/**
+ * Domains a genuine reply from a broker may arrive from: its website (including a safely stripped parent domain for
+ * common web/country prefixes), its privacy mailbox, any configured `replyDomains`, and every domain a letter of this
+ * request went to.
+ */
+export function brokerDomains(
+  broker: Broker | undefined,
+  sent: ReadonlyArray<{ recipientDomain: string | null }>,
+): string[] {
+  const domains = new Set<string>();
+  for (const row of sent) {
+    if (row.recipientDomain) domains.add(row.recipientDomain.toLowerCase());
+  }
+  if (broker) {
+    for (const host of knownHostDomains(new URL(broker.website).hostname)) domains.add(host);
+    if (broker.removal.email) domains.add(emailDomain(broker.removal.email));
+    for (const extra of broker.removal.replyDomains ?? []) {
+      for (const host of knownHostDomains(extra)) domains.add(host);
+    }
+  }
+  return [...domains];
+}
 
 /** Loads a request together with its case. */
 export async function loadRequest(db: Db, requestId: string): Promise<{ request: RequestRow; case: CaseRow } | null> {

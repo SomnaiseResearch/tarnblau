@@ -75,6 +75,7 @@ const SELF_SERVICE_TEXT = {
   form: { title: 'selfServiceFormTitle', text: 'selfServiceFormText' },
   original: { title: 'selfServiceOriginalTitle', text: 'selfServiceOriginalText' },
   identity: { title: 'selfServiceIdentityTitle', text: 'selfServiceIdentityText' },
+  confirmation: { title: 'selfServiceConfirmationTitle', text: 'selfServiceConfirmationText' },
 } as const;
 
 /**

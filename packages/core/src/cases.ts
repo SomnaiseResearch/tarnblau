@@ -41,6 +41,7 @@ export type ReviewReason =
   | 'low-confidence'
   | 'identity-insisted'
   | 'form-required'
+  | 'confirmation-link'
   | 'bounced'
   | 'rejected'
   | 'unexpected-sender'
@@ -307,6 +308,17 @@ export function onReply(
         { type: 'notify', event: 'action-needed' },
       ],
       event: event('reply.form-required'),
+    };
+  }
+  if (label === 'confirmation-link') {
+    return {
+      case: { ...reopenCase, status: 'action-needed' },
+      request: { ...reopenRequest, status: 'replied' },
+      actions: [
+        { type: 'review', reason: 'confirmation-link' },
+        { type: 'notify', event: 'action-needed' },
+      ],
+      event: event('reply.confirmation-link'),
     };
   }
   if (label === 'authorization-original') {

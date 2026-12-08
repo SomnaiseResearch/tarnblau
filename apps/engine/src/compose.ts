@@ -1,7 +1,8 @@
-import type { IdentifierKind } from '@tarnblau/catalog';
+import type { Broker, IdentifierKind } from '@tarnblau/catalog';
 import {
   composeLetter,
   detailKindsFor,
+  extractRedirectEmail,
   formatAddress,
   jurisdictionFor,
   type LetterContext,
@@ -9,6 +10,7 @@ import {
   type LetterLanguage,
   type RequestedDetailKind,
   requestReference,
+  type Subject,
   type SubjectIdentifier,
 } from '@tarnblau/core';
 import { cases, type Db, messages, profiles, requests } from '@tarnblau/db';
@@ -19,6 +21,7 @@ import {
   type Config,
   currentAuthorization,
   fullName,
+  type InboundContent,
   loadSubject,
   mailSettings,
   messageContent,
@@ -28,7 +31,7 @@ import {
 import { randomMailToken } from '@tarnblau/security';
 import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import { type EngineContext, messageIdDomain } from './context.ts';
-import { loadRequest, recordEvent } from './state.ts';
+import { brokerDomains, loadRequest, recordEvent } from './state.ts';
 
 function display(identifier: SubjectIdentifier): { kind: IdentifierKind; value: string } {
   switch (identifier.kind) {
@@ -68,6 +71,35 @@ async function hold(db: Db, request: { id: string; caseId: string }, userId: str
     .set({ status: 'action-needed', updatedAt: now, lastEventAt: now })
     .where(eq(cases.id, request.caseId));
   await recordEvent(db, { id: request.caseId, userId }, 'request.held', { reason }, now);
+}
+
+function buildRequestIdentifiers(
+  subject: Subject,
+  broker: Broker,
+  identifierIds: readonly string[],
+): LetterContext['identifiers'] {
+  const included = subject.identifiers.filter((identifier) => identifierIds.includes(identifier.id));
+  const identifiers: LetterContext['identifiers'] = included.map(display);
+  // Earlier names (maiden name and the like) are entered to find records filed under them.
+  if (subject.name.alternates.length) {
+    identifiers.push({ kind: 'otherNames', value: subject.name.alternates.join(', ') });
+  }
+  // The birth date only where the broker needs it, or lists it as helpful and the person allowed that.
+  if (subject.birthDate && detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate')) {
+    identifiers.push({ kind: 'birthDate', value: subject.birthDate });
+  }
+  return identifiers;
+}
+
+async function previousRoundFor(db: Db, caseId: string, round: number) {
+  if (round <= 1) return undefined;
+  const [previous] = await db
+    .select({ sentAt: requests.sentAt, jurisdiction: requests.jurisdiction })
+    .from(requests)
+    .where(and(eq(requests.caseId, caseId), lt(requests.round, round), isNotNull(requests.sentAt)))
+    .orderBy(desc(requests.round))
+    .limit(1);
+  return previous;
 }
 
 /**
@@ -117,24 +149,9 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
     await hold(db, request, row.userId, 'identifiers-removed', now);
     return 'held';
   }
-  const identifiers: LetterContext['identifiers'] = included.map(display);
-  // Earlier names (maiden name and the like) are entered to find records filed under them.
-  if (subject.name.alternates.length)
-    identifiers.push({ kind: 'otherNames', value: subject.name.alternates.join(', ') });
-  // The birth date only where the broker needs it, or lists it as helpful and the person allowed that.
-  if (subject.birthDate && detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate')) {
-    identifiers.push({ kind: 'birthDate', value: subject.birthDate });
-  }
+  const identifiers = buildRequestIdentifiers(subject, broker, request.identifierIds);
   // Later rounds refer to the request of the round before, if it went out under the same law.
-  const [previous] =
-    request.round > 1
-      ? await db
-          .select({ sentAt: requests.sentAt, jurisdiction: requests.jurisdiction })
-          .from(requests)
-          .where(and(eq(requests.caseId, row.id), lt(requests.round, request.round), isNotNull(requests.sentAt)))
-          .orderBy(desc(requests.round))
-          .limit(1)
-      : [];
+  const previous = await previousRoundFor(db, row.id, request.round);
   const letter = composeLetter('request', request.jurisdiction, request.language as LetterLanguage, {
     reference: requestReference(request.id),
     brokerName: broker.name,
@@ -201,6 +218,10 @@ export async function composeFollowup(
     .orderBy(asc(messages.createdAt));
   const original = thread.find((message) => message.kind === 'request');
   if (!original?.messageIdHeader) return 'skipped';
+  // If the request was redirected to another verified privacy mailbox on the broker's own domain, follow-ups go there.
+  const redirected = [...thread].reverse().find((message) => message.kind === 'redirect');
+  const redirectedContent = redirected ? await messageContent<OutboundContent>(vault, redirected) : null;
+  const recipientEmail = redirectedContent?.to[0] ?? broker.removal.email;
   const identifiers: LetterContext['identifiers'] = [];
   const addedIds: string[] = [];
   if (kind === 'info-reply') {
@@ -258,14 +279,14 @@ export async function composeFollowup(
       messageIdDomain: messageIdDomain(config),
       content: {
         from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
-        to: [broker.removal.email!],
+        to: [recipientEmail],
         replyTo: replyTo(config, token),
         subject: letter.subject,
         text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
         html: letterHtml(
           config,
           letter.document,
-          { name: broker.name, legalName: broker.legalName, email: broker.removal.email! },
+          { name: broker.name, legalName: broker.legalName, email: recipientEmail },
           kind === 'followup' && originalContent
             ? { subject: originalContent.subject, text: originalContent.text }
             : null,
@@ -276,6 +297,99 @@ export async function composeFollowup(
       },
     });
     await recordEvent(t, row, eventType, eventData, now);
+  });
+  return 'queued';
+}
+
+/**
+ * Re-sends the full erasure request to a replacement privacy mailbox on the broker's own verified domain after an
+ * unmonitored-mailbox or redirect reply. Re-verifies the target address directly from the stored inbound message so
+ * job payloads carry IDs only.
+ */
+export async function composeRedirect(
+  ctx: EngineContext,
+  requestId: string,
+  sourceMessageId: string,
+  inReplyTo: string | null,
+): Promise<'queued' | 'skipped'> {
+  const { db, vault, config } = ctx;
+  const loaded = await loadRequest(db, requestId);
+  if (!loaded || loaded.case.status === 'cancelled' || loaded.request.status === 'closed') return 'skipped';
+  const { request, case: row } = loaded;
+  const [profile] = await db.select().from(profiles).where(eq(profiles.userId, row.userId));
+  const authorization = await currentAuthorization(db, row.userId);
+  const broker = ctx.brokerById.get(row.brokerId);
+  const subject = await loadSubject(db, vault, row.userId);
+  if (profile?.status !== 'active' || !authorization || !broker || !subject) return 'skipped';
+
+  const thread = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.requestId, requestId), eq(messages.direction, 'outbound')))
+    .orderBy(asc(messages.createdAt));
+  if (thread.some((message) => message.kind === 'redirect')) return 'skipped';
+  const [source] = await db.select().from(messages).where(eq(messages.id, sourceMessageId));
+  if (!source || source.requestId !== requestId || source.direction !== 'inbound') return 'skipped';
+  const sourceContent = await messageContent<InboundContent>(vault, source);
+  if (!sourceContent) return 'skipped';
+
+  const sentContents = await Promise.all(thread.map((item) => messageContent<OutboundContent>(vault, item)));
+  const sentText = sentContents
+    .filter((c): c is OutboundContent => !!c)
+    .map((c) => `${c.subject}\n${c.subject.replace(/ · TB-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/, '')}\n${c.text}`)
+    .join('\n');
+  const alreadySentTo = [
+    ...(broker.removal.email ? [broker.removal.email] : []),
+    ...sentContents.flatMap((c) => c?.to ?? []),
+  ];
+  const targetEmail = extractRedirectEmail(
+    {
+      from: sourceContent.from,
+      subject: sourceContent.subject,
+      text: sourceContent.text,
+      headers: sourceContent.headers,
+    },
+    sentText,
+    alreadySentTo,
+    brokerDomains(broker, thread),
+  );
+  if (!targetEmail) return 'skipped';
+
+  const identifiers = buildRequestIdentifiers(subject, broker, request.identifierIds);
+  const previous = await previousRoundFor(db, row.id, request.round);
+  const letter = composeLetter('request', request.jurisdiction, request.language as LetterLanguage, {
+    reference: requestReference(request.id),
+    brokerName: broker.name,
+    subjectName: fullName(subject),
+    identifiers,
+    agent: agentFrom(config),
+    gdprAlso: jurisdictionFor(subject.country, subject.california) === 'gdpr',
+    previousRequestDate:
+      previous?.sentAt && previous.jurisdiction === request.jurisdiction ? previous.sentAt : undefined,
+  });
+  const token = randomMailToken();
+  await queueOutbound(db, vault, {
+    userId: row.userId,
+    caseId: row.id,
+    requestId: request.id,
+    kind: 'redirect',
+    replyToken: token,
+    messageIdDomain: messageIdDomain(config),
+    content: {
+      from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
+      to: [targetEmail],
+      replyTo: replyTo(config, token),
+      subject: letter.subject,
+      text: letter.text,
+      html: letterHtml(config, letter.document, {
+        name: broker.name,
+        legalName: broker.legalName,
+        email: targetEmail,
+      }),
+      inReplyTo,
+      references: inReplyTo ? [inReplyTo] : [],
+      attachAuthorization: authorization.id,
+    },
   });
   return 'queued';
 }

@@ -37,6 +37,7 @@ function broker(id: string, overrides: Partial<Broker> = {}): Broker {
     removal: {
       email: `privacy@${id}.example`,
       emailLanguages: ['de'],
+      replyDomains: [],
       formUrl: null,
       postal: null,
       identifiers: ['name', 'email'],
@@ -644,5 +645,56 @@ describe('zero-touch automation', () => {
     expect(betaCase).toMatchObject({ status: 'awaiting-reply' });
     const [betaReq] = await t.db.select().from(requests).where(eq(requests.caseId, betaCase!.id));
     expect(betaReq!.identifierIds.length).toBe(2);
+
+    // 3. Unmonitored-mailbox reply pointing to another address on the broker's own domain automatically redirects the
+    // full request once (and subsequent replies from that new address resolve the case).
+    const deltaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@delta.example');
+    expect(deltaIdx).toBeGreaterThanOrEqual(beforePlan);
+    const beforeRedirect = transport.sent.length;
+    await brokerReply(
+      deltaIdx,
+      'Dieses Postfach wird nicht mehr überwacht. Bitte senden Sie Ihren Antrag an dpo@delta.example.',
+    );
+    await drain();
+    expect(transport.sent.length).toBe(beforeRedirect + 1);
+    const redirected = transport.sent.at(-1)!;
+    expect(redirected.to).toEqual(['dpo@delta.example']);
+    expect(redirected.text).toContain('alex@example.org');
+    expect(redirected.attachments?.[0]?.filename).toBe('authorisation.pdf');
+    const [deltaCaseAfterRedirect] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'delta'));
+    expect(deltaCaseAfterRedirect).toMatchObject({ status: 'awaiting-reply' });
+
+    // Confirming deletion from the redirected address closes the case cleanly.
+    await brokerReply(transport.sent.length - 1, 'Guten Tag, Ihre Daten wurden vollständig gelöscht.');
+    await drain();
+    const [deltaClosed] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'delta'));
+    expect(deltaClosed).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // 4. Confirmation-link reply routes cleanly to action-needed with reply.confirmation-link (never auto-clicked).
+    const epsIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@epsilon.example');
+    expect(epsIdx).toBeGreaterThanOrEqual(beforePlan);
+    const beforeConfirm = transport.sent.length;
+    await brokerReply(
+      epsIdx,
+      'Bitte klicken Sie auf den Bestätigungslink, um Ihren Antrag zu bestätigen: https://epsilon.example/confirm/xyz',
+    );
+    await drain();
+    expect(transport.sent.length).toBe(beforeConfirm);
+    const [epsCase] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'epsilon'));
+    expect(epsCase).toMatchObject({ status: 'action-needed' });
+    const epsEvents = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, epsCase!.id));
+    expect(epsEvents.some((event) => event.type === 'reply.confirmation-link')).toBe(true);
   });
 });
