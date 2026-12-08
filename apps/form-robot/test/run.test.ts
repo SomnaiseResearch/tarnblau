@@ -1,6 +1,6 @@
 import type { FormRecipe } from '@tarnblau/catalog';
 import { describe, expect, it } from 'vitest';
-import { type FormDriver, runRecipe } from '../src/run.ts';
+import { type FormDriver, type RunInput, runRecipe } from '../src/run.ts';
 
 const recipe: FormRecipe = {
   url: 'https://broker.example/privacy',
@@ -84,11 +84,12 @@ describe('running a recipe', () => {
   });
 
   it('touches nothing when a value, a statement or an answer is missing', async () => {
-    for (const [change, reason] of [
+    const cases: Array<[Partial<RunInput>, string]> = [
       [{ values: { 'name.full': 'Sam Selbst' } }, 'missing-value'],
       [{ declarations: [] }, 'missing-declaration'],
       [{ answers: { salutation: 'Divers' } }, 'missing-answer'],
-    ] as const) {
+    ];
+    for (const [change, reason] of cases) {
       const { driver, calls } = fakeDriver();
       expect(await runRecipe(driver, { ...input, ...change })).toMatchObject({ status: 'needs-person', reason });
       expect(calls).toEqual([]);

@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- An optional form robot (Compose profile `robot`, `TB_ROBOT_URL`, `TB_ROBOT_TOKEN`) files a request through a
+  broker's web form when the person allows it for that case on the case page.
+  - It works from a catalog recipe, the first one being for Media Information Systems.
+  - It enters only details the broker documents as needed or the person switched on.
+  - It ticks only statements the person confirmed, and asks the person for anything only they can answer, such as a
+    salutation.
+  - It creates no accounts, accepts no terms and uploads nothing. It stops at captchas and at a robots.txt
+    exclusion.
+  - It runs in a fresh headless browser that blocks every host the recipe does not name.
+  - What it entered and the website's answer are kept, encrypted, as evidence.
+  - The privacy notice and the terms describe it only on instances that run it.
 - Operators can confirm a reply's sender domain as the broker's own, for example its external data protection
   officer, from the review card. This works only for a reply that passed DMARC and never for a public mailbox
   provider. Replies from that domain then count like the broker's own for every person. The step is logged, waiting

@@ -49,6 +49,7 @@ export async function applyPersonAction(
       followupsSent: request.followupsSent,
       identityRepliesSent: request.identityRepliesSent,
       submittedBy: request.submittedBy ?? null,
+      repliesTo: request.repliesTo ?? null,
     },
   };
   let transition: ReturnType<typeof onPersonOutcome>;

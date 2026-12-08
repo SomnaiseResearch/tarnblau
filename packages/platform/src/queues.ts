@@ -20,6 +20,8 @@ export const QUEUES = {
   operatorAction: 'operator.action',
   /** { caseId, userId, action: 'filed' | 'outcome', filing? | outcome? } A step the person took on their own case. */
   personAction: 'case.person-action',
+  /** { messageId } File a request through the broker's form with the robot, as the person approved it. */
+  formSubmit: 'request.form-submit',
   /** {} Periodic scheduler tick (cycles, retention). */
   tick: 'engine.tick',
 } as const;

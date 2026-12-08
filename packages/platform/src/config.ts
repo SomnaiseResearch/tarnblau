@@ -61,6 +61,9 @@ const schema = z
     TB_LLM_SCOPE: z.enum(['unclear', 'all']).default('unclear'),
     TB_CLASSIFIER_URL: z.url().optional(),
     TB_CLASSIFIER_TOKEN: z.string().min(1).optional(),
+    // Optional form robot (Compose profile "robot"): files broker forms the person approved, case by case.
+    TB_ROBOT_URL: z.url().optional(),
+    TB_ROBOT_TOKEN: z.string().min(1).optional(),
     TB_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
   })
   .superRefine((config, ctx) => {

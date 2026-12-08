@@ -6,6 +6,7 @@ import { serviceKeysFromEnv } from '@tarnblau/security';
 import { createHttpClassifier } from './classifier-client.ts';
 import type { EngineContext } from './context.ts';
 import { engineHandlers } from './handlers.ts';
+import { createRobotClient } from './robot-client.ts';
 
 /**
  * Engine service: plans cases, writes letters, applies replies and deadlines. Run as many replicas as needed;
@@ -25,6 +26,9 @@ const classifier =
         logger,
       })
     : null;
+const robot = config.TB_ROBOT_URL
+  ? createRobotClient({ url: config.TB_ROBOT_URL, token: config.TB_ROBOT_TOKEN })
+  : null;
 const ctx: EngineContext = {
   db: database.db,
   vault,
@@ -34,6 +38,7 @@ const ctx: EngineContext = {
   brokerById,
   now: () => new Date(),
   classifier,
+  robot,
 };
 
 const controller = new AbortController();

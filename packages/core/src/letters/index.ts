@@ -3,6 +3,7 @@ import { fill, formatDate, type GdprTexts, gdprTexts, identifierLines } from './
 import { ccpaTexts, chFadpTexts, genericTexts, ukGdprTexts } from './other.ts';
 import type { Letter, LetterBlock, LetterContext, LetterDocument, LetterKind, LetterLanguage } from './types.ts';
 
+export * from './form.ts';
 export * from './types.ts';
 
 function textsFor(

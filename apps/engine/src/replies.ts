@@ -111,6 +111,7 @@ function snapshot(
       identityRepliesSent: row.request.identityRepliesSent,
       formRepliesSent: extra.formRepliesSent ?? 0,
       submittedBy: row.request.submittedBy ?? null,
+      repliesTo: row.request.repliesTo ?? null,
     },
   };
 }

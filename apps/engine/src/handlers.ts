@@ -10,6 +10,7 @@ import { QUEUES } from '@tarnblau/platform';
 import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
+import { submitForm } from './form.ts';
 import { rotateKeys, scheduleCycles, sweepRetention, sweepReviewQueue, sweepStalled } from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { applyPersonAction, parsePersonAction } from './person.ts';
@@ -88,6 +89,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       if (!['submitted', 'resolve', 'cancel', 'retry'].includes(action)) throw new Error(`unknown action ${action}`);
       const outcome = typeof job.payload.outcome === 'string' ? (job.payload.outcome as CaseOutcome) : null;
       await applyOperatorAction(ctx, field(job, 'caseId'), action as OperatorAction, outcome);
+    },
+    [QUEUES.formSubmit]: async (job) => {
+      await submitForm(ctx, field(job, 'messageId'));
     },
     [QUEUES.personAction]: async (job) => {
       await applyPersonAction(ctx, field(job, 'caseId'), field(job, 'userId'), parsePersonAction(job.payload));

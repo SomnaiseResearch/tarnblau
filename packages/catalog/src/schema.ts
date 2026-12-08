@@ -127,10 +127,13 @@ export const formRecipeSchema = z
     const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
     const submits = recipe.steps.filter((step) => step.action === 'submit').length;
     if (submits !== 1 || recipe.steps.at(-1)?.action !== 'submit') issue('steps', 'end with exactly one submit');
-    if (!recipe.hosts.includes(new URL(recipe.url).hostname)) issue('hosts', 'must include the host of the url');
+    const host = new URL(recipe.url).hostname;
+    if (!recipe.hosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))) {
+      issue('hosts', 'must cover the host of the url (itself or a parent domain)');
+    }
     const fills = new Set(recipe.steps.flatMap((step) => (step.action === 'fill' ? [step.value] : [])));
     if (recipe.replies === 'us' && !fills.has('agent.email')) issue('replies', 'fill agent.email for replies to us');
-    if (recipe.replies === 'person' && !fills.has('email')) issue('replies', "fill email for replies to the person");
+    if (recipe.replies === 'person' && !fills.has('email')) issue('replies', 'fill email for replies to the person');
     const questions = recipe.steps.flatMap((step) => (step.action === 'ask' ? [step.question] : []));
     if (new Set(questions).size !== questions.length) issue('steps', 'each question only once');
   });

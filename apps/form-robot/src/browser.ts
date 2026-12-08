@@ -85,8 +85,27 @@ function playwrightDriver(page: Page): FormDriver {
     },
     async check(selector) {
       const box = one(selector);
-      // Styled checkboxes often hide the input behind their label; ticking it directly is what a click on the label does.
-      await box.check().catch(() => box.check({ force: true }));
+      // Styled checkboxes often hide the input behind their label or a drawn box: try a normal click, then a forced one,
+      // then set the state the way a click would, with the events the page listens to. Whatever worked must stick.
+      const ticked = await box
+        .check({ timeout: 5_000 })
+        .then(() => true)
+        .catch(() =>
+          box
+            .check({ force: true, timeout: 5_000 })
+            .then(() => true)
+            .catch(() => false),
+        );
+      if (!ticked) {
+        await box.evaluate((element) => {
+          // Runs in the page; typed by shape, since this package compiles without the DOM library.
+          const input = element as unknown as { checked: boolean; dispatchEvent(event: Event): boolean };
+          input.checked = true;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      }
+      if (!(await box.isChecked())) throw new Error(`checkbox ${selector} stays unticked`);
     },
     async select(selector, option) {
       const field = one(selector);
@@ -112,6 +131,7 @@ function playwrightDriver(page: Page): FormDriver {
       return { status: response ? response.status() : null };
     },
     async visibleText() {
+      // biome-ignore lint/performance/useDomNodeTextContent: Playwright's innerText is the rendered text a person sees.
       return page.locator('body').innerText();
     },
   };
