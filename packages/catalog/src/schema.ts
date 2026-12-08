@@ -57,6 +57,88 @@ export const agentPolicies = ['accepted', 'accepted-with-signed-mandate', 'not-a
 export const identityChecks = ['none', 'email-confirmation', 'may-request-id', 'id-required', 'unknown'] as const;
 export const automationModes = ['email', 'assisted', 'unsupported'] as const;
 
+/** Values a form robot may type in: from the person's profile, or ours as their agent. */
+export const recipeValues = [
+  'name.given',
+  'name.family',
+  'name.full',
+  'email',
+  'phone',
+  'birthDate',
+  'address.street',
+  'address.postalCode',
+  'address.city',
+  'address.country',
+  'address.full',
+  'agent.name',
+  'agent.email',
+  'request.text',
+  'reference',
+] as const;
+
+/**
+ * Statements a form may make the sender tick. A robot ticks one only after the person confirmed it for this request in
+ * their account; accepting terms, creating accounts and uploading documents have no step at all.
+ */
+export const recipeDeclarations = ['agent-authorized', 'data-accurate', 'privacy-notice-read'] as const;
+
+const selector = z.string().trim().min(1).max(300);
+const recipeStep = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('fill'), selector, value: z.enum(recipeValues) }),
+  // A choice that is part of the request itself, such as "erasure" or "objection to marketing".
+  z.strictObject({ action: z.literal('choose'), selector }),
+  z.strictObject({ action: z.literal('select'), selector, option: z.string().trim().min(1).max(200) }),
+  // A field only the person can answer (a salutation, say): they pick one of the options when they approve.
+  z.strictObject({
+    action: z.literal('ask'),
+    selector,
+    question: z.string().regex(/^[a-z][a-z-]{1,30}$/),
+    options: z
+      .array(z.strictObject({ value: z.string().trim().min(1).max(100), label: localized }))
+      .min(2)
+      .max(6),
+  }),
+  z.strictObject({ action: z.literal('declare'), selector, declaration: z.enum(recipeDeclarations) }),
+  z.strictObject({ action: z.literal('click'), selector }),
+  z.strictObject({ action: z.literal('submit'), selector }),
+]);
+
+/**
+ * How a robot files the request through the broker's form, for the person's approval case by case. `hosts` are the
+ * only hosts the robot loads anything from; `replies` says whether the broker answers our reply address (filled in as
+ * `agent.email`) or the person's own. A submission counts only if the form's answer (`success.response`, a part of
+ * the URL it posts to, answering 2xx) or a confirmation text (`success.text`) shows it went through.
+ */
+export const formRecipeSchema = z
+  .strictObject({
+    url: https,
+    hosts: z.array(hostname).min(1).max(8),
+    replies: z.enum(['us', 'person']),
+    steps: z.array(recipeStep).min(2).max(40),
+    success: z
+      .strictObject({
+        response: z.string().trim().min(3).max(200).optional(),
+        text: z.array(z.string().trim().min(3).max(200)).max(5).default([]),
+      })
+      .refine((success) => success.response || success.text.length, 'name a response URL part or a text'),
+    checkedAt: isoDate,
+  })
+  .superRefine((recipe, ctx) => {
+    const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+    const submits = recipe.steps.filter((step) => step.action === 'submit').length;
+    if (submits !== 1 || recipe.steps.at(-1)?.action !== 'submit') issue('steps', 'end with exactly one submit');
+    if (!recipe.hosts.includes(new URL(recipe.url).hostname)) issue('hosts', 'must include the host of the url');
+    const fills = new Set(recipe.steps.flatMap((step) => (step.action === 'fill' ? [step.value] : [])));
+    if (recipe.replies === 'us' && !fills.has('agent.email')) issue('replies', 'fill agent.email for replies to us');
+    if (recipe.replies === 'person' && !fills.has('email')) issue('replies', "fill email for replies to the person");
+    const questions = recipe.steps.flatMap((step) => (step.action === 'ask' ? [step.question] : []));
+    if (new Set(questions).size !== questions.length) issue('steps', 'each question only once');
+  });
+
+export type FormRecipe = z.infer<typeof formRecipeSchema>;
+export type RecipeValue = (typeof recipeValues)[number];
+export type RecipeDeclaration = (typeof recipeDeclarations)[number];
+
 export const removalSchema = z.strictObject({
   email: mailbox.nullable(),
   emailLanguages: z.array(z.string().regex(/^[a-z]{2}$/)).default([]),
@@ -70,6 +152,7 @@ export const removalSchema = z.strictObject({
   identityCheck: z.enum(identityChecks),
   suppressionList: z.boolean().nullable(),
   notes: localizedNote.nullable().default(null),
+  formRecipe: formRecipeSchema.optional(),
 });
 
 export const brokerSchema = z
@@ -107,6 +190,11 @@ export const brokerSchema = z
       issue('sources', 'no source backs the form URL');
     }
     if (broker.status === 'defunct' && !supported.has('defunct')) issue('sources', 'no source backs "defunct"');
+    if (broker.removal.formRecipe) {
+      if (!broker.removal.formUrl) issue('removal.formRecipe', 'a recipe needs the form URL');
+      if (broker.removal.agents === 'not-accepted') issue('removal.formRecipe', 'agents are refused, no robot');
+      if (broker.status !== 'active') issue('removal.formRecipe', 'a defunct broker gets no robot');
+    }
     for (const list of ['identifiers', 'optionalIdentifiers', 'replyDomains'] as const) {
       if (new Set(broker.removal[list]).size !== broker.removal[list].length)
         issue(`removal.${list}`, 'duplicate entry');

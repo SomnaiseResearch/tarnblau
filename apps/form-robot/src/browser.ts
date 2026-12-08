@@ -1,0 +1,118 @@
+import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
+import type { FormDriver } from './run.ts';
+
+/** Captcha widgets and challenge frames the robot never tries to solve. */
+const CAPTCHA = [
+  'iframe[src*="recaptcha"]',
+  'iframe[src*="hcaptcha"]',
+  'iframe[src*="challenges.cloudflare.com"]',
+  'iframe[src*="captcha"]',
+  '.g-recaptcha',
+  '.h-captcha',
+  '.cf-turnstile',
+  '.frc-captcha',
+].join(', ');
+
+export interface BrowserRun {
+  driver: FormDriver;
+  /** Hosts the page tried to load from but the recipe does not allow, such as analytics and session recorders. */
+  blocked: Set<string>;
+}
+
+/** Whether a host is one of the recipe's hosts or a subdomain of one. */
+export function hostAllowed(host: string, hosts: readonly string[]): boolean {
+  const name = host.toLowerCase();
+  return hosts.some((allowed) => name === allowed || name.endsWith(`.${allowed}`));
+}
+
+/**
+ * Opens a fresh browser for one submission and closes it afterwards. Nothing is kept between submissions: no cookies,
+ * no storage, no cache. Requests to any host the recipe does not name are blocked, so third-party analytics and
+ * session recorders on the broker's page never see what the robot types.
+ */
+export async function withBrowser<T>(
+  hosts: readonly string[],
+  locale: string,
+  timeoutMs: number,
+  run: (session: BrowserRun) => Promise<T>,
+): Promise<T> {
+  const browser: Browser = await chromium.launch({
+    headless: true,
+    // The container is the sandbox: no privileges, no database, no secrets but its own token.
+    chromiumSandbox: false,
+    args: ['--disable-dev-shm-usage'],
+  });
+  try {
+    const context = await browser.newContext({
+      locale,
+      viewport: { width: 1280, height: 900 },
+      serviceWorkers: 'block',
+      acceptDownloads: false,
+    });
+    const blocked = new Set<string>();
+    await context.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if ((url.protocol === 'https:' || url.protocol === 'http:') && !hostAllowed(url.hostname, hosts)) {
+        blocked.add(url.hostname);
+        await route.abort('blockedbyclient');
+        return;
+      }
+      await route.continue();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(Math.min(15_000, timeoutMs));
+    page.setDefaultNavigationTimeout(Math.min(30_000, timeoutMs));
+    return await run({ driver: playwrightDriver(page), blocked });
+  } finally {
+    await browser.close();
+  }
+}
+
+function playwrightDriver(page: Page): FormDriver {
+  const one = (selector: string): Locator => page.locator(selector).first();
+  return {
+    async open(url) {
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+    },
+    async hasCaptcha() {
+      return (await page.locator(CAPTCHA).count()) > 0;
+    },
+    async fill(selector, value) {
+      const field = one(selector);
+      await field.scrollIntoViewIfNeeded();
+      await field.fill(value);
+    },
+    async check(selector) {
+      const box = one(selector);
+      // Styled checkboxes often hide the input behind their label; ticking it directly is what a click on the label does.
+      await box.check().catch(() => box.check({ force: true }));
+    },
+    async select(selector, option) {
+      const field = one(selector);
+      await field.selectOption({ label: option }).catch(() => field.selectOption(option));
+    },
+    async click(selector) {
+      await one(selector).click();
+    },
+    async submit(selector, responsePart) {
+      const answer = responsePart
+        ? page
+            .waitForResponse(
+              (response) => response.url().includes(responsePart) && response.request().method() !== 'GET',
+              {
+                timeout: 30_000,
+              },
+            )
+            .catch(() => null)
+        : Promise.resolve(null);
+      await one(selector).click();
+      const response = await answer;
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+      return { status: response ? response.status() : null };
+    },
+    async visibleText() {
+      return page.locator('body').innerText();
+    },
+  };
+}

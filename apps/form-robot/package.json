@@ -1,0 +1,15 @@
+{
+  "name": "@tarnblau/form-robot",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tarnblau/catalog": "0.1.0-alpha.1",
+    "playwright-core": "1.65.2",
+    "zod": "4.6.7"
+  }
+}
