@@ -1,5 +1,5 @@
 import type { Broker } from '@tarnblau/catalog';
-import type { ModelPrediction } from '@tarnblau/core';
+import type { ModelPrediction, VerifierDecision } from '@tarnblau/core';
 import { brokerTemplateCache, cases, claim, complete, messages, users } from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { addIdentifier, createUser, memoryLogger, QUEUES, saveProfile, signAuthorization } from '@tarnblau/platform';
@@ -279,5 +279,124 @@ describe('redacted LLM fallback and anonymized template cache', () => {
       .from(cases)
       .where(and(eq(cases.userId, u3.id), eq(cases.brokerId, 'beta')));
     expect(betaCase3).toMatchObject({ status: 'completed', outcome: 'deleted' });
+  });
+});
+
+describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
+  it('keeps agreed rule results, applies a contested reading only with the second model and otherwise asks a person', async () => {
+    const calls: ClassifyModelRequest[] = [];
+    let verifications = 0;
+    let nextPrediction: ModelPrediction | null = null;
+    let nextDecision: VerifierDecision | null = null;
+    const makeEngine = (scope: 'unclear' | 'all'): EngineContext => ({
+      db: t.db,
+      vault: t.vault,
+      config: { ...t.config, TB_LLM_MODE: 'full', TB_LLM_SCOPE: scope },
+      logger: memoryLogger(),
+      catalog,
+      brokerById: new Map(catalog.map((b) => [b.id, b])),
+      now: () => clock,
+      classifier: {
+        async classify(request) {
+          calls.push(request);
+          return nextPrediction;
+        },
+        async verify() {
+          verifications += 1;
+          return nextDecision;
+        },
+      },
+    });
+    // The rules read this as a deletion with confidence (deleted#8, 0.85).
+    const deletedText =
+      'Guten Tag, wir haben Ihre personenbezogenen Daten vollständig gelöscht. Mit freundlichen Grüßen';
+    const quote = 'wir haben Ihre personenbezogenen Daten vollständig gelöscht';
+    const prediction = (label: ModelPrediction['label']): ModelPrediction => ({
+      label,
+      requestedDetails: [],
+      confidence: 0.97,
+      evidenceQuote: quote,
+      model: 'Aleph-Alpha/Kolibri-1',
+    });
+    const decision = (label: VerifierDecision['label']): VerifierDecision => ({
+      approved: true,
+      label,
+      requestedDetails: [],
+      confidence: 0.95,
+      rationale: 'The quoted sentence supports this reading.',
+      model: 'zai-org/GLM-5.3-Flash',
+    });
+    const replyFromAlpha = async (engine: EngineContext, tag: string) => {
+      const user = await setupUser(`${tag}@example.org`, 'Kim', tag);
+      const before = transport.sent.length;
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+      await drain(engine);
+      const letter = transport.sent.slice(before).find((m) => m.to[0] === 'privacy@alpha.example')!;
+      const callsBefore = calls.length;
+      const verificationsBefore = verifications;
+      await ingestMail(
+        inbound,
+        await parseRawMail(
+          rawReply('privacy@alpha.example', letter.replyTo!, `Re: ${letter.subject}`, deletedText, letter.messageId),
+        ),
+      );
+      await drain(engine);
+      const [row] = await t.db
+        .select()
+        .from(cases)
+        .where(and(eq(cases.userId, user.id), eq(cases.brokerId, 'alpha')));
+      const [reply] = await t.db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.caseId, row!.id), eq(messages.direction, 'inbound')));
+      return {
+        row: row!,
+        reply: reply!,
+        calls: calls.length - callsBefore,
+        verifications: verifications - verificationsBefore,
+      };
+    };
+
+    // 1. Default scope: a confident rule result needs no model.
+    nextPrediction = prediction('acknowledged');
+    const unclearOnly = await replyFromAlpha(makeEngine('unclear'), 'unclear');
+    expect(unclearOnly.calls).toBe(0);
+    expect(unclearOnly.row).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // 2. The model reads the reply like the rules: the rules' result stands, no second model.
+    nextPrediction = prediction('deleted');
+    const agreed = await replyFromAlpha(makeEngine('all'), 'agreed');
+    expect(agreed.calls).toBe(1);
+    expect(agreed.verifications).toBe(0);
+    expect(agreed.row).toMatchObject({ status: 'completed', outcome: 'deleted' });
+    expect(agreed.reply.classification).toMatchObject({ label: 'deleted', method: 'rules' });
+
+    // 3. The model abstains: the rules' result stands.
+    nextPrediction = { ...prediction('unknown'), confidence: 0.4 };
+    const abstained = await replyFromAlpha(makeEngine('all'), 'abstained');
+    expect(abstained.row).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // 4. The model contests and the second model confirms its reading: the model's reading applies.
+    nextPrediction = prediction('acknowledged');
+    nextDecision = decision('acknowledged');
+    const confirmed = await replyFromAlpha(makeEngine('all'), 'confirmed');
+    expect(confirmed.verifications).toBe(1);
+    expect(confirmed.row.status).toBe('awaiting-reply');
+    expect(confirmed.reply.classification).toMatchObject({ label: 'acknowledged', method: 'model' });
+
+    // 5. The model contests, but the second model reads the reply like the rules: the rules' result stands.
+    nextPrediction = prediction('acknowledged');
+    nextDecision = { ...decision('deleted'), approved: false };
+    const sidedWithRules = await replyFromAlpha(makeEngine('all'), 'sided');
+    expect(sidedWithRules.row).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // 6. The model contests and the second model is unavailable: nothing closes, a person decides.
+    nextPrediction = prediction('acknowledged');
+    nextDecision = null;
+    const contested = await replyFromAlpha(makeEngine('all'), 'contested');
+    expect(contested.row.status).toBe('action-needed');
+    expect(contested.row.outcome).toBeNull();
+    expect(contested.reply.status).toBe('review');
+    expect(contested.reply.classification).toMatchObject({ label: 'deleted', method: 'rules' });
   });
 });

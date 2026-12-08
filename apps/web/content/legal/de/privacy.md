@@ -172,8 +172,11 @@ Rechtsgrundlage für Ratenbegrenzung, Sicherheitsprotokoll und die Protokollieru
 <!-- endif -->
 - **E-Mail-Versanddienst:** {{mail.provider}} ({{mail.location}}) stellt in unserem Auftrag unsere E-Mails zu.
 - **Empfang von Antworten:** {{inbound.provider}} ({{inbound.location}}) empfängt in unserem Auftrag die Antworten der Datenbroker.
-<!-- if ai.provider -->
+<!-- if ai.unclearOnly -->
 - **Einordnung unklarer Antworten:** {{ai.provider}} ({{ai.location}}) unterstützt in unserem Auftrag bei der Vor-Einordnung unklarer Broker-Antworten nach vorheriger Entfernung deiner Profildaten, Referenzen und Links, ohne Inhalte zu speichern oder zum Training zu nutzen.
+<!-- endif -->
+<!-- if ai.allReplies -->
+- **Einordnung von Antworten:** {{ai.provider}} ({{ai.location}}) unterstützt in unserem Auftrag bei der Einordnung der Broker-Antworten nach vorheriger Entfernung deiner Profildaten, Referenzen und Links, ohne Inhalte zu speichern oder zum Training zu nutzen.
 <!-- endif -->
 - **Datenbroker:** Vor und nach der Unterschrift zeigt dir dein Konto namentlich und mit ihrem Land die Broker, die deine Anträge erhalten; unser öffentliches Datenbroker-Verzeichnis führt alle auf. Jeder erhält nur die in Abschnitt 7 beschriebenen Angaben.
 
@@ -272,6 +275,9 @@ Antworten der Datenbroker ordnen wir automatisch nach festen Textregeln in siebe
 <!-- endif -->
 <!-- if ai.enabled -->
 Antworten der Datenbroker ordnen wir vorrangig automatisch nach festen Textregeln in sieben Sprachen sowie wiedererkannten, anonymisierten Textmustern ein. Reicht das nicht aus und hast du die KI-Unterstützung in deinen Kontoeinstellungen nicht abgeschaltet, entfernen wir zuvor deine Profildaten, Referenzen, Links und sonstigen persönlichen Kennungen aus dem Antworttext und lassen den redigierten Text von einem nicht-lernenden Sprachmodell bei {{ai.provider}} ({{ai.location}}) ohne Speicherung der Inhalte und ohne Modelltraining vor-einordnen. Du kannst diese KI-Unterstützung jederzeit in deinen Einstellungen abschalten; unklare Antworten gehen dann ausschließlich an unser Team.
+<!-- endif -->
+<!-- if ai.allReplies -->
+Auch Antworten, die die Textregeln sicher einordnen, liest das Sprachmodell nach derselben Entfernung deiner Angaben gegen. Liest es eine Antwort anders, gilt seine Einordnung nur, wenn ein zweites Sprachmodell bei {{ai.provider}} sie bestätigt; sonst entscheidet unser Team.
 <!-- endif -->
 
 Greift eine Einordnung mit hoher Sicherheit, geht dein Fall ohne menschliche Prüfung weiter: Eine bestätigte Löschung, die Antwort, dass keine Daten vorliegen, oder ein Sperrvermerk schließt den Fall bis zur nächsten Runde; eine erste Rückfrage zu deiner Identität beantworten wir automatisch mit einem Standardschreiben, das auf deine Vollmacht verweist, den Broker um seinen konkreten Zweifel bittet und anbietet, dass du die Vollmacht direkt bestätigst. Fragt ein Broker nach bestimmten Angaben aus deinem Profil, schicken wir sie ihm nur, wenn er sie nach eigener Angabe zur Zuordnung braucht oder du diese Art bei der Einrichtung erlaubt hast (Abschnitt 5); sonst bitten wir ihn in einem Standardschreiben, mit den bereits mitgeteilten Angaben zu suchen, und machen dabei keine Aussagen über dich. Kündigt ein Broker eine Fristverlängerung an, erinnern wir erst nach ihrem Ende. Eine Ablehnung wird als abgelehnt vermerkt und nicht von selbst wiederholt. Verlangt ein Broker sein Formular, die Vollmacht im Original oder nach unserer Standardantwort weitere Angaben zu deiner Identität, zeigen wir dir das sofort, weil nur du dann weitermachen kannst; unser Team sieht diese Fälle ebenfalls. Unklare Antworten, Antworten von fremden Absendern und unzustellbare E-Mails gehen an unser Team, das sie nach ihrem Inhalt einordnet, ohne sie rechtlich zu bewerten, oder an dich weiterleitet. Aus unserer Sicht ist das keine Entscheidung im Sinne von Art. 22 DSGVO, weil sie dich nicht bewertet und keine rechtliche Wirkung für dich hat. Hältst du eine Antwort für falsch eingeordnet, schreib uns; dann prüft sie ein Mensch und öffnet den Fall bei Bedarf neu.

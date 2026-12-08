@@ -334,6 +334,7 @@ export type AuditAction =
   | 'authorization.revoked'
   | 'operator.viewed-case'
   | 'operator.resolved-case'
+  | 'operator.labeled-message'
   | 'operator.viewed-message'
   | 'operator.assigned-message'
   | 'operator.abuse-lookup'

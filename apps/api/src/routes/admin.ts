@@ -346,10 +346,20 @@ export const adminRoutes = new Hono<ApiEnv>()
     const input = await body(c, z.object({ label: z.enum(replyLabels) }));
     const { db } = c.get('deps');
     const [message] = await db
-      .select({ id: messages.id, caseId: messages.caseId })
+      .select({ id: messages.id, caseId: messages.caseId, userId: messages.userId })
       .from(messages)
       .where(eq(messages.id, c.req.param('id')));
     if (!message?.caseId) throw new ApiError(404, 'not-found');
+    // A label set by hand can close a case, so it is logged like every other operator action on a person's data.
+    await audit(db, {
+      userId: message.userId,
+      actor: 'operator',
+      actorId: c.get('user').id,
+      action: 'operator.labeled-message',
+      targetType: 'message',
+      targetId: message.id,
+      meta: { label: input.label },
+    });
     await db.update(messages).set({ classification: null }).where(eq(messages.id, message.id));
     await enqueue(db, QUEUES.classifyReply, {
       messageId: message.id,

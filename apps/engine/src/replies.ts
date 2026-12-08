@@ -9,6 +9,7 @@ import {
   extractRedirectEmail,
   isTrustedPrivacyPlatform,
   type LlmMode,
+  type ModelPrediction,
   normalizeEmail,
   onDeadline,
   onReply,
@@ -57,6 +58,21 @@ const AUTOMATED_LOCAL =
 
 function isReplyLabel(value: string): value is ReplyLabel {
   return (replyLabels as readonly string[]).includes(value);
+}
+
+/** Labels that all mean "the broker has the request and is working on it": no state change between them. */
+const WAITING_LABELS: ReadonlySet<string> = new Set(['acknowledged', 'auto-reply']);
+
+function sameReading(a: string, b: string): boolean {
+  return a === b || (WAITING_LABELS.has(a) && WAITING_LABELS.has(b));
+}
+
+/** Whether the model reads a reply as the rules did, or abstains (unknown, with no ask for details and no redirect). */
+function readsLikeRules(prediction: ModelPrediction, ruleLabel: ReplyLabel): boolean {
+  if (prediction.label === 'unknown') {
+    return prediction.requestedDetails.length === 0 && !prediction.redirectEmailIndex;
+  }
+  return sameReading(prediction.label, ruleLabel);
 }
 
 function canApplyCachedTemplate(
@@ -625,7 +641,19 @@ export async function classifyInbound(
   // 3. Call the primary model via classifier-proxy (Kolibri-1 DE/EN, GLM-5.3-Flash multilingual).
   // 4. For any action, outbound detail disclosure, redirect, terminal closure, rule conflict or trusted-platform
   //    reply, run the independent second-instance cross-model verifier (/verify) and enforce strict consensus.
-  const needsModelAnalysis = classification.label === 'unknown' || classification.confidence < AUTOMATIC_CONFIDENCE;
+  // With TB_LLM_SCOPE=all the model also reads replies the rules placed with confidence. If it reads them the same way
+  // (or abstains), the rules' result stands; if not, the disagreement is a conflict that only the second model can
+  // settle in the model's favour, and otherwise a person decides (see crossCheckContest below).
+  const crossCheck =
+    ctx.config.TB_LLM_SCOPE === 'all' &&
+    !override &&
+    !reviewReason &&
+    classification.label !== 'unknown' &&
+    classification.label !== 'bounce' &&
+    classification.confidence >= AUTOMATIC_CONFIDENCE;
+  let crossCheckContest: { verified: boolean; verifierLabel: string | null } | null = null;
+  const needsModelAnalysis =
+    crossCheck || classification.label === 'unknown' || classification.confidence < AUTOMATIC_CONFIDENCE;
   const suggestionOnlyForeign = !override && !authProblem && foreignSender && !trustedPlatform && caseOpenForAutomation;
 
   if (needsModelAnalysis && (openForAutoAssist || openForTrustedStatus || suggestionOnlyForeign)) {
@@ -638,7 +666,13 @@ export async function classifyInbound(
     const redacted = redactForClassifier(replyInput, sentText, subject, allowedDomains);
     let resolvedByCache = false;
 
-    if (openForAutoAssist && !hasConflictSignal && cacheDomain && redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS) {
+    if (
+      openForAutoAssist &&
+      !hasConflictSignal &&
+      !crossCheck &&
+      cacheDomain &&
+      redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS
+    ) {
       const [cached] = await db
         .select()
         .from(brokerTemplateCache)
@@ -705,9 +739,18 @@ export async function classifyInbound(
           });
         }
 
+        if (prediction && crossCheck && readsLikeRules(prediction, classification.label)) {
+          ctx.logger.info('reply cross-checked', { messageId, label: classification.label, model: prediction.model });
+          prediction = null;
+        }
+
         if (prediction) {
           const effectiveMode: LlmMode = suggestionOnlyForeign ? 'shadow' : ctx.config.TB_LLM_MODE;
-          let verification = verifyModelPrediction(prediction, redacted, effectiveMode, { hasConflictSignal });
+          // A confident rule the model reads differently is a conflict like a low-confidence rule.
+          const conflict = hasConflictSignal || crossCheck;
+          let verification = verifyModelPrediction(prediction, redacted, effectiveMode, {
+            hasConflictSignal: conflict,
+          });
 
           // Independent second-instance cross-model verifier gate.
           const needsVerifier =
@@ -715,7 +758,7 @@ export async function classifyInbound(
             effectiveMode !== 'shadow' &&
             (verification.apply || verification.reason === 'rule-conflict-needs-verifier') &&
             requiresSecondOpinion(prediction, ctx.config.TB_LLM_VERIFIER_MODE, {
-              hasConflictSignal,
+              hasConflictSignal: conflict,
               viaTrustedPlatform: trustedPlatform,
             });
 
@@ -747,6 +790,12 @@ export async function classifyInbound(
                 rationale: verifierDecision.rationale,
               };
             }
+          }
+          if (crossCheck) {
+            crossCheckContest = {
+              verified: verification.verified,
+              verifierLabel: verification.verifier?.label ?? null,
+            };
           }
 
           if (verification.apply) {
@@ -880,6 +929,19 @@ export async function classifyInbound(
         }
       }
     }
+  }
+
+  // A confident rule the model contested stands only if the model's reading did not hold up on its own or the second
+  // model read the reply like the rule; otherwise a person decides. Shadow mode only observes.
+  if (
+    crossCheckContest?.verified &&
+    classificationMethod === 'rules' &&
+    ctx.config.TB_LLM_MODE !== 'shadow' &&
+    !(crossCheckContest.verifierLabel && sameReading(crossCheckContest.verifierLabel, classification.label))
+  ) {
+    ctx.logger.info('reply cross-check contested', { messageId, label: classification.label });
+    classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
+    reviewReason = 'low-confidence';
   }
 
   // A slow broker that confirms deletion after the unresponsive deadline resolves the case instead of staying stuck.

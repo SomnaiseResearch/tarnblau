@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `TB_LLM_SCOPE=all` lets the model read every broker reply as a cross-check of the rules. If both read a reply the
+  same way, the rules' result stands; a reading the model contests applies only if the second model confirms it,
+  otherwise the team decides. The privacy notice says whether only unclear replies or all replies go to the model.
 - Optional privacy-first LLM fallback for unclear broker replies (off by default, `TB_LLM_MODE=off|shadow|safe|full`,
   designed for Hetzner Inference `Aleph-Alpha/Kolibri-1` on DE/EN and `zai-org/GLM-5.3-Flash` on other EU languages):
   - Deterministic two-wall PII redaction (`packages/core/src/redact.ts`) that strips quoted outbound letters and masks
@@ -65,6 +68,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A label an operator sets by hand is recorded in the audit log (`operator.labeled-message`), like every other
+  operator action on a person's data.
+- Replies from e2ma.biz count as e2ma's own: its imprint names info@e2ma.biz.
 - When a broker asks for further details, the autopilot sends only kinds the broker documents as needed or the person
   switched on during setup, as the privacy notice says; for any other kind the broker gets the clarification letter,
   which discloses nothing new. That letter no longer states in the person's name that they are not a customer of the

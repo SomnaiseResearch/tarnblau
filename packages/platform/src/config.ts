@@ -57,6 +57,8 @@ const schema = z
     // Optional redacted LLM fallback for unclear broker replies. Off by default; never gives the engine internet access.
     TB_LLM_MODE: z.enum(['off', 'shadow', 'safe', 'full']).default('off'),
     TB_LLM_VERIFIER_MODE: z.enum(['off', 'auto', 'always']).default('auto'),
+    // Which replies the model reads: only those the rules cannot place (unclear), or every reply as a cross-check (all).
+    TB_LLM_SCOPE: z.enum(['unclear', 'all']).default('unclear'),
     TB_CLASSIFIER_URL: z.url().optional(),
     TB_CLASSIFIER_TOKEN: z.string().min(1).optional(),
     TB_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
