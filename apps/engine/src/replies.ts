@@ -1,4 +1,5 @@
 import {
+  AUTOMATIC_CONFIDENCE,
   type CaseSnapshot,
   type Classification,
   classifyReply,
@@ -6,6 +7,7 @@ import {
   onDeadline,
   onReply,
   type RequestSnapshot,
+  type ReviewReason,
   responseDeadline,
   senderMatchesDomains,
 } from '@tarnblau/core';
@@ -56,21 +58,35 @@ export async function onMessageEvent(
 
   if (event === 'sent' && message.kind === 'request') {
     const sentAt = message.sentAt ?? now;
-    const dueAt = responseDeadline(sentAt, request.jurisdiction);
+    const dueAt = request.dueAt ?? responseDeadline(sentAt, request.jurisdiction);
+    const requestFresh = request.status === 'queued' || request.status === 'draft';
+    const caseFresh = row.status === 'queued' || row.status === 'sent';
     await db.transaction(async (tx) => {
       const t = tx as unknown as Db;
-      await t.update(requests).set({ status: 'sent', sentAt, dueAt }).where(eq(requests.id, request.id));
+      // Never regress a request or case that already moved ahead (e.g. an instant reply or bounce processed first).
       await t
-        .update(cases)
-        .set({ status: 'awaiting-reply', nextActionAt: dueAt, lastEventAt: now, updatedAt: now })
-        .where(eq(cases.id, row.id));
+        .update(requests)
+        .set({
+          ...(requestFresh ? { status: 'sent' as const } : {}),
+          sentAt: request.sentAt ?? sentAt,
+          dueAt,
+        })
+        .where(eq(requests.id, request.id));
+      if (caseFresh) {
+        await t
+          .update(cases)
+          .set({ status: 'awaiting-reply', nextActionAt: dueAt, lastEventAt: now, updatedAt: now })
+          .where(eq(cases.id, row.id));
+      }
       await recordEvent(t, row, 'request.sent', { round: request.round }, now);
-      await enqueue(
-        t,
-        QUEUES.requestDeadline,
-        { requestId: request.id },
-        { runAt: dueAt, uniqueKey: `deadline:${request.id}:${dueAt.getTime()}` },
-      );
+      if (requestFresh && row.status !== 'completed' && row.status !== 'cancelled') {
+        await enqueue(
+          t,
+          QUEUES.requestDeadline,
+          { requestId: request.id },
+          { runAt: dueAt, uniqueKey: `deadline:${request.id}:${dueAt.getTime()}` },
+        );
+      }
     });
     return;
   }
@@ -160,17 +176,35 @@ export async function classifyInbound(
         { from: content.from, subject: content.subject, text: content.text, headers: content.headers },
         sentText,
       );
-  // A reply address can leak (forwarded letters, ticket systems), so only mail that passes DMARC and comes from one of
-  // the broker's own domains changes a case automatically. Everything else waits for an operator.
+  // A reply address can leak (forwarded letters, ticket systems), so state-changing actions require mail that passes
+  // DMARC and comes from one of the broker's own domains. Harmless ticket acknowledgments from external helpdesks
+  // (e.g. Zendesk, OneTrust) that pass DMARC keep the case in awaiting-reply so statutory reminders stay active.
+  const authProblem = authenticationProblem(message, content);
   const foreignSender = !senderMatchesDomains(content.from, brokerDomains(ctx, loaded.case.brokerId, sent));
+  let reviewReason: ReviewReason | undefined;
   if (
     !override &&
-    (authenticationProblem(message, content) || foreignSender) &&
-    classification.label !== 'auto-reply'
+    classification.label !== 'auto-reply' &&
+    (authProblem || (foreignSender && classification.label !== 'acknowledged'))
   ) {
     classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
+    reviewReason = 'unexpected-sender';
   }
-  if (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') {
+  const latestRound = loaded.request.round === loaded.case.round;
+  // A slow broker that confirms deletion after the unresponsive deadline resolves the case instead of staying stuck.
+  const lateResolution =
+    !override &&
+    latestRound &&
+    loaded.case.status === 'completed' &&
+    loaded.case.outcome === 'unresponsive' &&
+    classification.confidence >= AUTOMATIC_CONFIDENCE &&
+    ['deleted', 'no-data', 'suppressed', 'rejected'].includes(classification.label);
+  const operatorReclassify = Boolean(override) && loaded.case.status !== 'cancelled' && latestRound;
+  if (
+    (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') &&
+    !lateResolution &&
+    !operatorReclassify
+  ) {
     await db
       .update(messages)
       .set({ status: 'classified', classification: { ...classification, method: override ? 'operator' : 'rules' } })
@@ -180,6 +214,8 @@ export async function classifyInbound(
   }
   const transition = onReply(snapshot(loaded), classification, now, {
     intervalMonths: await intervalOf(db, loaded.case.userId),
+    fromOperator: Boolean(override),
+    reviewReason,
   });
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;

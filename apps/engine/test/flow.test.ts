@@ -20,7 +20,8 @@ import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import type { EngineContext } from '../src/context.ts';
 import { sendDigests } from '../src/digest.ts';
 import { engineHandlers } from '../src/handlers.ts';
-import { checkDeadline } from '../src/replies.ts';
+import { applyOperatorAction } from '../src/operator.ts';
+import { checkDeadline, classifyInbound, onMessageEvent } from '../src/replies.ts';
 
 function broker(id: string, overrides: Partial<Broker> = {}): Broker {
   return {
@@ -243,8 +244,23 @@ describe('automatic removal flow', () => {
     expect(stored[0]!.contentEnc!.toString('utf8')).not.toContain('gelöscht');
   });
 
-  it("sends a reply from a domain that is not the broker's to operator review", async () => {
+  it('keeps ticketing-system acknowledgments awaiting reply, while sending foreign deletion claims to review', async () => {
     const original = transport.sent.find((m) => m.to[0] === 'privacy@delta.example')!;
+    const ackRaw = [
+      'From: Support <support@delta-helpdesk.zendesk.example>',
+      `To: ${original.replyTo}`,
+      `Subject: Re: ${original.subject}`,
+      'Message-ID: <foreign-ack-1@delta-helpdesk.zendesk.example>',
+      `In-Reply-To: ${original.messageId}`,
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'We have received your request. Your ticket number is #4210.',
+    ].join('\r\n');
+    expect((await ingestMail(inbound, await parseRawMail(ackRaw))).status).toBe('matched');
+    await drain();
+    const [afterAck] = await t.db.select().from(cases).where(eq(cases.brokerId, 'delta'));
+    expect(afterAck).toMatchObject({ status: 'awaiting-reply', outcome: null });
+
     const raw = [
       'From: Support <help@evil-delta.example>',
       `To: ${original.replyTo}`,
@@ -344,6 +360,38 @@ describe('automatic removal flow', () => {
         'case.unresponsive',
       ]),
     );
+
+    // A slow broker that confirms deletion after being marked unresponsive resolves the case automatically.
+    await brokerReply(index, 'Hello, your personal data has been permanently deleted from our systems.');
+    await drain();
+    const [resolvedLate] = await t.db.select().from(cases).where(eq(cases.id, betaCase!.id));
+    expect(resolvedLate).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // An out-of-order "sent" event must not regress an already completed case back to awaiting-reply.
+    const [origLetter] = await t.db
+      .select()
+      .from(messages)
+      .where(eq(messages.messageIdHeader, transport.sent[index]!.messageId!));
+    await onMessageEvent(engine, origLetter!.id, 'sent');
+    const [stillResolved] = await t.db.select().from(cases).where(eq(cases.id, betaCase!.id));
+    expect(stillResolved).toMatchObject({ status: 'completed', outcome: 'deleted' });
+  });
+
+  it('lets an operator recover an action-needed case by marking a reply as auto-reply, and does not repeat refused outcomes', async () => {
+    const [deltaCase] = await t.db.select().from(cases).where(eq(cases.brokerId, 'delta'));
+    const [foreignMsg] = await t.db
+      .select()
+      .from(messages)
+      .where(eq(messages.messageIdHeader, '<foreign-1@evil-delta.example>'));
+    expect(deltaCase?.status).toBe('action-needed');
+    await classifyInbound(engine, foreignMsg!.id, { label: 'auto-reply', operatorId: userId });
+    const [recovered] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
+    expect(recovered).toMatchObject({ status: 'awaiting-reply', outcome: null });
+
+    // Operator resolving as rejected must not schedule an automatic next round.
+    await applyOperatorAction(engine, deltaCase!.id, 'resolve', 'rejected');
+    const [rejected] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
+    expect(rejected).toMatchObject({ status: 'completed', outcome: 'rejected', nextActionAt: null });
   });
 
   it('keeps unknown replies and mail without a reference for operator review', async () => {

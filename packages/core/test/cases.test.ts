@@ -124,8 +124,48 @@ describe('onReply', () => {
       [{ type: 'review', reason: 'low-confidence' }],
     );
     expect(
+      onReply(base, { label: 'deleted', confidence: 0.5, rule: 'x' }, now, {
+        intervalMonths: 3,
+        reviewReason: 'unexpected-sender',
+      }),
+    ).toMatchObject({
+      actions: [{ type: 'review', reason: 'unexpected-sender' }],
+      event: { type: 'reply.review', data: { reason: 'unexpected-sender' } },
+    });
+    expect(
       onReply(base, { label: 'auto-reply', confidence: 0.9, rule: 'x' }, now, { intervalMonths: 3 }).actions,
     ).toEqual([]);
+  });
+
+  it('does not let a delayed acknowledgment or extension overwrite an action-needed case', () => {
+    const waiting = { ...base, case: { ...base.case, status: 'action-needed' as const } };
+    const ack = onReply(waiting, { label: 'acknowledged', confidence: 0.75, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(ack.case).toEqual({});
+    expect(ack.actions).toEqual([]);
+    const ext = onReply(waiting, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(ext.case).toEqual({});
+    expect(ext.request.dueAt?.toISOString()).toBe('2027-02-03T12:00:00.000Z');
+  });
+
+  it('lets an operator recover an action-needed or wrongly closed case via auto-reply or acknowledged', () => {
+    const waiting = { ...base, case: { ...base.case, status: 'action-needed' as const } };
+    const recovered = onReply(waiting, { label: 'auto-reply', confidence: 1, rule: 'operator' }, now, {
+      intervalMonths: 3,
+      fromOperator: true,
+    });
+    expect(recovered.case).toMatchObject({ status: 'awaiting-reply', outcome: null });
+    expect(recovered.actions).toEqual([{ type: 'schedule-deadline', at: base.request.dueAt }]);
+
+    const wronglyClosed = {
+      case: { status: 'completed' as const, outcome: 'rejected' as const, round: 1 },
+      request: { ...base.request, status: 'closed' as const },
+    };
+    const reopened = onReply(wronglyClosed, { label: 'acknowledged', confidence: 1, rule: 'operator' }, now, {
+      intervalMonths: 3,
+      fromOperator: true,
+    });
+    expect(reopened.case).toMatchObject({ status: 'awaiting-reply', outcome: null });
+    expect(reopened.request).toMatchObject({ status: 'replied', outcome: null, closedAt: null });
   });
 });
 

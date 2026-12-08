@@ -49,16 +49,23 @@ export async function applyOperatorAction(
       );
       await recordEvent(t, row, 'request.submitted-by-team', { round: row.round }, now);
     } else if (action === 'resolve' && outcome) {
-      const next = addMonths(now, interval);
+      // Refused and unsupported cases are not repeated automatically; the person can start a new round manually.
+      const repeats = outcome !== 'rejected' && outcome !== 'unsupported';
+      const next = repeats ? addMonths(now, interval) : null;
       if (request)
         await t.update(requests).set({ status: 'closed', outcome, closedAt: now }).where(eq(requests.id, request.id));
       await t
         .update(cases)
         .set({ status: 'completed', outcome, nextActionAt: next, lastEventAt: now, updatedAt: now })
         .where(eq(cases.id, caseId));
-      await enqueue(t, QUEUES.caseRound, { caseId }, { runAt: next, uniqueKey: `round:${caseId}:${row.round + 1}` });
+      if (next) {
+        await enqueue(t, QUEUES.caseRound, { caseId }, { runAt: next, uniqueKey: `round:${caseId}:${row.round + 1}` });
+      }
       await recordEvent(t, row, 'case.completed', { outcome, by: 'team' }, now);
     } else if (action === 'cancel') {
+      if (request && request.status !== 'closed' && request.status !== 'failed') {
+        await t.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, request.id));
+      }
       await t
         .update(cases)
         .set({ status: 'cancelled', nextActionAt: null, lastEventAt: now, updatedAt: now })
@@ -83,6 +90,9 @@ export async function applyOperatorAction(
       const t = tx as unknown as Db;
       const round = row.round + 1;
       const requestId = uuidv7(now.getTime());
+      if (request && request.status !== 'closed' && request.status !== 'failed') {
+        await t.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, request.id));
+      }
       await t.insert(requests).values({
         id: requestId,
         caseId,
@@ -96,7 +106,14 @@ export async function applyOperatorAction(
       });
       await t
         .update(cases)
-        .set({ status: plan.channel === 'email' ? 'queued' : 'action-needed', outcome: null, round, updatedAt: now })
+        .set({
+          status: plan.channel === 'email' ? 'queued' : 'action-needed',
+          outcome: null,
+          round,
+          nextActionAt: null,
+          lastEventAt: now,
+          updatedAt: now,
+        })
         .where(eq(cases.id, caseId));
       if (plan.channel === 'email')
         await enqueue(t, QUEUES.composeRequest, { requestId }, { uniqueKey: `compose:${requestId}` });
