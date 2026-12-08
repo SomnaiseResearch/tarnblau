@@ -126,6 +126,8 @@ export const LEGAL_FLAGS = [
   'ai.disabled',
   'ai.unclearOnly',
   'ai.allReplies',
+  'robot.filing',
+  'robot.none',
 ] as const;
 
 /** The security log period the engine applies (TB_RETENTION_SECURITY_LOG_MONTHS), shown in the privacy notice. */
@@ -166,6 +168,8 @@ export function legalSettings(locale: string): { values: Record<string, string |
     // TB_LLM_SCOPE=all: the model reads every reply, not only those the rules cannot place.
     flags.add(setting('TB_LLM_SCOPE') === 'all' ? 'ai.allReplies' : 'ai.unclearOnly');
   } else flags.add('ai.disabled');
+  // TB_ROBOT_URL: this instance runs the form robot (Compose profile "robot").
+  flags.add(setting('TB_ROBOT_URL') ? 'robot.filing' : 'robot.none');
   return { values, flags };
 }
 

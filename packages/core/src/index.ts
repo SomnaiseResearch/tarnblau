@@ -9,3 +9,4 @@ export * from './normalize.ts';
 export * from './outbound-guard.ts';
 export * from './planning.ts';
 export * from './redact.ts';
+export * from './robot.ts';

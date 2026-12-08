@@ -1,7 +1,19 @@
-import type { Broker } from '@tarnblau/catalog';
-import { composeComplaintDraft, extendedDeadline, personOutcomes, requestReference } from '@tarnblau/core';
+import { type Broker, recipeDeclarations } from '@tarnblau/catalog';
+import {
+  composeComplaintDraft,
+  extendedDeadline,
+  formRequestText,
+  type LetterLanguage,
+  personOutcomes,
+  recipeKinds,
+  requestReference,
+  robotBlocker,
+  uuidv7,
+} from '@tarnblau/core';
 import { caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
 import {
+  audit,
+  type Config,
   fullName,
   type InboundContent,
   loadSubject,
@@ -9,7 +21,9 @@ import {
   type OutboundContent,
   QUEUES,
   userEmail,
+  type Vault,
 } from '@tarnblau/platform';
+import { encryptJson, randomMailToken } from '@tarnblau/security';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -47,6 +61,54 @@ const WAITING_EVENTS = [
   'request.retried',
   'case.rejected',
 ];
+
+/**
+ * What the form robot could do for a waiting case: null without a recipe or without a robot on this instance. When
+ * it may not run for this person (`blocker`), the case page says why. Otherwise it lists what the robot would type in
+ * (detail kinds), the statements the person must confirm, the questions only they can answer, where the broker
+ * answers, and the exact request text.
+ */
+async function robotOffer(
+  deps: { db: Db; vault: Vault; config: Config },
+  userId: string,
+  row: { id: string },
+  broker: Broker | undefined,
+) {
+  const recipe = broker?.removal.formRecipe;
+  if (!recipe || !deps.config.TB_ROBOT_URL) return null;
+  const subject = await loadSubject(deps.db, deps.vault, userId);
+  const [latest] = await deps.db
+    .select()
+    .from(requests)
+    .where(eq(requests.caseId, row.id))
+    .orderBy(desc(requests.round))
+    .limit(1);
+  const [pending] = await deps.db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.caseId, row.id), eq(messages.kind, 'form-submission'), eq(messages.status, 'queued')))
+    .limit(1);
+  return {
+    blocker: robotBlocker(broker, subject),
+    pending: Boolean(pending),
+    brand: deps.config.TB_BRAND_NAME,
+    formUrl: recipe.url,
+    // The catalog's first source is the broker's privacy notice, which the person may have to confirm reading.
+    privacyUrl: broker.sources[0]?.url ?? broker.website,
+    replies: recipe.replies,
+    fields: recipeKinds(recipe),
+    declarations: [...new Set(recipe.steps.flatMap((step) => (step.action === 'declare' ? [step.declaration] : [])))],
+    questions: recipe.steps.flatMap((step) =>
+      step.action === 'ask' ? [{ question: step.question, options: step.options }] : [],
+    ),
+    text: latest
+      ? formRequestText(latest.jurisdiction, latest.language as LetterLanguage, {
+          brand: deps.config.TB_BRAND_NAME,
+          reference: requestReference(latest.id),
+        })
+      : null,
+  };
+}
 
 /** For each waiting case of the person: whether, and why, the person can file it themselves. */
 async function selfServiceOf(
@@ -199,8 +261,12 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       .orderBy(asc(caseEvents.createdAt));
     const mail = await db.select().from(messages).where(eq(messages.caseId, row.id)).orderBy(asc(messages.createdAt));
     const selfService = (await selfServiceOf(db, brokerById, user.id)).get(row.id) ?? null;
+    const robot =
+      selfService === 'assisted' || selfService === 'form'
+        ? await robotOffer({ db, vault, config: c.get('deps').config }, user.id, row, broker)
+        : null;
     return c.json({
-      case: { ...row, selfService },
+      case: { ...row, selfService, robot },
       broker: broker && {
         id: broker.id,
         name: broker.name,
@@ -230,6 +296,8 @@ export const dashboardRoutes = new Hono<ApiEnv>()
             subject: content?.subject ?? null,
             text: content?.text ?? null,
             purged: !!message.contentPurgedAt,
+            // Why the robot did not file: a code, never personal data.
+            robotReason: message.kind === 'form-submission' && message.status === 'failed' ? message.lastError : null,
           };
         }),
       ),
@@ -307,6 +375,101 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       { caseId: row.id, userId: user.id, action: 'filed', filing: reason },
       { uniqueKey: `person:${row.id}:filed` },
     );
+    return c.json({ status: 'queued' }, 202);
+  })
+  // The person approves one filing through the broker's form by our robot: they confirm the statements the form
+  // makes them tick and answer what only they can. Stored encrypted with the evidence message, logged, queued.
+  .post('/cases/:id/robot', async (c) => {
+    const input = await body(
+      c,
+      z.object({
+        declarations: z.array(z.enum(recipeDeclarations)).max(recipeDeclarations.length),
+        answers: z.record(z.string().regex(/^[a-z][a-z-]{1,30}$/), z.string().max(100)),
+      }),
+    );
+    const { db, vault, brokerById, config, now } = c.get('deps');
+    const user = c.get('user');
+    const [row] = await db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.id, c.req.param('id')), eq(cases.userId, user.id)));
+    if (!row) throw new ApiError(404, 'not-found');
+    const reason = (await selfServiceOf(db, brokerById, user.id)).get(row.id);
+    if (reason !== 'assisted' && reason !== 'form') throw new ApiError(409, 'nothing-to-file');
+    const broker = brokerById.get(row.brokerId);
+    const recipe = broker?.removal.formRecipe;
+    if (!recipe || !config.TB_ROBOT_URL) throw new ApiError(409, 'no-robot');
+    const blocker = robotBlocker(broker, await loadSubject(db, vault, user.id));
+    if (blocker) throw new ApiError(409, blocker);
+    const required = new Set(recipe.steps.flatMap((step) => (step.action === 'declare' ? [step.declaration] : [])));
+    const given = new Set(input.declarations);
+    if (given.size !== required.size || [...required].some((declaration) => !given.has(declaration))) {
+      throw new ApiError(422, 'declarations');
+    }
+    const questions = recipe.steps.flatMap((step) => (step.action === 'ask' ? [step] : []));
+    const answered = questions.every((step) =>
+      step.options.some((option) => option.value === input.answers[step.question]),
+    );
+    if (!answered || Object.keys(input.answers).length !== questions.length) throw new ApiError(422, 'answers');
+    const [request] = await db
+      .select()
+      .from(requests)
+      .where(eq(requests.caseId, row.id))
+      .orderBy(desc(requests.round))
+      .limit(1);
+    if (!request || request.submittedBy) throw new ApiError(409, 'nothing-to-file');
+    const [pending] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.caseId, row.id), eq(messages.kind, 'form-submission'), eq(messages.status, 'queued')))
+      .limit(1);
+    if (pending) throw new ApiError(409, 'robot-pending');
+    const id = uuidv7(now().getTime());
+    const key = await vault.get(user.id);
+    const content = {
+      from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
+      to: [],
+      replyTo: null,
+      subject: '',
+      text: '',
+      inReplyTo: null,
+      references: [],
+      attachAuthorization: null,
+      approval: { declarations: [...given], answers: input.answers },
+    };
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      await t.insert(messages).values({
+        id,
+        userId: user.id,
+        caseId: row.id,
+        requestId: request.id,
+        direction: 'outbound',
+        kind: 'form-submission',
+        status: 'queued',
+        replyToken: recipe.replies === 'us' ? randomMailToken() : null,
+        recipientDomain: new URL(recipe.url).hostname,
+        contentEnc: encryptJson(key, `messages.content:${id}`, content),
+      });
+      await t.insert(caseEvents).values({
+        id: uuidv7(now().getTime()),
+        caseId: row.id,
+        userId: user.id,
+        type: 'request.robot-approved',
+        data: { declarations: given.size },
+        createdAt: now(),
+      });
+      await enqueue(t, QUEUES.formSubmit, { messageId: id }, { uniqueKey: `form:${id}` });
+    });
+    await audit(db, {
+      userId: user.id,
+      actor: 'user',
+      actorId: user.id,
+      action: 'request.robot-approved',
+      targetType: 'case',
+      targetId: row.id,
+      meta: { broker: row.brokerId, declarations: given.size },
+    });
     return c.json({ status: 'queued' }, 202);
   })
   // How a request the person filed themselves went: the broker answers them, not us.

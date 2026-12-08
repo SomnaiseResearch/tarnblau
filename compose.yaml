@@ -131,7 +131,7 @@ services:
     environment:
       <<: *server-env
       TB_CLASSIFIER_URL: ${TB_CLASSIFIER_URL:-http://classifier-proxy:4005}
-    networks: [internal, vault, classifier]
+    networks: [internal, vault, classifier, robot]
     deploy:
       replicas: 2
 
@@ -163,6 +163,36 @@ services:
           "node",
           "-e",
           "fetch('http://127.0.0.1:4005/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  # Optional form robot (Compose profile "robot"): files broker forms the person approved, case by case, in a fresh
+  # headless browser that loads only the hosts the recipe names. Holds neither database credentials nor vault keys and
+  # never reads the env file. Instances that run it set TB_ROBOT_URL=http://form-robot:4006 and TB_ROBOT_TOKEN.
+  form-robot:
+    profiles: [robot]
+    <<: *hardening
+    image: ${TB_ROBOT_IMAGE:-tarnblau/form-robot:local}
+    build: { context: ., target: form-robot }
+    command: ["apps/form-robot/src/main.ts"]
+    mem_limit: 768m
+    shm_size: 256m
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    environment:
+      PORT: "4006"
+      HOME: /tmp
+      TB_ROBOT_TOKEN: ${TB_ROBOT_TOKEN:-}
+      TB_ROBOT_TIMEOUT_MS: ${TB_ROBOT_TIMEOUT_MS:-90000}
+    networks: [robot, egress]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4006/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 15s
       timeout: 3s
@@ -242,6 +272,7 @@ services:
       TB_AI_PROVIDER: ${TB_AI_PROVIDER:-}
       TB_AI_LOCATION: ${TB_AI_LOCATION:-}
       TB_LLM_SCOPE: ${TB_LLM_SCOPE:-}
+      TB_ROBOT_URL: ${TB_ROBOT_URL:-}
       TB_PAYMENT_PROVIDER: ${TB_PAYMENT_PROVIDER:-}
       TB_TRANSFER_BASIS: ${TB_TRANSFER_BASIS:-}
       TB_AUTHORITY_NAME: ${TB_AUTHORITY_NAME:-}
@@ -433,6 +464,8 @@ networks:
   vault:
     internal: true
   classifier:
+    internal: true
+  robot:
     internal: true
   edge:
     internal: true

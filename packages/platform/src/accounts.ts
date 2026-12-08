@@ -331,6 +331,7 @@ export type AuditAction =
   | 'profile.paused'
   | 'profile.resumed'
   | 'authorization.signed'
+  | 'request.robot-approved'
   | 'authorization.revoked'
   | 'operator.viewed-case'
   | 'operator.resolved-case'

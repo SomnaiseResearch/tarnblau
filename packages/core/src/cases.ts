@@ -25,8 +25,10 @@ export interface RequestSnapshot {
   followupsSent: number;
   identityRepliesSent: number;
   formRepliesSent?: number;
-  /** Set when the request went out outside our e-mail: filed by the person themselves or by our team. */
-  submittedBy?: 'person' | 'team' | null;
+  /** Set when the request went out outside our e-mail: filed by the person themselves, our team or our form robot. */
+  submittedBy?: 'person' | 'team' | 'robot' | null;
+  /** "person" when the broker answers the person directly rather than us. */
+  repliesTo?: 'person' | null;
 }
 
 export type EngineAction =
@@ -374,9 +376,9 @@ export function onDeadline(
   if (!open || !current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
   // While an operator looks at the case (an unclear reply, an identity question), no reminder goes out.
   if (current.case.status === 'action-needed') return null;
-  // The person filed this request themselves (the broker's form, a letter, their own answer): the broker answers
-  // them, not us. Instead of reminding the broker we ask the person how it went.
-  if (current.request.submittedBy === 'person') {
+  // The broker answers the person, not us: they filed the request themselves (the broker's form, a letter, their own
+  // answer), or our robot filled in their address. Instead of reminding the broker we ask the person how it went.
+  if (answersGoToPerson(current.request)) {
     return {
       case: { status: 'action-needed', nextActionAt: null },
       request: { status: 'overdue' },
@@ -471,7 +473,7 @@ export function onPersonOutcome(
   now: Date,
   options: { intervalMonths: number },
 ): Transition | null {
-  if (current.request.submittedBy !== 'person') return null;
+  if (!answersGoToPerson(current.request)) return null;
   if (current.case.status !== 'awaiting-reply' && current.case.status !== 'action-needed') return null;
   if (outcome === 'extended') {
     const extended = extendedDeadline(current.request);
@@ -506,5 +508,37 @@ export function onPersonOutcome(
       ...(next ? [{ type: 'schedule-next-round' as const, at: next }] : []),
     ],
     event: { type: 'case.completed', data: { outcome, by: 'person' } },
+  };
+}
+
+/** Whether the broker answers the person directly, so only they can tell us how the request went. */
+export function answersGoToPerson(request: Pick<RequestSnapshot, 'submittedBy' | 'repliesTo'>): boolean {
+  return request.submittedBy === 'person' || request.repliesTo === 'person';
+}
+
+/**
+ * Our form robot filed the request on the broker's form, with the person's approval for this case. The deadline runs
+ * from now; the broker answers our reply address, or the person when the form asked for their own.
+ */
+export function onRobotFiled(
+  current: { case: CaseSnapshot; request: RequestSnapshot },
+  now: Date,
+  repliesTo: 'us' | 'person',
+): Transition {
+  const due = responseDeadline(now, current.request.jurisdiction);
+  return {
+    case: { status: 'awaiting-reply', outcome: null, nextActionAt: due },
+    request: {
+      status: 'sent',
+      sentAt: now,
+      dueAt: due,
+      submittedBy: 'robot',
+      repliesTo: repliesTo === 'person' ? 'person' : null,
+      followupsSent: 0,
+      outcome: null,
+      closedAt: null,
+    },
+    actions: [{ type: 'schedule-deadline', at: due }],
+    event: { type: 'request.submitted-by-robot', data: { replies: repliesTo } },
   };
 }

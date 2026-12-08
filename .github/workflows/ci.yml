@@ -39,6 +39,8 @@ jobs:
         run: npm run typecheck
       - name: Validate the broker catalog
         run: npm run catalog:check
+      - name: Install the headless browser for the form robot tests
+        run: npx --no-install playwright-core install --with-deps --only-shell chromium
       - name: Run the test suites
         run: npm test
       - name: Check copy for en and em dashes
@@ -87,6 +89,8 @@ jobs:
         run: docker build --target server --tag tarnblau/server:ci .
       - name: Build the web image
         run: docker build --target web --tag tarnblau/web:ci .
+      - name: Build the form robot image
+        run: docker build --target form-robot --tag tarnblau/form-robot:ci .
       - name: Build the vault image (runs the Rust tests)
         run: docker build --tag tarnblau/vault:ci services/vault
       - name: Build the catalog monitor image (runs go vet and the Go tests)

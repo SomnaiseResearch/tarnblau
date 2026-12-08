@@ -14,6 +14,7 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/dispatcher/package.json apps/dispatcher/
 COPY apps/engine/package.json apps/engine/
+COPY apps/form-robot/package.json apps/form-robot/
 COPY apps/inbound/package.json apps/inbound/
 COPY apps/web/package.json apps/web/
 COPY packages/catalog/package.json packages/catalog/
@@ -27,7 +28,7 @@ COPY packages/security/package.json packages/security/
 FROM manifests AS server-deps
 RUN npm ci --omit=dev --no-audit --no-fund \
       --workspace @tarnblau/api --workspace @tarnblau/engine \
-      --workspace @tarnblau/dispatcher --workspace @tarnblau/inbound
+      --workspace @tarnblau/dispatcher --workspace @tarnblau/inbound --workspace @tarnblau/form-robot
 
 FROM manifests AS build-deps
 RUN npm ci --include=dev --no-audit --no-fund
@@ -62,6 +63,21 @@ ENV TB_BIND=0.0.0.0
 # Node 24 runs the TypeScript sources directly (erasable syntax only).
 ENTRYPOINT ["node", "--disable-warning=ExperimentalWarning"]
 CMD ["apps/api/src/main.ts"]
+
+# Form robot (Compose profile "robot"): the server's dependencies plus a headless Chromium and its system libraries.
+FROM base AS form-robot
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+COPY --from=server-deps /app/node_modules ./node_modules
+RUN node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium \
+  && rm -rf /var/lib/apt/lists/*
+COPY package.json ./
+COPY packages ./packages
+COPY apps/form-robot/package.json apps/form-robot/
+COPY apps/form-robot/src apps/form-robot/src
+USER node
+ENV TB_BIND=0.0.0.0 HOME=/tmp
+ENTRYPOINT ["node", "--disable-warning=ExperimentalWarning"]
+CMD ["apps/form-robot/src/main.ts"]
 
 FROM base AS web
 COPY --from=web-build /app/apps/web/.next/standalone ./

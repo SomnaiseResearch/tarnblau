@@ -363,7 +363,9 @@ export const requests = pgTable(
     channel: text('channel', { enum: ['email', 'assisted'] }).notNull(),
     // Who filed the request outside our e-mail: the person on the broker's form or by letter, or our team. A broker
     // answers a person who filed themselves directly, so at the deadline we ask them instead of reminding the broker.
-    submittedBy: text('submitted_by', { enum: ['person', 'team'] }),
+    submittedBy: text('submitted_by', { enum: ['person', 'team', 'robot'] }),
+    /** "person" when the broker answers the person directly (their own filing, or a form our robot filled with their address). */
+    repliesTo: text('replies_to', { enum: ['person'] }),
     status: text('status', { enum: requestStatuses }).notNull().default('draft'),
     language: text('language').notNull(),
     jurisdiction: text('jurisdiction', { enum: ['gdpr', 'uk-gdpr', 'ch-fadp', 'ccpa', 'generic'] }).notNull(),
@@ -397,6 +399,7 @@ export const messages = pgTable(
         'info-reply',
         'clarification-reply',
         'redirect',
+        'form-submission',
         'broker-reply',
         'notification',
         'unmatched',

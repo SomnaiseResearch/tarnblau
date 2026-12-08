@@ -27,10 +27,11 @@ import {
   type OutboundContent,
   QUEUES,
   SYSTEM_SUBJECT,
+  saveProfile,
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { base32Decode, hotp } from '@tarnblau/security';
-import { asc, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 
@@ -651,6 +652,150 @@ describe('requests the person files themselves', () => {
       .insert(caseEvents)
       .values({ id: uuidv7(), caseId: teamCase, userId, type: 'reply.review', data: {}, createdAt: clock });
     expect((await client.call('POST', `/api/dashboard/cases/${teamCase}/done`, {})).status).toBe(409);
+
+    // Past the deadline the case waits for the person's report: it is not the team's to review.
+    await t.db.update(cases).set({ status: 'action-needed' }).where(eq(cases.id, caseId));
+    await t.db
+      .insert(caseEvents)
+      .values({ id: uuidv7(), caseId, userId, type: 'request.outcome-asked', data: {}, createdAt: clock });
+    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, userId));
+    const queue = (await client.call('GET', '/api/admin/review')).body.cases as Array<{ id: string }>;
+    expect(queue.map((item) => item.id)).toContain(teamCase);
+    expect(queue.map((item) => item.id)).not.toContain(caseId);
+  });
+});
+
+describe('the form robot on the case page', () => {
+  it('offers the robot only with a recipe, checks the approval and queues one filing', async () => {
+    const config = t.config as { TB_ROBOT_URL?: string };
+    const original = config.TB_ROBOT_URL;
+    try {
+      const client = await signedIn('robot-person@example.org');
+      const userId: string = (await client.call('GET', '/api/auth/session')).body.user.id;
+      await saveProfile(t.db, t.vault, userId, {
+        country: 'DE',
+        california: false,
+        name: { given: 'Rita', family: 'Robo', alternates: [] },
+        birthDate: null,
+        intervalMonths: 3,
+        includeNewBrokers: true,
+      });
+      await addIdentifier(
+        t.db,
+        t.vault,
+        userId,
+        'DE',
+        {
+          kind: 'address',
+          value: { street: 'Robotergasse 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' },
+        },
+        true,
+      );
+      const recipe = {
+        url: 'https://robo-form.example/datenschutz',
+        hosts: ['robo-form.example'],
+        replies: 'us',
+        steps: [
+          {
+            action: 'ask',
+            selector: '#anrede',
+            question: 'salutation',
+            options: [
+              { value: 'Frau', label: { de: 'Frau', en: 'Ms' } },
+              { value: 'Herr', label: { de: 'Herr', en: 'Mr' } },
+            ],
+          },
+          { action: 'fill', selector: '#name', value: 'name.full' },
+          { action: 'fill', selector: '#adresse', value: 'address.full' },
+          { action: 'fill', selector: '#mail', value: 'agent.email' },
+          { action: 'declare', selector: '#ds', declaration: 'privacy-notice-read' },
+          { action: 'submit', selector: 'button' },
+        ],
+        success: { response: '/submit', text: [] },
+        checkedAt: '2026-12-08',
+      };
+      brokerById.set('robo-form', {
+        id: 'robo-form',
+        name: 'Robo Form GmbH',
+        website: 'https://robo-form.example',
+        automation: 'assisted',
+        status: 'active',
+        sources: [{ url: 'https://robo-form.example/datenschutz', supports: ['formUrl'], checkedAt: '2026-12-06' }],
+        removal: {
+          email: null,
+          formUrl: recipe.url,
+          postal: null,
+          identifiers: ['name', 'address'],
+          optionalIdentifiers: [],
+          replyDomains: [],
+          agents: 'unclear',
+          formRecipe: recipe,
+        },
+      } as unknown as Broker);
+      const caseId = uuidv7();
+      await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'robo-form', status: 'action-needed' });
+      await t.db
+        .insert(caseEvents)
+        .values({ id: uuidv7(), caseId, userId, type: 'case.created', data: {}, createdAt: clock });
+      await t.db.insert(requests).values({
+        id: uuidv7(),
+        caseId,
+        round: 1,
+        channel: 'assisted',
+        status: 'draft',
+        language: 'de',
+        jurisdiction: 'gdpr',
+        identifierIds: [],
+      });
+      const offer = async () => (await client.call('GET', `/api/dashboard/cases/${caseId}`)).body.case.robot;
+
+      // No robot on this instance: nothing is offered and nothing can be approved.
+      config.TB_ROBOT_URL = undefined;
+      expect(await offer()).toBeNull();
+      const approve = (body: unknown) => client.call('POST', `/api/dashboard/cases/${caseId}/robot`, body);
+      const valid = { declarations: ['privacy-notice-read'], answers: { salutation: 'Frau' } };
+      expect((await approve(valid)).body.error).toBe('no-robot');
+
+      config.TB_ROBOT_URL = 'http://form-robot:4006';
+      expect(await offer()).toMatchObject({
+        blocker: null,
+        pending: false,
+        replies: 'us',
+        fields: ['name', 'address'],
+        declarations: ['privacy-notice-read'],
+        questions: [{ question: 'salutation' }],
+      });
+      expect((await offer()).text).toContain('Art. 17 DSGVO');
+
+      expect((await approve({ ...valid, declarations: [] })).body.error).toBe('declarations');
+      expect((await approve({ ...valid, answers: { salutation: 'Divers' } })).body.error).toBe('answers');
+      expect((await approve({ ...valid, answers: { salutation: 'Frau', extra: 'x' } })).body.error).toBe('answers');
+      const other = await signedIn('robot-neighbour@example.org');
+      expect((await other.call('POST', `/api/dashboard/cases/${caseId}/robot`, valid)).status).toBe(404);
+
+      expect((await approve(valid)).status).toBe(202);
+      const [stored] = await t.db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.caseId, caseId), eq(messages.kind, 'form-submission')));
+      expect(stored).toMatchObject({ status: 'queued', direction: 'outbound', recipientDomain: 'robo-form.example' });
+      expect(stored?.replyToken).toBeTruthy();
+      const approval = await messageContent<OutboundContent & { approval: unknown }>(t.vault, stored!);
+      expect(approval?.approval).toEqual({ declarations: ['privacy-notice-read'], answers: { salutation: 'Frau' } });
+      const queuedJobs = await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.formSubmit));
+      expect(queuedJobs.map((job) => job.payload)).toContainEqual({ messageId: stored!.id });
+      const [logged] = await t.db
+        .select()
+        .from(auditEvents)
+        .where(and(eq(auditEvents.action, 'request.robot-approved'), eq(auditEvents.targetId, caseId)));
+      expect(logged?.meta).toMatchObject({ broker: 'robo-form', declarations: 1 });
+
+      // One filing at a time.
+      expect((await approve(valid)).body.error).toBe('robot-pending');
+      expect((await offer()).pending).toBe(true);
+    } finally {
+      config.TB_ROBOT_URL = original;
+    }
   });
 });
 
