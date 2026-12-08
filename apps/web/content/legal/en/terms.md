@@ -34,7 +34,12 @@ With your confirmation and authorisation, we transmit your own data protection r
 
 Before the start you see which brokers we contact and can exclude any of them, also later. You decide whether brokers added to the catalog later are included. You can pause the service; while it is paused, we send nothing.
 
+<!-- if robot.none -->
 Brokers that accept requests only through a form on their website or by post are shown in your account; we do not file requests with them yet.
+<!-- endif -->
+<!-- if robot.filing -->
+Brokers that accept requests only through a form on their website or by post are shown in your account. Our form robot files some forms in your name if you allow it in your account case by case; you can file the others yourself.
+<!-- endif -->
 
 The letters are your own declarations, written in the first person. Their content is the same for every user and only contains your details; we transmit them unchanged. We do not check whether you have a claim in your individual case or whether a broker's reply is lawful, and we do not give you legal advice.
 

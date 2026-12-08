@@ -34,7 +34,12 @@ Mit deiner Bestätigung und Vollmacht übermitteln wir deine eigenen Datenschutz
 
 Vor dem Start siehst du, welche Datenbroker wir anschreiben, und kannst einzelne ausschließen, auch später. Du entscheidest, ob später in den Katalog aufgenommene Datenbroker einbezogen werden. Du kannst den Dienst pausieren; solange er pausiert ist, verschicken wir nichts.
 
+<!-- if robot.none -->
 Datenbroker, die Anträge nur über ein Formular auf ihrer Website oder per Post annehmen, zeigen wir dir in deinem Konto; bei ihnen reichen wir noch keine Anträge ein.
+<!-- endif -->
+<!-- if robot.filing -->
+Datenbroker, die Anträge nur über ein Formular auf ihrer Website oder per Post annehmen, zeigen wir dir in deinem Konto. Manche Formulare reicht unser Formular-Roboter in deinem Namen ein, wenn du das im Einzelfall in deinem Konto freigibst; die übrigen kannst du selbst einreichen.
+<!-- endif -->
 
 Die Schreiben sind deine eigenen Erklärungen in Ich-Form. Ihr Inhalt ist für alle Nutzer gleich und enthält nur deine Angaben; wir übermitteln sie unverändert. Wir prüfen nicht, ob dir im Einzelfall ein Anspruch zusteht oder ob die Antwort eines Datenbrokers rechtmäßig ist, und beraten dich nicht rechtlich.
 
