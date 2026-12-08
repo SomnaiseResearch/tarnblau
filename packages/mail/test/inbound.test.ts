@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
+  extractPdfText,
   fromResendReceived,
   htmlToText,
   memoryTransport,
@@ -50,12 +52,111 @@ describe('inbound parsing', () => {
   });
 
   it('converts crafted markup in linear time', () => {
-    const crafted = ['<head'.repeat(40_000), '<'.repeat(200_000), '<script>'.repeat(40_000), '&#'.repeat(50_000)];
+    const crafted = [
+      '<head'.repeat(40_000),
+      '<'.repeat(200_000),
+      '<script>'.repeat(40_000),
+      '&#'.repeat(50_000),
+      '<a href="https://example.org/x">x</a>'.repeat(10_000),
+    ];
     for (const html of crafted) {
       const started = performance.now();
       htmlToText(html);
       expect(performance.now() - started).toBeLessThan(500);
     }
+  });
+
+  it('preserves https and mailto link targets in HTML replies while ignoring unsafe schemes', () => {
+    expect(
+      htmlToText(
+        '<p>Please click the button:</p><p><a href="https://privacy.broker.example/confirm?token=abc&amp;v=1">Confirm my request</a></p>',
+      ),
+    ).toBe('Please click the button:\nConfirm my request (https://privacy.broker.example/confirm?token=abc&v=1)');
+    // Does not duplicate when the link text already shows the URL or address.
+    expect(htmlToText('<a href="https://broker.example/privacy">https://broker.example/privacy</a>')).toBe(
+      'https://broker.example/privacy',
+    );
+    expect(htmlToText('<a href="mailto:dpo@broker.example">privacy team</a>')).toBe(
+      'privacy team (dpo@broker.example)',
+    );
+    expect(htmlToText('<a href="mailto:dpo@broker.example">dpo@broker.example</a>')).toBe('dpo@broker.example');
+    expect(htmlToText('<a href="javascript:alert(1)">Click</a> <a href="http://insecure.example">Plain</a>')).toBe(
+      'Click Plain',
+    );
+  });
+
+  it('extracts readable text from FlateDecode and ToUnicode PDF attachments while skipping authorisation.pdf', async () => {
+    const contentStream = deflateSync(
+      Buffer.from(
+        'BT /F1 12 Tf 72 720 Td (Sehr geehrte Damen und Herren,) Tj T* (Ihre Daten wurden vollst\\344ndig gel\\366scht.) Tj ET',
+        'latin1',
+      ),
+    );
+    const pdf = Buffer.concat([
+      Buffer.from('%PDF-1.4\n1 0 obj\n<< /Length '),
+      Buffer.from(String(contentStream.length)),
+      Buffer.from(' /Filter /FlateDecode >>\nstream\n'),
+      contentStream,
+      Buffer.from('\nendstream\nendobj\n%%EOF'),
+    ]);
+    expect(extractPdfText(pdf)).toContain('Ihre Daten wurden vollständig gelöscht.');
+
+    // Subset font with ToUnicode CMap (hex glyph IDs).
+    const cmapStream = deflateSync(
+      Buffer.from(
+        'begincmap\n2 beginbfchar\n<0001> <004F>\n<0002> <004B>\nendbfchar\n1 beginbfrange\n<0003> <0004> <00E4>\nendbfrange\nendcmap',
+        'latin1',
+      ),
+    );
+    const glyphContent = deflateSync(Buffer.from('BT /F2 12 Tf <0001000200030004> Tj ET', 'latin1'));
+    const cmapPdf = Buffer.concat([
+      Buffer.from(
+        '%PDF-1.4\n1 0 obj << /Font << /F2 2 0 R >> >> endobj\n2 0 obj << /Type /Font /ToUnicode 3 0 R >> endobj\n3 0 obj << /Filter /FlateDecode >>\nstream\n',
+      ),
+      cmapStream,
+      Buffer.from('\nendstream\nendobj\n4 0 obj << /Filter /FlateDecode >>\nstream\n'),
+      glyphContent,
+      Buffer.from('\nendstream\nendobj\n%%EOF'),
+    ]);
+    expect(extractPdfText(cmapPdf)).toBe('OKäå');
+
+    // Malformed / non-PDF inputs return empty string safely.
+    expect(extractPdfText(Buffer.from('not a pdf'))).toBe('');
+    expect(extractPdfText(Buffer.from('%PDF-1.4\n<< /Filter /FlateDecode >>\nstream\n\x00\xff\nendstream'))).toBe('');
+
+    // End-to-end MIME mail with PDF reply attachment + echoed authorisation.pdf (which must be skipped).
+    const mime = [
+      'From: Datenschutz <privacy@broker.example>',
+      'To: r-abcdefghijklmnopqrst@in.tarnblau.example',
+      'Subject: AW: Antrag · TB-ABCD-EFGH',
+      'Message-ID: <pdf-reply-1@broker.example>',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="mix"',
+      '',
+      '--mix',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'Im Anhang erhalten Sie unsere Antwort.',
+      '--mix',
+      'Content-Type: application/pdf; name="Loeschbestaetigung.pdf"',
+      'Content-Disposition: attachment; filename="Loeschbestaetigung.pdf"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      pdf.toString('base64'),
+      '--mix',
+      'Content-Type: application/pdf; name="authorisation.pdf"',
+      'Content-Disposition: attachment; filename="authorisation.pdf"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      cmapPdf.toString('base64'),
+      '--mix--',
+    ].join('\r\n');
+    const parsed = await parseRawMail(mime);
+    expect(parsed.text).toContain('Im Anhang erhalten Sie unsere Antwort.');
+    expect(parsed.text).toContain('[Attachment: Loeschbestaetigung.pdf]');
+    expect(parsed.text).toContain('Ihre Daten wurden vollständig gelöscht.');
+    expect(parsed.text).not.toContain('authorisation.pdf');
+    expect(parsed.text).not.toContain('OKäå');
   });
 
   it('reads delivery status notifications about our own messages', async () => {
