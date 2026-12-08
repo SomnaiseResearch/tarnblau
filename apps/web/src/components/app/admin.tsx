@@ -35,7 +35,20 @@ interface CaseDetail {
   replies: Array<{
     id: string;
     status: string;
-    classification: { label: string; confidence: number; rule?: string | null; method?: string } | null;
+    classification: {
+      label: string;
+      confidence: number;
+      rule?: string | null;
+      method?: string;
+      suggestion?: {
+        label: string;
+        confidence: number;
+        model: string;
+        evidenceQuote: string;
+        requestedDetails?: string[];
+        reason: string;
+      } | null;
+    } | null;
     subject: string | null;
     text: string | null;
     senderDomain: string | null;
@@ -82,6 +95,34 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
               ? `${reply.classification.label} (${reply.classification.confidence})${reply.classification.rule ? ` · ${reply.classification.rule}` : ''}`
               : 'unclassified'}
           </p>
+          {reply.classification?.suggestion ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/25 bg-info-soft px-3 py-2 text-xs">
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-medium text-foreground">
+                  {t('modelSuggestion', {
+                    label: reply.classification.suggestion.label,
+                    confidence: Math.round(reply.classification.suggestion.confidence * 100),
+                    model: reply.classification.suggestion.model,
+                  })}
+                </p>
+                {reply.classification.suggestion.evidenceQuote ? (
+                  <p className="truncate text-muted-foreground">
+                    &ldquo;{reply.classification.suggestion.evidenceQuote}&rdquo;
+                  </p>
+                ) : null}
+              </div>
+              {reply.classification.suggestion.label !== 'unknown' ? (
+                <Button
+                  size="xs"
+                  onClick={() =>
+                    act(`/api/admin/messages/${reply.id}/label`, { label: reply.classification!.suggestion!.label })
+                  }
+                >
+                  {t('modelApply')}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {reply.text ? (
             <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap font-sans">{reply.text}</pre>
           ) : null}

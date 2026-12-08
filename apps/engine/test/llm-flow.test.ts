@@ -1,0 +1,283 @@
+import type { Broker } from '@tarnblau/catalog';
+import type { ModelPrediction } from '@tarnblau/core';
+import { brokerTemplateCache, cases, claim, complete, messages, users } from '@tarnblau/db';
+import { memoryTransport, parseRawMail } from '@tarnblau/mail';
+import { addIdentifier, createUser, memoryLogger, QUEUES, saveProfile, signAuthorization } from '@tarnblau/platform';
+import { createTestPlatform } from '@tarnblau/platform/testing';
+import { and, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
+import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
+import type { ClassifyModelRequest } from '../src/classifier-client.ts';
+import type { EngineContext } from '../src/context.ts';
+import { engineHandlers } from '../src/handlers.ts';
+import { classifyInbound } from '../src/replies.ts';
+
+function testBroker(id: string): Broker {
+  return {
+    id,
+    name: `${id} GmbH`,
+    legalName: null,
+    website: `https://${id}.example`,
+    categories: ['address-trading'],
+    jurisdictions: ['EU'],
+    headquarters: 'DE',
+    summary: { en: 'Test broker.', de: 'Testanbieter.' },
+    dataCategories: [],
+    removal: {
+      email: `privacy@${id}.example`,
+      emailLanguages: ['de'],
+      replyDomains: [],
+      formUrl: null,
+      postal: null,
+      identifiers: ['name', 'email'],
+      optionalIdentifiers: ['address'],
+      agents: 'accepted',
+      identityCheck: 'none',
+      suppressionList: null,
+      notes: null,
+    },
+    automation: 'email',
+    status: 'active',
+    sources: [{ url: `https://${id}.example/privacy`, supports: ['email'], checkedAt: '2026-12-06' }],
+    verifiedAt: '2026-12-06',
+    verification: 'verified',
+  };
+}
+
+const catalog = [testBroker('alpha'), testBroker('beta')];
+const transport = memoryTransport();
+let t: Awaited<ReturnType<typeof createTestPlatform>>;
+let dispatcher: DispatcherContext;
+let inbound: InboundContext;
+const clock = new Date('2026-12-08T12:00:00Z');
+
+function rawReply(from: string, to: string, subject: string, body: string, inReplyTo?: string): string {
+  return [
+    `From: ${from}`,
+    `To: ${to}`,
+    `Subject: ${subject}`,
+    `Message-ID: <${Math.random().toString(36).slice(2)}@${from.split('@')[1]}>`,
+    ...(inReplyTo ? [`In-Reply-To: ${inReplyTo}`] : []),
+    'Authentication-Results: mx.test; dmarc=pass',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    body,
+  ].join('\r\n');
+}
+
+async function setupUser(email: string, given: string, family: string, aiClassification = true) {
+  const user = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
+  if (!aiClassification) {
+    await t.db.update(users).set({ aiClassification: false }).where(eq(users.id, user.id));
+  }
+  await saveProfile(t.db, t.vault, user.id, {
+    country: 'DE',
+    california: false,
+    name: { given, family, alternates: [] },
+    birthDate: '1989-06-15',
+    intervalMonths: 3,
+    includeNewBrokers: true,
+  });
+  await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'email', value: email }, true);
+  await signAuthorization(t.db, t.vault, t.config, user.id, { signedName: `${given} ${family}`, locale: 'de' });
+  return user;
+}
+
+async function drain(engine: EngineContext) {
+  const handlers = engineHandlers(engine);
+  const queues = [...Object.keys(handlers), QUEUES.sendMessage];
+  for (let i = 0; i < 60; i++) {
+    const batch = await claim(t.db, queues, 'test-worker', { limit: 20 });
+    if (!batch.length) return;
+    for (const job of batch) {
+      if (job.queue === QUEUES.sendMessage) await sendMessage(dispatcher, job.payload.messageId as string, job);
+      else await handlers[job.queue]!(job);
+      await complete(t.db, job);
+    }
+  }
+  throw new Error('queue did not drain');
+}
+
+beforeAll(async () => {
+  t = await createTestPlatform();
+  const logger = memoryLogger();
+  dispatcher = {
+    db: t.db,
+    vault: t.vault,
+    transport,
+    config: t.config,
+    logger,
+    perDomainHourly: 100,
+    now: () => clock,
+  };
+  inbound = { db: t.db, vault: t.vault, logger, inboundDomain: t.config.TB_INBOUND_DOMAIN, now: () => clock };
+});
+
+afterAll(async () => {
+  await t.close();
+});
+
+describe('redacted LLM fallback and anonymized template cache', () => {
+  it('redacts PII, enforces shadow/safe/full guardrails, respects opt-out and reuses anonymized templates', async () => {
+    const calls: ClassifyModelRequest[] = [];
+    let nextResponse: ModelPrediction | null = null;
+    const makeEngine = (mode: 'off' | 'shadow' | 'safe' | 'full'): EngineContext => ({
+      db: t.db,
+      vault: t.vault,
+      config: { ...t.config, TB_LLM_MODE: mode },
+      logger: memoryLogger(),
+      catalog,
+      brokerById: new Map(catalog.map((b) => [b.id, b])),
+      now: () => clock,
+      classifier: {
+        async classify(request) {
+          calls.push(request);
+          return nextResponse;
+        },
+      },
+    });
+
+    // 1. Shadow mode: classifies redacted text, never leaks PII, holds suggestion for operator without closing case.
+    const u1 = await setupUser('erika.shadow@example.org', 'Erika', 'Schatten');
+    const shadowEngine = makeEngine('shadow');
+    const before1 = transport.sent.length;
+    await engineHandlers(shadowEngine)[QUEUES.planUser]!({ payload: { userId: u1.id } } as never);
+    await drain(shadowEngine);
+    const mail1 = transport.sent.slice(before1).find((m) => m.to[0] === 'privacy@alpha.example')!;
+
+    nextResponse = {
+      label: 'deleted',
+      requestedDetails: [],
+      confidence: 0.96,
+      evidenceQuote: 'Ihr Datensatz im Vertriebsverzeichnis ist nun endgültig bereinigt',
+      model: 'Aleph-Alpha/Kolibri-1',
+    };
+    await ingestMail(
+      inbound,
+      await parseRawMail(
+        rawReply(
+          'privacy@alpha.example',
+          mail1.replyTo!,
+          `Re: ${mail1.subject}`,
+          'Guten Tag Erika Schatten (erika.shadow@example.org, geb. 15.06.1989), Ihr Datensatz im Vertriebsverzeichnis ist nun endgültig bereinigt.',
+          mail1.messageId,
+        ),
+      ),
+    );
+    await drain(shadowEngine);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.language).toBe('de');
+    expect(calls[0]!.text).not.toContain('Erika');
+    expect(calls[0]!.text).not.toContain('Schatten');
+    expect(calls[0]!.text).not.toContain('erika.shadow@example.org');
+    expect(calls[0]!.text).not.toContain('15.06.1989');
+
+    const [case1] = await t.db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.userId, u1.id), eq(cases.brokerId, 'alpha')));
+    expect(case1?.status).toBe('action-needed');
+    const [reply1] = await t.db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.caseId, case1!.id), eq(messages.direction, 'inbound')));
+    expect(reply1?.classification?.suggestion).toMatchObject({
+      label: 'deleted',
+      confidence: 0.96,
+      model: 'Aleph-Alpha/Kolibri-1',
+      reason: 'shadow-mode',
+    });
+
+    // 2. Operator accepts the suggestion -> seeds anonymized broker_template_cache (zero plaintext!).
+    await classifyInbound(shadowEngine, reply1!.id, { label: 'deleted', operatorId: u1.id });
+    const cachedRows = await t.db.select().from(brokerTemplateCache);
+    expect(cachedRows).toHaveLength(1);
+    expect(cachedRows[0]).toMatchObject({ brokerDomain: 'alpha.example', label: 'deleted', source: 'operator' });
+
+    // 3. A second user (even with AI opt-out!) receiving the exact same broker macro resolves locally via template cache
+    //    with ZERO external model calls.
+    const u2 = await setupUser('jonas.cache@example.org', 'Jonas', 'Cachemann', false);
+    const fullEngine = makeEngine('full');
+    const before2 = transport.sent.length;
+    await engineHandlers(fullEngine)[QUEUES.planUser]!({ payload: { userId: u2.id } } as never);
+    await drain(fullEngine);
+    const mail2 = transport.sent.slice(before2).find((m) => m.to[0] === 'privacy@alpha.example')!;
+    const callsBeforeCache = calls.length;
+    await ingestMail(
+      inbound,
+      await parseRawMail(
+        rawReply(
+          'privacy@alpha.example',
+          mail2.replyTo!,
+          `Re: ${mail2.subject}`,
+          'Guten Tag Jonas Cachemann (jonas.cache@example.org, geb. 15.06.1989), Ihr Datensatz im Vertriebsverzeichnis ist nun endgültig bereinigt.',
+          mail2.messageId,
+        ),
+      ),
+    );
+    await drain(fullEngine);
+    expect(calls.length).toBe(callsBeforeCache);
+    const [case2] = await t.db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.userId, u2.id), eq(cases.brokerId, 'alpha')));
+    expect(case2).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // 4. User opt-out (aiClassification=false) guarantees 0 model calls on a new, uncached broker reply.
+    const betaMail2 = transport.sent.slice(before2).find((m) => m.to[0] === 'privacy@beta.example')!;
+    await ingestMail(
+      inbound,
+      await parseRawMail(
+        rawReply(
+          'privacy@beta.example',
+          betaMail2.replyTo!,
+          `Re: ${betaMail2.subject}`,
+          'Hallo Jonas Cachemann, unser Fachbereich hat das Anliegen abschließend im Archiv abgeschlossen.',
+          betaMail2.messageId,
+        ),
+      ),
+    );
+    await drain(fullEngine);
+    expect(calls.length).toBe(callsBeforeCache);
+    const [betaCase2] = await t.db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.userId, u2.id), eq(cases.brokerId, 'beta')));
+    expect(betaCase2?.status).toBe('action-needed');
+
+    // 5. Full mode auto-applies verified high-confidence model prediction (>= 0.92 + verbatim evidenceQuote).
+    const u3 = await setupUser('clara.full@example.org', 'Clara', 'Vollauto', true);
+    const before3 = transport.sent.length;
+    await engineHandlers(fullEngine)[QUEUES.planUser]!({ payload: { userId: u3.id } } as never);
+    await drain(fullEngine);
+    const betaMail3 = transport.sent.slice(before3).find((m) => m.to[0] === 'privacy@beta.example')!;
+    nextResponse = {
+      label: 'deleted',
+      requestedDetails: [],
+      confidence: 0.95,
+      evidenceQuote: 'Fachbereich hat das Anliegen abschließend im Archiv abgeschlossen',
+      model: 'Aleph-Alpha/Kolibri-1',
+    };
+    await ingestMail(
+      inbound,
+      await parseRawMail(
+        rawReply(
+          'privacy@beta.example',
+          betaMail3.replyTo!,
+          `Re: ${betaMail3.subject}`,
+          'Hallo Clara Vollauto, unser Fachbereich hat das Anliegen abschließend im Archiv abgeschlossen.',
+          betaMail3.messageId,
+        ),
+      ),
+    );
+    await drain(fullEngine);
+    expect(calls.length).toBe(callsBeforeCache + 1);
+    const [betaCase3] = await t.db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.userId, u3.id), eq(cases.brokerId, 'beta')));
+    expect(betaCase3).toMatchObject({ status: 'completed', outcome: 'deleted' });
+  });
+});

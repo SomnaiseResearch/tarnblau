@@ -39,8 +39,10 @@ Controller: `TB_OPERATOR_NAME`, `TB_OPERATOR_ADDRESS`, contact `TB_OPERATOR_EMAI
 - **Purpose:** send erasure requests and objections, follow up, and document the outcome.
 - **Data:** letters and replies (encrypted), case states, dates, provider ids, classification results.
 - **Legal basis:** Art. 6(1)(b) GDPR.
-- **Recipients:** data brokers; operators for undecided replies (access logged). Replies arrive at the mail provider,
-  or with the profile `mail` on the operator's own server, which deletes them once they are stored.
+- **Recipients:** data brokers; operators for undecided replies (access logged); when enabled (`TB_LLM_MODE`), an EU
+  zero-retention inference processor (`TB_AI_PROVIDER`) receives only PII-redacted text for unclear replies of accounts
+  that have not opted out. Replies arrive at the mail provider, or with the profile `mail` on the operator's own
+  server, which deletes them once they are stored.
 - **Retention:** letter texts 400 days after they were written, reply texts 180 days after receipt; unassigned mail
   30 days; metadata until account deletion.
 
@@ -68,10 +70,12 @@ Controller: `TB_OPERATOR_NAME`, `TB_OPERATOR_ADDRESS`, contact `TB_OPERATOR_EMAI
   Balancing: the data comes from the broker's own business correspondence, is used only for the case, is stored
   encrypted, and reply texts are deleted after 180 days, unassigned mail after 30 days. Information: the public
   section of the privacy notice for these people (Art. 14(5)(b) GDPR). To be confirmed with legal advice.
-- **Automatic sorting of replies (Art. 22 GDPR).** Fixed text rules sort replies; no learning model is involved. They
-  close a case after a confirmed deletion, a no-data answer or a block-list entry, send a standard reply to a first
-  identity question and record refusals. The sorting does not evaluate the person and has no legal effect on them;
-  unclear replies go to staff, and users can ask for a human check. To be confirmed with legal advice.
+- **Automatic sorting of replies (Art. 22 GDPR).** Fixed text rules and an anonymised structural template cache sort
+  replies primarily. When optional EU inference (`TB_LLM_MODE`) is enabled and the account has not opted out, unclear
+  replies are stripped of profile details, references, URLs and generic identifiers before a stateless, non-learning
+  open-weights model pre-classifies them under zero data retention and strict evidence-quote verification. The sorting
+  does not evaluate the person and has no legal effect on them; unclear replies go to staff, and users can disable AI
+  sorting or ask for a human check at any time. To be confirmed with legal advice.
 
 ## 8. Transfers per broker country
 

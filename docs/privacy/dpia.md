@@ -49,7 +49,9 @@ rules; unclear replies go to an operator. Deadlines trigger one reminder, then t
 round repeats after the chosen interval; a refusal is repeated only when the person asks for it.
 
 **Technology.** Per-person data keys (AES-256-GCM) wrapped by master keys that only the vault service holds; keyed
-HMAC indexes for lookups; services in containers; a Postgres job queue; fixed rules for replies, no learning model.
+HMAC indexes for lookups; services in containers; a Postgres job queue; fixed rules and an anonymised structural
+template cache for replies, plus an optional stateless non-learning EU inference fallback (off by default, behind an
+isolated proxy with two-wall PII redaction and per-account opt-out).
 
 **Retention.** As in [retention.md](retention.md): letters 400 days, replies 180 days, unassigned mail 30 days,
 unconfirmed sign-ups 7 days, unconfirmed addresses 30 days, security log 12 months by default, account mail content
@@ -96,6 +98,7 @@ Likelihood and severity before the measures, then the residual level after them.
 | R11 Special categories in replies | Sensitive inferences stored | low | M1, M18 | low |
 | R12 Loss of availability or data | Requests not sent, history lost | medium | M19 | low |
 | R13 The authorisation is not valid under the RDG | Requests could be ineffective; the person loses time | medium | M20 | depends on the legal opinion (see the operator's open questions) |
+| R14 Prompt injection, wrong model label, or residual data sent to optional EU inference | Wrong case status or residual personal text exposed during fallback sorting | medium | M21, M22, M13 | low; zero exposure for accounts that switch off AI sorting |
 
 ## 5. Measures (Art. 35(7)(d))
 
@@ -121,6 +124,8 @@ Likelihood and severity before the measures, then the residual level after them.
 | M18 | Reply texts deleted after 180 days; unassigned mail after 30 days | `apps/engine/src/maintenance.ts` |
 | M19 | Replicated stateless services, job leases, daily backups with restore tests | `compose.yaml`, operator |
 | M20 | Public sign-up stays closed (`TB_PUBLIC_SIGNUP`) until a written opinion on the RDG exists | `apps/api/src/routes/auth.ts` |
+| M21 | Optional LLM fallback (`TB_LLM_MODE`) runs behind an isolated egress-only `classifier-proxy` (no DB, no vault, no `.env`), with two-wall deterministic PII redaction, EU zero-retention inference (Hetzner Inference), verbatim evidence-quote verification, prompt-injection rejection, asymmetric confidence thresholds, and per-account opt-out | `packages/core/src/redact.ts`, `packages/core/src/llm-classifier.ts`, `apps/engine/src/classifier-proxy.ts`, `apps/engine/src/replies.ts` |
+| M22 | Anonymised structural template cache (`broker_template_cache`) stores only SHA-256 hashes of redacted macro structures per broker domain, zero plaintext or user identifiers | `packages/db/src/schema.ts`, `apps/engine/src/replies.ts` |
 
 ## 6. Result
 

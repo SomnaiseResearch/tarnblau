@@ -97,6 +97,21 @@ describe('legal settings', () => {
       }
     }
   });
+
+  it('toggles AI reply sorting wording in the privacy notice based on TB_AI_PROVIDER', () => {
+    vi.stubEnv('TB_AI_PROVIDER', '');
+    vi.stubEnv('TB_AI_LOCATION', '');
+    const off = legalSettings('de');
+    expect(off.flags.has('ai.disabled')).toBe(true);
+    expect(off.flags.has('ai.enabled')).toBe(false);
+
+    vi.stubEnv('TB_AI_PROVIDER', 'Hetzner Online GmbH (Hetzner Inference)');
+    vi.stubEnv('TB_AI_LOCATION', 'DE, FI');
+    const on = legalSettings('de');
+    expect(on.flags.has('ai.enabled')).toBe(true);
+    expect(on.flags.has('ai.disabled')).toBe(false);
+    expect(on.values['ai.location']).toBe('Deutschland, Finnland');
+  });
 });
 
 describe('sign-up switch', () => {
