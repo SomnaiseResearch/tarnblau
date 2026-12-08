@@ -154,14 +154,18 @@ export function htmlToText(html: string): string {
   let out = '';
   let i = 0;
   let pendingHref: string | null = null;
-  let anchorStart = 0;
+  let anchorText = '';
+  const append = (chunk: string) => {
+    out += chunk;
+    if (pendingHref && anchorText.length < 600) anchorText += chunk;
+  };
   while (i < html.length) {
     const open = html.indexOf('<', i);
     if (open === -1) {
-      out += decodeEntities(html.slice(i));
+      append(decodeEntities(html.slice(i)));
       break;
     }
-    out += decodeEntities(html.slice(i, open));
+    append(decodeEntities(html.slice(i, open)));
     if (html.startsWith('<!--', open)) {
       const end = html.indexOf('-->', open + 4);
       i = end === -1 ? html.length : end + 3;
@@ -169,7 +173,7 @@ export function htmlToText(html: string): string {
     }
     const close = html.indexOf('>', open + 1);
     if (close === -1) {
-      out += decodeEntities(html.slice(open));
+      append(decodeEntities(html.slice(open)));
       break;
     }
     i = close + 1;
@@ -178,27 +182,28 @@ export function htmlToText(html: string): string {
     if (!name) continue;
     if (tag[0] === '/') {
       if (name === 'a' && pendingHref) {
-        const visible = out.slice(anchorStart).trim();
+        const visible = anchorText.trim();
         const isMailto = pendingHref.toLowerCase().startsWith('mailto:');
         const target = isMailto ? pendingHref.slice(7).split('?')[0]! : pendingHref;
         if (target && !visible.toLowerCase().includes(target.toLowerCase())) {
           out += visible ? ` (${target})` : target;
         }
         pendingHref = null;
+        anchorText = '';
       } else if (LINE_ENDING_ELEMENTS.has(name)) {
-        out += '\n';
+        append('\n');
       } else if (name === 'td' || name === 'th') {
-        out += ' ';
+        append(' ');
       }
       continue;
     }
     if (name === 'a') {
       pendingHref = extractAnchorHref(html.slice(open + 1, close));
-      anchorStart = out.length;
+      anchorText = '';
       continue;
     }
     if (name === 'br') {
-      out += '\n';
+      append('\n');
       continue;
     }
     if (SKIPPED_ELEMENTS.has(name)) {
