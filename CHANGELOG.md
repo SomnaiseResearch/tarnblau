@@ -19,6 +19,21 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reply classification and quote stripping are much more accurate across real-world broker e-mails: multi-line Gmail
+  quotes, Exchange separators and re-wrapped lines of our own letter are stripped; standard legal retention caveats
+  attached to deletion confirmations no longer trigger false refusals; negated or completed identity mentions and
+  generic contact-form footers no longer trigger false identity or form demands; bare greetings paired with follow-up
+  questions go to review instead of sitting as acknowledged; delivery delay notices are treated as auto-replies and
+  unmonitored mailboxes as bounces.
+- Inbound matching now also matches an unambiguous `TB-XXXX-XXXX` request reference in the e-mail body when a broker's
+  ticket system strips both the reply address and the subject line.
+- Case and request state transitions are more autonomous and consistent: ticketing-system acknowledgments from external
+  helpdesk domains (without DMARC failure) keep cases in `awaiting-reply` instead of pausing deadline reminders; late
+  deletion confirmations arriving after `unresponsive` update the case automatically; out-of-order `sent` events cannot
+  regress a settled case; delayed acknowledgments no longer overwrite `action-needed`; operators can recover cases via
+  `auto-reply` or reclassify closed requests; operator `rejected`/`unsupported` resolutions no longer schedule repeat
+  rounds; cancelled cases close open requests and do not inflate outcome totals; and the operator review queue
+  prioritises e-mail review items ahead of assisted form/post brokers.
 - Signing out (or losing a session) no longer causes a redirect loop between the app and sign-in: signing out, session
   expiry and account deletion clear the client cache before navigating, and the sign-in and sign-up pages wait for a
   fresh, error-free session answer before opening the account.
