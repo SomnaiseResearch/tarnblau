@@ -1,9 +1,10 @@
-import { auditEvents, dataKeys, identifiers, messages, users } from '@tarnblau/db';
+import { auditEvents, cases, dataKeys, identifiers, jobs, messages, profiles, requests, users } from '@tarnblau/db';
 import {
   addIdentifier,
   createUser,
   encryptContent,
   memoryLogger,
+  QUEUES,
   queueNotification,
   saveProfile,
 } from '@tarnblau/platform';
@@ -11,7 +12,7 @@ import { createTestPlatform } from '@tarnblau/platform/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EngineContext } from '../src/context.ts';
-import { sweepRetention } from '../src/maintenance.ts';
+import { sweepRetention, sweepStalled } from '../src/maintenance.ts';
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
 let ctx: EngineContext;
@@ -167,5 +168,126 @@ describe('retention sweep', () => {
     const actions = (await t.db.select({ action: auditEvents.action }).from(auditEvents)).map((row) => row.action);
     expect(actions).toContain('account.logout');
     expect(actions).not.toContain('account.login');
+  });
+
+  it('recovers stalled deadlines, due repeat rounds and uncomposed queued requests idempotently', async () => {
+    const activeId = await user('stalled-active@example.org', true, daysAgo(10));
+    await saveProfile(t.db, t.vault, activeId, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Sam', family: 'Steady', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await t.db.update(profiles).set({ status: 'active' }).where(eq(profiles.userId, activeId));
+
+    const pausedId = await user('stalled-paused@example.org', true, daysAgo(10));
+    await saveProfile(t.db, t.vault, pausedId, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Pat', family: 'Paused', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await t.db.update(profiles).set({ status: 'paused' }).where(eq(profiles.userId, pausedId));
+
+    // 1. Overdue awaiting-reply request.
+    const overdueCaseId = crypto.randomUUID();
+    const overdueReqId = crypto.randomUUID();
+    await t.db.insert(cases).values({
+      id: overdueCaseId,
+      userId: activeId,
+      brokerId: 'overdue-broker',
+      status: 'awaiting-reply',
+      round: 1,
+    });
+    await t.db.insert(requests).values({
+      id: overdueReqId,
+      caseId: overdueCaseId,
+      round: 1,
+      channel: 'email',
+      status: 'sent',
+      language: 'de',
+      jurisdiction: 'gdpr',
+      identifierIds: [],
+      dueAt: new Date(now.getTime() - 3600_000),
+    });
+
+    // 2. Completed case whose next round is overdue.
+    const roundCaseId = crypto.randomUUID();
+    await t.db.insert(cases).values({
+      id: roundCaseId,
+      userId: activeId,
+      brokerId: 'round-broker',
+      status: 'completed',
+      outcome: 'deleted',
+      round: 1,
+      nextActionAt: new Date(now.getTime() - 3600_000),
+    });
+
+    // 3. Queued email request with no outbound message after >1h.
+    const queuedCaseId = crypto.randomUUID();
+    const queuedReqId = crypto.randomUUID();
+    await t.db.insert(cases).values({
+      id: queuedCaseId,
+      userId: activeId,
+      brokerId: 'queued-broker',
+      status: 'queued',
+      round: 1,
+    });
+    await t.db.insert(requests).values({
+      id: queuedReqId,
+      caseId: queuedCaseId,
+      round: 1,
+      channel: 'email',
+      status: 'queued',
+      language: 'de',
+      jurisdiction: 'gdpr',
+      identifierIds: [],
+      createdAt: new Date(now.getTime() - 2 * 3600_000),
+    });
+
+    // 4. Paused user's overdue case must NOT be nudged.
+    const pausedCaseId = crypto.randomUUID();
+    await t.db.insert(cases).values({
+      id: pausedCaseId,
+      userId: pausedId,
+      brokerId: 'paused-broker',
+      status: 'completed',
+      outcome: 'deleted',
+      round: 1,
+      nextActionAt: new Date(now.getTime() - 3600_000),
+    });
+
+    const first = await sweepStalled(ctx);
+    expect(first).toEqual({ deadlines: 1, rounds: 1, compositions: 1 });
+    // Second run on the same day is completely idempotent.
+    expect(await sweepStalled(ctx)).toEqual({ deadlines: 0, rounds: 0, compositions: 0 });
+
+    const queuedJobs = await t.db.select().from(jobs);
+    expect(
+      queuedJobs.some(
+        (job) =>
+          job.queue === QUEUES.requestDeadline && (job.payload as { requestId?: string }).requestId === overdueReqId,
+      ),
+    ).toBe(true);
+    expect(
+      queuedJobs.some(
+        (job) => job.queue === QUEUES.caseRound && (job.payload as { caseId?: string }).caseId === roundCaseId,
+      ),
+    ).toBe(true);
+    expect(
+      queuedJobs.some(
+        (job) =>
+          job.queue === QUEUES.composeRequest && (job.payload as { requestId?: string }).requestId === queuedReqId,
+      ),
+    ).toBe(true);
+    expect(
+      queuedJobs.some(
+        (job) => job.queue === QUEUES.caseRound && (job.payload as { caseId?: string }).caseId === pausedCaseId,
+      ),
+    ).toBe(false);
   });
 });

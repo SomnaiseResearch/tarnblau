@@ -10,7 +10,7 @@ import { QUEUES } from '@tarnblau/platform';
 import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
-import { rotateKeys, scheduleCycles, sweepRetention } from './maintenance.ts';
+import { rotateKeys, scheduleCycles, sweepRetention, sweepStalled } from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
@@ -80,8 +80,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       if (now - lastSweep > 3600_000) {
         lastSweep = now;
         const { purged, deleted } = await sweepRetention(ctx);
+        const stalled = await sweepStalled(ctx);
         const digests = await sendDigests(ctx);
-        ctx.logger.info('hourly maintenance', { purged, deleted, digests });
+        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, digests });
       }
       if (now - lastRotation > 6 * 3600_000) {
         lastRotation = now;

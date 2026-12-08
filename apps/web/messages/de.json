@@ -561,7 +561,7 @@
     "selfServiceEmail": "E-Mail an den Broker",
     "statSelfService": "Nur Formular oder Post",
     "selfServiceCount": "{count, plural, one {# Broker nimmt} other {# Broker nehmen}} nur ein Formular oder einen Brief an, die du selbst schicken kannst.",
-    "needsYouCount": "{count, plural, one {# Broker wartet} other {# Broker warten}} auf dich, etwa weil sie ihr Formular, einen Identitätsnachweis oder die Vollmacht im Original verlangen.",
+    "needsYouCount": "{count, plural, one {# Broker wartet} other {# Broker warten}} auf dich, etwa wegen eines Bestätigungslinks, eines Formulars, eines Identitätsnachweises oder der Vollmacht im Original.",
     "refusedTitle": "Der Broker hat den Antrag abgelehnt",
     "refusedText": "Wir zeigen dir die Antwort, wie sie ist, und wiederholen einen abgelehnten Antrag nicht von uns aus, weil eine Ablehnung auf einem rechtlichen Grund beruhen kann, den ein neuer Antrag nicht ändert. Wenn du meinst, dass die Ablehnung nicht greift, kannst du den Antrag erneut stellen.",
     "refusedRepeat": "Antrag erneut stellen",

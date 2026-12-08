@@ -26,11 +26,16 @@ describe('weekly digest', () => {
         { type: 'request.overdue', outcome: null, n: 2 },
         { type: 'case.unresponsive', outcome: null, n: 1 },
         { type: 'request.bounced', outcome: null, n: 1 },
+        { type: 'request.failed', outcome: null, n: 1 },
         { type: 'case.created', outcome: null, n: 20 },
+        { type: 'reply.form-pushback', outcome: null, n: 1 },
+        { type: 'reply.info-provided', outcome: null, n: 1 },
+        { type: 'request.redirected', outcome: null, n: 1 },
+        { type: 'reply.confirmation-link', outcome: null, n: 1 },
         { type: 'reply.form-required', outcome: null, n: 1 },
         { type: 'reply.authorization-original', outcome: null, n: 1 },
       ]),
-    ).toEqual({ replies: 12, deleted: 3, noData: 3, sent: 20, late: 3, team: 2, you: 2 });
+    ).toEqual({ replies: 16, deleted: 3, noData: 3, sent: 20, late: 3, team: 3, you: 3 });
   });
 
   for (const locale of ['de', 'en'] as const) {
