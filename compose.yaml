@@ -152,7 +152,8 @@ services:
       TB_LLM_API_KEY: ${TB_LLM_API_KEY:-}
       TB_LLM_MODEL: ${TB_LLM_MODEL:-Aleph-Alpha/Kolibri-1}
       TB_LLM_MODEL_MULTILINGUAL: ${TB_LLM_MODEL_MULTILINGUAL:-zai-org/GLM-5.3-Flash}
-      TB_LLM_TIMEOUT_MS: ${TB_LLM_TIMEOUT_MS:-15000}
+      TB_LLM_MODEL_VERIFIER: ${TB_LLM_MODEL_VERIFIER:-}
+      TB_LLM_TIMEOUT_MS: ${TB_LLM_TIMEOUT_MS:-45000}
       TB_CLASSIFIER_TOKEN: ${TB_CLASSIFIER_TOKEN:-}
     networks: [classifier, egress]
     healthcheck:

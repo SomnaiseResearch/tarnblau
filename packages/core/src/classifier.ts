@@ -63,17 +63,21 @@ const rules: Rules = {
   ],
   'identity-required': [
     /\b(verify|confirm|validate|prove|authenticate)\s+(your|the\s+data\s+subject'?s?|their)\s+identity\b/,
-    /\b(proof|copy|scan)\s+of\s+(your\s+)?(identity|id|passport|identity\s+card|driver'?s\s+licen[cs]e)\b/,
-    /\b(government[\s-]issued|photo)\s+id\b/,
+    /\b(proof|copy|scan|photo)\s+of\s+(your\s+)?(identity|id|passport|identity\s+card|driver'?s\s+licen[cs]e|official\s+document)\b/,
+    /\b(government[\s-]issued|photo|official)\s+(id|document)\b/,
     /\bidentity\s+(document|verification)\b/,
-    /\bidentität\s*(zu\s+)?(nachweisen|nachzuweisen|bestätigen|prüfen|verifizieren|überprüfen)\b/,
-    /\b(ausweis(kopie|dokument)?|personalausweis|identitätsnachweis|lichtbildausweis)\b/,
+    /\b(proof\s+of\s+(your\s+)?(authori[sz]ation|mandate|representation)|confirm\s+that\s+you\s+authori[sz]ed|provide\s+(a\s+)?(signed\s+)?(power\s+of\s+attorney|authori[sz]ation|mandate))\b/,
+    /\bidentit(ä|ae)t\s*(zu\s+)?(nachweisen|nachzuweisen|best(ä|ae)tigen|pr(ü|ue)fen|verifizieren|(ü|ue)berpr(ü|ue)fen)\b/,
+    /\b(ausweis(kopie|dokument)?|personalausweis|reisepass|f(ü|ue)hrerschein|identit(ä|ae)tsnachweis|lichtbildausweis|amtliche[ns]?\s+(ausweis)?dokument)\b/,
+    /\b(geschw(ä|ae)rzte[sn]?\s+(kopie|foto|scan)|foto\s+(ihres|eines)\s+(ausweis|amtlichen\s+dokuments|passes))\b/,
+    /\b(vollmacht\s+(vorlegen|nachweisen|zusenden|einreichen|(ü|ue)bermitteln|senden|beif(ü|ue)gen)|nachweis\s+((ü|ue)ber\s+die\s+|ihrer\s+|der\s+)?(bevollm(ä|ae)chtigung|vollmacht|berechtigung)|bevollm(ä|ae)chtigung\s+(nachweisen|belegen|best(ä|ae)tigen)|best(ä|ae)tigen\s+sie[^.!?\n]{0,40}(beauftragt|bevollm(ä|ae)chtigt))\b/,
     /\b(pièce|justificatif|copie)\s+d'identité\b/,
+    /\b(justificatif\s+de\s+mandat|fournir\s+une\s+procuration)\b/,
     /\bvérifier\s+votre\s+identité\b/,
-    /\b(documento\s+de\s+identidad|copia\s+del?\s+dni|verificar\s+(su|tu)\s+identidad|acreditar\s+(su|tu)\s+identidad)\b/,
-    /\b(documento\s+d'identità|carta\s+d'identità|verificare\s+(la\s+(sua|vostra)\s+)?identità)\b/,
-    /\b(identiteitsbewijs|kopie\s+van\s+(uw|je)\s+(paspoort|id[\s-]?kaart|identiteitskaart)|identiteit\s+(te\s+)?(verifiëren|vast\s+te\s+stellen|controleren))\b/,
-    /\b(dokument(u)?\s+tożsamości|potwierdzeni[ae]\s+tożsamości|weryfikacj[aię]\s+tożsamości)\b/,
+    /\b(documento\s+de\s+identidad|copia\s+del?\s+dni|verificar\s+(su|tu)\s+identidad|acreditar\s+(su|tu)\s+identidad|acreditar\s+la\s+representación)\b/,
+    /\b(documento\s+d'identità|carta\s+d'identità|verificare\s+(la\s+(sua|vostra)\s+)?identità|prova\s+della\s+delega)\b/,
+    /\b(identiteitsbewijs|kopie\s+van\s+(uw|je)\s+(paspoort|id[\s-]?kaart|identiteitskaart)|identiteit\s+(te\s+)?(verifiëren|vast\s+te\s+stellen|controleren)|bewijs\s+van\s+machtiging)\b/,
+    /\b(dokument(u)?\s+tożsamości|potwierdzeni[ae]\s+tożsamości|weryfikacj[aię]\s+tożsamości|potwierdzeni[ae]\s+upoważnienia)\b/,
   ],
   // Confirmation links sent by privacy portals (OneTrust, TrustArc, etc.) that require clicking a verification link
   // before the broker processes the request. Never auto-clicked for security; surfaced directly to the user.
@@ -256,13 +260,13 @@ const CLAUSE_NEGATION = compile(
 const DELETED_DISQUALIFIER = compile(
   /\b(not|cannot|can'?t|unable\s+to|will|would|shall|once|before|nicht|noch\s+nicht|keine|werden|sobald|falls|erst|ne\s+pouvons\s+pas|no\s+podemos|non\s+possiamo|kunnen\s+niet|nie\s+możemy)\b/,
 );
-/** Past-tense confirmation that identity was already verified, not a new demand for ID. */
+/** Past-tense confirmation that identity or authorisation was already received/verified, not a new demand. */
 const IDENTITY_ALREADY_VERIFIED = compile(
-  /\b((have|has|were|was)\s+(successfully\s+)?(verified|confirmed|validated|authenticated)|konnten\s+(wir\s+)?ihre\s+identität\s+(erfolgreich\s+)?(bestätigen|prüfen|verifizieren)|identität\s+(wurde|ist)\s+(erfolgreich\s+)?(bestätigt|geprüft|verifiziert)|nach\s+(erfolgreicher\s+)?(prüfung|bestätigung)\s+ihrer\s+identität)\b/,
+  /\b((have|has|were|was)\s+(successfully\s+)?(verified|confirmed|validated|authenticated|received)|konnten\s+(wir\s+)?ihre\s+identität\s+(erfolgreich\s+)?(bestätigen|prüfen|verifizieren)|identität\s+(wurde|ist)\s+(erfolgreich\s+)?(bestätigt|geprüft|verifiziert)|nach\s+(erfolgreicher\s+)?(prüfung|bestätigung)\s+ihrer\s+identität|(vollmacht|bevollmächtigung)\s+(haben\s+wir\s+|wurde\s+|ist\s+)?(erhalten|eingegangen|akzeptiert|geprüft|vorliegt))\b/,
 );
 /** Direct demand for an ID document (as opposed to generic mention of identity verification). */
 const IDENTITY_EXPLICIT_DEMAND = compile(
-  /\b((send|provide|submit|upload|attach)\s+(us\s+)?(a\s+)?(copy|scan|proof)\s+of|ausweiskopie|personalausweis|identitätsnachweis|lichtbildausweis|pièce\s+d'identité|copia\s+del?\s+dni|carta\s+d'identità|identiteitsbewijs|dokument(u)?\s+tożsamości)\b/,
+  /\b((send|provide|submit|upload|attach)\s+(us\s+)?(a\s+)?(redacted\s+)?(copy|scan|photo|proof)\s+of|redacted\s+(copy|photo|scan)|official\s+document|government[\s-]issued\s+(id|document)|ausweiskopie|personalausweis|reisepass|f(ü|ue)hrerschein|identit(ä|ae)tsnachweis|lichtbildausweis|amtliche[ns]?\s+(ausweis)?dokument|geschw(ä|ae)rzte[sn]?\s+(kopie|foto|scan)|pièce\s+d'identité|document\s+officiel|copia\s+del?\s+dni|documento\s+oficial|carta\s+d'identità|documento\s+ufficiale|identiteitsbewijs|officieel\s+document|dokument(u)?\s+tożsamości)\b/,
 );
 /** Conditional boilerplate in auto-responders ("we may ask to verify your identity if there are doubts"). */
 const CONDITIONAL_BOILERPLATE = compile(
@@ -293,11 +297,24 @@ export const requestedDetailKinds = [
   'workEmail',
   'advertisingId',
   'profileUrl',
+  'customerNumber',
 ] as const;
 export type RequestedDetailKind = (typeof requestedDetailKinds)[number];
 
+/** Subset of `RequestedDetailKind` that maps directly to real user profile fields (never `customerNumber`). */
+export type ProfileDetailKind = Exclude<RequestedDetailKind, 'customerNumber'>;
+export const profileDetailKinds = [
+  'address',
+  'phone',
+  'birthDate',
+  'email',
+  'workEmail',
+  'advertisingId',
+  'profileUrl',
+] as const satisfies readonly ProfileDetailKind[];
+
 const DETAIL_REQUEST_VERB = compile(
-  /\b(please\s+(provide|send|share|tell\s+us|let\s+us\s+know|specify|confirm|supply|give\s+us|state|include)|could\s+you\s+(please\s+)?(provide|send|share|tell\s+us|confirm|specify|give\s+us)|(we|i)\s+(also\s+|still\s+)?(need|require|would\s+need)|missing\s+(your|the)|without\s+(your|a)|bitte\s+(teilen\s+sie\s+uns|nennen\s+sie\s+uns|senden\s+sie\s+uns|schicken\s+sie\s+uns|übermitteln\s+sie\s+uns|geben\s+sie\s+(uns\s+)?)|wir\s+(benötigen|brauchen)|benötigen\s+wir|brauchen\s+wir|könn(en|ten)\s+sie\s+uns|fehlt\s+uns|fehlen\s+uns|merci\s+de\s+(nous\s+)?(fournir|communiquer|préciser|indiquer|transmettre)|veuillez\s+(nous\s+)?(fournir|communiquer|indiquer)|nous\s+avons\s+besoin|por\s+favor\s+(indíquenos|facilítenos|envíenos|proporciónenos)|necesitamos|(la|vi)\s+preghiamo\s+di\s+(fornirci|indicarci|inviarci|comunicarci)|abbiamo\s+bisogno|kunt\s+u\s+ons|gelieve\s+ons|prosimy\s+o\s+(podanie|przesłanie|wskazanie)|potrzebujemy)\b/,
+  /\b(please\s+(provide|send|share|tell\s+us|let\s+us\s+know|specify|confirm|supply|give\s+us|state|include)|could\s+you\s+(please\s+)?(provide|send|share|tell\s+us|confirm|specify|give\s+us)|(we|i)\s+(also\s+|still\s+)?(need|require|would\s+need)|missing\s+(your|the)|without\s+(your|a)|bitte\s+(teilen\s+sie\s+uns|nennen\s+sie\s+uns|senden\s+sie\s+uns|schicken\s+sie\s+uns|(ü|ue)bermitteln\s+sie\s+uns|geben\s+sie\s+(uns\s+)?)|wir\s+(ben(ö|oe)tigen|brauchen)|ben(ö|oe)tigen\s+wir|brauchen\s+wir|k(ö|oe)nn(en|ten)\s+sie\s+uns|fehlt\s+uns|fehlen\s+uns|merci\s+de\s+(nous\s+)?(fournir|communiquer|préciser|indiquer|transmettre)|veuillez\s+(nous\s+)?(fournir|communiquer|indiquer)|nous\s+avons\s+besoin|por\s+favor\s+(indíquenos|facilítenos|envíenos|proporciónenos)|necesitamos|(la|vi)\s+preghiamo\s+di\s+(fornirci|indicarci|inviarci|comunicarci)|abbiamo\s+bisogno|kunt\s+u\s+ons|gelieve\s+ons|prosimy\s+o\s+(podanie|przesłanie|wskazanie)|potrzebujemy)\b/,
 );
 
 const DETAIL_PATTERNS: Record<RequestedDetailKind, RegExp> = {
@@ -321,6 +338,9 @@ const DETAIL_PATTERNS: Record<RequestedDetailKind, RegExp> = {
   ),
   profileUrl: compile(
     /\b(profile\s+(url|link)|listing\s+(url|link)|link\s+to\s+(your|the)\s+(profile|listing)|profil-?(url|link)|link\s+zum\s+(profil|eintrag))\b/,
+  ),
+  customerNumber: compile(
+    /\b(customer\s+(number|no\.?|id)|account\s+(number|no\.?|id)|contract\s+(number|no\.?|id)|order\s+(number|no\.?|id)|client\s+(number|no\.?|id)|membership\s+(number|no\.?|id)|policy\s+(number|no\.?|id)|username|user\s+id|kundennummer|kunden-?nr\.?|vertragsnummer|vertrags-?nr\.?|auftragsnummer|bestellnummer|kontonummer|mitgliedsnummer|versicherungsnummer|benutzername|benutzer-?id|kundenkonto|numéro\s+de\s+(client|compte|contrat|commande)|identifiant\s+client|número\s+de\s+(cliente|cuenta|contrato|pedido)|código\s+de\s+cliente|codice\s+cliente|numero\s+di\s+(cliente|conto|contratto|ordine)|klantnummer|contractnummer|ordernummer|rekeningnummer|gebruikersnaam|numeru?\s+(klienta|umowy|konta|zamówienia)|nazwa\s+użytkownika)\b/,
   ),
 };
 

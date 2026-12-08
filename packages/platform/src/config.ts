@@ -56,9 +56,10 @@ const schema = z
     TB_BOUNCE_PAUSE_AFTER: z.coerce.number().int().min(0).max(100).default(3),
     // Optional redacted LLM fallback for unclear broker replies. Off by default; never gives the engine internet access.
     TB_LLM_MODE: z.enum(['off', 'shadow', 'safe', 'full']).default('off'),
+    TB_LLM_VERIFIER_MODE: z.enum(['off', 'auto', 'always']).default('auto'),
     TB_CLASSIFIER_URL: z.url().optional(),
     TB_CLASSIFIER_TOKEN: z.string().min(1).optional(),
-    TB_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+    TB_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
   })
   .superRefine((config, ctx) => {
     if (config.TB_ENV !== 'production') return;

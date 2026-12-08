@@ -211,6 +211,38 @@ describe('sign-up and sign-in', () => {
     const other = new Client();
     await other.call('POST', '/api/auth/login', { email: 'zweimal@example.org', password: 'lange sichere passphrase' });
     expect(await count()).toBe(2);
+
+    // Signing in again from the same browser User-Agent (even without the old cookie, e.g. after clearing cookies)
+    // replaces that browser's existing session instead of accumulating duplicate device entries, while a different
+    // browser/device keeps its own session.
+    const chromeUa = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0';
+    const safariUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1';
+    const chrome1 = new Client();
+    await chrome1.call(
+      'POST',
+      '/api/auth/login',
+      { email: 'zweimal@example.org', password: 'lange sichere passphrase' },
+      { 'user-agent': chromeUa },
+    );
+    const chrome2 = new Client();
+    await chrome2.call(
+      'POST',
+      '/api/auth/login',
+      { email: 'zweimal@example.org', password: 'lange sichere passphrase' },
+      { 'user-agent': chromeUa },
+    );
+    const safari = new Client();
+    await safari.call(
+      'POST',
+      '/api/auth/login',
+      { email: 'zweimal@example.org', password: 'lange sichere passphrase' },
+      { 'user-agent': safariUa },
+    );
+    const acc = await safari.call('GET', '/api/account');
+    const chromeSessions = acc.body.sessions.filter((s: { userAgent: string | null }) => s.userAgent === chromeUa);
+    const safariSessions = acc.body.sessions.filter((s: { userAgent: string | null }) => s.userAgent === safariUa);
+    expect(chromeSessions).toHaveLength(1);
+    expect(safariSessions).toHaveLength(1);
   });
 
   it('verifies the address with a code and starts a session', async () => {

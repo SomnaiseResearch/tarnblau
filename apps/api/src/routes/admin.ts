@@ -1,4 +1,4 @@
-import { findReference, referenceTail, replyLabels } from '@tarnblau/core';
+import { AUTOMATIC_CONFIDENCE, findReference, referenceTail, replyLabels } from '@tarnblau/core';
 import {
   brokerOverrides,
   caseEvents,
@@ -40,7 +40,7 @@ import { country, identifierInput } from './profile.ts';
 export const adminRoutes = new Hono<ApiEnv>()
   .use('*', requireSession(), requireRole('operator', 'admin'))
   .get('/review', async (c) => {
-    const { db, brokerById } = c.get('deps');
+    const { db, brokerById, config } = c.get('deps');
     const assistedIds = [...brokerById.values()]
       .filter((broker) => broker.automation === 'assisted')
       .map((broker) => broker.id);
@@ -125,7 +125,57 @@ export const adminRoutes = new Hono<ApiEnv>()
         };
       }),
       unmatched,
+      aiMode: config.TB_LLM_MODE,
+      verifierMode: config.TB_LLM_VERIFIER_MODE,
     });
+  })
+  // Re-queues stuck open team-review replies for automatic autopilot classification + cross-model verification.
+  .post('/review/reprocess', async (c) => {
+    const { db, config, now } = c.get('deps');
+    if (config.TB_LLM_MODE !== 'safe' && config.TB_LLM_MODE !== 'full') {
+      throw new ApiError(409, 'ai-disabled');
+    }
+    const candidates = await db
+      .select({ id: messages.id, classification: messages.classification })
+      .from(messages)
+      .innerJoin(cases, eq(cases.id, messages.caseId))
+      .innerJoin(profiles, eq(profiles.userId, cases.userId))
+      .where(
+        and(
+          eq(profiles.status, 'active'),
+          eq(cases.status, 'action-needed'),
+          eq(messages.direction, 'inbound'),
+          eq(messages.kind, 'broker-reply'),
+          eq(messages.status, 'review'),
+          isNotNull(messages.userId),
+          isNotNull(messages.requestId),
+          isNotNull(messages.contentEnc),
+        ),
+      )
+      .orderBy(desc(messages.receivedAt))
+      .limit(200);
+
+    let queued = 0;
+    const stamp = now().getTime();
+    for (const row of candidates) {
+      const cls = row.classification;
+      if (cls?.method === 'operator') continue;
+      if (cls && cls.label !== 'unknown' && cls.confidence >= AUTOMATIC_CONFIDENCE) continue;
+      const inserted = await enqueue(
+        db,
+        QUEUES.classifyReply,
+        { messageId: row.id, reprocess: true },
+        { uniqueKey: `reprocess-manual:${row.id}:${stamp}` },
+      );
+      if (inserted) queued += 1;
+    }
+    await audit(db, {
+      actor: 'operator',
+      actorId: c.get('user').id,
+      action: 'operator.reprocessed-review',
+      meta: { queued },
+    });
+    return c.json({ status: 'queued', queued }, 202);
   })
   .get('/cases/:id', async (c) => {
     const { db, vault, brokerById } = c.get('deps');

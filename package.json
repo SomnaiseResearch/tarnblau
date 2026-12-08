@@ -22,6 +22,7 @@
     "test:watch": "vitest",
     "catalog:check": "npm run check --workspace @tarnblau/catalog",
     "emails:preview": "node --disable-warning=ExperimentalWarning scripts/email-preview.ts",
+    "benchmark:llm": "node --disable-warning=ExperimentalWarning scripts/benchmark-llm.ts",
     "db:generate": "npm run generate --workspace @tarnblau/db",
     "db:migrate": "npm run migrate --workspace @tarnblau/db",
     "keys": "node --no-warnings packages/security/src/cli/generate-keys.ts",

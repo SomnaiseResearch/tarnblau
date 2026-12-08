@@ -1,5 +1,5 @@
 import { TERMS_VERSION } from '@tarnblau/core';
-import { users } from '@tarnblau/db';
+import { sessions, users } from '@tarnblau/db';
 import {
   AccountError,
   addIdentifier,
@@ -32,7 +32,7 @@ import {
   verifyPassword,
   verifyTotp,
 } from '@tarnblau/security';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { type Context, Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { z } from 'zod';
@@ -53,13 +53,27 @@ const password = z.string().min(1).max(PASSWORD_MAX_LENGTH);
 const code = z.string().trim().min(4).max(20);
 const locale = z.enum(['de', 'en']).default('en');
 
+async function replaceSameBrowserSessions(
+  db: Context<ApiEnv>['var']['deps']['db'],
+  userId: string,
+  userAgent: string | null,
+) {
+  const normalized = userAgent?.slice(0, 200) ?? null;
+  if (!normalized) return;
+  await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, userId), eq(sessions.stage, 'full'), eq(sessions.userAgent, normalized)));
+}
+
 async function startSession(c: Context<ApiEnv>, user: typeof users.$inferSelect) {
   const { db, now } = c.get('deps');
-  // Signing in again in the same browser replaces that browser's session instead of leaving the old one behind.
+  // Signing in again in the same browser replaces that browser's session instead of leaving old entries behind.
   const previous = getCookie(c, cookieName(c));
   if (previous) await deleteSession(db, previous);
   const stage = user.totpEnabledAt ? 'mfa' : 'full';
-  const { token } = await createSession(db, user.id, stage, c.req.header('user-agent') ?? null, now());
+  const userAgent = c.req.header('user-agent') ?? null;
+  if (stage === 'full') await replaceSameBrowserSessions(db, user.id, userAgent);
+  const { token } = await createSession(db, user.id, stage, userAgent, now());
   setSessionCookie(c, token, Math.floor((stage === 'mfa' ? MFA_STAGE_MS : SESSION_IDLE_MS) / 1000));
   if (stage === 'full') await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.login' });
   return stage;
@@ -200,7 +214,9 @@ export const authRoutes = new Hono<ApiEnv>()
     }
     if (!ok) throw new ApiError(400, 'invalid-code');
     await deleteSession(db, c.get('token'));
-    const { token } = await createSession(db, user.id, 'full', c.req.header('user-agent') ?? null, now());
+    const userAgent = c.req.header('user-agent') ?? null;
+    await replaceSameBrowserSessions(db, user.id, userAgent);
+    const { token } = await createSession(db, user.id, 'full', userAgent, now());
     setSessionCookie(c, token, Math.floor(SESSION_IDLE_MS / 1000));
     await audit(db, { userId: user.id, actor: 'user', actorId: user.id, action: 'account.login' });
     return c.json({ status: 'signed-in' });

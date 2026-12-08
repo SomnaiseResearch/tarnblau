@@ -145,6 +145,8 @@ export interface ReplyOptions {
   intervalMonths: number;
   /** True when an operator explicitly classified the message, allowing recovery from review or closed states. */
   fromOperator?: boolean;
+  /** True when automated autopilot reprocessing resolves a message previously waiting in `reply.review`. */
+  fromReprocess?: boolean;
   /** Explicit review reason (for example "unexpected-sender" when a reply fails domain or DMARC checks). */
   reviewReason?: ReviewReason;
   /** Latest waiting event when the case is in `action-needed`, allowing confirmation-link completion recovery. */
@@ -167,9 +169,13 @@ export function onReply(
     current.request.dueAt ?? responseDeadline(current.request.sentAt ?? now, current.request.jurisdiction);
   const reopenRequest = options.fromOperator ? { outcome: null, closedAt: null } : {};
   const reopenCase = options.fromOperator ? { outcome: null } : {};
+  const reviewResume = Boolean(options.fromReprocess) && options.waitingEvent === 'reply.review';
 
   if (label === 'auto-reply') {
-    if (options.fromOperator && (current.case.status === 'action-needed' || current.request.status === 'closed')) {
+    if (
+      (options.fromOperator && (current.case.status === 'action-needed' || current.request.status === 'closed')) ||
+      (reviewResume && current.case.status === 'action-needed')
+    ) {
       const due = dueOrDefault();
       const requestStatus: RequestStatus =
         current.request.status === 'closed' || current.request.status === 'failed' ? 'sent' : current.request.status;
@@ -232,7 +238,7 @@ export function onReply(
       };
     }
     const due = current.request.dueAt && current.request.dueAt > extended ? current.request.dueAt : extended;
-    const confirmedResume = options.waitingEvent === 'reply.confirmation-link';
+    const confirmedResume = options.waitingEvent === 'reply.confirmation-link' || reviewResume;
     if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume) {
       return {
         case: {},
@@ -253,7 +259,7 @@ export function onReply(
     // EXCEPT when the case was waiting on a confirmation link that the user has now clicked: the broker's
     // confirmation/processing receipt restores full autopilot automatically.
     const confirmedResume = options.waitingEvent === 'reply.confirmation-link';
-    if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume) {
+    if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume && !reviewResume) {
       return { case: {}, request: {}, actions: [], event: event('reply.acknowledged') };
     }
     const due = confirmedResume

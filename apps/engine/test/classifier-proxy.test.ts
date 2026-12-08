@@ -77,7 +77,7 @@ describe('classifier proxy', () => {
     expect(seen[0]?.auth).toBe('Bearer hetzner-secret-token');
     expect(seen[0]?.body.store).toBe(false);
     expect(seen[0]?.body.reasoning_effort).toBe('none');
-    expect(seen[0]?.body.max_tokens).toBe(600);
+    expect(seen[0]?.body.max_tokens).toBe(4096);
     expect(seen[0]?.body.model).toBe('Aleph-Alpha/Kolibri-1');
     expect((seen[0]!.body.response_format as Record<string, unknown>).type).toBe('json_schema');
 
@@ -180,5 +180,85 @@ describe('classifier proxy', () => {
     expect(validateEndpointUrl('http://localhost:8080/v1')).toBe('http://localhost:8080/v1');
     expect(validateEndpointUrl('http://llama:8080/v1')).toBe('http://llama:8080/v1');
     expect(() => validateEndpointUrl('http://inference.hetzner.com/v1')).toThrow(/https:\/\//);
+  });
+
+  it('serves /verify with complementary cross-model pairing and enforces Wall 2 PII rejection', async () => {
+    const modelsSeen: string[] = [];
+    const handler = createClassifierProxyHandler({
+      endpoint: 'https://inference.hetzner.com/v1',
+      apiKey: 'hetzner-key',
+      internalToken: 'internal-secret',
+      fetchFn: async (_input, init) => {
+        const parsed = JSON.parse(String(init?.body)) as { model: string };
+        modelsSeen.push(parsed.model);
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    approved: true,
+                    label: 'unknown',
+                    requestedDetails: ['address'],
+                    redirectEmailIndex: 0,
+                    confidence: 0.95,
+                    rationale: 'Broker explicitly asked for postal address only.',
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      },
+    });
+
+    const piiBlocked = await invoke(handler, {
+      method: 'POST',
+      url: '/verify',
+      headers: { authorization: 'Bearer internal-secret' },
+      body: JSON.stringify({
+        text: 'Hallo max@example.org, bitte senden Sie Ihre Postanschrift.',
+        language: 'de',
+        brokerDomain: 'alpha.example',
+        prediction: {
+          label: 'unknown',
+          requestedDetails: ['address'],
+          confidence: 0.94,
+          evidenceQuote: 'senden Sie Ihre Postanschrift',
+          model: 'Aleph-Alpha/Kolibri-1',
+        },
+      }),
+    });
+    expect(piiBlocked.status).toBe(400);
+    expect(piiBlocked.json.error).toBe('unredacted-pii');
+    expect(modelsSeen).toHaveLength(0);
+
+    const verified = await invoke(handler, {
+      method: 'POST',
+      url: '/verify',
+      headers: { authorization: 'Bearer internal-secret' },
+      body: JSON.stringify({
+        text: 'Hallo [PERSON_NAME], bitte senden Sie Ihre Postanschrift zur Zuordnung.',
+        language: 'de',
+        brokerDomain: 'alpha.example',
+        prediction: {
+          label: 'unknown',
+          requestedDetails: ['address'],
+          confidence: 0.94,
+          evidenceQuote: 'senden Sie Ihre Postanschrift zur Zuordnung',
+          model: 'Aleph-Alpha/Kolibri-1',
+        },
+        plannedAction: 'Send verified postal address',
+      }),
+    });
+    expect(verified.status).toBe(200);
+    expect(verified.json).toMatchObject({
+      approved: true,
+      label: 'unknown',
+      requestedDetails: ['address'],
+      model: 'zai-org/GLM-5.3-Flash',
+    });
+    expect(modelsSeen).toEqual(['zai-org/GLM-5.3-Flash']);
   });
 });

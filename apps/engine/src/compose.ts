@@ -8,10 +8,15 @@ import {
   type LetterContext,
   type LetterKind,
   type LetterLanguage,
+  normalizeEmail,
+  type ProfileDetailKind,
   type RequestedDetailKind,
+  redactForClassifier,
   requestReference,
   type Subject,
   type SubjectIdentifier,
+  senderMatchesDomains,
+  validateOutboundLetter,
 } from '@tarnblau/core';
 import { cases, type Db, messages, profiles, requests } from '@tarnblau/db';
 import { replyAddress } from '@tarnblau/mail';
@@ -103,12 +108,6 @@ async function previousRoundFor(db: Db, caseId: string, round: number) {
 }
 
 /**
- * Writes the letter for a request and hands it to the dispatcher. Everything is re-checked first: the profile
- * must still be active, the authorisation valid and the broker still automated, because time passes between
- * planning and composing.
- */
-
-/**
  * The reply address of a letter: its own address on the inbound domain, or none in mailbox mode, where brokers answer
  * the sending mailbox and the replies are matched through the thread headers or the reference in the subject.
  */
@@ -194,13 +193,17 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
   return 'queued';
 }
 
-/** Sends a follow-up letter (reminder, identity reply, Art. 12(2) form pushback or requested details) in-thread. */
+/**
+ * Sends a follow-up letter (reminder, identity reply, Art. 12(2) form pushback, requested details or non-customer /
+ * data-minimisation clarification) in-thread after passing Wall 3 deterministic outbound validation.
+ */
 export async function composeFollowup(
   ctx: EngineContext,
   requestId: string,
   kind: Exclude<LetterKind, 'request'>,
   inReplyTo: string | null,
   extraKinds: readonly RequestedDetailKind[] = [],
+  options: { allowAlreadyDisclosed?: boolean } = {},
 ): Promise<'queued' | 'skipped'> {
   const { db, vault, config } = ctx;
   const now = ctx.now();
@@ -222,34 +225,84 @@ export async function composeFollowup(
   const redirected = [...thread].reverse().find((message) => message.kind === 'redirect');
   const redirectedContent = redirected ? await messageContent<OutboundContent>(vault, redirected) : null;
   const recipientEmail = redirectedContent?.to[0] ?? broker.removal.email;
+  const allowedDomains = brokerDomains(broker, thread);
+  const reference = requestReference(request.id);
+
   const identifiers: LetterContext['identifiers'] = [];
   const addedIds: string[] = [];
+  let allowedDetailKinds: Set<ProfileDetailKind> | undefined;
+  let alreadyDisclosedIds: Set<string> | undefined;
+
   if (kind === 'info-reply') {
-    const requested = new Set(extraKinds);
+    const requestedProfileKinds = extraKinds.filter((item): item is ProfileDetailKind => item !== 'customerNumber');
+    const requested = new Set<ProfileDetailKind>(requestedProfileKinds);
+    allowedDetailKinds = requested;
     for (const identifier of subject.identifiers) {
       if (!identifier.verified || !requested.has(identifier.kind)) continue;
-      if (request.identifierIds.includes(identifier.id)) continue;
+      const alreadySent = request.identifierIds.includes(identifier.id);
+      if (alreadySent && !options.allowAlreadyDisclosed) continue;
       identifiers.push(display(identifier));
-      addedIds.push(identifier.id);
+      if (!alreadySent) addedIds.push(identifier.id);
     }
     if (requested.has('birthDate') && subject.birthDate) {
       identifiers.push({ kind: 'birthDate', value: subject.birthDate });
     }
     if (!identifiers.length) return 'skipped';
+  } else if (kind === 'clarification-reply') {
+    // Repeat ONLY details already disclosed in this request (zero new PII exposure).
+    alreadyDisclosedIds = new Set(request.identifierIds);
+    const alreadySentKinds = new Set<ProfileDetailKind>();
+    for (const identifier of subject.identifiers) {
+      if (!alreadyDisclosedIds.has(identifier.id)) continue;
+      identifiers.push(display(identifier));
+      alreadySentKinds.add(identifier.kind);
+    }
+    if (subject.name.alternates.length) {
+      identifiers.push({ kind: 'otherNames', value: subject.name.alternates.join(', ') });
+    }
+    const birthDateAlreadySent = detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate');
+    if (subject.birthDate && birthDateAlreadySent) {
+      identifiers.push({ kind: 'birthDate', value: subject.birthDate });
+      alreadySentKinds.add('birthDate');
+    }
+    allowedDetailKinds = alreadySentKinds;
   }
+
   const originalContent = await messageContent<OutboundContent>(vault, original);
   const references = [
     original.messageIdHeader,
     ...(inReplyTo && inReplyTo !== original.messageIdHeader ? [inReplyTo] : []),
   ];
   const letter = composeLetter(kind, request.jurisdiction, request.language as LetterLanguage, {
-    reference: requestReference(request.id),
+    reference,
     brokerName: broker.name,
     subjectName: fullName(subject),
     identifiers,
     agent: agentFrom(config),
     requestDate: request.sentAt ?? original.createdAt,
   });
+
+  // Wall 3 deterministic outbound validator: never transmit unrequested PII or send to unverified domains.
+  const guard = validateOutboundLetter({
+    kind,
+    recipientEmail,
+    allowedDomains,
+    reference,
+    letter,
+    subject,
+    includedIdentifiers: identifiers,
+    allowedDetailKinds,
+    alreadyDisclosedIds,
+  });
+  if (!guard.ok) {
+    ctx.logger.error('outbound letter blocked by wall-3 safety guard', {
+      requestId,
+      kind,
+      reasons: guard.reasons.join(','),
+    });
+    return 'skipped';
+  }
+
   const quoted = originalContent ? `\n\n---\n${originalContent.subject}\n\n${originalContent.text}` : '';
   const token = randomMailToken();
   const eventType =
@@ -259,9 +312,11 @@ export async function composeFollowup(
         ? 'request.identity-reply'
         : kind === 'form-pushback'
           ? 'request.form-pushback'
-          : 'request.info-reply';
+          : kind === 'clarification-reply'
+            ? 'request.clarification-reply'
+            : 'request.info-reply';
   const eventData: Record<string, string | number | boolean | null> =
-    kind === 'info-reply' ? { kinds: extraKinds.join(',') } : {};
+    kind === 'info-reply' || kind === 'clarification-reply' ? { kinds: extraKinds.join(',') } : {};
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
     if (addedIds.length) {
@@ -301,6 +356,9 @@ export async function composeFollowup(
   return 'queued';
 }
 
+const AUTOMATED_LOCAL =
+  /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|bounces|auto[-_.]?reply)$/i;
+
 /**
  * Re-sends the full erasure request to a replacement privacy mailbox on the broker's own verified domain after an
  * unmonitored-mailbox or redirect reply. Re-verifies the target address directly from the stored inbound message so
@@ -311,6 +369,7 @@ export async function composeRedirect(
   requestId: string,
   sourceMessageId: string,
   inReplyTo: string | null,
+  redirectEmailIndex?: number,
 ): Promise<'queued' | 'skipped'> {
   const { db, vault, config } = ctx;
   const loaded = await loadRequest(db, requestId);
@@ -342,7 +401,8 @@ export async function composeRedirect(
     ...(broker.removal.email ? [broker.removal.email] : []),
     ...sentContents.flatMap((c) => c?.to ?? []),
   ];
-  const targetEmail = extractRedirectEmail(
+  const allowedDomains = brokerDomains(broker, thread);
+  let targetEmail = extractRedirectEmail(
     {
       from: sourceContent.from,
       subject: sourceContent.subject,
@@ -351,14 +411,35 @@ export async function composeRedirect(
     },
     sentText,
     alreadySentTo,
-    brokerDomains(broker, thread),
+    allowedDomains,
   );
+  if (!targetEmail && redirectEmailIndex && redirectEmailIndex > 0) {
+    const redacted = redactForClassifier(
+      { subject: sourceContent.subject, text: sourceContent.text },
+      sentText,
+      subject,
+      allowedDomains,
+    );
+    const candidate = normalizeEmail(redacted.brokerEmails[redirectEmailIndex - 1] ?? '');
+    const tried = new Set(alreadySentTo.map((a) => a.trim().toLowerCase()).filter(Boolean));
+    const fromEmail = normalizeEmail(sourceContent.from);
+    if (fromEmail) tried.add(fromEmail);
+    if (
+      candidate &&
+      !tried.has(candidate) &&
+      senderMatchesDomains(candidate, allowedDomains) &&
+      !AUTOMATED_LOCAL.test(candidate.slice(0, candidate.indexOf('@')))
+    ) {
+      targetEmail = candidate;
+    }
+  }
   if (!targetEmail) return 'skipped';
 
   const identifiers = buildRequestIdentifiers(subject, broker, request.identifierIds);
   const previous = await previousRoundFor(db, row.id, request.round);
+  const reference = requestReference(request.id);
   const letter = composeLetter('request', request.jurisdiction, request.language as LetterLanguage, {
-    reference: requestReference(request.id),
+    reference,
     brokerName: broker.name,
     subjectName: fullName(subject),
     identifiers,
@@ -367,6 +448,23 @@ export async function composeRedirect(
     previousRequestDate:
       previous?.sentAt && previous.jurisdiction === request.jurisdiction ? previous.sentAt : undefined,
   });
+  const guard = validateOutboundLetter({
+    kind: 'redirect',
+    recipientEmail: targetEmail,
+    allowedDomains,
+    reference,
+    letter,
+    subject,
+    includedIdentifiers: identifiers,
+  });
+  if (!guard.ok) {
+    ctx.logger.error('redirect letter blocked by wall-3 safety guard', {
+      requestId,
+      reasons: guard.reasons.join(','),
+    });
+    return 'skipped';
+  }
+
   const token = randomMailToken();
   await queueOutbound(db, vault, {
     userId: row.userId,

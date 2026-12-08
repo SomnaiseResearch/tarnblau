@@ -28,6 +28,8 @@ interface Review {
     lastEventAt: string;
   }>;
   unmatched: Array<{ id: string; senderDomain: string | null; receivedAt: string }>;
+  aiMode?: 'off' | 'shadow' | 'safe' | 'full';
+  verifierMode?: 'off' | 'auto' | 'always';
 }
 
 interface CaseDetail {
@@ -46,6 +48,13 @@ interface CaseDetail {
         model: string;
         evidenceQuote: string;
         requestedDetails?: string[];
+        verifier?: {
+          approved: boolean;
+          label: string;
+          confidence: number;
+          model: string;
+          rationale: string;
+        } | null;
         reason: string;
       } | null;
     } | null;
@@ -108,6 +117,17 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
                 {reply.classification.suggestion.evidenceQuote ? (
                   <p className="truncate text-muted-foreground">
                     &ldquo;{reply.classification.suggestion.evidenceQuote}&rdquo;
+                  </p>
+                ) : null}
+                {reply.classification.suggestion.verifier ? (
+                  <p className="text-muted-foreground">
+                    {t('verifierStatus', {
+                      model: reply.classification.suggestion.verifier.model,
+                      result: reply.classification.suggestion.verifier.approved
+                        ? t('verifierApproved')
+                        : t('verifierHeld'),
+                      rationale: reply.classification.suggestion.verifier.rationale,
+                    })}
                   </p>
                 ) : null}
               </div>
@@ -241,16 +261,40 @@ function UnmatchedPanel({ id, onDone }: { id: string; onDone: () => void }) {
  */
 export function Admin() {
   const t = useTranslations('admin');
+  const message = useErrorMessage();
   const { data: session } = useSession();
   const { data, mutate } = useSWR<Review>('/api/admin/review', fetcher, { refreshInterval: 30_000 });
   const [open, setOpen] = useState<string | null>(null);
   const [mail, setMail] = useState<string | null>(null);
+  const [reprocessing, setReprocessing] = useState(false);
   if (!data) return <Skeleton className="h-96 w-full" />;
+  const canReprocess = (data.aiMode === 'safe' || data.aiMode === 'full') && data.cases.length > 0;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <p className="mt-1 text-muted-foreground">{t('lead')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">{t('title')}</h1>
+          <p className="mt-1 text-muted-foreground">{t('lead')}</p>
+        </div>
+        {canReprocess ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={reprocessing}
+            onClick={() => {
+              setReprocessing(true);
+              void api<{ queued: number }>('/api/admin/review/reprocess', { body: {} })
+                .then((result) => {
+                  toast(result.queued ? t('reprocessQueued', { count: result.queued }) : t('reprocessEmpty'));
+                  void mutate();
+                })
+                .catch((error) => toast(message(error)))
+                .finally(() => setReprocessing(false));
+            }}
+          >
+            {t('reprocessButton')}
+          </Button>
+        ) : null}
       </div>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] 2xl:gap-8">
         <div className="min-w-0">

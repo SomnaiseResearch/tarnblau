@@ -341,7 +341,8 @@ export type AuditAction =
   | 'operator.revoked-invitation'
   | 'operator.removed-identifier'
   | 'operator.revoked-authorization'
-  | 'operator.paused-broker';
+  | 'operator.paused-broker'
+  | 'operator.reprocessed-review';
 
 /** Security and accountability log. Never put personal data into `meta`. */
 export async function audit(

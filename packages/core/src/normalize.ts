@@ -107,6 +107,35 @@ export function senderMatchesDomains(sender: string | null | undefined, domains:
   });
 }
 
+/**
+ * Curated SaaS privacy-portal and enterprise ticketing domains widely used by data brokers to answer DSAR requests.
+ * Only ever trusted when DMARC explicitly passes (`dmarc=pass`) and the reply matches our per-message reply token or
+ * thread header, and never permitted to trigger outbound PII disclosure or redirects.
+ */
+export const TRUSTED_PRIVACY_PLATFORM_DOMAINS = [
+  'onetrust.com',
+  'trustarc.com',
+  'transcend.io',
+  'osano.com',
+  'ketch.com',
+  'dataguard.de',
+  'heydata.eu',
+  'usercentrics.com',
+  'didomi.io',
+  'zendesk.com',
+  'freshdesk.com',
+  'salesforce.com',
+  'servicenow.com',
+  'helpscout.net',
+  'intercom-mail.com',
+  'zohodesk.com',
+  'zohodesk.eu',
+] as const;
+
+export function isTrustedPrivacyPlatform(sender: string | null | undefined): boolean {
+  return senderMatchesDomains(sender, TRUSTED_PRIVACY_PLATFORM_DOMAINS);
+}
+
 /** Parses a phone number into E.164 using the residence country as default region. */
 export function normalizePhone(input: string, country: Country): string | null {
   const region = country.length === 2 ? (country as CountryCode) : undefined;

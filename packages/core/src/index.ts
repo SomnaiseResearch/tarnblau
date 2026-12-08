@@ -6,5 +6,6 @@ export * from './legal.ts';
 export * from './letters/index.ts';
 export * from './llm-classifier.ts';
 export * from './normalize.ts';
+export * from './outbound-guard.ts';
 export * from './planning.ts';
 export * from './redact.ts';

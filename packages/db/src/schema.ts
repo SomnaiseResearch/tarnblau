@@ -387,6 +387,7 @@ export const messages = pgTable(
         'identity-reply',
         'form-pushback',
         'info-reply',
+        'clarification-reply',
         'redirect',
         'broker-reply',
         'notification',
@@ -418,8 +419,24 @@ export const messages = pgTable(
         model: string;
         evidenceQuote: string;
         requestedDetails?: string[];
+        redirectEmailIndex?: number;
+        verifier?: {
+          approved: boolean;
+          label: string;
+          confidence: number;
+          model: string;
+          rationale: string;
+          requestedDetails?: string[];
+        } | null;
         reason: string;
       } | null;
+      verifier?: {
+        approved: boolean;
+        model: string;
+        confidence: number;
+        rationale?: string;
+      } | null;
+      reprocessedAt?: string;
     }>(),
     attempts: integer('attempts').notNull().default(0),
     lastError: text('last_error'),
