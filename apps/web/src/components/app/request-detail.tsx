@@ -14,8 +14,28 @@ import { cn } from '@/lib/utils';
 import { eventKey, formatDateTime, type SelfServiceReason } from './hooks';
 import { CaseBadge } from './status-badge';
 
+interface RobotOffer {
+  blocker: string | null;
+  brand: string;
+  pending: boolean;
+  formUrl: string;
+  privacyUrl: string;
+  replies: 'us' | 'person';
+  fields: string[];
+  declarations: Array<'agent-authorized' | 'data-accurate' | 'privacy-notice-read'>;
+  questions: Array<{ question: string; options: Array<{ value: string; label: Record<string, string> }> }>;
+  text: string | null;
+}
+
 interface Detail {
-  case: { id: string; status: string; outcome: string | null; round: number; selfService: SelfServiceReason | null };
+  case: {
+    id: string;
+    status: string;
+    outcome: string | null;
+    round: number;
+    selfService: SelfServiceReason | null;
+    robot: RobotOffer | null;
+  };
   broker: {
     id: string;
     name: string;
@@ -29,11 +49,12 @@ interface Detail {
     round: number;
     status: string;
     jurisdiction: string;
-    submittedBy: 'person' | 'team' | null;
+    submittedBy: 'person' | 'team' | 'robot' | null;
+    repliesTo: 'person' | null;
     sentAt: string | null;
     dueAt: string | null;
   }>;
-  events: Array<{ id: string; type: string; createdAt: string }>;
+  events: Array<{ id: string; type: string; createdAt: string; data?: Record<string, unknown> | null }>;
   messages: Array<{
     id: string;
     direction: 'outbound' | 'inbound';
@@ -43,6 +64,7 @@ interface Detail {
     subject: string | null;
     text: string | null;
     purged: boolean;
+    robotReason?: string | null;
   }>;
 }
 
@@ -52,11 +74,27 @@ function Message({ message }: { message: Detail['messages'][number] }) {
   const [open, setOpen] = useState(false);
   const inbound = message.direction === 'inbound';
   const bounce = message.kind === 'bounce';
+  const robot = message.kind === 'form-submission';
+  if (robot && message.status !== 'sent') {
+    return (
+      <li className="rounded-xl border bg-card p-5">
+        <span className={`eyebrow ${message.status === 'failed' ? 'text-destructive' : 'text-primary'}`}>
+          {t('robotMessage')}
+        </span>
+        <p className="mt-2 text-sm">
+          {message.status === 'failed' ? t('robotMessageFailed') : t('robotMessageQueued')}{' '}
+          {message.robotReason && t.has(`robotReasons.${message.robotReason}`)
+            ? t(`robotReasons.${message.robotReason}`)
+            : null}
+        </p>
+      </li>
+    );
+  }
   return (
     <li className="rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={`eyebrow ${bounce ? 'text-destructive' : inbound ? 'text-success' : 'text-primary'}`}>
-          {bounce ? t('bounceNotice') : inbound ? t('inbound') : t('outbound')}
+          {bounce ? t('bounceNotice') : robot ? t('robotMessage') : inbound ? t('inbound') : t('outbound')}
         </span>
         <time className="text-xs text-muted-foreground">{formatDateTime(message.createdAt, locale, true)}</time>
       </div>
@@ -108,11 +146,17 @@ function SelfService({
   caseId,
   reason,
   removal,
+  robot,
+  brokerName,
+  lastRobotFailure,
   onDone,
 }: {
   caseId: string;
   reason: FilingReason;
   removal: NonNullable<Detail['broker']>['removal'];
+  robot: RobotOffer | null;
+  brokerName: string;
+  lastRobotFailure: string | null;
   onDone: () => void;
 }) {
   const t = useTranslations('app');
@@ -146,6 +190,15 @@ function SelfService({
           </p>
         ) : null}
       </div>
+      {robot ? (
+        <RobotFiling
+          caseId={caseId}
+          offer={robot}
+          brokerName={brokerName}
+          lastFailure={lastRobotFailure}
+          onDone={onDone}
+        />
+      ) : null}
       <div className="space-y-2 border-t border-warning/30 pt-4">
         {saved ? (
           <p className="text-sm font-medium text-success">{t('selfServiceDoneSaved')}</p>
@@ -171,6 +224,138 @@ function SelfService({
         </p>
       </div>
     </section>
+  );
+}
+
+/**
+ * The form robot, for this case only and only with the person's go: it shows what will be entered, the exact request
+ * text, the boxes it would tick (each needs the person's confirmation), the choices only they can make and where the
+ * broker answers.
+ */
+function RobotFiling({
+  caseId,
+  offer,
+  brokerName,
+  lastFailure,
+  onDone,
+}: {
+  caseId: string;
+  offer: RobotOffer;
+  brokerName: string;
+  lastFailure: string | null;
+  onDone: () => void;
+}) {
+  const t = useTranslations('app');
+  const locale = useLocale() as Locale;
+  const [showText, setShowText] = useState(false);
+  const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [queued, setQueued] = useState(false);
+  const reason = (code: string) => (t.has(`robotReasons.${code}`) ? t(`robotReasons.${code}`) : code);
+  if (offer.blocker) {
+    return (
+      <p className="max-w-[70ch] text-sm text-muted-foreground">
+        {t('robotUnavailable', { reason: reason(offer.blocker) })}
+      </p>
+    );
+  }
+  if (offer.pending || queued) {
+    return <p className="text-sm font-medium">{t('robotQueued')}</p>;
+  }
+  const fields = offer.fields
+    .map((field) => (t.has(`robotField.${field}`) ? t(`robotField.${field}`) : field))
+    .join(', ');
+  const ready =
+    offer.declarations.every((declaration) => confirmed.has(declaration)) &&
+    offer.questions.every((question) => answers[question.question]);
+  return (
+    <div className="space-y-3 rounded-lg border border-primary/25 bg-card p-4">
+      <h3 className="font-medium">{t('robotTitle')}</h3>
+      {lastFailure ? (
+        <p className="max-w-[70ch] text-sm text-destructive">{t('robotFailed', { reason: reason(lastFailure) })}</p>
+      ) : null}
+      <p className="max-w-[70ch] text-sm leading-relaxed">{t('robotText', { fields })}</p>
+      <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+        {t(offer.replies === 'us' ? 'robotRepliesUs' : 'robotRepliesPerson')}
+      </p>
+      {offer.text ? (
+        <div>
+          <Button variant="link" size="sm" className="px-0" onClick={() => setShowText(!showText)}>
+            {showText ? t('robotHideText') : t('robotShowText')}
+          </Button>
+          {showText ? (
+            <p className="max-w-[80ch] rounded-lg bg-muted/60 p-3 text-sm leading-relaxed">{offer.text}</p>
+          ) : null}
+        </div>
+      ) : null}
+      {offer.questions.map((question) => (
+        <fieldset key={question.question} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {question.options.map((option) => (
+            <label key={option.value} className="inline-flex items-center gap-2">
+              <input
+                type="radio"
+                name={`robot-${question.question}`}
+                value={option.value}
+                checked={answers[question.question] === option.value}
+                onChange={() => setAnswers({ ...answers, [question.question]: option.value })}
+              />
+              {option.label[locale] ?? option.label.en ?? option.value}
+            </label>
+          ))}
+        </fieldset>
+      ))}
+      {offer.declarations.length ? (
+        <div className="space-y-2 text-sm">
+          <p className="text-muted-foreground">{t('robotConfirmLead')}</p>
+          {offer.declarations.map((declaration) => (
+            <label key={declaration} className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={confirmed.has(declaration)}
+                onChange={(event) => {
+                  const next = new Set(confirmed);
+                  if (event.target.checked) next.add(declaration);
+                  else next.delete(declaration);
+                  setConfirmed(next);
+                }}
+              />
+              <span>
+                {t(`robotDeclaration.${declaration}`, { broker: brokerName, brand: offer.brand })}
+                {declaration === 'privacy-notice-read' ? (
+                  <>
+                    {' '}
+                    <a
+                      href={offer.privacyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                    >
+                      {t('robotPrivacyLink', { broker: brokerName })} <ExternalLinkIcon className="size-3" />
+                    </a>
+                  </>
+                ) : null}
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+      <Button
+        disabled={!ready || busy}
+        onClick={() => {
+          setBusy(true);
+          void api(`/api/dashboard/cases/${caseId}/robot`, { body: { declarations: [...confirmed], answers } })
+            .then(() => {
+              setQueued(true);
+              refreshSoon(onDone);
+            })
+            .finally(() => setBusy(false));
+        }}
+      >
+        {t('robotSubmit')}
+      </Button>
+    </div>
   );
 }
 
@@ -226,7 +411,10 @@ function PersonOutcome({
       <p className="max-w-[70ch] text-sm leading-relaxed">
         {overdue
           ? t('outcomeOverdueText', { due })
-          : t('outcomeText', { sent: round.sentAt ? formatDateTime(round.sentAt, locale) : '', due })}
+          : t(round.submittedBy === 'robot' ? 'outcomeTextRobot' : 'outcomeText', {
+              sent: round.sentAt ? formatDateTime(round.sentAt, locale) : '',
+              due,
+            })}
       </p>
       {message ? <p className="text-sm font-medium">{message}</p> : null}
       {choice ? (
@@ -380,8 +568,17 @@ export function RequestDetail({ id }: { id: string }) {
   const selfService = data.case.status === 'action-needed' ? data.case.selfService : null;
   const latestRound = data.rounds.at(-1) ?? null;
   const filedByPerson =
-    latestRound?.submittedBy === 'person' &&
+    (latestRound?.submittedBy === 'person' || latestRound?.repliesTo === 'person') &&
     (data.case.status === 'awaiting-reply' || data.case.status === 'action-needed');
+  // The latest robot attempt, if it failed after the latest approval.
+  const robotEvents = data.events.filter(
+    (event) => event.type === 'request.robot-approved' || event.type === 'request.robot-needs-you',
+  );
+  const lastRobot = robotEvents.at(-1);
+  const lastRobotFailure =
+    lastRobot?.type === 'request.robot-needs-you' && typeof lastRobot.data?.reason === 'string'
+      ? lastRobot.data.reason
+      : null;
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-3">
@@ -409,6 +606,9 @@ export function RequestDetail({ id }: { id: string }) {
             caseId={data.case.id}
             reason={selfService}
             removal={data.broker.removal}
+            robot={data.case.robot}
+            brokerName={data.broker.name}
+            lastRobotFailure={lastRobotFailure}
             onDone={() => void mutate()}
           />
         ) : null}

@@ -605,7 +605,52 @@
     "complaintDownload": "Download .txt",
     "termsChanged": "We have changed our terms (version of {date}). They apply to you only once you agree; until then the earlier version applies.",
     "termsRead": "Read the new terms",
-    "termsAccept": "Agree"
+    "termsAccept": "Agree",
+    "robotTitle": "File through the form automatically",
+    "robotText": "Our form robot enters for you: {fields}. It creates no account, accepts no terms, uploads nothing and stops at any captcha. It loads the broker's page without third-party advertising or analytics services.",
+    "robotRepliesUs": "The broker answers our reply address, and we sort its answer as with e-mails.",
+    "robotRepliesPerson": "The form asks for your e-mail address, so the broker answers you directly. Once the deadline has passed, we ask you how it went.",
+    "robotShowText": "Show the request text",
+    "robotHideText": "Hide the text",
+    "robotConfirmLead": "The robot ticks these boxes in the form only if you confirm them here:",
+    "robotSubmit": "File through the form now",
+    "robotQueued": "Being filed through the form. This usually takes less than a minute.",
+    "robotFailed": "The robot could not file: {reason} You can file the request yourself as described above.",
+    "robotUnavailable": "This cannot be done automatically: {reason}",
+    "robotField": {
+      "name": "name",
+      "email": "e-mail address",
+      "phone": "phone number",
+      "address": "address",
+      "birthDate": "date of birth"
+    },
+    "robotDeclaration": {
+      "agent-authorized": "I authorised {brand} to file this request on my behalf.",
+      "data-accurate": "The details from my profile that will be entered are correct.",
+      "privacy-notice-read": "I have read {broker}'s privacy notice."
+    },
+    "robotPrivacyLink": "Open {broker}'s privacy notice",
+    "robotReasons": {
+      "captcha": "The form asks for a captcha, which only a person should solve.",
+      "robots": "The broker's site does not allow automated access.",
+      "step-failed": "The form has changed. We are adapting the robot.",
+      "not-confirmed": "The page did not confirm receipt. Please check whether the request arrived before filing it again.",
+      "detail-not-shared": "The form asks for details you have not switched on for brokers.",
+      "detail-missing": "A confirmed detail is missing from your profile.",
+      "missing-value": "A detail is missing from your profile.",
+      "missing-declaration": "A required confirmation is missing.",
+      "missing-answer": "A required choice is missing.",
+      "case-moved": "The case has changed in the meantime.",
+      "robot-off": "The form robot is not switched on right now.",
+      "robot-error": "The robot ran into an error.",
+      "no-reply-address": "This form needs a reply address we do not have.",
+      "agents-refused": "This broker does not accept requests from agents.",
+      "no-profile": "Your profile is missing."
+    },
+    "robotMessage": "Through the broker's form",
+    "robotMessageQueued": "Being filed through the form.",
+    "robotMessageFailed": "Not filed.",
+    "outcomeTextRobot": "Our form robot filed the request on {sent}. Because the form asks for your e-mail address, the broker answers you directly. The statutory deadline ends on {due}. Once you have its answer, tell us here how it went."
   },
   "status": {
     "queued": "Being prepared",
@@ -665,7 +710,10 @@
     "request_filed_by_person": "Filed by you",
     "request_confirmed_by_person": "Confirmation link confirmed by you",
     "request_outcome_asked": "Deadline passed, we ask you for the broker's answer",
-    "request_extended_by_person": "Extension reported by you"
+    "request_extended_by_person": "Extension reported by you",
+    "request_robot_approved": "Form robot instructed by you",
+    "request_submitted_by_robot": "Filed through the broker's form",
+    "request_robot_needs_you": "The form robot could not file, you can do it yourself"
   },
   "onboarding": {
     "title": "Set up your requests",

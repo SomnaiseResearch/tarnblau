@@ -605,7 +605,52 @@
     "complaintDownload": "Als .txt herunterladen",
     "termsChanged": "Wir haben unsere AGB geändert (Fassung vom {date}). Sie gelten für dich erst, wenn du zustimmst; bis dahin gilt die bisherige Fassung.",
     "termsRead": "Neue AGB lesen",
-    "termsAccept": "Zustimmen"
+    "termsAccept": "Zustimmen",
+    "robotTitle": "Automatisch über das Formular einreichen",
+    "robotText": "Unser Formular-Roboter trägt für dich ein: {fields}. Er legt kein Konto an, akzeptiert keine Bedingungen, lädt nichts hoch und bricht bei einem Captcha ab. Die Seite des Brokers lädt er ohne Werbe- und Analysedienste Dritter.",
+    "robotRepliesUs": "Der Broker antwortet an unsere Antwortadresse, wir ordnen seine Antwort ein wie bei E-Mails.",
+    "robotRepliesPerson": "Das Formular fragt nach deiner E-Mail-Adresse, deshalb antwortet der Broker dir direkt. Nach Ablauf der Frist fragen wir dich, wie es ausgegangen ist.",
+    "robotShowText": "Text des Antrags anzeigen",
+    "robotHideText": "Text ausblenden",
+    "robotConfirmLead": "Der Roboter setzt im Formular diese Häkchen nur, wenn du sie hier bestätigst:",
+    "robotSubmit": "Jetzt über das Formular einreichen",
+    "robotQueued": "Wird gerade über das Formular eingereicht. Das dauert meist unter einer Minute.",
+    "robotFailed": "Der Roboter konnte nicht einreichen: {reason} Du kannst den Antrag wie oben beschrieben selbst stellen.",
+    "robotUnavailable": "Automatisch geht es hier nicht: {reason}",
+    "robotField": {
+      "name": "Name",
+      "email": "E-Mail-Adresse",
+      "phone": "Telefonnummer",
+      "address": "Anschrift",
+      "birthDate": "Geburtsdatum"
+    },
+    "robotDeclaration": {
+      "agent-authorized": "Ich habe {brand} bevollmächtigt, diesen Antrag in meinem Namen zu stellen.",
+      "data-accurate": "Die Angaben aus meinem Profil, die eingetragen werden, sind richtig.",
+      "privacy-notice-read": "Ich habe die Datenschutzhinweise von {broker} gelesen."
+    },
+    "robotPrivacyLink": "Datenschutzhinweise von {broker} öffnen",
+    "robotReasons": {
+      "captcha": "Das Formular verlangt ein Captcha, das nur ein Mensch lösen soll.",
+      "robots": "Die Seite des Brokers erlaubt keine automatischen Zugriffe.",
+      "step-failed": "Das Formular hat sich geändert. Wir passen den Roboter an.",
+      "not-confirmed": "Die Seite hat den Eingang nicht bestätigt. Bitte prüfe selbst, ob der Antrag angekommen ist, bevor du ihn noch einmal stellst.",
+      "detail-not-shared": "Das Formular fragt nach Angaben, die du nicht für Broker freigegeben hast.",
+      "detail-missing": "Dafür fehlt eine bestätigte Angabe in deinem Profil.",
+      "missing-value": "Dafür fehlt eine Angabe in deinem Profil.",
+      "missing-declaration": "Eine nötige Bestätigung fehlt.",
+      "missing-answer": "Eine nötige Auswahl fehlt.",
+      "case-moved": "Der Fall hat sich inzwischen geändert.",
+      "robot-off": "Der Formular-Roboter ist gerade nicht eingeschaltet.",
+      "robot-error": "Der Roboter hatte einen Fehler.",
+      "no-reply-address": "Für dieses Formular fehlt eine Antwortadresse.",
+      "agents-refused": "Dieser Broker nimmt keine Anträge von Bevollmächtigten an.",
+      "no-profile": "Dein Profil fehlt."
+    },
+    "robotMessage": "Über das Formular des Brokers",
+    "robotMessageQueued": "Wird über das Formular eingereicht.",
+    "robotMessageFailed": "Nicht eingereicht.",
+    "outcomeTextRobot": "Unser Formular-Roboter hat den Antrag am {sent} eingereicht. Weil das Formular nach deiner E-Mail-Adresse fragt, antwortet der Broker dir direkt. Die gesetzliche Frist endet am {due}. Sobald du seine Antwort hast, sag uns hier, wie es ausgegangen ist."
   },
   "status": {
     "queued": "Wird vorbereitet",
@@ -665,7 +710,10 @@
     "request_filed_by_person": "Von dir selbst gestellt",
     "request_confirmed_by_person": "Bestätigungslink von dir bestätigt",
     "request_outcome_asked": "Frist abgelaufen, wir fragen dich nach der Antwort des Brokers",
-    "request_extended_by_person": "Fristverlängerung von dir gemeldet"
+    "request_extended_by_person": "Fristverlängerung von dir gemeldet",
+    "request_robot_approved": "Formular-Roboter von dir beauftragt",
+    "request_submitted_by_robot": "Über das Formular des Brokers eingereicht",
+    "request_robot_needs_you": "Formular-Roboter konnte nicht einreichen, du kannst es selbst tun"
   },
   "onboarding": {
     "title": "Deine Anträge einrichten",
