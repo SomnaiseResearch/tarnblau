@@ -1,7 +1,13 @@
-import { type CaseOutcome, type ReplyLabel, replyLabels } from '@tarnblau/core';
+import {
+  type CaseOutcome,
+  type ReplyLabel,
+  type RequestedDetailKind,
+  replyLabels,
+  requestedDetailKinds,
+} from '@tarnblau/core';
 import type { Job, JobHandler } from '@tarnblau/db';
 import { QUEUES } from '@tarnblau/platform';
-import { composeFollowup, composeRequest } from './compose.ts';
+import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
 import { rotateKeys, scheduleCycles, sweepRetention } from './maintenance.ts';
@@ -28,9 +34,20 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
     },
     [QUEUES.composeFollowup]: async (job) => {
       const kind = field(job, 'kind');
-      if (kind !== 'followup' && kind !== 'identity-reply') throw new Error(`unknown follow-up kind ${kind}`);
       const inReplyTo = typeof job.payload.inReplyTo === 'string' ? job.payload.inReplyTo : null;
-      await composeFollowup(ctx, field(job, 'requestId'), kind, inReplyTo);
+      if (kind === 'redirect') {
+        await composeRedirect(ctx, field(job, 'requestId'), field(job, 'sourceMessageId'), inReplyTo);
+        return;
+      }
+      if (kind !== 'followup' && kind !== 'identity-reply' && kind !== 'form-pushback' && kind !== 'info-reply') {
+        throw new Error(`unknown follow-up kind ${kind}`);
+      }
+      const rawKinds = Array.isArray(job.payload.extraKinds) ? job.payload.extraKinds : [];
+      const extraKinds = rawKinds.filter(
+        (item): item is RequestedDetailKind =>
+          typeof item === 'string' && (requestedDetailKinds as readonly string[]).includes(item),
+      );
+      await composeFollowup(ctx, field(job, 'requestId'), kind, inReplyTo, extraKinds);
     },
     [QUEUES.messageEvent]: async (job) => {
       const event = field(job, 'event');

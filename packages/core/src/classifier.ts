@@ -1,3 +1,5 @@
+import { normalizeEmail, senderMatchesDomains } from './normalize.ts';
+
 /**
  * Rule-based classification of broker replies in the seven letter languages. It is deliberately conservative:
  * anything ambiguous comes out as low confidence or "unknown" and goes to the operator review queue instead of
@@ -10,6 +12,7 @@ export const replyLabels = [
   'suppressed',
   'identity-required',
   'authorization-original',
+  'confirmation-link',
   'use-form',
   'extension',
   'acknowledged',
@@ -71,6 +74,21 @@ const rules: Rules = {
     /\b(documento\s+d'identità|carta\s+d'identità|verificare\s+(la\s+(sua|vostra)\s+)?identità)\b/,
     /\b(identiteitsbewijs|kopie\s+van\s+(uw|je)\s+(paspoort|id[\s-]?kaart|identiteitskaart)|identiteit\s+(te\s+)?(verifiëren|vast\s+te\s+stellen|controleren))\b/,
     /\b(dokument(u)?\s+tożsamości|potwierdzeni[ae]\s+tożsamości|weryfikacj[aię]\s+tożsamości)\b/,
+  ],
+  // Confirmation links sent by privacy portals (OneTrust, TrustArc, etc.) that require clicking a verification link
+  // before the broker processes the request. Never auto-clicked for security; surfaced directly to the user.
+  'confirmation-link': [
+    /\b(confirmation|verification)\s+link\b/,
+    /\b(click|follow|open|visit)\s+[^.!?\n]{0,35}\b(link|button)\b[^.!?\n]{0,45}\b(confirm|verify|complete|validate|approve|deletion|erasure|request)\b/,
+    /\b(confirm|verify|complete)\s+(your\s+)?(request|e-?mail(\s+address)?|deletion|erasure|opt[\s-]?out)[^.!?\n]{0,45}\b(link|below|button|clicking)\b/,
+    /\b(bestätigungslink|verifizierungslink|bestätigungs-?url)\b/,
+    /\b(klicken|öffnen|folgen)[^.!?\n]{0,40}\b(link|schaltfläche|button)\b[^.!?\n]{0,45}\b(bestätig|verifizier|abschließ|lösch|antrag)/,
+    /\b(antrag|anfrage|löschung|e-?mail(-?adresse)?)[^.!?\n]{0,40}\b(link|schaltfläche|button)\b[^.!?\n]{0,35}\b(bestätig|verifizier)/,
+    /\b(lien\s+de\s+(confirmation|vérification)|cliquer\s+sur\s+(le|ce)\s+lien\s+pour\s+(confirmer|vérifier|valider))\b/,
+    /\b(enlace\s+de\s+(confirmación|verificación)|haga\s+clic\s+en\s+(el|este)\s+enlace\s+para\s+(confirmar|verificar))\b/,
+    /\b(link\s+di\s+(conferma|verifica)|clicca(re)?\s+sul\s+link\s+per\s+(confermare|verificare))\b/,
+    /\b(bevestigingslink|verificatielink|klik\s+op\s+(de|deze)\s+link\s+om\s+te\s+(bevestigen|verifiëren))\b/,
+    /\b(link\s+(potwierdzający|weryfikacyjny)|kliknij\s+(w\s+)?link[^.!?\n]{0,25}potwierdzić)\b/,
   ],
   // Directive patterns only: footers like "for further questions use our contact form" or receipts like "received via
   // our portal" must not trigger use-form.
@@ -257,6 +275,124 @@ const INFO_REQUEST_QUESTION = compile(
 );
 
 /**
+ * Detail kinds a broker may ask for to locate a record so the engine can answer automatically when the person already
+ * has that verified detail on file.
+ */
+export const requestedDetailKinds = [
+  'address',
+  'phone',
+  'birthDate',
+  'email',
+  'workEmail',
+  'advertisingId',
+  'profileUrl',
+] as const;
+export type RequestedDetailKind = (typeof requestedDetailKinds)[number];
+
+const DETAIL_REQUEST_VERB = compile(
+  /\b(please\s+(provide|send|share|tell\s+us|let\s+us\s+know|specify|confirm|supply|give\s+us|state|include)|could\s+you\s+(please\s+)?(provide|send|share|tell\s+us|confirm|specify|give\s+us)|(we|i)\s+(also\s+|still\s+)?(need|require|would\s+need)|missing\s+(your|the)|without\s+(your|a)|bitte\s+(teilen\s+sie\s+uns|nennen\s+sie\s+uns|senden\s+sie\s+uns|schicken\s+sie\s+uns|übermitteln\s+sie\s+uns|geben\s+sie\s+(uns\s+)?)|wir\s+(benötigen|brauchen)|benötigen\s+wir|brauchen\s+wir|könn(en|ten)\s+sie\s+uns|fehlt\s+uns|fehlen\s+uns|merci\s+de\s+(nous\s+)?(fournir|communiquer|préciser|indiquer|transmettre)|veuillez\s+(nous\s+)?(fournir|communiquer|indiquer)|nous\s+avons\s+besoin|por\s+favor\s+(indíquenos|facilítenos|envíenos|proporciónenos)|necesitamos|(la|vi)\s+preghiamo\s+di\s+(fornirci|indicarci|inviarci|comunicarci)|abbiamo\s+bisogno|kunt\s+u\s+ons|gelieve\s+ons|prosimy\s+o\s+(podanie|przesłanie|wskazanie)|potrzebujemy)\b/,
+);
+
+const DETAIL_PATTERNS: Record<RequestedDetailKind, RegExp> = {
+  address: compile(
+    /\b(postal\s+address|mailing\s+address|home\s+address|street\s+address|residential\s+address|full\s+address|current\s+address|postanschrift|wohnanschrift|wohnadresse|anschrift|(ihre[n]?|aktuelle[n]?|vollständige[n]?|private[n]?|postalische[n]?)\s+adresse|adresse\s+postale|dirección\s+postal|domicilio|indirizzo\s+postale|postadres|adres\s+pocztowy|adres\s+zamieszkania)\b/,
+  ),
+  phone: compile(
+    /\b(phone\s+number|telephone\s+number|mobile\s+number|cell\s+number|telefonnummer|rufnummer|mobilnummer|handynummer|numéro\s+de\s+téléphone|número\s+de\s+teléfono|numero\s+di\s+telefono|telefoonnummer|numer\s+telefonu)\b/,
+  ),
+  birthDate: compile(
+    /\b(date\s+of\s+birth|birth\s+date|birthdate|birthday|geburtsdatum|geburtstag|date\s+de\s+naissance|fecha\s+de\s+nacimiento|data\s+di\s+nascita|geboortedatum|data\s+urodzenia)\b/,
+  ),
+  workEmail: compile(
+    /\b(work\s+e-?mail(\s+address)?|business\s+e-?mail(\s+address)?|corporate\s+e-?mail(\s+address)?|geschäftliche[n]?\s+e-?mail(-?adresse)?|dienstliche[n]?\s+e-?mail(-?adresse)?|adresse\s+e-?mail\s+professionnelle|correo\s+electrónico\s+profesional|e-?mail\s+di\s+lavoro|zakelijk\s+e-?mailadres|służbowy\s+adres\s+e-?mail)\b/,
+  ),
+  email: compile(
+    /\b(e-?mail\s+address|e-?mail-?adresse|adresse\s+e-?mail|correo\s+electrónico|indirizzo\s+e-?mail|e-?mailadres|adres\s+e-?mail)\b/,
+  ),
+  advertisingId: compile(
+    /\b(advertising\s+id|ad\s+id|idfa|gaid|aaid|werbe-?id|identifiant\s+publicitaire|identificador\s+publicitario|id\s+pubblicitario|advertentie-?id|identyfikator\s+reklamowy)\b/,
+  ),
+  profileUrl: compile(
+    /\b(profile\s+(url|link)|listing\s+(url|link)|link\s+to\s+(your|the)\s+(profile|listing)|profil-?(url|link)|link\s+zum\s+(profil|eintrag))\b/,
+  ),
+};
+
+function requestedDetailsFromClauses(parts: readonly string[]): RequestedDetailKind[] {
+  const found = new Set<RequestedDetailKind>();
+  for (const clause of parts) {
+    if (!DETAIL_REQUEST_VERB.test(clause)) continue;
+    if (CLAUSE_NEGATION.test(clause) || CONDITIONAL_BOILERPLATE.test(clause)) continue;
+    if (IDENTITY_EXPLICIT_DEMAND.test(clause)) continue;
+    let remaining = clause;
+    if (DETAIL_PATTERNS.workEmail.test(remaining)) {
+      found.add('workEmail');
+      remaining = remaining.replace(new RegExp(DETAIL_PATTERNS.workEmail.source, 'gu'), ' ');
+    }
+    for (const kind of requestedDetailKinds) {
+      if (kind === 'workEmail') continue;
+      const target = kind === 'email' ? remaining : clause;
+      if (DETAIL_PATTERNS[kind].test(target)) found.add(kind);
+    }
+  }
+  return [...found];
+}
+
+/**
+ * Extracts specific profile detail kinds that the broker explicitly asked for in a reply (for example postal address
+ * or date of birth), ignoring quoted text, negations, conditional boilerplate and identity-document demands.
+ */
+export function requestedDetails(reply: InboundReply, sentText?: string): RequestedDetailKind[] {
+  const body = stripQuoted(reply.text, sentText);
+  const subjectPart = brokerSubject(reply.subject, sentText);
+  return requestedDetailsFromClauses(clauses(`${subjectPart}\n${body}`.toLowerCase()));
+}
+
+const HTTPS_URL = /https:\/\/[^\s<>"]{4,500}/i;
+const REDIRECT_CUE = compile(
+  /\b(please\s+(contact|send|forward|direct|redirect|write\s+to|e-?mail|submit)|new\s+(e-?mail\s+)?address|moved\s+to|instead|no\s+longer\s+(monitored|in\s+use|active)|not\s+(monitored|in\s+use|active)|wenden\s+sie\s+sich|schreiben\s+sie|senden\s+sie|richten\s+sie|kontaktieren\s+sie|neue\s+(e-?mail-?)?adresse|stattdessen|nicht\s+(mehr\s+)?(überwacht|gelesen|bearbeitet|genutzt|aktiv)|veuillez\s+(contacter|écrire|adresser)|nouvelle\s+adresse|por\s+favor\s+(contacte|escriba|dirija)|nueva\s+dirección|si\s+prega\s+di\s+(contattare|scrivere)|nuovo\s+indirizzo|neem\s+contact\s+op|nieuw\s+e-?mailadres|prosimy\s+o\s+kontakt|nowy\s+adres)\b/,
+);
+const EMAIL_IN_TEXT = /\b[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,6}\b/gi;
+const AUTOMATED_LOCAL_PART =
+  /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|bounces|auto[-_.]?reply)$/i;
+
+/**
+ * Extracts a single unambiguous replacement privacy address on one of the broker's own verified domains when a reply
+ * tells us to send the request to a different address (for example an unmonitored-mailbox auto-reply). Never returns
+ * external domains, already-tried addresses or no-reply mailboxes.
+ */
+export function extractRedirectEmail(
+  reply: InboundReply,
+  sentText: string | undefined,
+  alreadySentTo: readonly string[],
+  allowedDomains: readonly string[],
+): string | null {
+  const body = stripQuoted(reply.text, sentText);
+  if (!body || !allowedDomains.length) return null;
+  const sentences = body
+    .split(/(?:\n+|[!?]+|\.(?=\s|$)|;\s+)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const tried = new Set(alreadySentTo.map((addr) => addr.trim().toLowerCase()).filter(Boolean));
+  const fromEmail = normalizeEmail(reply.from);
+  if (fromEmail) tried.add(fromEmail);
+  const candidates = new Set<string>();
+  for (const sentence of sentences) {
+    const lower = sentence.toLowerCase();
+    if (!REDIRECT_CUE.test(lower)) continue;
+    if (FURTHER_QUESTIONS_CONTEXT.test(lower)) continue;
+    for (const match of sentence.matchAll(EMAIL_IN_TEXT)) {
+      const normalized = normalizeEmail(match[0]);
+      if (!normalized || tried.has(normalized)) continue;
+      const local = normalized.slice(0, normalized.indexOf('@'));
+      if (AUTOMATED_LOCAL_PART.test(local)) continue;
+      if (!senderMatchesDomains(normalized, allowedDomains)) continue;
+      candidates.add(normalized);
+    }
+  }
+  return candidates.size === 1 ? [...candidates][0]! : null;
+}
+
+/**
  * Removes quoted history: lines starting with ">", everything after a reply header, and lines that appear verbatim
  * (or re-wrapped across 72-char lines) in the letter we sent.
  */
@@ -396,6 +532,14 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
     return true;
   });
 
+  const hitConfirmationLink = HTTPS_URL.test(body)
+    ? matchingClause('confirmation-link', parts, (clause) => {
+        if (CLAUSE_NEGATION.test(clause) || CONDITIONAL_BOILERPLATE.test(clause)) return false;
+        if (FURTHER_QUESTIONS_CONTEXT.test(clause)) return false;
+        return true;
+      })
+    : null;
+
   const hitUseForm = matchingClause('use-form', parts, (clause) => {
     if (FURTHER_QUESTIONS_CONTEXT.test(clause)) return false;
     // "Thank you for submitting via our online portal" / "received via our form" is a receipt, not a demand.
@@ -420,6 +564,15 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
   if (hitAuthOriginal) {
     return { label: 'authorization-original', confidence: 0.75, rule: hitAuthOriginal };
   }
+  const hasExplicitIdDemand = parts.some(
+    (clause) =>
+      IDENTITY_EXPLICIT_DEMAND.test(clause) && !CLAUSE_NEGATION.test(clause) && !IDENTITY_ALREADY_VERIFIED.test(clause),
+  );
+  // Email confirmation links (e.g. OneTrust/TrustArc verification links) beat generic identity mentions when no ID
+  // document copy is demanded, so we surface the link directly instead of sending an Art. 12(6) pushback.
+  if (hitConfirmationLink && !hasResolution && !hasExplicitIdDemand) {
+    return { label: 'confirmation-link', confidence: 0.8, rule: hitConfirmationLink };
+  }
   if (hitIdentity) {
     // Automated ticket receipts sometimes include conditional GDPR Art. 12(6) boilerplate ("we may ask for ID if
     // needed"). Do not send an automated Art. 12(6) reply to a ticket receipt.
@@ -432,13 +585,7 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
       if (hasResolution) {
         // Both completion and an explicit ID demand appear (e.g. partial deletion): send to review instead of
         // auto-closing or sending an automated pushback.
-        const explicitDemand = parts.some(
-          (clause) =>
-            IDENTITY_EXPLICIT_DEMAND.test(clause) &&
-            !CLAUSE_NEGATION.test(clause) &&
-            !IDENTITY_ALREADY_VERIFIED.test(clause),
-        );
-        if (explicitDemand) return { label: 'identity-required', confidence: 0.45, rule: hitIdentity };
+        if (hasExplicitIdDemand) return { label: 'identity-required', confidence: 0.45, rule: hitIdentity };
       } else {
         return { label: 'identity-required', confidence: 0.8, rule: hitIdentity };
       }
@@ -461,10 +608,11 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
   if (hitAcknowledged) {
     // If the broker is asking the requester for more details (e.g. postal address or customer number), do not mask
     // it as a plain acknowledgment that waits silently for a month.
-    const asksForDetails = parts.some(
-      (clause) =>
-        INFO_REQUEST_QUESTION.test(clause) && !CLAUSE_NEGATION.test(clause) && !CONDITIONAL_BOILERPLATE.test(clause),
-    );
+    const asksForDetails =
+      parts.some(
+        (clause) =>
+          INFO_REQUEST_QUESTION.test(clause) && !CLAUSE_NEGATION.test(clause) && !CONDITIONAL_BOILERPLATE.test(clause),
+      ) || requestedDetailsFromClauses(parts).length > 0;
     if (asksForDetails) return { label: 'unknown', confidence: 0, rule: null };
     return { label: 'acknowledged', confidence: 0.75, rule: hitAcknowledged };
   }

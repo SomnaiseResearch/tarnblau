@@ -31,6 +31,68 @@ function asciiHost(value: string): string | null {
   }
 }
 
+const STRIPPABLE_SUBDOMAINS = new Set([
+  'www',
+  'site',
+  'portal',
+  'de',
+  'en',
+  'fr',
+  'es',
+  'it',
+  'nl',
+  'pl',
+  'eu',
+  'uk',
+  'us',
+  'app',
+  'privacy',
+]);
+
+const TWO_LABEL_PUBLIC_SUFFIXES = new Set([
+  'co.uk',
+  'org.uk',
+  'ac.uk',
+  'gov.uk',
+  'com.au',
+  'net.au',
+  'org.au',
+  'com.pl',
+  'net.pl',
+  'org.pl',
+  'com.br',
+  'co.nz',
+  'co.za',
+  'or.at',
+  'co.at',
+  'com.es',
+  'co.jp',
+  'ne.jp',
+  'com.mx',
+  'com.tr',
+  'com.cn',
+  'com.hk',
+  'com.sg',
+  'co.in',
+]);
+
+/**
+ * Expands a broker host name by stripping common single-label web/country prefixes (such as `www.` or `de.`) when the
+ * remainder still has at least two labels and is not a two-label public suffix.
+ */
+export function knownHostDomains(hostname: string): string[] {
+  const host = asciiHost(hostname);
+  if (!host) return [];
+  const labels = host.split('.');
+  if (labels.length >= 3 && STRIPPABLE_SUBDOMAINS.has(labels[0]!)) {
+    const parent = labels.slice(1).join('.');
+    if (labels.length > 3 || !TWO_LABEL_PUBLIC_SUFFIXES.has(parent)) {
+      return [host, parent];
+    }
+  }
+  return [host];
+}
+
 /**
  * Whether a sender address belongs to one of a broker's domains: the same domain or a subdomain of it. Only known
  * domains are compared, never public suffixes, so `evil-broker.example` does not match `broker.example`.

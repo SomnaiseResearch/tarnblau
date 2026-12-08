@@ -52,6 +52,8 @@ const schema = z
       ),
     // Months after which entries of the security log (audit_events) are deleted; the privacy notice states it.
     TB_RETENTION_SECURITY_LOG_MONTHS: z.coerce.number().int().min(1).max(120).default(12),
+    // Hard bounces for the same broker in 30 days before pausing it automatically (0 disables automatic pausing).
+    TB_BOUNCE_PAUSE_AFTER: z.coerce.number().int().min(0).max(100).default(3),
   })
   .superRefine((config, ctx) => {
     if (config.TB_ENV !== 'production') return;

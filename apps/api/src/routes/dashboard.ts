@@ -1,6 +1,15 @@
 import type { Broker } from '@tarnblau/catalog';
+import { composeComplaintDraft, requestReference } from '@tarnblau/core';
 import { caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
-import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
+import {
+  fullName,
+  type InboundContent,
+  loadSubject,
+  messageContent,
+  type OutboundContent,
+  QUEUES,
+  userEmail,
+} from '@tarnblau/platform';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { type ApiEnv, ApiError } from '../context.ts';
@@ -12,13 +21,15 @@ const caseStatus = ['queued', 'sent', 'awaiting-reply', 'action-needed', 'comple
  * Why a waiting case needs the person rather than our team: the broker accepts only a form or a letter ("assisted"),
  * or answered our e-mail by asking for its form or for an authorisation on paper. We file neither yet.
  */
-type SelfService = 'assisted' | 'form' | 'original' | 'identity';
+type SelfService = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation';
 
 const SELF_SERVICE_EVENTS: Record<string, SelfService> = {
   'reply.form-required': 'form',
   'reply.authorization-original': 'original',
   // The broker insists on more about the person's identity: only they can answer it.
   'reply.identity-insisted': 'identity',
+  // The broker sent a confirmation link (e.g. OneTrust/TrustArc): we never auto-click external links.
+  'reply.confirmation-link': 'confirmation',
 };
 
 /** Events that move a case to "action needed"; the latest one says why it waits. */
@@ -220,6 +231,59 @@ export const dashboardRoutes = new Hono<ApiEnv>()
         }),
       ),
     });
+  })
+  // Generates a ready-to-submit supervisory authority complaint draft when a broker ignores the statutory deadline
+  // and reminder ("unresponsive") or refuses erasure ("rejected").
+  .get('/cases/:id/complaint', async (c) => {
+    const { db, vault, brokerById, config } = c.get('deps');
+    const user = c.get('user');
+    const [row] = await db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.id, c.req.param('id')), eq(cases.userId, user.id)));
+    if (!row) throw new ApiError(404, 'not-found');
+    if (row.status !== 'completed' || (row.outcome !== 'unresponsive' && row.outcome !== 'rejected')) {
+      throw new ApiError(409, 'not-escalatable');
+    }
+    const broker = brokerById.get(row.brokerId);
+    const subject = await loadSubject(db, vault, user.id);
+    const [latest] = await db
+      .select()
+      .from(requests)
+      .where(eq(requests.caseId, row.id))
+      .orderBy(desc(requests.round))
+      .limit(1);
+    if (!broker || !subject || !latest) throw new ApiError(404, 'not-found');
+    const events = await db
+      .select({ type: caseEvents.type, createdAt: caseEvents.createdAt })
+      .from(caseEvents)
+      .where(eq(caseEvents.caseId, row.id))
+      .orderBy(desc(caseEvents.createdAt));
+    const reminderAt = events.find((e) => e.type === 'request.reminder' || e.type === 'request.overdue')?.createdAt;
+    const rejectedAt = events.find((e) => e.type === 'case.rejected')?.createdAt ?? latest.closedAt;
+    const requestedLocale = c.req.query('locale');
+    const locale =
+      requestedLocale === 'de' ? 'de' : requestedLocale === 'en' ? 'en' : user.locale === 'de' ? 'de' : 'en';
+    const draft = composeComplaintDraft({
+      locale,
+      country: subject.country,
+      california: subject.california,
+      jurisdiction: latest.jurisdiction,
+      outcome: row.outcome,
+      reference: requestReference(latest.id),
+      subjectName: fullName(subject),
+      subjectEmail: await userEmail(vault, user),
+      brokerName: broker.name,
+      brokerLegalName: broker.legalName,
+      brokerWebsite: broker.website,
+      brokerEmail: broker.removal?.email ?? null,
+      brokerPostal: broker.removal?.postal ?? null,
+      sentAt: latest.sentAt ?? latest.createdAt,
+      reminderAt: reminderAt ?? null,
+      rejectedAt: row.outcome === 'rejected' ? (rejectedAt ?? null) : null,
+      brand: config.TB_BRAND_NAME,
+    });
+    return c.json(draft);
   })
   // A refused request is not repeated on our own; the person may start a new round here.
   .post('/cases/:id/repeat', async (c) => {

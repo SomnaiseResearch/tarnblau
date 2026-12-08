@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyReply, type ReplyLabel, stripQuoted } from '../src/index.ts';
+import { classifyReply, extractRedirectEmail, type ReplyLabel, requestedDetails, stripQuoted } from '../src/index.ts';
 
 const reply = (
   text: string,
@@ -228,5 +228,120 @@ describe('classifyReply', () => {
     const rewrapped =
       'Verstanden.\n1. alle personenbezogenen Daten zu meiner Person unverzüglich\nzu löschen (Art. 17 DSGVO),\nEine Ausweiskopie ist zur Löschung nicht erforderlich,\nsolange Sie die Daten zuordnen können.';
     expect(classifyReply(reply(rewrapped), sent).label).toBe('unknown');
+  });
+
+  it('extracts requested profile details while ignoring negations, boilerplate and ID demands', () => {
+    expect(
+      requestedDetails(
+        reply(
+          'Guten Tag,\n\nvielen Dank für Ihre Anfrage. Um Ihren Datensatz eindeutig zuordnen zu können, benötigen wir noch Ihre Postanschrift und Ihr Geburtsdatum.',
+        ),
+      ).sort(),
+    ).toEqual(['address', 'birthDate']);
+    expect(
+      requestedDetails(
+        reply('We have received your request. Please provide your phone number and full address so we can locate you.'),
+      ).sort(),
+    ).toEqual(['address', 'phone']);
+    // An acknowledgment that asks for a concrete detail must not be swallowed as a passive acknowledged.
+    expect(
+      classifyReply(reply('We have received your request. We need your postal address to locate your record.')).label,
+    ).toBe('unknown');
+    // Work email must not double-match generic email, and e-mail address must not match postal address.
+    expect(requestedDetails(reply('Please provide your work e-mail address.'))).toEqual(['workEmail']);
+    expect(requestedDetails(reply('Bitte teilen Sie uns Ihre E-Mail-Adresse mit.'))).toEqual(['email']);
+    // Negations, conditional boilerplate and ID copy demands are ignored.
+    expect(requestedDetails(reply('We do not need your postal address or phone number.'))).toEqual([]);
+    expect(requestedDetails(reply('Falls erforderlich benötigen wir ggf. Ihre Postanschrift.'))).toEqual([]);
+    expect(
+      requestedDetails(reply('Bitte senden Sie uns eine Ausweiskopie mit Ihrer Anschrift und Ihrem Geburtsdatum.')),
+    ).toEqual([]);
+  });
+
+  it('detects confirmation-link replies only when an https link is present and no deletion is complete', () => {
+    expect(
+      classifyReply(
+        reply(
+          'We received your request. Please click the confirmation link below to confirm your request:\nhttps://broker.example/confirm?token=abc',
+        ),
+      ),
+    ).toMatchObject({ label: 'confirmation-link', confidence: 0.8 });
+    expect(
+      classifyReply(
+        reply(
+          'Bitte klicken Sie auf den Bestätigungslink, um Ihren Antrag zu bestätigen: https://broker.example/verify/123',
+        ),
+      ),
+    ).toMatchObject({ label: 'confirmation-link', confidence: 0.8 });
+    // Verification link mentioning identity without demanding an ID copy routes to confirmation-link, not Art. 12(6).
+    expect(
+      classifyReply(
+        reply(
+          'To verify your identity and confirm your deletion request, click this verification link: https://privacy.broker.example/v/1',
+        ),
+      ).label,
+    ).toBe('confirmation-link');
+    // Without an https URL, a mention of a confirmation link must not trigger confirmation-link.
+    expect(classifyReply(reply('We sent a confirmation link to your e-mail address.')).label).toBe('unknown');
+    // A completed deletion with a survey/privacy link stays deleted.
+    expect(
+      classifyReply(
+        reply('Your data has been deleted. Follow this link to confirm your feedback: https://broker.example/survey'),
+      ).label,
+    ).toBe('deleted');
+  });
+
+  it('extracts an unambiguous same-domain redirect address and rejects external or ambiguous addresses', () => {
+    const allowed = ['broker.example'];
+    expect(
+      extractRedirectEmail(
+        reply('This e-mail address is no longer monitored. Please send your privacy request to dpo@broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBe('dpo@broker.example');
+    expect(
+      extractRedirectEmail(
+        reply('Dieses Postfach wird nicht mehr bearbeitet. Bitte wenden Sie sich an datenschutz@mail.broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBe('datenschutz@mail.broker.example');
+    // External domains must never be auto-redirected to.
+    expect(
+      extractRedirectEmail(
+        reply('This address is not monitored. Please send your request to dpo@other-company.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
+    // No-reply, already-tried, further-questions footers, and multiple ambiguous addresses return null.
+    expect(
+      extractRedirectEmail(
+        reply('Please write to noreply@broker.example instead.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
+    expect(
+      extractRedirectEmail(
+        reply('For further questions please contact info@broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
+    expect(
+      extractRedirectEmail(
+        reply('Please contact dpo@broker.example or legal@broker.example.'),
+        undefined,
+        ['privacy@broker.example'],
+        allowed,
+      ),
+    ).toBeNull();
   });
 });

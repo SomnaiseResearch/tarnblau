@@ -58,7 +58,7 @@ export interface Summary {
   history: Array<{ day: string; type: string; n: number }>;
 }
 
-export type SelfServiceReason = 'assisted' | 'form' | 'original' | 'identity';
+export type SelfServiceReason = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation';
 
 export interface CaseListItem {
   id: string;

@@ -110,7 +110,16 @@ export function composeLetter(
   context: LetterContext,
 ): Letter {
   const { texts, language: textLanguage } = textsFor(jurisdiction, language);
-  const template = kind === 'request' ? texts.request : kind === 'followup' ? texts.followup : texts.identity;
+  const template =
+    kind === 'request'
+      ? texts.request
+      : kind === 'followup'
+        ? texts.followup
+        : kind === 'identity-reply'
+          ? texts.identity
+          : kind === 'form-pushback'
+            ? texts.formPushback
+            : texts.infoReply;
   // Optional paragraphs of a request: the GDPR note of UK and Swiss letters for people in the EU or the EEA, and the
   // reference to the earlier request in later rounds. A paragraph without content is left out with its spacing.
   const previousDate = context.previousRequestDate ? formatDate(context.previousRequestDate, texts.dateLocale) : '';

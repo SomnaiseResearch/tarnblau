@@ -614,6 +614,71 @@ describe('mail that matched no request', () => {
   });
 });
 
+describe('supervisory complaint draft', () => {
+  it('generates a ready-to-submit complaint draft only for unresponsive or refused cases of the owner', async () => {
+    const owner = await signedIn('complaint-owner@example.org');
+    const other = await signedIn('complaint-other@example.org');
+    const ownerId: string = (await owner.call('GET', '/api/auth/session')).body.user.id;
+    await owner.call('PUT', '/api/profile', { country: 'DE', name: { given: 'Mika', family: 'Muster' } });
+    const broker = {
+      id: 'silent-broker',
+      name: 'Silent Data',
+      legalName: 'Silent Data GmbH',
+      website: 'https://silent-data.example',
+      automation: 'email',
+      removal: { email: 'privacy@silent-data.example', postal: 'Musterstr. 2, 10115 Berlin' },
+    } as Broker;
+    brokerById.set(broker.id, broker);
+    try {
+      const unrespCaseId = uuidv7();
+      const unrespReqId = uuidv7();
+      await t.db.insert(cases).values({
+        id: unrespCaseId,
+        userId: ownerId,
+        brokerId: broker.id,
+        status: 'completed',
+        outcome: 'unresponsive',
+        round: 1,
+      });
+      await t.db.insert(requests).values({
+        id: unrespReqId,
+        caseId: unrespCaseId,
+        round: 1,
+        channel: 'email',
+        status: 'closed',
+        language: 'de',
+        jurisdiction: 'gdpr',
+        identifierIds: [],
+        sentAt: new Date('2026-11-01T10:00:00Z'),
+        closedAt: new Date('2026-12-20T10:00:00Z'),
+        outcome: 'unresponsive',
+      });
+
+      const draft = await owner.call('GET', `/api/dashboard/cases/${unrespCaseId}/complaint?locale=de`);
+      expect(draft.status).toBe(200);
+      expect(draft.body.subject).toContain(requestReference(unrespReqId));
+      expect(draft.body.text).toContain('Mika Muster');
+      expect(draft.body.text).toContain('Silent Data GmbH');
+      expect(draft.body.authority.portalUrl).toMatch(/^https:\/\//);
+
+      // Another user cannot access the draft, and a resolved deletion case cannot be escalated.
+      expect((await other.call('GET', `/api/dashboard/cases/${unrespCaseId}/complaint`)).status).toBe(404);
+      const deletedCaseId = uuidv7();
+      await t.db.insert(cases).values({
+        id: deletedCaseId,
+        userId: ownerId,
+        brokerId: `${broker.id}-deleted`,
+        status: 'completed',
+        outcome: 'deleted',
+        round: 1,
+      });
+      expect((await owner.call('GET', `/api/dashboard/cases/${deletedCaseId}/complaint`)).status).toBe(409);
+    } finally {
+      brokerById.delete(broker.id);
+    }
+  });
+});
+
 describe('abuse reports', () => {
   it('finds the accounts that entered a detail, removes it there and stops their requests, all logged', async () => {
     const holder = await signedIn('abuse-holder@example.org');

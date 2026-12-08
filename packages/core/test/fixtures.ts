@@ -15,6 +15,7 @@ export function broker(overrides: Partial<Broker> & { id: string }): Broker {
     removal: {
       email: `privacy@${overrides.id}.example`,
       emailLanguages: ['en'],
+      replyDomains: [],
       formUrl: null,
       postal: null,
       identifiers: ['name', 'email'],

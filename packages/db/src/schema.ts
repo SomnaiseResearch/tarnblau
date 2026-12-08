@@ -360,7 +360,18 @@ export const messages = pgTable(
     requestId: uuid('request_id').references(() => requests.id, { onDelete: 'cascade' }),
     direction: text('direction', { enum: ['outbound', 'inbound'] }).notNull(),
     kind: text('kind', {
-      enum: ['request', 'followup', 'identity-reply', 'broker-reply', 'notification', 'unmatched', 'bounce'],
+      enum: [
+        'request',
+        'followup',
+        'identity-reply',
+        'form-pushback',
+        'info-reply',
+        'redirect',
+        'broker-reply',
+        'notification',
+        'unmatched',
+        'bounce',
+      ],
     }).notNull(),
     status: text('status', {
       enum: ['queued', 'sending', 'sent', 'delivered', 'bounced', 'failed', 'received', 'classified', 'review'],

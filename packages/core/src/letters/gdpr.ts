@@ -12,6 +12,8 @@ export interface GdprTexts {
   request: { subject: string; body: string };
   followup: { subject: string; body: string };
   identity: { subject: string; body: string };
+  formPushback: { subject: string; body: string };
+  infoReply: { subject: string; body: string };
   signature: string;
   dateLocale: string;
   /**
@@ -88,6 +90,28 @@ The attached confirmation, signed by me, shows that this request comes from me a
 
 Please keep the reference {ref} in your reply.`,
     },
+    formPushback: {
+      subject: 'Re: Erasure request · {ref}',
+      body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request of {date}, transmitted in my name through {brand}. My signed confirmation is attached again.
+
+Under Article 12(2) GDPR, the controller must facilitate the exercise of data subject rights under Articles 15 to 22 GDPR. Data protection law sets no specific form requirement for an erasure request and does not require using a separate online form or creating an account. My request of {date} submitted by e-mail is valid, and the one-month period under Article 12(3) GDPR runs from its receipt.
+
+Please process my request of {date} and confirm completion in writing, keeping the reference {ref} in your reply.`,
+    },
+    infoReply: {
+      subject: 'Re: Additional details for erasure request · {ref}',
+      body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
+
+To help you locate and erase my records, here are the additional details requested:
+
+{identifiers}
+
+Please use these details only to handle this request and confirm completion in writing, keeping the reference {ref} in your reply.`,
+    },
     signature: `Kind regards
 
 {name}
@@ -153,6 +177,28 @@ vielen Dank für Ihre Antwort auf meinen Antrag.
 Die beigefügte, von mir unterschriebene Bestätigung belegt, dass dieser Antrag von mir stammt und {brand} ihn in meinem Namen übermittelt. Nach Art. 12 Abs. 6 DSGVO kann der Verantwortliche bei begründeten Zweifeln an der Identität der natürlichen Person, die den Antrag stellt, zusätzliche Informationen anfordern, die zur Bestätigung der Identität der betroffenen Person erforderlich sind. Haben Sie einen solchen Zweifel, teilen Sie mir bitte mit, worin er besteht und welche Angaben Sie benötigen; ich antworte Ihnen dann selbst. Passen meine Angaben auf mehrere Datensätze, nennen Sie mir bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
 
 Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
+    },
+    formPushback: {
+      subject: 'AW: Löschantrag · {ref}',
+      body: `Sehr geehrte Damen und Herren,
+
+vielen Dank für Ihre Antwort auf meinen Antrag vom {date}, den {brand} in meinem Namen übermittelt hat. Meine unterschriebene Bestätigung liegt erneut bei.
+
+Nach Art. 12 Abs. 2 DSGVO erleichtert der Verantwortliche der betroffenen Person die Ausübung ihrer Rechte gemäß den Artikeln 15 bis 22 DSGVO. Das Datenschutzrecht schreibt für einen Löschantrag keine bestimmte Form und insbesondere kein eigenes Online-Formular oder Benutzerkonto vor. Mein Antrag vom {date} per E-Mail ist wirksam gestellt, und die Monatsfrist nach Art. 12 Abs. 3 DSGVO läuft seit seinem Eingang.
+
+Bitte bearbeiten Sie meinen Antrag vom {date} und bestätigen Sie mir die Erledigung unter Beibehaltung der Referenz {ref}.`,
+    },
+    infoReply: {
+      subject: 'AW: Weitere Angaben zum Löschantrag · {ref}',
+      body: `Sehr geehrte Damen und Herren,
+
+vielen Dank für Ihre Rückmeldung auf meinen über {brand} übermittelten Antrag. Meine unterschriebene Bestätigung liegt erneut bei.
+
+Damit Sie meine Daten eindeutig zuordnen und löschen können, teile ich Ihnen folgende weitere Angaben mit:
+
+{identifiers}
+
+Bitte verwenden Sie diese Angaben ausschließlich zur Bearbeitung dieses Antrags und bestätigen Sie mir die Erledigung unter Beibehaltung der Referenz {ref}.`,
     },
     signature: `Mit freundlichen Grüßen
 
@@ -220,6 +266,28 @@ La confirmation jointe, que j'ai signée, atteste que cette demande émane de mo
 
 Merci de conserver la référence {ref} dans votre réponse.`,
     },
+    formPushback: {
+      subject: "RE : Demande d'effacement · {ref}",
+      body: `Madame, Monsieur,
+
+Je vous remercie de votre réponse à ma demande du {date}, transmise en mon nom par {brand}. Ma confirmation signée est de nouveau jointe.
+
+Conformément à l'article 12, paragraphe 2, du RGPD, le responsable du traitement facilite l'exercice des droits conférés à la personne concernée au titre des articles 15 à 22 du RGPD. Le droit de la protection des données n'impose aucune forme particulière et n'exige ni l'utilisation d'un formulaire en ligne distinct ni la création d'un compte. Ma demande du {date} adressée par courriel est valable et le délai d'un mois prévu à l'article 12, paragraphe 3, du RGPD court depuis sa réception.
+
+Je vous prie de traiter ma demande du {date} et de me confirmer son exécution en conservant la référence {ref} dans votre réponse.`,
+    },
+    infoReply: {
+      subject: "RE : Informations complémentaires pour la demande d'effacement · {ref}",
+      body: `Madame, Monsieur,
+
+Je vous remercie de votre réponse à ma demande transmise par l'intermédiaire de {brand}. Ma confirmation signée est de nouveau jointe.
+
+Pour vous permettre de retrouver et d'effacer mes données, voici les informations complémentaires demandées :
+
+{identifiers}
+
+Ces informations ne doivent servir qu'au traitement de la présente demande. Merci de me confirmer son exécution en conservant la référence {ref} dans votre réponse.`,
+    },
     signature: `Veuillez agréer, Madame, Monsieur, l'expression de mes salutations distinguées.
 
 {name}
@@ -285,6 +353,28 @@ Les agradezco su respuesta a mi solicitud.
 La confirmación adjunta, firmada por mí, acredita que esta solicitud procede de mí y que {brand} la transmite en mi nombre. Según el artículo 12, apartado 6, del RGPD, cuando el responsable del tratamiento tenga dudas razonables en relación con la identidad de la persona física que cursa la solicitud, podrá solicitar que se facilite la información adicional necesaria para confirmar la identidad del interesado. Si tienen una duda de este tipo, indíquenme en qué consiste y qué información necesitan; les responderé directamente. Si mis datos coinciden con más de un registro, indíquenme qué dato adicional necesitan para identificar el correcto.
 
 Mantengan la referencia {ref} en su respuesta.`,
+    },
+    formPushback: {
+      subject: 'RE: Solicitud de supresión · {ref}',
+      body: `Estimados señores:
+
+Les agradezco su respuesta a mi solicitud del {date}, transmitida en mi nombre a través de {brand}. Adjunto de nuevo mi confirmación firmada.
+
+Conforme al artículo 12, apartado 2, del RGPD, el responsable del tratamiento facilitará al interesado el ejercicio de sus derechos en virtud de los artículos 15 a 22 del RGPD. La normativa de protección de datos no exige una forma específica ni obliga a utilizar un formulario en línea independiente o a crear una cuenta. Mi solicitud del {date} enviada por correo electrónico es válida y el plazo de un mes del artículo 12, apartado 3, del RGPD corre desde su recepción.
+
+Les ruego que tramiten mi solicitud del {date} y me confirmen su cumplimiento manteniendo la referencia {ref} en su respuesta.`,
+    },
+    infoReply: {
+      subject: 'RE: Datos adicionales para la solicitud de supresión · {ref}',
+      body: `Estimados señores:
+
+Les agradezco su respuesta a mi solicitud transmitida a través de {brand}. Adjunto de nuevo mi confirmación firmada.
+
+Para que puedan localizar y suprimir mis datos, les facilito la siguiente información adicional:
+
+{identifiers}
+
+Utilicen estos datos únicamente para tramitar esta solicitud y confírmenme su cumplimiento manteniendo la referencia {ref} en su respuesta.`,
     },
     signature: `Atentamente,
 
@@ -352,6 +442,28 @@ La conferma allegata, da me firmata, attesta che la richiesta proviene da me e c
 
 Vi prego di mantenere il riferimento {ref} nella risposta.`,
     },
+    formPushback: {
+      subject: 'R: Richiesta di cancellazione · {ref}',
+      body: `Gentili Signore e Signori,
+
+grazie per la risposta alla mia richiesta del {date}, trasmessa a mio nome tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
+
+Ai sensi dell'articolo 12, paragrafo 2, del GDPR, il titolare del trattamento agevola l'esercizio dei diritti dell'interessato ai sensi degli articoli da 15 a 22 del GDPR. La normativa sulla protezione dei dati non prescrive una forma specifica né impone di utilizzare un modulo online separato o di creare un account. La mia richiesta del {date} inviata tramite e-mail è valida e il termine di un mese previsto dall'articolo 12, paragrafo 3, del GDPR decorre dal ricevimento.
+
+Vi prego di evadere la mia richiesta del {date} e di confermarmi per iscritto l'esecuzione mantenendo il riferimento {ref} nella risposta.`,
+    },
+    infoReply: {
+      subject: 'R: Ulteriori dati per la richiesta di cancellazione · {ref}',
+      body: `Gentili Signore e Signori,
+
+grazie per la risposta alla mia richiesta trasmessa tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
+
+Per consentirvi di individuare e cancellare i miei dati, vi comunico le seguenti informazioni aggiuntive:
+
+{identifiers}
+
+Utilizzate queste informazioni esclusivamente per gestire la presente richiesta e confermatemi per iscritto l'esecuzione mantenendo il riferimento {ref} nella risposta.`,
+    },
     signature: `Cordiali saluti,
 
 {name}
@@ -418,6 +530,28 @@ De bijgevoegde, door mij ondertekende bevestiging toont aan dat dit verzoek van 
 
 Wilt u de referentie {ref} in uw antwoord laten staan?`,
     },
+    formPushback: {
+      subject: 'Re: Verzoek om wissing · {ref}',
+      body: `Geachte heer, mevrouw,
+
+Hartelijk dank voor uw reactie op mijn verzoek van {date}, dat {brand} in mijn naam heeft doorgestuurd. Mijn ondertekende bevestiging is opnieuw bijgevoegd.
+
+Op grond van artikel 12, lid 2, AVG faciliteert de verwerkingsverantwoordelijke de uitoefening van de rechten van de betrokkene uit hoofde van de artikelen 15 tot en met 22 AVG. De privacywetgeving schrijft geen bepaalde vorm voor en vereist niet dat een afzonderlijk online formulier wordt gebruikt of een account wordt aangemaakt. Mijn verzoek van {date} per e-mail is rechtsgeldig en de termijn van een maand uit artikel 12, lid 3, AVG loopt vanaf de ontvangst.
+
+Ik verzoek u mijn verzoek van {date} in behandeling te nemen en de uitvoering schriftelijk te bevestigen met behoud van de referentie {ref} in uw antwoord.`,
+    },
+    infoReply: {
+      subject: 'Re: Aanvullende gegevens voor verzoek om wissing · {ref}',
+      body: `Geachte heer, mevrouw,
+
+Hartelijk dank voor uw reactie op mijn verzoek dat via {brand} is verzonden. Mijn ondertekende bevestiging is opnieuw bijgevoegd.
+
+Om mijn gegevens te kunnen terugvinden en wissen, deel ik de volgende aanvullende informatie:
+
+{identifiers}
+
+Gebruik deze gegevens uitsluitend voor de behandeling van dit verzoek en bevestig de uitvoering schriftelijk met behoud van de referentie {ref} in uw antwoord.`,
+    },
     signature: `Met vriendelijke groet,
 
 {name}
@@ -483,6 +617,28 @@ dziękuję za odpowiedź na moje żądanie.
 Załączony, podpisany przeze mnie dokument potwierdza, że żądanie pochodzi ode mnie i że {brand} przekazuje je w moim imieniu. Zgodnie z art. 12 ust. 6 RODO, jeżeli administrator ma uzasadnione wątpliwości co do tożsamości osoby fizycznej składającej żądanie, może zażądać dodatkowych informacji niezbędnych do potwierdzenia tożsamości osoby, której dane dotyczą. Jeśli mają Państwo takie wątpliwości, proszę o wskazanie, na czym one polegają i jakich informacji Państwo potrzebują; odpowiem wtedy bezpośrednio. Jeśli moje dane pasują do więcej niż jednego rekordu, proszę o wskazanie, jakiej dodatkowej informacji Państwo potrzebują, aby zidentyfikować właściwy.
 
 Proszę o zachowanie numeru referencyjnego {ref} w odpowiedzi.`,
+    },
+    formPushback: {
+      subject: 'Odp.: Żądanie usunięcia danych · {ref}',
+      body: `Szanowni Państwo,
+
+dziękuję za odpowiedź na moje żądanie z dnia {date}, przesłane za pośrednictwem {brand}. Ponownie załączam podpisane przeze mnie potwierdzenie.
+
+Zgodnie z art. 12 ust. 2 RODO administrator ułatwia osobie, której dane dotyczą, wykonanie praw przysługujących jej na mocy art. 15-22 RODO. Przepisy o ochronie danych nie wymagają zachowania szczególnej formy ani korzystania z odrębnego formularza internetowego lub zakładania konta. Moje żądanie z dnia {date} złożone pocztą elektroniczną jest skuteczne, a termin miesiąca z art. 12 ust. 3 RODO biegnie od dnia jego otrzymania.
+
+Proszę o rozpatrzenie żądania z dnia {date} i pisemne potwierdzenie z zachowaniem numeru referencyjnego {ref}.`,
+    },
+    infoReply: {
+      subject: 'Odp.: Dodatkowe informacje do żądania usunięcia danych · {ref}',
+      body: `Szanowni Państwo,
+
+dziękuję za odpowiedź na moje żądanie przesłane za pośrednictwem {brand}. Ponownie załączam podpisane przeze mnie potwierdzenie.
+
+Aby umożliwić Państwu odnalezienie i usunięcie moich danych, przekazuję następujące dodatkowe informacje:
+
+{identifiers}
+
+Proszę wykorzystać te informacje wyłącznie do rozpatrzenia niniejszego żądania i potwierdzić jego wykonanie z zachowaniem numeru referencyjnego {ref}.`,
     },
     signature: `Z poważaniem
 

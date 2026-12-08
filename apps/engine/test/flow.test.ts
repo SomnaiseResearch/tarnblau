@@ -1,5 +1,5 @@
 import type { Broker } from '@tarnblau/catalog';
-import { caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
+import { brokerOverrides, caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import {
@@ -37,6 +37,7 @@ function broker(id: string, overrides: Partial<Broker> = {}): Broker {
     removal: {
       email: `privacy@${id}.example`,
       emailLanguages: ['de'],
+      replyDomains: [],
       formUrl: null,
       postal: null,
       identifiers: ['name', 'email'],
@@ -557,5 +558,254 @@ describe('automatic removal flow', () => {
     await revokeAuthorization(t.db, userId);
     await drain();
     expect(transport.sent.length).toBe(before);
+  });
+});
+
+describe('zero-touch automation', () => {
+  it('pushes back automatically on GDPR form demands and auto-replies with requested profile details', async () => {
+    clock = new Date('2027-04-01T09:00:00Z');
+    const autoUser = await createUser(t.db, t.vault, {
+      email: 'alex@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, autoUser.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Alex', family: 'Beispiel', alternates: [] },
+      birthDate: '1991-05-14',
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await addIdentifier(t.db, t.vault, autoUser.id, 'DE', { kind: 'email', value: 'alex@example.org' }, true);
+    await addIdentifier(t.db, t.vault, autoUser.id, 'DE', {
+      kind: 'address',
+      value: { street: 'Hauptstr. 5', postalCode: '10115', city: 'Berlin', country: 'DE' },
+    });
+    await addIdentifier(t.db, t.vault, autoUser.id, 'DE', { kind: 'phone', value: '+49 151 99887766' });
+    await signAuthorization(t.db, t.vault, t.config, autoUser.id, { signedName: 'Alex Beispiel', locale: 'de' });
+
+    const beforePlan = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: autoUser.id } } as never);
+    await drain();
+
+    // 1. GDPR form demand triggers an automatic Art. 12(2) form-pushback; a second insistence escalates to review.
+    const alphaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@alpha.example');
+    expect(alphaIdx).toBeGreaterThanOrEqual(beforePlan);
+    const beforePushback = transport.sent.length;
+    await brokerReply(alphaIdx, 'Bitte nutzen Sie unser Online-Formular für Datenschutzanfragen.');
+    await drain();
+    expect(transport.sent.length).toBe(beforePushback + 1);
+    const pushback = transport.sent.at(-1)!;
+    expect(pushback.to).toEqual(['privacy@alpha.example']);
+    expect(pushback.text).toContain('Art. 12 Abs. 2 DSGVO');
+    expect(pushback.attachments?.[0]?.filename).toBe('authorisation.pdf');
+    const [alphaCaseAfterFirst] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'alpha'));
+    expect(alphaCaseAfterFirst).toMatchObject({ status: 'awaiting-reply' });
+
+    await brokerReply(alphaIdx, 'Bitte nutzen Sie zwingend unser Online-Formular.');
+    await drain();
+    expect(transport.sent.length).toBe(beforePushback + 1);
+    const [alphaCaseAfterSecond] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'alpha'));
+    expect(alphaCaseAfterSecond).toMatchObject({ status: 'action-needed' });
+
+    // 2. Broker asks for postal address and date of birth (not sent initially under data minimisation): Tarnblau
+    // automatically supplies ONLY those requested details in-thread and keeps the case awaiting reply.
+    const betaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@beta.example');
+    expect(betaIdx).toBeGreaterThanOrEqual(beforePlan);
+    expect(transport.sent[betaIdx]!.text).not.toContain('Hauptstr. 5');
+    expect(transport.sent[betaIdx]!.text).not.toContain('1991-05-14');
+    const beforeInfo = transport.sent.length;
+    await brokerReply(
+      betaIdx,
+      'We have received your request. To locate your record, please provide your postal address and date of birth.',
+    );
+    await drain();
+    expect(transport.sent.length).toBe(beforeInfo + 1);
+    const infoMail = transport.sent.at(-1)!;
+    expect(infoMail.to).toEqual(['privacy@beta.example']);
+    expect(infoMail.text).toContain('Hauptstr. 5');
+    expect(infoMail.text).toContain('1991-05-14');
+    // Phone was not requested and must not be disclosed.
+    expect(infoMail.text).not.toContain('99887766');
+    expect(infoMail.attachments?.[0]?.filename).toBe('authorisation.pdf');
+    const [betaCase] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'beta'));
+    expect(betaCase).toMatchObject({ status: 'awaiting-reply' });
+    const [betaReq] = await t.db.select().from(requests).where(eq(requests.caseId, betaCase!.id));
+    expect(betaReq!.identifierIds.length).toBe(2);
+
+    // 3. Unmonitored-mailbox reply pointing to another address on the broker's own domain automatically redirects the
+    // full request once (and subsequent replies from that new address resolve the case).
+    const deltaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@delta.example');
+    expect(deltaIdx).toBeGreaterThanOrEqual(beforePlan);
+    const beforeRedirect = transport.sent.length;
+    await brokerReply(
+      deltaIdx,
+      'Dieses Postfach wird nicht mehr überwacht. Bitte senden Sie Ihren Antrag an dpo@delta.example.',
+    );
+    await drain();
+    expect(transport.sent.length).toBe(beforeRedirect + 1);
+    const redirected = transport.sent.at(-1)!;
+    expect(redirected.to).toEqual(['dpo@delta.example']);
+    expect(redirected.text).toContain('alex@example.org');
+    expect(redirected.attachments?.[0]?.filename).toBe('authorisation.pdf');
+    const [deltaCaseAfterRedirect] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'delta'));
+    expect(deltaCaseAfterRedirect).toMatchObject({ status: 'awaiting-reply' });
+
+    // Confirming deletion from the redirected address closes the case cleanly.
+    await brokerReply(transport.sent.length - 1, 'Guten Tag, Ihre Daten wurden vollständig gelöscht.');
+    await drain();
+    const [deltaClosed] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'delta'));
+    expect(deltaClosed).toMatchObject({ status: 'completed', outcome: 'deleted' });
+
+    // 4. Confirmation-link reply routes cleanly to action-needed with reply.confirmation-link (never auto-clicked).
+    const epsIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@epsilon.example');
+    expect(epsIdx).toBeGreaterThanOrEqual(beforePlan);
+    const beforeConfirm = transport.sent.length;
+    await brokerReply(
+      epsIdx,
+      'Bitte klicken Sie auf den Bestätigungslink, um Ihren Antrag zu bestätigen: https://epsilon.example/confirm/xyz',
+    );
+    await drain();
+    expect(transport.sent.length).toBe(beforeConfirm);
+    const [epsCase] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'epsilon'));
+    expect(epsCase).toMatchObject({ status: 'action-needed' });
+    const epsEvents = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, epsCase!.id));
+    expect(epsEvents.some((event) => event.type === 'reply.confirmation-link')).toBe(true);
+  });
+
+  it('automatically pauses a broker after repeated hard bounces and self-heals held cases on planUser', async () => {
+    clock = new Date('2027-04-10T09:00:00Z');
+    // 1. Self-healing planUser: simulate a case previously held with request.held / status=failed.
+    const healUser = await createUser(t.db, t.vault, {
+      email: 'heal@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, healUser.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Heike', family: 'Heiler', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    const emailId = (
+      await addIdentifier(t.db, t.vault, healUser.id, 'DE', { kind: 'email', value: 'heal@example.org' }, true)
+    ).id;
+    await signAuthorization(t.db, t.vault, t.config, healUser.id, { signedName: 'Heike Heiler', locale: 'de' });
+
+    const heldCaseId = '01950000-0000-7000-8000-000000000001';
+    const heldReqId = '01950000-0000-7000-8000-000000000002';
+    await t.db.insert(cases).values({
+      id: heldCaseId,
+      userId: healUser.id,
+      brokerId: 'alpha',
+      status: 'action-needed',
+      round: 1,
+      createdAt: clock,
+      lastEventAt: clock,
+    });
+    await t.db.insert(requests).values({
+      id: heldReqId,
+      caseId: heldCaseId,
+      round: 1,
+      channel: 'email',
+      status: 'failed',
+      language: 'de',
+      jurisdiction: 'gdpr',
+      identifierIds: [emailId],
+      createdAt: clock,
+    });
+    await t.db.insert(caseEvents).values({
+      id: '01950000-0000-7000-8000-000000000003',
+      caseId: heldCaseId,
+      userId: healUser.id,
+      type: 'request.held',
+      data: { reason: 'identifiers-removed' },
+      createdAt: clock,
+    });
+
+    const beforeHeal = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: healUser.id } } as never);
+    await drain();
+    const [healedCase] = await t.db.select().from(cases).where(eq(cases.id, heldCaseId));
+    expect(healedCase).toMatchObject({ status: 'awaiting-reply', round: 2 });
+    expect(transport.sent.slice(beforeHeal).some((m) => m.to[0] === 'privacy@alpha.example')).toBe(true);
+
+    // 2. Hard-bounce circuit breaker: 3 bounces for epsilon within 30 days auto-pause epsilon in broker_overrides.
+    const bounceUsers = await Promise.all(
+      ['b1@example.org', 'b2@example.org', 'b3@example.org'].map(async (email) => {
+        const u = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
+        await saveProfile(t.db, t.vault, u.id, {
+          country: 'DE',
+          california: false,
+          name: { given: 'Bea', family: 'Bouncer', alternates: [] },
+          birthDate: null,
+          intervalMonths: 3,
+          includeNewBrokers: true,
+        });
+        await addIdentifier(t.db, t.vault, u.id, 'DE', { kind: 'email', value: email }, true);
+        await signAuthorization(t.db, t.vault, t.config, u.id, { signedName: 'Bea Bouncer', locale: 'de' });
+        return u;
+      }),
+    );
+    for (const u of bounceUsers) {
+      const start = transport.sent.length;
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: u.id } } as never);
+      await drain();
+      const epsMail = transport.sent.slice(start).find((m) => m.to[0] === 'privacy@epsilon.example')!;
+      expect(epsMail).toBeDefined();
+      await ingestMail(inbound, await parseRawMail(deliveryFailure(epsMail.messageId!)));
+      await drain();
+    }
+    const [override] = await t.db.select().from(brokerOverrides).where(eq(brokerOverrides.brokerId, 'epsilon'));
+    expect(override).toMatchObject({ paused: true, updatedBy: null });
+    expect(override!.reason).toMatch(/^bounce-monitor: /);
+
+    // A fourth user planned afterwards no longer receives a queued letter to paused epsilon.
+    const fourth = await createUser(t.db, t.vault, {
+      email: 'b4@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, fourth.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Berta', family: 'Vier', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await addIdentifier(t.db, t.vault, fourth.id, 'DE', { kind: 'email', value: 'b4@example.org' }, true);
+    await signAuthorization(t.db, t.vault, t.config, fourth.id, { signedName: 'Berta Vier', locale: 'de' });
+    const beforeFourth = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: fourth.id } } as never);
+    await drain();
+    expect(transport.sent.slice(beforeFourth).some((m) => m.to[0] === 'privacy@epsilon.example')).toBe(false);
   });
 });

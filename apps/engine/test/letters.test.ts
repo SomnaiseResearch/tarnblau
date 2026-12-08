@@ -49,7 +49,7 @@ const recipient = { name: 'Example Data Ltd', address: 'privacy@example-data.exa
 
 describe('letters to brokers', () => {
   for (const [jurisdiction, language] of variants) {
-    for (const kind of ['request', 'followup', 'identity-reply'] as LetterKind[]) {
+    for (const kind of ['request', 'followup', 'identity-reply', 'form-pushback', 'info-reply'] as LetterKind[]) {
       it(`${jurisdiction}/${language}/${kind} shows exactly the words of the text`, () => {
         const letter = composeLetter(kind, jurisdiction, language, context);
         const original = composeLetter('request', jurisdiction, language, context);

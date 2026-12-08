@@ -48,6 +48,7 @@ const labels = [
   'suppressed',
   'identity-required',
   'authorization-original',
+  'confirmation-link',
   'use-form',
   'extension',
   'acknowledged',

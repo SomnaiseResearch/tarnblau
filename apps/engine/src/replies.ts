@@ -3,21 +3,28 @@ import {
   type CaseSnapshot,
   type Classification,
   classifyReply,
+  detailKindsFor,
   emailDomain,
+  extractRedirectEmail,
   onDeadline,
   onReply,
+  type RequestedDetailKind,
   type RequestSnapshot,
   type ReviewReason,
+  requestedDetails,
   responseDeadline,
   senderMatchesDomains,
 } from '@tarnblau/core';
-import { cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
-import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
-import { and, asc, eq } from 'drizzle-orm';
+import { brokerOverrides, caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
+import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
-import { applyTransition, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
+import { applyTransition, brokerDomains, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
 
-function snapshot(row: { case: CaseRow; request: RequestRow }): { case: CaseSnapshot; request: RequestSnapshot } {
+function snapshot(
+  row: { case: CaseRow; request: RequestRow },
+  extra: { formRepliesSent?: number } = {},
+): { case: CaseSnapshot; request: RequestSnapshot } {
   return {
     case: { status: row.case.status, outcome: row.case.outcome, round: row.case.round },
     request: {
@@ -27,6 +34,7 @@ function snapshot(row: { case: CaseRow; request: RequestRow }): { case: CaseSnap
       dueAt: row.request.dueAt,
       followupsSent: row.request.followupsSent,
       identityRepliesSent: row.request.identityRepliesSent,
+      formRepliesSent: extra.formRepliesSent ?? 0,
     },
   };
 }
@@ -37,6 +45,42 @@ async function intervalOf(db: Db, userId: string): Promise<number> {
     .from(profiles)
     .where(eq(profiles.userId, userId));
   return profile?.intervalMonths ?? 3;
+}
+
+const BOUNCE_WINDOW_MS = 30 * 86_400_000;
+
+/**
+ * Circuit breaker for broken broker addresses: once a broker accumulates `TB_BOUNCE_PAUSE_AFTER` hard bounces within
+ * 30 days, automatically pause it in `broker_overrides` so further users are not hit by the same dead address. Never
+ * overwrites an existing operator decision (`onConflictDoNothing`).
+ */
+async function maybePauseBouncingBroker(ctx: EngineContext, brokerId: string, now: Date): Promise<boolean> {
+  const threshold = ctx.config.TB_BOUNCE_PAUSE_AFTER;
+  if (threshold <= 0) return false;
+  const since = new Date(now.getTime() - BOUNCE_WINDOW_MS);
+  const [counts] = await ctx.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(caseEvents)
+    .innerJoin(cases, eq(cases.id, caseEvents.caseId))
+    .where(and(eq(cases.brokerId, brokerId), eq(caseEvents.type, 'request.bounced'), gte(caseEvents.createdAt, since)));
+  const bounces = counts?.n ?? 0;
+  if (bounces < threshold) return false;
+  const inserted = await ctx.db
+    .insert(brokerOverrides)
+    .values({
+      brokerId,
+      paused: true,
+      reason: `bounce-monitor: ${bounces} delivery failures in 30 days`,
+      updatedBy: null,
+      updatedAt: now,
+    })
+    .onConflictDoNothing()
+    .returning({ brokerId: brokerOverrides.brokerId });
+  if (inserted.length) {
+    ctx.logger.warn('broker paused automatically after repeated bounces', { brokerId, bounces });
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -98,8 +142,12 @@ export async function onMessageEvent(
     return;
   }
   if (event === 'failed' || event === 'bounced') {
-    // A late or forged bounce must not reopen a request the broker has already answered or that is closed.
-    if (!['queued', 'sent', 'delivered', 'overdue'].includes(request.status)) {
+    // A late or forged bounce must not reopen a request the broker has already answered or that is closed,
+    // except when a redirected letter itself bounces.
+    const openForFailure =
+      ['queued', 'sent', 'delivered', 'overdue'].includes(request.status) ||
+      (request.status === 'replied' && message.kind === 'redirect');
+    if (!openForFailure) {
       ctx.logger.warn('delivery failure for a settled request ignored', { requestId: request.id, event });
       return;
     }
@@ -112,6 +160,7 @@ export async function onMessageEvent(
         .where(eq(cases.id, row.id));
       await recordEvent(t, row, event === 'bounced' ? 'request.bounced' : 'request.failed', {}, now);
     });
+    if (event === 'bounced') await maybePauseBouncingBroker(ctx, row.brokerId, now);
   }
 }
 
@@ -119,24 +168,6 @@ export async function onMessageEvent(
 function authenticationProblem(message: typeof messages.$inferSelect, content: InboundContent): boolean {
   const results = (content.headers['authentication-results'] ?? '').toLowerCase();
   return /dmarc=fail/.test(results) || message.status === 'review';
-}
-
-/**
- * Domains a genuine reply from the broker comes from: its website, its privacy mailbox and every domain a letter of
- * this request went to. Ticketing systems on other domains are possible, so a mismatch means review, not rejection.
- */
-function brokerDomains(
-  ctx: EngineContext,
-  brokerId: string,
-  sent: Array<{ recipientDomain: string | null }>,
-): string[] {
-  const broker = ctx.brokerById.get(brokerId);
-  const domains = sent.map((row) => row.recipientDomain).filter((domain): domain is string => !!domain);
-  if (broker) {
-    domains.push(new URL(broker.website).hostname);
-    if (broker.removal.email) domains.push(emailDomain(broker.removal.email));
-  }
-  return domains;
 }
 
 /**
@@ -180,7 +211,8 @@ export async function classifyInbound(
   // DMARC and comes from one of the broker's own domains. Harmless ticket acknowledgments from external helpdesks
   // (e.g. Zendesk, OneTrust) that pass DMARC keep the case in awaiting-reply so statutory reminders stay active.
   const authProblem = authenticationProblem(message, content);
-  const foreignSender = !senderMatchesDomains(content.from, brokerDomains(ctx, loaded.case.brokerId, sent));
+  const allowedDomains = brokerDomains(ctx.brokerById.get(loaded.case.brokerId), sent);
+  const foreignSender = !senderMatchesDomains(content.from, allowedDomains);
   let reviewReason: ReviewReason | undefined;
   if (
     !override &&
@@ -212,7 +244,120 @@ export async function classifyInbound(
     await recordEvent(db, loaded.case, 'reply.late', { label: classification.label }, now);
     return classification;
   }
-  const transition = onReply(snapshot(loaded), classification, now, {
+  const formRepliesSent = sent.filter((row) => row.kind === 'form-pushback').length;
+  const infoRepliesSent = sent.filter((row) => row.kind === 'info-reply').length;
+  const redirectsSent = sent.filter((row) => row.kind === 'redirect').length;
+  const broker = ctx.brokerById.get(loaded.case.brokerId);
+  const replyInput = { from: content.from, subject: content.subject, text: content.text, headers: content.headers };
+
+  // When an unmonitored-mailbox auto-reply or redirect message points to a different privacy address on the broker's
+  // own verified domains, automatically re-send the full request there once instead of stalling in operator review.
+  if (
+    !override &&
+    !authProblem &&
+    !foreignSender &&
+    redirectsSent === 0 &&
+    (classification.label === 'unknown' ||
+      (classification.label === 'bounce' && Boolean(classification.rule?.startsWith('unmonitored#'))))
+  ) {
+    const alreadySentTo = [
+      ...(broker?.removal.email ? [broker.removal.email] : []),
+      ...sentTexts.flatMap((c) => c?.to ?? []),
+    ];
+    const targetEmail = extractRedirectEmail(replyInput, sentText, alreadySentTo, allowedDomains);
+    if (targetEmail) {
+      const restarted = responseDeadline(now, loaded.request.jurisdiction);
+      const due = loaded.request.dueAt && loaded.request.dueAt > restarted ? loaded.request.dueAt : restarted;
+      const redirectClassification: Classification = {
+        label: classification.label,
+        confidence: 0.85,
+        rule: 'same-domain-redirect',
+      };
+      await db.transaction(async (tx) => {
+        const t = tx as unknown as Db;
+        await t
+          .update(messages)
+          .set({ status: 'classified', classification: { ...redirectClassification, method: 'rules' } })
+          .where(eq(messages.id, messageId));
+        await t
+          .update(cases)
+          .set({ status: 'awaiting-reply', nextActionAt: due, lastEventAt: now, updatedAt: now })
+          .where(eq(cases.id, loaded.case.id));
+        await t.update(requests).set({ status: 'replied', dueAt: due }).where(eq(requests.id, loaded.request.id));
+        await recordEvent(t, loaded.case, 'request.redirected', { domain: emailDomain(targetEmail) }, now);
+        await enqueue(t, QUEUES.composeFollowup, {
+          requestId: loaded.request.id,
+          kind: 'redirect',
+          sourceMessageId: messageId,
+          inReplyTo: message.messageIdHeader ?? null,
+        });
+        await enqueue(
+          t,
+          QUEUES.requestDeadline,
+          { requestId: loaded.request.id },
+          { runAt: due, uniqueKey: `deadline:${loaded.request.id}:${due.getTime()}` },
+        );
+      });
+      ctx.logger.info('reply redirected request to verified broker address', {
+        messageId,
+        domain: emailDomain(targetEmail),
+      });
+      return redirectClassification;
+    }
+  }
+
+  // When a verified broker asks for an additional detail we already hold on the user's profile (for example a postal
+  // address or date of birth that was not sent initially under data minimisation), provide only that detail once so
+  // the erasure finishes without bothering the user.
+  if (!override && classification.label === 'unknown' && !authProblem && !foreignSender && infoRepliesSent === 0) {
+    const asked = requestedDetails(replyInput, sentText);
+    if (asked.length) {
+      const subject = await loadSubject(db, vault, loaded.case.userId);
+      if (subject && broker) {
+        const sentBirthDate = detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate');
+        const sendable: RequestedDetailKind[] = asked.filter((kind) => {
+          if (kind === 'birthDate') return subject.birthDate !== null && !sentBirthDate;
+          return subject.identifiers.some(
+            (identifier) =>
+              identifier.verified && identifier.kind === kind && !loaded.request.identifierIds.includes(identifier.id),
+          );
+        });
+        if (sendable.length) {
+          const restarted = responseDeadline(now, loaded.request.jurisdiction);
+          const due = loaded.request.dueAt && loaded.request.dueAt > restarted ? loaded.request.dueAt : restarted;
+          const autoClassification: Classification = { label: 'unknown', confidence: 0.8, rule: 'info-auto-reply' };
+          await db.transaction(async (tx) => {
+            const t = tx as unknown as Db;
+            await t
+              .update(messages)
+              .set({ status: 'classified', classification: { ...autoClassification, method: 'rules' } })
+              .where(eq(messages.id, messageId));
+            await t
+              .update(cases)
+              .set({ status: 'awaiting-reply', nextActionAt: due, lastEventAt: now, updatedAt: now })
+              .where(eq(cases.id, loaded.case.id));
+            await t.update(requests).set({ status: 'replied', dueAt: due }).where(eq(requests.id, loaded.request.id));
+            await recordEvent(t, loaded.case, 'reply.info-provided', { kinds: sendable.join(',') }, now);
+            await enqueue(t, QUEUES.composeFollowup, {
+              requestId: loaded.request.id,
+              kind: 'info-reply',
+              inReplyTo: message.messageIdHeader ?? null,
+              extraKinds: sendable,
+            });
+            await enqueue(
+              t,
+              QUEUES.requestDeadline,
+              { requestId: loaded.request.id },
+              { runAt: due, uniqueKey: `deadline:${loaded.request.id}:${due.getTime()}` },
+            );
+          });
+          ctx.logger.info('reply answered with requested details', { messageId, kinds: sendable });
+          return autoClassification;
+        }
+      }
+    }
+  }
+  const transition = onReply(snapshot(loaded, { formRepliesSent }), classification, now, {
     intervalMonths: await intervalOf(db, loaded.case.userId),
     fromOperator: Boolean(override),
     reviewReason,
@@ -228,6 +373,9 @@ export async function classifyInbound(
       .where(eq(messages.id, messageId));
     await applyTransition(t, loaded, transition, now, { inReplyTo: message.messageIdHeader });
   });
+  if (transition.event.type === 'request.bounced') {
+    await maybePauseBouncingBroker(ctx, loaded.case.brokerId, now);
+  }
   ctx.logger.info('reply classified', {
     messageId,
     label: classification.label,

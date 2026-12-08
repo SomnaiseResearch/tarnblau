@@ -38,9 +38,11 @@ const combos: Array<[Jurisdiction, (typeof letterLanguages)[number]]> = [
   ['generic', 'en'],
 ];
 
+const kinds: LetterKind[] = ['request', 'followup', 'identity-reply', 'form-pushback', 'info-reply'];
+
 describe('composeLetter', () => {
   for (const [jurisdiction, language] of combos) {
-    for (const kind of ['request', 'followup', 'identity-reply'] as LetterKind[]) {
+    for (const kind of kinds) {
       it(`${jurisdiction}/${language}/${kind} is complete`, () => {
         const letter = composeLetter(kind, jurisdiction, language, context);
         expect(letter.subject).toContain(context.reference);
@@ -48,11 +50,11 @@ describe('composeLetter', () => {
         expect(letter.text).toContain('requests@tarnblau.example');
         expect(`${letter.subject}${letter.text}`).not.toMatch(/\{\w+\}/);
         expect(`${letter.subject}${letter.text}`).not.toMatch(/[–—]/);
-        if (kind === 'request') {
+        if (kind === 'request' || kind === 'info-reply') {
           expect(letter.text).toContain('mika@example.org');
           expect(letter.text).toContain('Musterweg 1');
         }
-        if (kind === 'followup') expect(letter.text).toMatch(/2026/);
+        if (kind === 'followup' || kind === 'form-pushback') expect(letter.text).toMatch(/2026/);
       });
 
       it(`${jurisdiction}/${language}/${kind} splits into parts with exactly the same words`, () => {
@@ -63,13 +65,15 @@ describe('composeLetter', () => {
         expect(document.title).toBe(letter.subject.replace(` · ${context.reference}`, ''));
         expect(document.reference).toBe(context.reference);
         expect(document.blocks.at(-1)?.kind).toBe('signature');
-        if (kind === 'request') {
+        if (kind === 'request' || kind === 'info-reply') {
           const details = document.blocks.find((block) => block.kind === 'details');
           expect(details?.kind === 'details' && details.rows.map((row) => row.value)).toEqual([
             'Mika Muster',
             'mika@example.org',
             'Musterweg 1, 72762 Reutlingen, DE',
           ]);
+        }
+        if (kind === 'request') {
           const list = document.blocks.find((block) => block.kind === 'list');
           expect(list?.kind === 'list' && list.items.map((item) => item.marker)).toEqual(
             jurisdiction === 'ccpa' || jurisdiction === 'generic' ? ['1.', '2.', '3.'] : ['1.', '2.', '3.', '4.'],
@@ -142,7 +146,7 @@ describe('composeLetter', () => {
   it('speaks in the voice of the person, names the transmitting service and needs no gender', () => {
     const withBrand = { ...context, agent: { ...context.agent, brand: 'Tarnblau' } };
     for (const [jurisdiction, language] of combos) {
-      for (const kind of ['request', 'followup', 'identity-reply'] as LetterKind[]) {
+      for (const kind of kinds) {
         const { text } = composeLetter(kind, jurisdiction, language, withBrand);
         expect(text, `${jurisdiction}/${language}/${kind}`).toContain('Tarnblau');
         // The closing names the person, not the service.

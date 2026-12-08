@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeftIcon, ExternalLinkIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import useSWR from 'swr';
@@ -75,6 +75,7 @@ const SELF_SERVICE_TEXT = {
   form: { title: 'selfServiceFormTitle', text: 'selfServiceFormText' },
   original: { title: 'selfServiceOriginalTitle', text: 'selfServiceOriginalText' },
   identity: { title: 'selfServiceIdentityTitle', text: 'selfServiceIdentityText' },
+  confirmation: { title: 'selfServiceConfirmationTitle', text: 'selfServiceConfirmationText' },
 } as const;
 
 /**
@@ -154,6 +155,89 @@ function Refused({ caseId, onDone }: { caseId: string; onDone: () => void }) {
   );
 }
 
+interface ComplaintDraftResponse {
+  subject: string;
+  text: string;
+  filename: string;
+  authority: { name: string; country: string; portalUrl: string; legalBasis: { de: string; en: string } };
+}
+
+/** Ready-to-submit supervisory authority complaint draft for unanswered or refused cases. */
+function ComplaintDraft({ caseId, outcome }: { caseId: string; outcome: 'unresponsive' | 'rejected' }) {
+  const t = useTranslations('app');
+  const locale = useLocale() as Locale;
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<ComplaintDraftResponse | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = () => {
+    setBusy(true);
+    void api<ComplaintDraftResponse>(`/api/dashboard/cases/${caseId}/complaint?locale=${locale}`)
+      .then((result) => setDraft(result))
+      .finally(() => setBusy(false));
+  };
+
+  const copy = () => {
+    if (!draft) return;
+    void navigator.clipboard.writeText(draft.text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    });
+  };
+
+  const download = () => {
+    if (!draft) return;
+    const blob = new Blob([draft.text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = draft.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-5 lg:col-span-2 3xl:col-span-3">
+      <h2 className="font-semibold">
+        {outcome === 'unresponsive' ? t('complaintTitleUnresponsive') : t('complaintTitleRejected')}
+      </h2>
+      <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">{t('complaintText')}</p>
+      {draft ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span className="font-medium">{draft.authority.name}</span>
+            <a
+              href={draft.authority.portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+            >
+              {t('complaintOpenPortal')} <ExternalLinkIcon className="size-3.5" />
+            </a>
+          </div>
+          <pre className="max-h-80 max-w-[80ch] overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-4 font-sans text-sm leading-relaxed">
+            {draft.text}
+          </pre>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={copy}>
+              {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
+              {copied ? t('complaintCopied') : t('complaintCopy')}
+            </Button>
+            <Button variant="outline" size="sm" onClick={download}>
+              <DownloadIcon className="size-4" />
+              {t('complaintDownload')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button variant="outline" disabled={busy} onClick={load}>
+          {busy ? t('loading') : t('complaintPrepare')}
+        </Button>
+      )}
+    </section>
+  );
+}
+
 /**
  * One broker case: its status, the timeline and every letter and reply. The broker description sits under the name;
  * on very wide screens it moves into a third column, level with the timeline and letter cards.
@@ -190,6 +274,10 @@ export function RequestDetail({ id }: { id: string }) {
         {selfService && data.broker ? <SelfService reason={selfService} removal={data.broker.removal} /> : null}
         {data.case.status === 'completed' && data.case.outcome === 'rejected' ? (
           <Refused caseId={data.case.id} onDone={() => void mutate()} />
+        ) : null}
+        {data.case.status === 'completed' &&
+        (data.case.outcome === 'unresponsive' || data.case.outcome === 'rejected') ? (
+          <ComplaintDraft caseId={data.case.id} outcome={data.case.outcome} />
         ) : null}
         {data.broker ? (
           <div className="space-y-3 lg:col-span-2 3xl:row-start-1 3xl:mt-10 3xl:rounded-xl 3xl:border 3xl:bg-card 3xl:p-6 3xl:[grid-column:3]">

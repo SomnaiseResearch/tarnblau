@@ -28,6 +28,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "11880 Internet Services AG, Baumstraße 23, 45128 Essen, Deutschland",
     "identifiers": [
@@ -122,6 +123,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "180 Nummeropplysningen AS, Grensen 16, 0159 Oslo, Norway",
     "identifiers": [
@@ -228,6 +230,7 @@
     "emailLanguages": [
      "is"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "1819, Akralind 6, 201 Kópavogur, Iceland",
     "identifiers": [
@@ -323,6 +326,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -402,6 +406,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.192.com/c01/new-request/",
     "postal": "192.com Customer Services, 36 Southwark Bridge Rd, London, SE1 9EU, United Kingdom",
     "identifiers": [
@@ -522,6 +527,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://6sense.com/privacy-center/",
     "postal": null,
     "identifiers": [
@@ -629,6 +635,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.abis-online.de/betroffenenanfrage/",
     "postal": "ABIS GmbH, Abteilung Datenschutz, Lyoner Str. 20, 60528 Frankfurt am Main, Germany",
     "identifiers": [
@@ -770,6 +777,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.achivix.com/do-not-sell-or-share/",
     "postal": "Achivix, 69, Mayur Vihar Phase III, Kondli, New Delhi, Delhi 110096, India",
     "identifiers": [
@@ -920,6 +928,7 @@
      "sv",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.activeleads.se/copy-of-om-oss?lang=en",
     "postal": "Active Leads AB, Västmannagatan 66, 113 25 Stockholm, Sweden",
     "identifiers": [
@@ -1024,6 +1033,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.acxiom.de/datenschutzanfragen/",
     "postal": "Acxiom Deutschland GmbH, Datenschutz, Speicherstraße 57-59, 60327 Frankfurt am Main, Germany",
     "identifiers": [
@@ -1162,6 +1172,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Consumer Services Department, Acxiom Limited, Bankside 3, 90-100 Southwark St, London, SE1 0SW, United Kingdom",
     "identifiers": [
@@ -1281,6 +1292,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.acxiom.com/optout/",
     "postal": "Acxiom LLC, Attention: Consumer Rights Requests, P.O. Box 2000, Conway, AR 72033, USA",
     "identifiers": [
@@ -1416,6 +1428,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AD735 Data Media Advertising SL, Calle Ibersierra 15 Bajo, 28440 Madrid, Spain",
     "identifiers": [
@@ -1533,6 +1546,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Svensk Adressändring AB / AddressPoint AB, Landsvägen 37, 172 63 Sundbyberg, Sweden",
     "identifiers": [
@@ -1639,6 +1653,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://site.adform.com/privacy-center/platform-privacy/rights-to-insights/",
     "postal": "Adform A/S, Attn: Data Protection, Silkegade 3B, 1113 Copenhagen, Denmark",
     "identifiers": [
@@ -1749,6 +1764,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://adressbar.de/datenschutz-anfrage/",
     "postal": "Fabian Wolf Data Services, Brehmstraße 3, 40239 Düsseldorf, Germany",
     "identifiers": [
@@ -1881,6 +1897,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://adressmonster.de/dsgvo",
     "postal": "G.I.G. OOD, Maragidik-Straße Nr. 19, 8000 Burgas, Bulgaria",
     "identifiers": [
@@ -2019,6 +2036,7 @@
     "emailLanguages": [
      "ro"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.adriana.ro/stergere-date",
     "postal": null,
     "identifiers": [
@@ -2100,6 +2118,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://adsquare.com/privacy",
     "postal": "adsquare GmbH, Saarbrücker Str. 36, 10405 Berlin, Germany",
     "identifiers": [
@@ -2221,6 +2240,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://aeroleads.com/remove-my-data",
     "postal": "WorkMonk LLC, 1043 Garland Ave, Unit C #839, San Jose, CA 95126, USA",
     "identifiers": [
@@ -2350,6 +2370,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AKV EUROPA, Alpenländischer Kreditorenverband, Schleifmühlgasse 2, 1040 Wien, Österreich",
     "identifiers": [
@@ -2442,6 +2463,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Albacross Nordic AB, Epicenter, Malmskillnadsgatan 42, 111 57 Stockholm, Sweden",
     "identifiers": [
@@ -2547,6 +2569,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": "https://pomoc.aleo.com/centrum-pomocy/bezpieczenstwo/",
     "postal": null,
     "identifiers": [],
@@ -2613,6 +2636,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "UC Affärsinformation AB, Box 353, 101 27 Stockholm, Sweden",
     "identifiers": [
@@ -2702,6 +2726,7 @@
     "emailLanguages": [
      "fi"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.vismasignforms.com/form/998683bc-1ce1-432a-b01a-1818bebfd7e8",
     "postal": "Alma Media Oyj, Tietosuoja/Laki, Alvar Aallon katu 3 C, 00100 Helsinki, Finland",
     "identifiers": [
@@ -2815,6 +2840,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Dun & Bradstreet Belgium NV, Inter Access Park, Pontbeekstraat 4, 1702 Dilbeek, Belgium",
     "identifiers": [
@@ -2956,6 +2982,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Altares - D&B, Tour Landscape, 6 Place des Degrés, CS 40344, 92045 La Défense Cedex, France",
     "identifiers": [
@@ -3088,6 +3115,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Altrata, 4 Bouverie Street, London, EC4Y 8AX, United Kingdom",
     "identifiers": [
@@ -3262,6 +3290,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://amazinghiring.com/gdpr-form",
     "postal": null,
     "identifiers": [
@@ -3358,6 +3387,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Ambita AS, Dronning Mauds gate 10, Postboks 2923 Solli, 0250 Oslo, Norway",
     "identifiers": [
@@ -3461,6 +3491,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://portal.usepylon.com/amplemarket/forms/privacy-request-form",
     "postal": null,
     "identifiers": [
@@ -3590,6 +3621,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "ISPD Network, S.A., Calle de Apolonio Morales 13C, 28036 Madrid, Spain",
     "identifiers": [
@@ -3680,6 +3712,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.anymailfinder.com/opt_out",
     "postal": null,
     "identifiers": [
@@ -3823,6 +3856,7 @@
      "bg",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "„АПИС Европа“ АД, гр. София 1111, район „Слатина“, кв. „Гео Милев“, ул. „Постоянство“ № 67Б, вх. Б, България",
     "identifiers": [],
@@ -3924,6 +3958,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.apollo.io/privacy-policy/remove",
     "postal": "ZenLeads Inc., 440 N Barranca Ave #4750, Covina, CA 91723-1722, USA",
     "identifiers": [
@@ -4051,6 +4086,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://applovin.com/en/privacy-data-request",
     "postal": "AppLovin Corporation, Attn: Data Protection, 1100 Page Mill Road, Palo Alto, CA 94304, USA",
     "identifiers": [
@@ -4202,6 +4238,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Arnold, Demmerer & Partner GmbH, Bayerstraße 24, 80335 München, Germany",
     "identifiers": [
@@ -4320,6 +4357,7 @@
      "el",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://artemis.com.cy/en/products/credit-report/",
     "postal": "Artemis Credit Bureau Ltd, 77 Strovolou Avenue, Office 501, 5th floor, 2018 Strovolos, Nicosia, Cyprus",
     "identifiers": [],
@@ -4417,6 +4455,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Stiftung Gesundheit, Der Datenschutzbeauftragte, Behringstraße 28 a, 22765 Hamburg, Deutschland",
     "identifiers": [
@@ -4520,6 +4559,7 @@
      "fi",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -4645,6 +4685,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.assilea.it/richiestaWebBDCR.do",
     "postal": "Assilea Servizi S.u.r.l., Via d'Azeglio 33, 00184 Roma, Italy",
     "identifiers": [
@@ -4760,6 +4801,7 @@
      "it",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "SpazioDati S.r.l., Via Adriano Olivetti 13, 38122 Trento, Italy",
     "identifiers": [
@@ -4868,6 +4910,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Axesor Conocer para Decidir S.A.U., Avenida del Conocimiento 16, Edificio I+D Armilla, Esc. A, Planta 2, 18016 Granada, Spain",
     "identifiers": [
@@ -4964,6 +5007,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AZ Direct Österreich GmbH, Datenschutzbeauftragter, Donau-City-Straße 6, 1220 Wien, Österreich",
     "identifiers": [
@@ -5076,6 +5120,7 @@
      "de",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AZ Direct AG, Datenschutz, Lorzenparkstrasse 10, 6330 Cham, Schweiz",
     "identifiers": [
@@ -5185,6 +5230,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AZ Direct GmbH, Carl-Bertelsmann-Str. 161s, 33311 Gütersloh, Germany",
     "identifiers": [
@@ -5309,6 +5355,7 @@
      "en",
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Azerion, Boeing Avenue 30, 1119 PE Schiphol-Rijk, Netherlands",
     "identifiers": [
@@ -5419,6 +5466,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "B2B-Datenbank.de, Hamburger Str. 180, 22083 Hamburg, Germany",
     "identifiers": [
@@ -5545,6 +5593,7 @@
      "es",
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Bancomail S.p.A., Via D'Andrade 34/106, 16154 Genova, Italy",
     "identifiers": [
@@ -5650,6 +5699,7 @@
     "emailLanguages": [
      "sl"
     ],
+    "replyDomains": [],
     "formUrl": "https://moj.sisbon.si/",
     "postal": "Banka Slovenije, Slovenska cesta 35, 1505 Ljubljana, Slovenia",
     "identifiers": [
@@ -5768,6 +5818,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": "https://sedeelectronica.bde.es/sede/es/tramites/reclamacion-entidad-disconformidad-cirbe-p60.html",
     "postal": "Banco de España, Central de Información de Riesgos, C/ Alcalá, 48, 28014 Madrid",
     "identifiers": [
@@ -5908,6 +5959,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Business Funding Research Limited, Fourth Floor, Brixton House, 385 Coldharbour Lane, London SW9 8GL, United Kingdom",
     "identifiers": [
@@ -6068,6 +6120,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.bedirect-online.de/datenschutz/",
     "postal": "beDirect GmbH & Co. KG, Carl-Bertelsmann-Str. 161 S, 33311 Gütersloh, Germany",
     "identifiers": [
@@ -6224,6 +6277,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -6332,6 +6386,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.beenverified.com/svc/optout/search/comprehensive_optouts",
     "postal": null,
     "identifiers": [
@@ -6437,6 +6492,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Beintoo S.p.A., Via Paleocapa 3, 20123 Milano, Italy",
     "identifiers": [
@@ -6534,6 +6590,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://tally.so/r/wkr8gd",
     "postal": "BETTERCONTACT, 1 Rue Favart, 75002 Paris, France",
     "identifiers": [
@@ -6650,6 +6707,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.big.pl/download/reklamacje/formularz_zgloszenia_sprzeciwu_dotyczacego_informacji_gospodarczej.pdf",
     "postal": null,
     "identifiers": [
@@ -6719,6 +6777,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Biuro Informacji Kredytowej S.A., ul. Zygmunta Modzelewskiego 77A, 02-679 Warszawa, Poland",
     "identifiers": [
@@ -6821,6 +6880,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "BiQ A/S, Borgergade 24B, 4. sal, 1300 København K",
     "identifiers": [
@@ -6954,6 +7014,7 @@
     "emailLanguages": [
      "ro"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.birouldecredit.ro/",
     "postal": null,
     "identifiers": [],
@@ -7022,6 +7083,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Birthday AB, Tullgatan 24, 745 30 Enköping, Sweden",
     "identifiers": [
@@ -7134,6 +7196,7 @@
     "emailLanguages": [
      "hu"
     ],
+    "replyDomains": [],
     "formUrl": "https://bisz.hu/kifogas-benyujtasa/",
     "postal": "BISZ Zrt., 1205 Budapest, Mártonffy u. 25-27., Hungary",
     "identifiers": [
@@ -7251,6 +7314,7 @@
     "emailLanguages": [
      "sl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "TSmedia, d.o.o., Pooblaščenec za varstvo osebnih podatkov, Cigaletova ulica 15, 1000 Ljubljana, Slovenia",
     "identifiers": [
@@ -7383,6 +7447,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://form.bizzy.ai/report-an-issue",
     "postal": "Bizzy AI BV, Dok-Noord 5A, 9000 Ghent, Belgium",
     "identifiers": [],
@@ -7492,6 +7557,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.mijnkredietregistratie.nl/nl/verzoek-tot-verwijdering-van-registratie",
     "postal": "Stichting Bureau Krediet Registratie, Postbus 6310, 4000 HH Tiel, Netherlands",
     "identifiers": [
@@ -7584,6 +7650,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Blis Global Ltd, 85 Great Portland Street, London W1W 7LT, United Kingdom",
     "identifiers": [
@@ -7685,6 +7752,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://preferences.bombora.com/privacy",
     "postal": "Bombora, Inc., Attn: Legal Department, 102 Madison Ave, Floor 5, New York, NY 10016, USA",
     "identifiers": [
@@ -7829,6 +7897,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditreform Boniversum GmbH, Hammfelddamm 13, 41460 Neuss, Deutschland",
     "identifiers": [
@@ -7922,6 +7991,7 @@
      "nl",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.bpost.be/fr/formulaires/donnees_personnelles/step1",
     "postal": "bpost, À l'attention du Data Protection Office, Boulevard Anspach 1 boîte 1, 1000 Bruxelles, Belgium",
     "identifiers": [
@@ -8050,6 +8120,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "BREKIADATA SL, c/ Ambrosio de la Cuesta 12B, 41014 Sevilla",
     "identifiers": [
@@ -8182,6 +8253,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://edpo.com/brightdata-gdpr-data-request/",
     "postal": null,
     "identifiers": [
@@ -8317,6 +8389,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CRIF - Czech Credit Bureau, a.s., Klientské centrum, Štětkova 1638/18, 140 00 Praha 4, Czech Republic",
     "identifiers": [
@@ -8471,6 +8544,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://btprivacy.my.onetrust.com/webform/a0327856-31fc-4f51-b6d3-1c9e883e1ecf/064635fb-4ae0-40ad-a7fc-d2004310c918",
     "postal": "Data Privacy Team, 1 Braham Street, London E1 8EE, United Kingdom",
     "identifiers": [
@@ -8589,6 +8663,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Legal Department, Moody's Corporation, 7 World Trade Center at 250 Greenwich Street, New York, NY 10007, USA",
     "identifiers": [
@@ -8723,6 +8798,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://businesses.cy/remove-listing",
     "postal": null,
     "identifiers": [
@@ -8824,6 +8900,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.caci.co.uk/data-privacy/privacy-policy/gdpr-suppression-form/",
     "postal": "Compliance Team, CACI Limited, CACI House, Kensington Village, Avonmore Road, London W14 8TS, United Kingdom",
     "identifiers": [
@@ -8935,6 +9012,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.callapp.com/unlist",
     "postal": null,
     "identifiers": [
@@ -9034,6 +9112,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.canadapost-postescanada.ca/info/mc/personal/tools/canadacomplete/default.jsf",
     "postal": "Canada Post, Data Products and Services, 1 Dundas Street West, 4th Floor, Toronto, ON M5G 2L5, Canada",
     "identifiers": [
@@ -9158,6 +9237,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.canada411.ca/help.html?key=faq",
     "postal": "Yellow Pages Digital & Media Solutions Limited, 1751 Richardson St., Suite 8.300, Montreal, Quebec H3K 1G6, Canada",
     "identifiers": [
@@ -9275,6 +9355,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.youronlinechoices.com/uk/your-ad-choices",
     "postal": "Captify Technologies Ltd, 5 Langley Street, London WC2H 9JA, United Kingdom",
     "identifiers": [
@@ -9401,6 +9482,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "IDAIA, DPO, 3 rue Christian Franceries, Parc Chavailles 2, BP 80011, 33522 Bruges, France",
     "identifiers": [
@@ -9530,6 +9612,7 @@
     "emailLanguages": [
      "hu"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Céginfo.hu Kft., Telepes utca 4, 1147 Budapest, Hungary",
     "identifiers": [
@@ -9676,6 +9759,7 @@
      "it",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Cerved Group S.p.A., Via dell'Unione Europea 6/A-6/B, San Donato Milanese, Italy",
     "identifiers": [
@@ -9779,6 +9863,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.checkpeople.com/do-not-sell-info",
     "postal": "CheckPeople, LLC, 111 N Orange Ave., Ste. 800, Orlando, FL 32801, USA",
     "identifiers": [
@@ -9890,6 +9975,7 @@
      "pt",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [],
@@ -9972,6 +10058,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Clay Labs Inc, 119 N 11th Street, 3C, Brooklyn, NY 11249, USA",
     "identifiers": [
@@ -10104,6 +10191,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.hubspot.com/hubspot-privacy-preferences",
     "postal": "Clearbit, c/o HubSpot, Inc., ATTN: Privacy Team, 2 Canal Park, Cambridge, MA 02141, USA",
     "identifiers": [
@@ -10238,6 +10326,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Sellwerk GmbH & Co. KG, Pretzfelder Straße 7-11, 90425 Nürnberg, Deutschland",
     "identifiers": [
@@ -10342,6 +10431,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://cognism.privacy.saymine.io/cognism",
     "postal": null,
     "identifiers": [
@@ -10451,6 +10541,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.companiesintheuk.co.uk/support/contact",
     "postal": "Comdevelopment Limited, Unit 6301, PO Box 6945, London, W1A 6US, United Kingdom",
     "identifiers": [
@@ -10590,6 +10681,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://help.companycheck.co.uk/support/tickets/new",
     "postal": "Company Check Ltd, Caspian Point One, Pierhead Street, Cardiff, CF10 4DQ, United Kingdom",
     "identifiers": [
@@ -10692,6 +10784,7 @@
      "en",
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CompanyData.com B.V., Vijzelgracht 53D, 1017 HP Amsterdam, Netherlands",
     "identifiers": [],
@@ -10790,6 +10883,7 @@
      "nl",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [],
@@ -10871,6 +10965,7 @@
     "emailLanguages": [
      "hr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "COMPANYWALL d.o.o., za Službenika za zaštitu podataka, Ulica Divka Budaka 1D, Zagreb, Croatia",
     "identifiers": [
@@ -10975,6 +11070,7 @@
     "emailLanguages": [
      "hu"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Companywall Kft., Könyves Kálmán krt. 12-14, 1097 Budapest, Hungary",
     "identifiers": [
@@ -11113,6 +11209,7 @@
     "emailLanguages": [
      "ro"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CompanyWall S.R.L., Str. Nicolae Filipescu nr. 39-41, Et. 4, Sectorul 2, București, Romania",
     "identifiers": [
@@ -11269,6 +11366,7 @@
     "emailLanguages": [
      "sl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CompanyWall d.o.o., Kuzmičeva 7, Ljubljana, Slovenia",
     "identifiers": [
@@ -11380,6 +11478,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Companyweb BV, Leuvensesteenweg 248D, 1800 Vilvoorde, Belgium",
     "identifiers": [],
@@ -11473,6 +11572,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Compass-Verlag GmbH, Schönbrunner Straße 231, 1120 Wien, Österreich",
     "identifiers": [],
@@ -11574,6 +11674,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.comscore.com/About/General-Data-Protection-Regulation-GDPR/Data-Subject-Rights",
     "postal": "Comscore B.V., Hogehilweg 17, 1101 CB Amsterdam, Netherlands",
     "identifiers": [
@@ -11696,6 +11797,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://contactout.com/optout",
     "postal": null,
     "identifiers": [
@@ -11807,6 +11909,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://coresignal.com/privacy-rights/",
     "postal": null,
     "identifiers": [
@@ -11916,6 +12019,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Corpdata Ltd, Corpdata House, Den Crescent, Teignmouth, Devon, TQ14 8BQ, United Kingdom",
     "identifiers": [
@@ -12033,6 +12137,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://corporama.com/gdpr",
     "postal": null,
     "identifiers": [],
@@ -12122,6 +12227,7 @@
      "et",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AS Creditinfo Eesti, Tatari 1, 10116 Tallinn, Estonia",
     "identifiers": [
@@ -12250,6 +12356,7 @@
     "emailLanguages": [
      "is"
     ],
+    "replyDomains": [],
     "formUrl": "https://mitt.creditinfo.is",
     "postal": "Creditinfo Lánstraust hf., Borgartúni 25, 105 Reykjavík, Iceland",
     "identifiers": [
@@ -12346,6 +12453,7 @@
     "emailLanguages": [
      "lt"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "UAB Creditinfo Lietuva, Lvivo g. 21A, 09309 Vilnius, Lithuania",
     "identifiers": [
@@ -12450,6 +12558,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditinfo Malta Limited, 199 Eucharistic Congress Road, Mosta MST 9036, Malta",
     "identifiers": [
@@ -12537,6 +12646,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditreform Wirtschaftsauskunftei Kubicki KG, Muthgasse 36-40 (Bauteil 4), 1190 Wien, Österreich",
     "identifiers": [],
@@ -12621,6 +12731,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Verband der Vereine Creditreform e.V., Hammfelddamm 13, 41460 Neuss, Germany",
     "identifiers": [
@@ -12711,6 +12822,7 @@
      "fr",
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -12772,6 +12884,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditreform Polska Sp. z o.o., ul. Juliusza Kossaka 17, 01-576 Warszawa, Poland",
     "identifiers": [
@@ -12911,6 +13024,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe Deutschland GmbH, Sonnenallee 221 F, 12059 Berlin, Deutschland",
     "identifiers": [
@@ -13014,6 +13128,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe Denmark ApS, Strandvejen 125, 2900 Hellerup, Denmark",
     "identifiers": [
@@ -13119,6 +13234,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe France (Solvabilité Entreprise), DPO, 122 Rue de Tourcoing, 59100 Roubaix, France",
     "identifiers": [
@@ -13235,6 +13351,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe Ireland Limited, Unit 1 H, Block 71, The Plaza, Parkwest Facilities Complex, Nangor Road, Dublin 12, Ireland",
     "identifiers": [
@@ -13343,6 +13460,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe Italia S.r.l., Via Pantano 2, Milano, Italy",
     "identifiers": [
@@ -13434,6 +13552,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe Norway AS, Postboks 6334 Etterstad, 0604 Oslo, Norway",
     "identifiers": [
@@ -13545,6 +13664,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe i Sverige AB, Att: Dataskyddsombud, Box 320, 401 25 Göteborg, Sweden",
     "identifiers": [
@@ -13653,6 +13773,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://help.creditsafeuk.com/en/support/solutions/articles/7000058416-data-subject-request-gdpr-",
     "postal": "Data Protection Officer, Creditsafe Group, Caspian Point One, Pierhead Street, Cardiff, CF10 4DQ, United Kingdom",
     "identifiers": [
@@ -13770,6 +13891,7 @@
     "emailLanguages": [
      "lv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "AS CREFO Birojs, Datu aizsardzība, K. Valdemāra iela 118, Rīga, LV-1013, Latvia",
     "identifiers": [
@@ -13865,6 +13987,7 @@
      "cs",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CRIF - Czech Credit Bureau, a.s., Štětkova 1638/18, Nusle, 140 00 Praha 4, Czech Republic",
     "identifiers": [],
@@ -13941,6 +14064,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.informativaprivacyancic.org",
     "postal": "CRIBIS S.r.l., Via dei Valtorta 48, Milano (MI), Italy",
     "identifiers": [
@@ -14041,6 +14165,7 @@
      "sk",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CRIF - Slovak Credit Bureau, s.r.o., Mlynské nivy 14, 821 09 Bratislava, Slovakia",
     "identifiers": [
@@ -14173,6 +14298,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.crif.at/kontakt/",
     "postal": "CRIF GmbH, Rothschildplatz 3/Top 3.06.B, 1020 Wien, Österreich",
     "identifiers": [],
@@ -14306,6 +14432,7 @@
      "it",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CRIF AG, Hagenholzstrasse 81, 8050 Zürich, Schweiz",
     "identifiers": [
@@ -14396,6 +14523,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.modulorichiesta.crif.com/consumers/Persona.aspx",
     "postal": "CRIF S.p.A., Ufficio Relazioni con il Pubblico, Via Zanardi 41, 40131 Bologna, Italy",
     "identifiers": [
@@ -14513,6 +14641,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.crif.ie/privacy-policy/",
     "postal": "CRIF VisionNet Limited, Data Protection Officer, 3rd Floor, Adelphi Plaza, George's Street Upper, Dun Laoghaire, County Dublin, A96 T927, Ireland",
     "identifiers": [
@@ -14633,6 +14762,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CRIF GmbH, Datenschutz, Victor-Gollancz-Str. 5, 76137 Karlsruhe, Germany",
     "identifiers": [
@@ -14769,6 +14899,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.criteo.com/privacy/your-rights/",
     "postal": "Criteo, Data Protection Office, 32 rue Blanche, 75009 Paris, France",
     "identifiers": [
@@ -14893,6 +15024,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Companies Registration Office, Bloom House, Gloucester Place Lower, Dublin 1, Ireland",
     "identifiers": [
@@ -14982,6 +15114,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://preferences.crunchbase.com/privacy",
     "postal": "Crunchbase, Inc., 564 Market Street, Suite 500, San Francisco, CA 94104, USA",
     "identifiers": [
@@ -15116,6 +15249,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.crustdata.com/privacy/opt-out",
     "postal": "Crustdata Technologies Inc., 95 Third Street, 2nd Floor, San Francisco, California 94103, USA",
     "identifiers": [
@@ -15230,6 +15364,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": "https://consumatore.ctconline.it/sic",
     "postal": "CTC Consorzio per la Tutela del Credito S.c.a r.l., Corso Italia 17, 20122 Milano, Italy",
     "identifiers": [
@@ -15330,6 +15465,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.cuebiq.com/privacy-request/",
     "postal": "Cuebiq Group, LLC, 1460 Broadway, New York, NY 10036, USA",
     "identifiers": [
@@ -15472,6 +15608,7 @@
      "el",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Cyta, Telecommunications Street, P.O. Box 24929, CY-1396 Nicosia, Cyprus",
     "identifiers": [
@@ -15571,6 +15708,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Heise RegioConcept GmbH & Co. KG, Viktoria-Weinzierl-Straße 9, 4614 Marchtrenk, Österreich",
     "identifiers": [
@@ -15652,6 +15790,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dtme.de/ihr-eintrag/privat-eintrag-loeschen/",
     "postal": "DTM Deutsche Tele Medien GmbH, Wiesenhüttenstr. 18, 60329 Frankfurt am Main, Germany",
     "identifiers": [
@@ -15792,6 +15931,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.data-axle.com/privacy-rights-request-authorized-agent/",
     "postal": "Data Axle Inc., Chief Privacy Officer, 2451 W Grapevine Mills Cir #538, Grapevine, TX 76051, United States",
     "identifiers": [
@@ -15936,6 +16076,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Data8 Limited, Unit 2, Venture Point, Stanney Mill Road, Chester, CH2 4NE, United Kingdom",
     "identifiers": [
@@ -16065,6 +16206,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Accumin Intelligence, S.L.U., Calle José Echegaray 9, 28232 Las Rozas de Madrid, Madrid, Spain",
     "identifiers": [
@@ -16192,6 +16334,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://tally.so/r/2EZ84A",
     "postal": "Datagma, 3 bld de Sebastopol, 75001 Paris, France",
     "identifiers": [
@@ -16314,6 +16457,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.datanyze.com/privacy-center",
     "postal": null,
     "identifiers": [
@@ -16436,6 +16580,7 @@
      "en",
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacycockpit.leadfeeder.com/",
     "postal": "Dealfront Group GmbH, Durlacher Allee 73, 76131 Karlsruhe, Germany",
     "identifiers": [
@@ -16561,6 +16706,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.mindbroplysning.dk/",
     "postal": "Dun & Bradstreet Denmark, Gyngemose Parkvej 50, 8. sal, 2860 Søborg, Denmark",
     "identifiers": [
@@ -16669,6 +16815,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://platform.decidento.com/contact/rgpdrefuse",
     "postal": "DECIDENTO, 15 place Carnot, 69002 Lyon, France",
     "identifiers": [
@@ -16798,6 +16945,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.deeplead.io/opt-out",
     "postal": "Wagner Consulting UG (haftungsbeschränkt), Reuterweg 63, 60320 Frankfurt, Germany",
     "identifiers": [
@@ -16910,6 +17058,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.demandbase.com/privacy-center.html?ketch_preferences_tab=rightsTab",
     "postal": "Demandbase, Inc., Attn: Privacy, 222 2nd Street, 24th Floor, San Francisco, CA 94105, USA",
     "identifiers": [
@@ -17040,6 +17189,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://portal.privacyengine.io/app/0CEB4BAE-BBE7-4DD9-BD70-4E2DBB01D64D/4F5BED3F-8BFB-4BF4-A1F8-8A2261BDE0CE",
     "postal": "Demand Science Group, LLC, 230 Independence Way STE 1 #1030, Danvers, MA 01923, USA",
     "identifiers": [
@@ -17182,6 +17332,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Deutsche Post Adress GmbH & Co. KG, Abteilung Datenschutz, Am Anger 33, 33332 Gütersloh, Germany",
     "identifiers": [
@@ -17308,6 +17459,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Diffbot Technologies Corp, 333 Ravenswood Ave, Menlo Park, CA 94025, USA",
     "identifiers": [
@@ -17437,6 +17589,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dnb.com/de-at/warum-dnb/datenschutz/ihre-rechte-als-betroffener/selbstauskunft-widerspruch/selbstauskunft-privatperson.html",
     "postal": "Dun & Bradstreet Austria GmbH, z.H. Abt. Eigenauskünfte, Jakov-Lind Straße 4/1, 1020 Wien, Österreich",
     "identifiers": [
@@ -17537,6 +17690,7 @@
      "de",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Dun & Bradstreet Schweiz AG, Grossmattstrasse 9, Postfach, 8902 Urdorf, Schweiz",
     "identifiers": [
@@ -17633,6 +17787,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dnb.com/cs-cz/proc-dnb/privacy/form.html",
     "postal": "Dun & Bradstreet Czech Republic, a.s., Siemensova 2717/4, 155 00 Praha 5, Czech Republic",
     "identifiers": [
@@ -17764,6 +17919,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dnb.com/da-dk/hvorfor-dnb/data-gennemsigtighed/privatpersoner.html#form",
     "postal": "Dun & Bradstreet Denmark, Gyngemose Parkvej 50, 2860 Søborg, Denmark",
     "identifiers": [
@@ -17873,6 +18029,7 @@
     "emailLanguages": [
      "fi"
     ],
+    "replyDomains": [],
     "formUrl": "https://submit-irm.trustarc.eu/services/validation/ba81b98f-997d-4216-b4cc-d64cf261b082",
     "postal": "Dun & Bradstreet Finland Oy, Asiakaspalvelu, Alvar Aallonkatu 5 C, 00100 Helsinki, Finland",
     "identifiers": [
@@ -18012,6 +18169,7 @@
     "emailLanguages": [
      "hr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -18164,6 +18322,7 @@
     "emailLanguages": [
      "hu"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Dun & Bradstreet Hungary Kft., 1093 Budapest, Közraktár u. 30-32, Hungary",
     "identifiers": [
@@ -18274,6 +18433,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": "https://soliditet.no/privatpersoner/auth",
     "postal": "Dun & Bradstreet Norge AS, Postboks 1419 Vika, 0115 Oslo, Norway",
     "identifiers": [
@@ -18374,6 +18534,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dnb.com/pl-pl/kontakt-i-pomoc.html?q=formularz-i-dane-firmy.html",
     "postal": "Dun & Bradstreet Poland sp. z o.o., Plac Europejski 2, 00-844 Warszawa, Poland",
     "identifiers": [],
@@ -18464,6 +18625,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -18572,6 +18734,7 @@
     "emailLanguages": [
      "sl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Dun & Bradstreet d.o.o., Stegne 13G, 1000 Ljubljana, Slovenia",
     "identifiers": [
@@ -18765,6 +18928,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dnb.com/sk-sk/preco-dnb/privacy/form.html",
     "postal": "Dun & Bradstreet Slovakia, s.r.o., Ružinovská 3, 821 02 Bratislava, Slovakia",
     "identifiers": [
@@ -18923,6 +19087,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "D&B Business Information Solutions Unlimited Company, The Chase, Sandyford Industrial Estate, Carmanhall Road, Dublin 18, D18 Y3X2, Ireland",
     "identifiers": [
@@ -19053,6 +19218,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "DocFinder GmbH, Datenschutzbeauftragter, Hietzinger Hauptstraße 50/1, 1130 Wien, Österreich",
     "identifiers": [
@@ -19148,6 +19314,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Doctoralia Internet S.L., C/ Josep Pla 2, Edificio B2, 13º, 08019 Barcelona, Spain",
     "identifiers": [
@@ -19227,6 +19394,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "doktor.ch AG, Höhestrasse 28, 8702 Zollikon, Schweiz",
     "identifiers": [
@@ -19332,6 +19500,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dropcontact.com/email-opt-out",
     "postal": "DROPCONTACT, 7 place de l'Hotel de Ville, 93600 Aulnay-sous-Bois, France",
     "identifiers": [
@@ -19480,6 +19649,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.dnb.com/de-de/warum-dnb/datenschutz/ihre-rechte-als-betroffener/selbstauskunft-widerspruch/werbewiderspruch-fuer-privatpersonen-und-unternehmen.html",
     "postal": "Dun & Bradstreet Deutschland GmbH, Brüsseler Straße 1-3, 60327 Frankfurt am Main, Germany",
     "identifiers": [
@@ -19625,6 +19795,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "E2Ma GmbH, Gredinger Straße 24 A, 90453 Nürnberg, Germany",
     "identifiers": [
@@ -19735,6 +19906,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.tel.fr/opposition",
     "postal": "Ecometrie, DPO, 244 route de Seysses, 31100 Toulouse, France",
     "identifiers": [
@@ -19861,6 +20033,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Ediscom S.p.A., Via Confienza 10, 10121 Torino, Italy",
     "identifiers": [
@@ -19963,6 +20136,7 @@
      "de",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.editus.lu/de/rechte-an-personenbezogenen-daten",
     "postal": null,
     "identifiers": [
@@ -20035,6 +20209,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://formulieren.edrcreditservices.nl/verwijderverzoek",
     "postal": "EDR Credit Services, t.a.v. de Consumentenhelpdesk, Postbus 97, 2260 AB Leidschendam, Netherlands",
     "identifiers": [],
@@ -20134,6 +20309,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Electric Marketing Ltd, 22 John Street, London, WC1N 2BY, United Kingdom",
     "identifiers": [
@@ -20261,6 +20437,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Ellisphere, Relation Client, Immeuble Alpierre, 74 rue Gorge de Loup, 69009 Lyon, France",
     "identifiers": [
@@ -20378,6 +20555,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://emailmovers.com/unsubscribe/",
     "postal": "Emailmovers Limited, 33-35 Exchange Street, Driffield YO25 6LL, United Kingdom",
     "identifiers": [
@@ -20530,6 +20708,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.emetriq.com/opt-out/",
     "postal": "emetriq GmbH, Vorsetzen 35, 20459 Hamburg, Deutschland",
     "identifiers": [
@@ -20631,6 +20810,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.endole.co.uk/help/contact-us/?opt-out=1",
     "postal": null,
     "identifiers": [
@@ -20741,6 +20921,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": "https://uppdatera.eniro.se/person",
     "postal": "Eniro Sverige AB, Att.: Dataskyddsansvarig, Box 4085, SE-169 04 Solna, Sweden",
     "identifiers": [
@@ -20853,6 +21034,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "SCHRUTE FARMS / ENROW, DPO, 123 Rue De Rome, 75017 Paris, France",
     "identifiers": [
@@ -20968,6 +21150,7 @@
      "en",
      "ru"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Confia OÜ, Pagari 1, Tallinn, Harjumaa",
     "identifiers": [
@@ -21122,6 +21305,7 @@
      "sk",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://entyrix.com/privacy-request",
     "postal": "Inger s.r.o., Azalková 6524/10, 974 01 Banská Bystrica, Slovak Republic",
     "identifiers": [
@@ -21250,6 +21434,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://legal.epsilon.com/dsr/",
     "postal": "Epsilon International UK Ltd, 1st Floor 2 Television Centre, 101 Wood Lane, London, England, W12 7FR",
     "identifiers": [
@@ -21364,6 +21549,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://legal.epsilon.com/dsr/",
     "postal": "Epsilon, Attn: Privacy, P.O. Box 1478, Broomfield, CO 80038, USA",
     "identifiers": [
@@ -21498,6 +21684,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Equativ, 44-48 rue Châteaudun, 75009 Paris, France",
     "identifiers": [
@@ -21620,6 +21807,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": "https://www2.equifax.es/consumidores",
     "postal": "ASNEF-Equifax, Apartado de Correos 10546, 28080 Madrid",
     "identifiers": [
@@ -21786,6 +21974,7 @@
     "emailLanguages": [
      "pt"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Credinformações, Informações de Crédito, Lda., Rua Domingos Sequeira 27, 3º J, 1350-119 Lisboa, Portugal",
     "identifiers": [
@@ -21887,6 +22076,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.equifax.co.uk/ask",
     "postal": "Equifax Limited, Data Protection Officer, PO Box 10036, Leicester, LE3 4FS, United Kingdom",
     "identifiers": [
@@ -22004,6 +22194,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": "https://erif.pl/wp-content/uploads/formularz-wniesienia-sprzeciwu.pdf",
     "postal": "ERIF BIG S.A., Al. Jerozolimskie 100, 00-807 Warszawa, Poland",
     "identifiers": [
@@ -22110,6 +22301,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "EURO-PRO Gesellschaft für Data Processing mbH, Abteilung Datenschutz, Lindenhof 1-3, 61279 Grävenwiesbach, Germany",
     "identifiers": [
@@ -22235,6 +22427,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": "https://portaldelconsumidor.experian.es/",
     "postal": "Experian Bureau de Crédito, S.A., Apartado de Correos 1188, 28108 Alcobendas (Madrid)",
     "identifiers": [
@@ -22390,6 +22583,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://bi.experian.ie/dsar/dsar_web.aspx",
     "postal": "Experian Ireland Limited, 2 Cumberland Place, Fenian Street, Dublin 2, D02 HY05, Ireland",
     "identifiers": [
@@ -22498,6 +22692,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Experian Italia S.p.A., Piazza Indipendenza 11B, 00185 Roma, Italy",
     "identifiers": [
@@ -22608,6 +22803,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://consumerprivacy.experian.com",
     "postal": null,
     "identifiers": [
@@ -22727,6 +22923,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.minexperian.no/",
     "postal": "Experian AS, Postboks 5275 Majorstua, 0303 Oslo, Norway",
     "identifiers": [
@@ -22827,6 +23024,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Experian A/S, Aldersrogade 1, 2100 København Ø",
     "identifiers": [
@@ -22968,6 +23166,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.experianmarketingservices.digital/OptOut/OptOut",
     "postal": "The Data Protection Officer, c/o Experian Customer Service Team, Experian Ltd, PO Box 8000, Nottingham NG80 7WF, United Kingdom",
     "identifiers": [
@@ -23083,6 +23282,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "EXPLORE, Délégué à la Protection des Données Personnelles, Axe Seine, Immeuble A, 8 rue Rouget de Lisle, 92130 Issy-les-Moulineaux, France",
     "identifiers": [
@@ -23233,6 +23433,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.explorium.ai/do-not-sell-my-personal-info/",
     "postal": "Explorium Ltd., 3 Daniel Frisch St., Tel-Aviv, Israel",
     "identifiers": [
@@ -23367,6 +23568,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Instabridge Sweden AB, Box 190, 101 23 Stockholm, Schweden",
     "identifiers": [
@@ -23477,6 +23679,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.eyeota.com/data-subject-request",
     "postal": "Eyeota Pte Ltd, 31 Hong Kong Street #03-01, Singapore 059670, Singapore",
     "identifiers": [
@@ -23599,6 +23802,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://facecheck.id/en/RemoveMyPhotos",
     "postal": null,
     "identifiers": [
@@ -23677,6 +23881,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.familytreenow.com/privacy",
     "postal": "Family Tree Now, LLC, 1915 21st St., Sacramento, CA 95811, USA",
     "identifiers": [
@@ -23795,6 +24000,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.fastpeoplesearch.com/removal",
     "postal": "Mississippi Tornado Alley LLC, 1915 21st St., Sacramento, CA 95811, USA",
     "identifiers": [
@@ -23923,6 +24129,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "MOOJITO SAS, 14 Avenue du Général de Gaulle, 94160 Saint-Mandé, France",
     "identifiers": [
@@ -24085,6 +24292,7 @@
      "fr",
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://fcrmedia.be/fr/aide-et-contact/",
     "postal": "FCR Media Belgium SA, Uitbreidingstraat 82, 2600 Berchem (Antwerpen), Belgium",
     "identifiers": [
@@ -24204,6 +24412,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://findbytown.com/en/remove-my-business",
     "postal": null,
     "identifiers": [],
@@ -24284,6 +24493,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.findem.ai/do-not-sell-or-share-my-personal-information",
     "postal": null,
     "identifiers": [
@@ -24402,6 +24612,7 @@
      "en",
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Servicios de Programación Estructurada y Diseño de Páginas Web, S.L., Calle Padre Luque 1, 1º Iz., 04001 Almería, Spain",
     "identifiers": [
@@ -24518,6 +24729,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.findymail.com/optout",
     "postal": null,
     "identifiers": [
@@ -24619,6 +24831,7 @@
     "emailLanguages": [
      "hr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "EL KONCEPT d.o.o., Julija Knifera 2, Zagreb, Croatia",
     "identifiers": [
@@ -24724,6 +24937,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": "https://finstat.sk/ochrana-osobnych-udajov/pre-dotknute-osoby",
     "postal": "FinStat, s. r. o., Plynárenská 7/B, 821 09 Bratislava, Slovakia",
     "identifiers": [
@@ -24859,6 +25073,7 @@
      "en",
      "ru"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "SIA Firmas.lv, Pērses iela 9/11, Rīga, LV-1011, Latvia",
     "identifiers": [
@@ -24966,6 +25181,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Talenthai e.U., Softwarepark 35, Top 1/3, 4232 Hagenberg im Mühlkreis, Österreich",
     "identifiers": [],
@@ -25051,6 +25267,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Adresskontor GmbH, Am Höfel 1, 40885 Ratingen, Germany",
     "identifiers": [
@@ -25175,6 +25392,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://firmensicht.at/datenschutz/betroffenenrechte",
     "postal": null,
     "identifiers": [
@@ -25255,6 +25473,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Foaf, s.r.o., Zodpovedná osoba (DPO), Pribinova 30, Bratislava, Slovakia",
     "identifiers": [
@@ -25394,6 +25613,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.focum.nl/consumenten/inzageverzoeken/",
     "postal": "Focum Groep B.V., Postbus 2178, 3800 CD Amersfoort, Netherlands",
     "identifiers": [],
@@ -25486,6 +25706,7 @@
     "emailLanguages": [
      "fi"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Fonecta Oy, PL 6, 00521 Helsinki, Finland",
     "identifiers": [
@@ -25630,6 +25851,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://platform.fullcontact.com/your-privacy-choices",
     "postal": "Ziff Davis, Inc., Attention: Legal Department, 360 Park Avenue South, 17th Floor, New York, NY 10010, USA",
     "identifiers": [
@@ -25777,6 +25999,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://dsar.fullenrich.com/",
     "postal": "FullEnrich Corp, 28 Geary St, STE 650, Suite #346, San Francisco, CA 94108, United States",
     "identifiers": [
@@ -25891,6 +26114,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.gbg.com/en/contact/general-enquiry/individual-data-enquiry/",
     "postal": "GBG, The Foundation, Herons Way, Chester Business Park, Chester, CH4 9GB, United Kingdom",
     "identifiers": [
@@ -26010,6 +26234,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "pdm solutions GmbH, Boxhagener Straße 78, 10245 Berlin, Deutschland",
     "identifiers": [
@@ -26096,6 +26321,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Geno Media Circle GmbH, Spitalerstraße 16, 20095 Hamburg, Germany",
     "identifiers": [
@@ -26217,6 +26443,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Geomatic A/S, Regnbuepladsen 7, 2., 1550 København V, Denmark",
     "identifiers": [
@@ -26324,6 +26551,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://getcontact.com/en/manage",
     "postal": "Getverify LDA, Avenida do Infante, no. 50, 9004-521 Funchal, Madeira, Portugal",
     "identifiers": [
@@ -26419,6 +26647,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://getprospect.com/personal-data",
     "postal": null,
     "identifiers": [
@@ -26526,6 +26755,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Gjeldsregisteret AS, Postboks 4, 1330 Fornebu, Norway",
     "identifiers": [
@@ -26626,6 +26856,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -26725,6 +26956,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.global-group.de/sofortige-sperrung",
     "postal": "Global Group TDA Germany GmbH, Serviceware-Kreisel 1, 65510 Idstein, Germany",
     "identifiers": [
@@ -26876,6 +27108,7 @@
     "emailLanguages": [
      "el"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.xo.gr/oroi-chrisis-kai-politiki-prostasias-dedomenon/",
     "postal": null,
     "identifiers": [],
@@ -26937,6 +27170,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "FCR Media Limited, Alexandra House, 3 Ballsbridge Park, Ballsbridge, Dublin 4, D04 C7H2, Ireland",
     "identifiers": [
@@ -27049,6 +27283,7 @@
      "fr",
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.creditsafe.com/be/fr/plus/aide-et-support/contactez-nous.html",
     "postal": "GraydonCreditsafe Belgium SA, Uitbreidingstraat 84/1, 2600 Berchem, Belgium",
     "identifiers": [
@@ -27175,6 +27410,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "GraydonCreditsafe Luxembourg, 6 Rue Jean Monnet, L-2180 Luxembourg",
     "identifiers": [
@@ -27286,6 +27522,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Creditsafe Nederland B.V., Jan Pietersz. Coenstraat 10, 2595 WP Den Haag, Netherlands",
     "identifiers": [],
@@ -27374,6 +27611,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.growbots.com/do-not-sell-my-info/",
     "postal": "Bushwick Growbots LLC, 251 Little Falls Drive, Wilmington, DE 19808, United States",
     "identifiers": [
@@ -27482,6 +27720,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": "https://static5.eniro.com/rfi/RTBF_NO.pdf",
     "postal": "Gule Sider AS, Att.: Dataansvarlig, Langkaia 1, 0150 Oslo, Norway",
     "identifiers": [
@@ -27578,6 +27817,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "HEROLD Business Data GmbH, Datenschutzredaktion, Canettistraße 5, 1100 Wien, Österreich",
     "identifiers": [],
@@ -27695,6 +27935,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.hireez.com/ownyourdata",
     "postal": null,
     "identifiers": [
@@ -27813,6 +28054,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.hitta.se/kontakta-oss/redigera-kontaktuppgifter",
     "postal": "Hittapunktse AB, St. Eriksgatan 119, 113 43 Stockholm, Sweden",
     "identifiers": [
@@ -27923,6 +28165,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://hiyahelp.zendesk.com/hc/en-us/requests/new?ticket_form_id=360000113547",
     "postal": "Hiya, EU/Hungary office, Mozsár utca 16, 5th floor, 1066 Budapest, Ungarn",
     "identifiers": [
@@ -28021,6 +28264,7 @@
     "emailLanguages": [
      "hr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.hrok.hr/osr-korisnici/prituzbe",
     "postal": "Hrok d.o.o., Službenik za zaštitu podataka, Ulica Filipa Vukasovića 1, 10000 Zagreb, Croatia",
     "identifiers": [
@@ -28136,6 +28380,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "HSJ Information Ltd, The White Chapel Building, 1st Floor, 10 Whitechapel High Street, London, E1 8QS, United Kingdom",
     "identifiers": [
@@ -28284,6 +28529,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://hunter.io/claim",
     "postal": "Hunter Web Services, Inc., 2810 N Church St #50754, Wilmington, Delaware, United States",
     "identifiers": [
@@ -28401,6 +28647,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.iberinform.es/gdpr-data-request-form",
     "postal": null,
     "identifiers": [
@@ -28533,6 +28780,7 @@
     "emailLanguages": [
      "pt"
     ],
+    "replyDomains": [],
     "formUrl": "https://iberinform.pt/gdpr-data-request-form",
     "postal": "Iberinform Internacional S.A., Sucursal em Portugal, Av. Columbano Bordalo Pinheiro 75, 7º andar, Fração 7.04, Edifício Pórtico, 1070-061 Lisboa, Portugal",
     "identifiers": [
@@ -28646,6 +28894,7 @@
      "bg",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "ICAP CRIF EAD, 51B Bulgaria Blvd., fl. 5, office 14, 1404 Sofia, Bulgaria",
     "identifiers": [],
@@ -28747,6 +28996,7 @@
      "el",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "ICAP CRIF S.A., Data Protection Officer, Eleftheriou Venizelou Ave. 2, 17676 Kallithea, Athens, Greece",
     "identifiers": [
@@ -28870,6 +29120,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.icypeas.com/opt-out",
     "postal": "Icypeas, 31 rue Victor Massé, 75009 Paris, France",
     "identifiers": [
@@ -29013,6 +29264,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://id5-sync.com/privacy",
     "postal": "ID5 Technology Ltd, 8 Devonshire Square, 6th Floor, London EC2M 4YJ, United Kingdom",
     "identifiers": [
@@ -29140,6 +29392,7 @@
      "de",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacy.implisense.pro",
     "postal": "Implisense GmbH, Spiekermannstraße 31a, 13189 Berlin, Germany",
     "identifiers": [
@@ -29287,6 +29540,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.indexexchange.com/privacy/user-privacy-rights-form/",
     "postal": "Index Exchange, Attn: Privacy, Schadowstraße 56, 40212 Düsseldorf, Germany",
     "identifiers": [
@@ -29393,6 +29647,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Primecore s.r.o., Jankovcova 1037/49, 170 00 Praha 7, Czech Republic",
     "identifiers": [
@@ -29525,6 +29780,7 @@
      "nl",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://dpo.infobel.com/",
     "postal": "DPO, INFOBEL S.A., Chaussée de Saint-Job 506, 1180 Brussels (Uccle), Belgium",
     "identifiers": [],
@@ -29620,6 +29876,7 @@
      "en",
      "el"
     ],
+    "replyDomains": [],
     "formUrl": "https://infocreditgroup.com/company/access-your-data",
     "postal": "Infocredit Group Ltd, 5a Philippou Chatzigeorgiou Str., Nicosia, Cyprus",
     "identifiers": [],
@@ -29715,6 +29972,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "INFOEMPRESA EUROPA S.L., a la atención del Delegado de Protección de Datos, Paseo de la Castellana 95, 28046 Madrid",
     "identifiers": [
@@ -29832,6 +30090,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Infolegale, Délégué à la Protection des Données, 20 bd Eugène Deruelle, CS 83755, 69432 Lyon Cedex 03, France",
     "identifiers": [
@@ -29942,6 +30201,7 @@
      "en",
      "ru"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.inforegister.ee/profiili_piiramine/",
     "postal": "KREEDIX OÜ, Tähe tn 129b, 50113 Tartu",
     "identifiers": [
@@ -30112,6 +30372,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "INFORMA D&B, S.A.U., Avenida de Europa 19, 28108 Alcobendas (Madrid)",
     "identifiers": [
@@ -30245,6 +30506,7 @@
     "emailLanguages": [
      "pt"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -30325,6 +30587,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "infoscore Consumer Data GmbH, Abteilung Datenschutz, Rheinstraße 99, 76532 Baden-Baden, Germany",
     "identifiers": [
@@ -30443,6 +30706,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.instantly.ai/privacy/opt-out",
     "postal": "Foo Monk, LLC dba Instantly.ai, 30 N. Gould St., Ste. R, Sheridan, Wyoming 82801, USA",
     "identifiers": [
@@ -30603,6 +30867,7 @@
      "de",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.intrum.ch/de/konsumenten/uber-intrum/datenschutz/kontaktformular-auskunftsbegehren/",
     "postal": "Intrum AG, Eschenstrasse 12, 8603 Schwerzenbach, Schweiz",
     "identifiers": [
@@ -30691,6 +30956,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacyportal.onetrust.com/webform/07e8dc4d-6686-403e-9b11-39fe7347d2f4/2f999bd2-c826-498c-a504-894eaf543b6f",
     "postal": null,
     "identifiers": [
@@ -30827,6 +31093,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Ividence, DPO, 3 Rue Henri Rol-Tanguy, 93100 Montreuil, France",
     "identifiers": [
@@ -30934,6 +31201,7 @@
      "nl",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://jaarrekening.be/nl/data-removal",
     "postal": null,
     "identifiers": [
@@ -31018,6 +31286,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://juicebox.ai/privacy-center",
     "postal": "Juicebox App, Inc., 77 Federal St, Fl 2, San Francisco, CA 94107, USA",
     "identifiers": [
@@ -31148,6 +31417,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://kaspr.privacy.saymine.io/kaspr",
     "postal": "KASPR SAS, 8 rue Dunois, 75013 Paris, France",
     "identifiers": [
@@ -31254,6 +31524,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Kel Foncier, 13-15 avenue des Gobelins, 75005 Paris, France",
     "identifiers": [
@@ -31386,6 +31657,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://kendoemailapp.com/gdpr",
     "postal": "Kendo.com Ltd., Toval 30, Suite 19, Ramat Gan, Israel",
     "identifiers": [
@@ -31556,6 +31828,7 @@
     "emailLanguages": [
      "lv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [],
@@ -31636,6 +31909,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Kolsquare, data protection department, 124 rue Réaumur, 75002 Paris, France",
     "identifiers": [
@@ -31764,6 +32038,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Kompass, service DPO, 6-10 rue Troyon, 92310 Sèvres, France",
     "identifiers": [
@@ -31871,6 +32146,7 @@
     "emailLanguages": [
      "da"
     ],
+    "replyDomains": [],
     "formUrl": "https://opdater.krak.dk/person",
     "postal": "Eniro Sverige AB, Box 4085, 169 04 Solna, Sverige",
     "identifiers": [
@@ -31988,6 +32264,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": "https://konsument.krd.pl/dokumenty/wniosek-o-usuniecie-lub-aktualizacje-informacji-gospodarczej-26-05-2020v2",
     "postal": "Krajowy Rejestr Długów Biuro Informacji Gospodarczej S.A., ul. Danuty Siedzikówny 12, 51-214 Wrocław, Poland",
     "identifiers": [
@@ -32082,6 +32359,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "KSV1870 Information GmbH, Wagenseilgasse 7, 1120 Wien, Österreich",
     "identifiers": [],
@@ -32177,6 +32455,7 @@
      "lb",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Luxembourg Business Registers, 31, Avenue de la Gare, L-1611 Luxembourg",
     "identifiers": [
@@ -32270,6 +32549,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.118000.fr/contact.html",
     "postal": "Pratique Media & Services, 16 rue Auber, 75009 Paris, France",
     "identifiers": [
@@ -32389,6 +32669,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "118 218 Le Numéro, Délégué à la Protection des Données, 25 rue du Maréchal Foch, 78000 Versailles, France",
     "identifiers": [
@@ -32492,6 +32773,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Data Compliance, Lead Forensics, Building 3000, Lakeside, North Harbour, Portsmouth, PO6 3EN, United Kingdom",
     "identifiers": [
@@ -32613,6 +32895,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.lead411.com/your-privacy-choices",
     "postal": "Lead411 Corporation, 1300 Walnut Street, Suite 20, Boulder, CO 80302, USA",
     "identifiers": [
@@ -32742,6 +33025,7 @@
      "nl",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Leadinfo B.V., Rivium Quadrant 141, 2909 LC Capelle aan den IJssel, Netherlands",
     "identifiers": [
@@ -32853,6 +33137,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://leadiq.com/request-removal",
     "postal": "LeadIQ, Inc., 548 Market Street, PMB 20317, San Francisco, CA 94104, USA",
     "identifiers": [],
@@ -32956,6 +33241,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://leadmagic.io/legal/privacy-request",
     "postal": "Lead Magic Corporation, 160 Gould Street, Suite 320, Needham, MA 02494, United States",
     "identifiers": [
@@ -33084,6 +33370,7 @@
      "de",
      "es"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.lemlist.com/api/unsubscriptions/v1/self-service",
     "postal": "lempire SAS, 128 rue La Boétie, 75008 Paris, France",
     "identifiers": [
@@ -33195,6 +33482,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Data Protection Officer, LexisNexis Risk Solutions, Global Reach, Dunleavy Drive, Cardiff, CF11 0SN, United Kingdom",
     "identifiers": [
@@ -33308,6 +33596,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://liveramp.fr/vos-donnees-personnelles-vos-droits/",
     "postal": "LiveRamp France (attn: DPO), 25 rue Anatole France, 92300 Levallois Perret, France",
     "identifiers": [
@@ -33463,6 +33752,7 @@
      "it",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.localsearch.ch/en/delete-private-listing/",
     "postal": "Swisscom Directories AG, Förrlibuckstrasse 62, 8005 Zürich, Switzerland",
     "identifiers": [
@@ -33593,6 +33883,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://legal.epsilon.com/dsr/",
     "postal": null,
     "identifiers": [
@@ -33722,6 +34013,7 @@
      "es",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "LoudingAds S.L., Carrer del Roselló 59, 5-4, 08029 Barcelona, Spain",
     "identifiers": [
@@ -33848,6 +34140,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.lseg.com/en/risk-intelligence/screening-solutions/world-check-kyc-screening/about/am-i-listed-on-world-check",
     "postal": "Refinitiv Limited, Attention: Data Protection Officer, 10 Paternoster Square, London EC4M 7LS, United Kingdom",
     "identifiers": [
@@ -34005,6 +34298,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.lusha.com/privacy-center/request-removal/",
     "postal": null,
     "identifiers": [],
@@ -34128,6 +34422,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [],
@@ -34226,6 +34521,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.magnite.com/legal/user-choice-portal/",
     "postal": "Lionheart Squared (Europe) Ltd, FAO Magnite, 2 Pembroke House, Upper Pembroke Street 28-32, Dublin, DO2 EK84, Ireland",
     "identifiers": [
@@ -34356,6 +34652,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Malta Credit Bureau Limited, Mdina Bastions, Block D, Office 1, Triq Michael Bonniċi, Ħaż-Żebbuġ ZBG 1870, Malta",
     "identifiers": [
@@ -34427,6 +34724,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.maltayp.com/contact-us",
     "postal": "Global Business Directory LLC, 5830 E 2nd St, Ste 7000 #17602, Casper, Wyoming 82609, US",
     "identifiers": [
@@ -34521,6 +34819,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Marketscan Data Solutions Ltd, Enterprise Centre, Terminus Road, Chichester, PO19 8FY, United Kingdom",
     "identifiers": [
@@ -34654,6 +34953,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://me.app/opt-out/",
     "postal": "N.F.O SOFTWARE DEVELOPMENT LTD, Data Protection Officer, 4 Arba Imaot St., Ashdod 7773504, Israel",
     "identifiers": [
@@ -34789,6 +35089,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.mediainformationsystems.de/#kontakt",
     "postal": "Media Information Systems Deutschland GmbH, Fritz-Kneidl-Str. 5a, 82031 Grünwald, Germany",
     "identifiers": [
@@ -34943,6 +35244,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://donneespersonnelles.mdpe.fr/",
     "postal": "MEDIAPOSTE, DPO, 111 Boulevard Brune, Case postale D432, 75618 Paris Cedex 14, France",
     "identifiers": [
@@ -35085,6 +35387,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://journalists.meltwater.com/#profile-form",
     "postal": "Meltwater Deutschland GmbH, Brückenstraße 6, 10179 Berlin, Germany",
     "identifiers": [
@@ -35275,6 +35578,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.merinfo.se/ta-bort-mina-uppgifter",
     "postal": null,
     "identifiers": [
@@ -35413,6 +35717,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Imper CZ s.r.o., Nádražní 762/32, 150 00 Praha 5, Czech Republic",
     "identifiers": [
@@ -35518,6 +35823,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -35615,6 +35921,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "MGBI sp. z o.o., ul. Marszałkowska 58/15, 00-545 Warszawa, Poland",
     "identifiers": [
@@ -35750,6 +36057,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Mobsuccess, DPO, 25 rue du 4 Septembre, 75002 Paris, France",
     "identifiers": [
@@ -35882,6 +36190,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": "https://mrkoll.se/om/kundservice/",
     "postal": null,
     "identifiers": [],
@@ -35980,6 +36289,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -36085,6 +36395,7 @@
     "emailLanguages": [
      "hu"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "BCE Nemzeti Cégtár Nonprofit Zrt., Fővám tér 8, 1093 Budapest, Hungary",
     "identifiers": [
@@ -36221,6 +36532,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -36318,6 +36630,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Nexiga GmbH, Mozartstraße 4-10, 53115 Bonn",
     "identifiers": [
@@ -36418,6 +36731,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://nexxen.com/privacy-data-subject-rights-request/",
     "postal": null,
     "identifiers": [
@@ -36548,6 +36862,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.nomination.fr/etes-vous-dans-nomination/",
     "postal": "Nomination, 111 rue du Château des Rentiers, 75013 Paris, France",
     "identifiers": [
@@ -36683,6 +36998,7 @@
      "de",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "North Data GmbH, Hermannstraße 22, 20095 Hamburg",
     "identifiers": [
@@ -36799,6 +37115,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "CNCB Czech Non-Banking Credit Bureau, z.s.p.o., Štětkova 1638/18, 140 00 Praha 4, Czech Republic",
     "identifiers": [
@@ -36960,6 +37277,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Klientske centrum NBCB, Mlynské nivy 14 (Twin City blok C), 821 09 Bratislava, Slovakia",
     "identifiers": [
@@ -37094,6 +37412,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://nuwber.com/removal/link",
     "postal": "Nuwber Inc, 700 North Fairfax Street, Suite 614, Alexandria, VA 22314, USA",
     "identifiers": [
@@ -37215,6 +37534,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.nymeria.io/do-not-sell",
     "postal": null,
     "identifiers": [
@@ -37339,6 +37659,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.ogury.com/user-choice-portal/",
     "postal": "Ogury Limited, 3rd Floor, Classic House, 174-180 Old Street, London EC1V 9BP, United Kingdom",
     "identifiers": [
@@ -37470,6 +37791,7 @@
      "ru",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "UAB Okredo, V. Gerulaičio g. 10, Vilnius, Lithuania",
     "identifiers": [
@@ -37579,6 +37901,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://onaudience.com/do-not-sell-data/",
     "postal": "OnAudience Ltd, 1st Floor, Ealing Cross, 85 Uxbridge Road, Ealing, London W5 5TH, United Kingdom",
     "identifiers": [
@@ -37777,6 +38100,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Die Regit GmbH, Alfons-Auer-Straße 8F, 93053 Regensburg, Deutschland",
     "identifiers": [
@@ -37877,6 +38201,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://opencorporates.atlassian.net/servicedesk/customer/portal/4/group/17",
     "postal": "OpenCorporates Ltd, Aston House, Cornwall Avenue, London, N3 1LF, United Kingdom",
     "identifiers": [
@@ -37977,6 +38302,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.requesteasy.com/611c-1551",
     "postal": "OpenX Poland Sp. z o.o., Aleja 29 Listopada 20, 31-401 Krakow, Poland",
     "identifiers": [
@@ -38100,6 +38426,7 @@
     "emailLanguages": [
      "hu"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "OPTEN Informatikai Kft., Népfürdő utca 22, Duna Tower B, 11. emelet, 1138 Budapest, Hungary",
     "identifiers": [
@@ -38229,6 +38556,7 @@
     "emailLanguages": [
      "el"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Εξυπηρέτηση Πελατών Telekom, Λ. Κηφισίας 99, 15124 Μαρούσι, Greece",
     "identifiers": [
@@ -38328,6 +38656,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Outra Limited, One Sovereign Quay, Leeds, LS1 4AG, United Kingdom",
     "identifiers": [
@@ -38458,6 +38787,7 @@
     "emailLanguages": [
      "pt"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Páginas Amarelas S.A., Rua de Santarém, 113, 2º Piso, 4400-292 Vila Nova de Gaia, Portugal",
     "identifiers": [],
@@ -38537,6 +38867,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacy.italiaonline.it/dpo/form-contatto-dpo",
     "postal": "Italiaonline S.p.A., via del Bosco Rinnovato 8, 20057 Milanofiori Nord, Assago (MI), Italy",
     "identifiers": [
@@ -38629,6 +38960,7 @@
     "emailLanguages": [
      "ro"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "FCR Media On Line S.R.L., DPO, Splaiul Independentei 319, Sema Parc, Pavillion OB152, Scara A, Etaj 2, 060044 Bucuresti, Romania",
     "identifiers": [
@@ -38755,6 +39087,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "panadress marketing intelligence GmbH, Nymphenburger Str. 14, 80335 München",
     "identifiers": [
@@ -38873,6 +39206,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "WeNet sp. z o.o., ul. Postępu 14, 02-676 Warszawa, Poland",
     "identifiers": [
@@ -38984,6 +39318,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.wearepaperjam.lu/contact",
     "postal": "Paperjam SA, 10 rue des Gaulois, L-1618 Luxembourg",
     "identifiers": [
@@ -39127,6 +39462,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.pappers.fr/reclamation",
     "postal": "Pappers SAS, 99 avenue Achille Peretti, 92200 Neuilly-sur-Seine, France",
     "identifiers": [],
@@ -39231,6 +39567,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacy.peopledatalabs.com/?modal=select-subject",
     "postal": null,
     "identifiers": [
@@ -39359,6 +39696,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.peopletraceuk.com/RequestRecordRemoval.asp",
     "postal": "People Trace UK Ltd, Office 1b Swann Business Centre, 4 Higher Swan Lane, Bolton, Lancashire, BL3 3AQ, United Kingdom",
     "identifiers": [
@@ -39472,6 +39810,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://suppression.peopleconnect.us/",
     "postal": "PeopleConnect, 2261 Market Street, STE 46169, San Francisco, CA 94114, United States",
     "identifiers": [
@@ -39617,6 +39956,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.peoplefinders.com/opt-out",
     "postal": "Peoplefinders LLC, 548 Market St., Suite 29296, San Francisco, CA 94104, USA",
     "identifiers": [
@@ -39726,6 +40066,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.personensuche.de/hilfe/support",
     "postal": "Kraut Assets Ltd, 11-13 Georgiou Karaiskaki, 7560 Pervolia, Larnaka, Zypern",
     "identifiers": [
@@ -39831,6 +40172,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -39971,6 +40313,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://pimeyes.com/en/opt-out-request-form",
     "postal": "EMEA Robotics LTD, Suite No.1906, City Tower 2, Sheikh Zayed Road, 94895 Dubai, Vereinigte Arabische Emirate",
     "identifiers": [
@@ -40075,6 +40418,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://pipl.com/personal-information-removal-request",
     "postal": null,
     "identifiers": [
@@ -40182,6 +40526,7 @@
     "emailLanguages": [
      "sl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Slovenska knjiga, d. o. o., Stegne 3, 1000 Ljubljana, Slovenia",
     "identifiers": [
@@ -40287,6 +40632,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "WeNet Group S.A., ul. Postępu 14, 02-676 Warszawa, Poland",
     "identifiers": [
@@ -40388,6 +40734,7 @@
      "pl",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.pol.ie/en/contact",
     "postal": null,
     "identifiers": [
@@ -40494,6 +40841,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://datenschutzanfrage.post.at",
     "postal": "Österreichische Post AG, Rochusplatz 1, 1030 Wien, Österreich",
     "identifiers": [
@@ -40618,6 +40966,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Deutsche Post Direkt GmbH, Junkersring 57, 53844 Troisdorf",
     "identifiers": [
@@ -40741,6 +41090,7 @@
     "emailLanguages": [
      "no"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Posten og Bring kundeservice, Postboks 1883, 4686 Kristiansand, Norway",
     "identifiers": [
@@ -40849,6 +41199,7 @@
      "sv",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.posti.fi/en/customer-service/terms-and-statements/data-protection/data-request-form",
     "postal": null,
     "identifiers": [
@@ -40955,6 +41306,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.preqin.com/policies/data-rights",
     "postal": "12 Throgmorton Avenue, London, EC2N 2DL, United Kingdom",
     "identifiers": [
@@ -41109,6 +41461,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.preventel.nl/inzageverzoeken-bezwaren",
     "postal": null,
     "identifiers": [
@@ -41213,6 +41566,7 @@
      "da",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Proff ApS, c/o Azets Insight A/S, Lyskær 3C, 2730 Herlev, Denmark",
     "identifiers": [
@@ -41306,6 +41660,7 @@
      "no",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Proff AS, Fredrik Selmers vei 6, 0663 Oslo, Norway",
     "identifiers": [
@@ -41404,6 +41759,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://dp-it.at/auskunft/",
     "postal": "DPIT GmbH, Mariahilfer Straße 117 Top 19, 1060 Wien, Österreich",
     "identifiers": [
@@ -41532,6 +41888,7 @@
     "emailLanguages": [
      "fi"
     ],
+    "replyDomains": [],
     "formUrl": "https://gdpr.profinder.fi",
     "postal": "Leadventure Oy, Ruoholahdenkatu 21 A, 00180 Helsinki, Finland",
     "identifiers": [
@@ -41641,6 +41998,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://prospeo.io/optout",
     "postal": "Defastra Tech Inc., 1102-20 Eglinton Ave W, Toronto, ON M4R 1K8, Canada",
     "identifiers": [
@@ -41768,6 +42126,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "QDQ Media SAU, Paseo de la Castellana 259C, planta 16 sur, 28046 Madrid, Spain",
     "identifiers": [
@@ -41865,6 +42224,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://quadress.de/daten-sperren.html",
     "postal": "QUADRESS GmbH, Sophie-Opel-Str. 17, 44803 Bochum",
     "identifiers": [
@@ -42002,6 +42362,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.quantcast.com/privacy/data-subject-rights/",
     "postal": null,
     "identifiers": [
@@ -42101,6 +42462,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://gdpr.euverify.com/verify/cd54c8c6-16fd-45b5-a28f-5c3b7259ff77",
     "postal": "Euverify Limited (EU representative of Quicklead), Unit 3D North Point House, North Point Business Park, New Mallow Road, Cork T23 AT2P, Ireland",
     "identifiers": [
@@ -42238,6 +42600,7 @@
     "emailLanguages": [
      "pt"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [],
@@ -42321,6 +42684,7 @@
      "de",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://radaris.de/control-privacy",
     "postal": null,
     "identifiers": [
@@ -42418,6 +42782,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [],
@@ -42503,6 +42868,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.ratsit.se/redigera/dolj",
     "postal": "Ratsit AB, Att: Kundservice, Box 42, 431 21 Mölndal, Sweden",
     "identifiers": [
@@ -42652,6 +43018,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "RB Information Services, Wiener Str. 79, 60599 Frankfurt",
     "identifiers": [
@@ -42777,6 +43144,7 @@
      "en",
      "fi"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Readpeak, Tammasaarenlaituri 3, 00180 Helsinki, Finland",
     "identifiers": [
@@ -42880,6 +43248,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Data Protection Officer, Red Flag Alert Technology Group Limited, 49 Peter Street, Manchester, M2 3NG, United Kingdom",
     "identifiers": [
@@ -42989,6 +43358,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://selbstauskunft.regis24.com/",
     "postal": "Regis24 GmbH, Abteilung Datenschutz, Alte Rhinstr. 16, 12681 Berlin",
     "identifiers": [
@@ -43102,6 +43472,7 @@
     "emailLanguages": [
      "bg"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Агенция по вписванията, ул. „Елисавета Багряна“ № 20, район „Слатина“, 1111 София, България",
     "identifiers": [
@@ -43188,6 +43559,7 @@
     "emailLanguages": [
      "pl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Fundacja Moje Państwo, ul. Nowogrodzka 25/37, 00-511 Warszawa, Poland",
     "identifiers": [],
@@ -43266,6 +43638,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -43383,6 +43756,7 @@
      "lt",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://rekvizitai.vz.lt/kontaktai/",
     "postal": null,
     "identifiers": [
@@ -43466,6 +43840,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -43594,6 +43969,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Media Asset S.p.A., Via Dottesio 8, 22100 Como, Italy",
     "identifiers": [
@@ -43690,6 +44066,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://rocketreach.co/remove-profile",
     "postal": "RocketReach, 144 N 7th St, PO #421, Brooklyn, NY 11211, US",
     "identifiers": [
@@ -43821,6 +44198,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "ROIANDCO Consulting, S.L., Calle Bruc 21, 3º 3ª, 08010 Barcelona, Spain",
     "identifiers": [
@@ -43939,6 +44317,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://optout.rtbhouse.com/",
     "postal": "Data Protection Officer, RTB House S.A., ul. Złota 61/101, 00-819 Warszawa, Poland",
     "identifiers": [
@@ -44092,6 +44471,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.mydatachoices.co.uk/Suppress",
     "postal": "Data Protection Officer, Sagacity Solutions Limited, 5th Floor, 24 Monument Street, London, EC3R 8AJ, United Kingdom",
     "identifiers": [
@@ -44229,6 +44609,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "IKIGAI INFOTECH LLP, 502, 503 Dwarkesh Business Hub, Opp. Visamo Society, Visat Gandhinagar Highway, Motera, Chandkheda, Ahmedabad, Gujarat 382424, India",
     "identifiers": [
@@ -44379,6 +44760,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://salesintel.io/opt-out/",
     "postal": "SalesIntel, Inc., 8614 Westwood Center Dr, Suite 460, Vienna, VA 22182, USA",
     "identifiers": [
@@ -44518,6 +44900,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://salesql.com/privacy-center/remove",
     "postal": "SALESQL LTD, 71-75 Shelton Street, London, WC2H 9JQ, United Kingdom",
     "identifiers": [
@@ -44664,6 +45047,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.saz.com/de/datenschutzanfrage",
     "postal": "SAZ Services AG, Davidstrasse 38, 9000 St. Gallen, Schweiz",
     "identifiers": [
@@ -44791,6 +45175,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Capaneo GmbH, Meisenweg 37, 70771 Leinfelden-Echterdingen",
     "identifiers": [
@@ -44950,6 +45335,7 @@
      "de",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.schufa.de/rueckfrageformular",
     "postal": "SCHUFA Holding AG, Privatkunden ServiceCenter, Postfach 10 34 41, 50474 Köln, Deutschland",
     "identifiers": [
@@ -45045,6 +45431,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://preferences.seamless.ai/",
     "postal": "Seamless, Attention Privacy Officer, 7652 Sawmill Road, Suite 341, Dublin, Ohio 43016, United States",
     "identifiers": [],
@@ -45175,6 +45562,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://seekout.com/privacy/choices",
     "postal": "SeekOut, Attn: Legal Department, 1100 112th Ave NE, Suite 150, Bellevue, WA 98004, USA",
     "identifiers": [
@@ -45320,6 +45708,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.selectabase.co.uk/data-optout/",
     "postal": "Selectabase Limited, The Archive Centre, Honeywood Road, Dover, Kent, CT16 3EH, United Kingdom",
     "identifiers": [
@@ -45449,6 +45838,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.semasio.com/legal/privacy-choices",
     "postal": null,
     "identifiers": [
@@ -45545,6 +45935,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": "https://o-seznam.cz/pravni-informace/ochrana-udaju/kontakt/",
     "postal": "Seznam.cz, a.s., Radlická 3294/10, 150 00 Praha 5, Czech Republic",
     "identifiers": [
@@ -45667,6 +46058,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.signalhire.com/opt-out",
     "postal": "SignalHire Sp. z o. o., Attn. Data Protection Officer, Złota Street No. 75A, Loc. 7, 00-819 Warszawa, Poland",
     "identifiers": [
@@ -45839,6 +46231,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Singlespot SAS, 4 rue Jules Lefebvre, 75009 Paris, France",
     "identifiers": [
@@ -45963,6 +46356,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.sirdata.io/en/exercice-des-droits/",
     "postal": "DPO, Sirdata, 20 rue Saint-Fiacre, 75002 Paris, France",
     "identifiers": [
@@ -46091,6 +46485,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://verve.com/data-subject-request-form/",
     "postal": "Smaato, Inc., 233 Spring Street, 2nd Fl, New York, NY 10013, USA",
     "identifiers": [
@@ -46225,6 +46620,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://app.snov.io/clear-email/",
     "postal": "Snovio Inc., 251 Little Falls Drive, Wilmington, DE 19808, USA",
     "identifiers": [
@@ -46360,6 +46756,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.societe.com/ia?contact",
     "postal": "SOCIETE SAS, 10 rue de Penthièvre, 75008 Paris, France",
     "identifiers": [
@@ -46465,6 +46862,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://share.hsforms.com/14hYSqekRQqe-1i2O8ghf6Abmpir",
     "postal": null,
     "identifiers": [],
@@ -46536,6 +46934,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.pagesjaunes.fr/plusdeservices/nouscontacter/mescoordonnees",
     "postal": "Solocal Group, DPO, 204 rond-point du Pont de Sèvres, 92649 Boulogne-Billancourt Cedex, France",
     "identifiers": [
@@ -46655,6 +47054,7 @@
      "cs",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "SOLUS, Antala Staška 510/38, 140 00 Praha 4, Czech Republic",
     "identifiers": [
@@ -46775,6 +47175,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.spokeo.com/optout",
     "postal": "Spokeo, Inc., 556 S. Fair Oaks Ave., Suite #101-179, Pasadena, CA 91105, USA",
     "identifiers": [
@@ -46917,6 +47318,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Klientske centrum SBCB, Mlynské nivy 14 (Twin City blok C), 821 09 Bratislava, Slovakia",
     "identifiers": [
@@ -47051,6 +47453,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://stichtingcis.nl/Default.aspx?tabid=274",
     "postal": "CIS, Postbus 91627, 2509 EE Den Haag, Netherlands",
     "identifiers": [
@@ -47161,6 +47564,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "StubbsGazette, Data Compliance Officer, The Priory, Stillorgan Road, Blackrock, Dublin, Ireland",
     "identifiers": [
@@ -47260,6 +47664,7 @@
      "fi",
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Suomen Numeropalvelu Oy, PL 6, 00521 Helsinki, Finland",
     "identifiers": [
@@ -47371,6 +47776,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.surfe.com/opt-out",
     "postal": "Growster SAS (Surfe), 17 allée des Gassets, 77700 Serris, France",
     "identifiers": [
@@ -47521,6 +47927,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.swordfish.ai/Optout",
     "postal": null,
     "identifiers": [
@@ -47694,6 +48101,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Syna Dataskyddsombud, Box 244, 201 22 Malmö, Sweden",
     "identifiers": [
@@ -47790,6 +48198,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://sync.me/unsubscribe/",
     "postal": null,
     "identifiers": [
@@ -47899,6 +48308,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://accessrequest.taboola.com/access",
     "postal": "Lionheart Squared (Europe) Ltd., 2 Pembroke House, Upper Pembroke Street 28-32, Dublin, D02 EK84, Ireland",
     "identifiers": [
@@ -48034,6 +48444,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://subscription-fr.tagadamedia.com/",
     "postal": "DPO Tagadamedia, 55 rue Legendre, 75017 Paris, France",
     "identifiers": [
@@ -48166,6 +48577,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Talentwunder GmbH, Reinhardtstraße 58, 10117 Berlin, Deutschland",
     "identifiers": [
@@ -48273,6 +48685,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://crportal.tapad.com/",
     "postal": null,
     "identifiers": [
@@ -48397,6 +48810,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.teads.com/teads-user-rights-form/",
     "postal": "Teads UK Limited, 70 New Oxford Street, 3rd Floor, London WC1A 1EU, United Kingdom",
     "identifiers": [
@@ -48551,6 +48965,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://techtarget.zendesk.com/hc/en-us/requests/new?ticket_form_id=360004608853",
     "postal": "TechTarget, Inc., Attn: Data Protection Officer, 275 Grove Street, Newton, MA 02466, USA",
     "identifiers": [
@@ -48695,6 +49110,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.telefonabc.at/adressen-telefon-aendern.html",
     "postal": "FirmenABC Marketing GmbH, Strass 1, 5301 Eugendorf, Österreich",
     "identifiers": [
@@ -48793,6 +49209,7 @@
     "emailLanguages": [
      "ro"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "TERMENE JUST S.R.L., Str. Nicolae Titulescu nr. 32, Ploiești, Județul Prahova, Romania",
     "identifiers": [],
@@ -48875,6 +49292,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://submit-irm.trustarc.com/services/validation/short/d9f1fb99/?brandId=9cbf55ca-6676-48dc-8e9f-ff1f056f80a5",
     "postal": "The Trade Desk, Global Privacy Office, Attention: Global Data Protection Officer (DPO), 42 N. Chestnut St., Ventura, CA 93001, USA",
     "identifiers": [
@@ -48982,6 +49400,7 @@
      "el",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.tiresias.gr/media/w1elhsh5/e-ek-02-1-aitisi-fysikou-prosopou-15.pdf",
     "postal": "Τραπεζικά Συστήματα Πληροφοριών ΑΕ (TIRESIAS), Αλαμάνας 1, 151 25 Μαρούσι, Greece",
     "identifiers": [
@@ -49135,6 +49554,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://transunion.com/consumerprivacy",
     "postal": null,
     "identifiers": [],
@@ -49220,6 +49640,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "TransUnion Information Group Limited, One Park Lane, Leeds, West Yorkshire LS3 1EP, United Kingdom",
     "identifiers": [
@@ -49329,6 +49750,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Roularta Media Group, Meiboomlaan 33, 8800 Roeselare, Belgium",
     "identifiers": [],
@@ -49452,6 +49874,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://triplelift.com/user-rights-policy-and-opt-out/",
     "postal": "TripleLift (IRE) Limited, Attn: Data Protection Officer, 22 Northumberland Road, Ballsbridge, Dublin 4, D04ED73, Ireland",
     "identifiers": [
@@ -49597,6 +50020,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "TROMBIMEDIA, 5 rue d'Amboise, 75002 Paris, France",
     "identifiers": [
@@ -49729,6 +50153,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.truecaller.com/unlisting",
     "postal": null,
     "identifiers": [
@@ -49808,6 +50233,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.truepeoplesearch.com/removal",
     "postal": null,
     "identifiers": [
@@ -49926,6 +50352,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Trulioo (Ireland) Limited, FAO Privacy Office, Scotch House, 3rd Floor, 6-7 Burgh Quay, Dublin D02 VK44, Ireland",
     "identifiers": [],
@@ -50049,6 +50476,7 @@
     "emailLanguages": [
      "sl"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "TSmedia, d.o.o., Cigaletova ulica 15, SI-1000 Ljubljana, Slovenia",
     "identifiers": [
@@ -50165,6 +50593,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.twentyci.co.uk/opt-out/",
     "postal": "TwentyCi, 8 Whittle Court, Knowlhill, Milton Keynes, MK5 8FT, United Kingdom",
     "identifiers": [
@@ -50309,6 +50738,7 @@
      "sv",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "UC AB, Box 353, 101 27 Stockholm, Sweden",
     "identifiers": [
@@ -50410,6 +50840,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.ukphonebook.com/remove-me",
     "postal": "Data Protection Officer, Simunix Ltd, Middleham House 2-3, St. Marys Court, York, YO24 1AH, United Kingdom",
     "identifiers": [
@@ -50537,6 +50968,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.unacast.com/opt-out",
     "postal": "Gravy Analytics, Inc. dba Unacast, 44679 Endicott Drive, Suite 300, Ashburn, VA 20147, USA",
     "identifiers": [
@@ -50670,6 +51102,7 @@
     "emailLanguages": [
      "it"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Unleadmited S.r.l., Via G. Marconi 26, Pedara (CT), Italy",
     "identifiers": [
@@ -50785,6 +51218,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.uplead.com/opt-out/",
     "postal": "UpLead, LLC, 440 N Barranca Ave #1022, Covina, CA 91723, United States",
     "identifiers": [
@@ -50944,6 +51378,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://consenthub.utiq.com/",
     "postal": "Utiq SA/NV, Rue aux Laines 70, 1000 Brussels, Belgium",
     "identifiers": [],
@@ -51066,6 +51501,7 @@
      "fi",
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Vainu.io Software Oy, Siltasaarenkatu 8-10, 00530 Helsinki, Finland",
     "identifiers": [
@@ -51208,6 +51644,7 @@
     "emailLanguages": [
      "fi"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Valopilkku Oy, PL 493, 20521 Turku, Finland",
     "identifiers": [
@@ -51314,6 +51751,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://vatengi.com/privacy/request",
     "postal": "Vatengi Systems LLC, 980 N Michigan Ave Ste 1090 PMB 705344, Chicago, Illinois 60611-4521, United States",
     "identifiers": [
@@ -51467,6 +51905,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacyportal.onetrust.com/webform/3d676ed2-16b1-4c48-97f8-a911923a3adf/a0df0a98-d990-40ff-9bdb-35b5f9e06620",
     "postal": "Veeva Systems GmbH, Taunusanlage 16/3 og, 60325 Frankfurt am Main, Germany",
     "identifiers": [
@@ -51619,6 +52058,7 @@
     "emailLanguages": [
      "sv"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Verifiera AB, Box 24247, 104 51 Stockholm, Sweden",
     "identifiers": [
@@ -51710,6 +52150,7 @@
      "en",
      "de"
     ],
+    "replyDomains": [],
     "formUrl": "https://virtualminds.com/opt-in-opt-out/",
     "postal": "Virtual Minds GmbH, Ellen-Gottlieb-Straße 16, 79106 Freiburg im Breisgau, Deutschland",
     "identifiers": [
@@ -51802,6 +52243,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "VoilaNorbert, LLC, 1920 E. Riverside Drive, Suite A120-116, Austin, TX 78741, USA",
     "identifiers": [
@@ -51926,6 +52368,7 @@
      "el",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Newsphone Hellas S.A., Attn: Privacy Department, 280 Thiseos Ave., Kallithea, Attica, Greece",
     "identifiers": [
@@ -52035,6 +52478,7 @@
      "fr",
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -52139,6 +52583,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://webrivage.com/protection-des-donnees/",
     "postal": "DPO Consulting Sud-Est, 2 rue David Girin, 69002 Lyon, France",
     "identifiers": [
@@ -52276,6 +52721,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.whitepages.com/suppression-requests",
     "postal": "Whitepages, Inc, 2033 6th Ave, Suite 1100, Seattle, WA 98121, USA",
     "identifiers": [
@@ -52393,6 +52839,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": null,
     "identifiers": [
@@ -52495,6 +52942,7 @@
     "emailLanguages": [
      "de"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "WINDATEN, Inhaber Boris Winkler, Sonnenbergstraße 18, 71723 Großbottwar",
     "identifiers": [
@@ -52612,6 +53060,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://wiza.co/optout-contact-info",
     "postal": null,
     "identifiers": [],
@@ -52719,6 +53168,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "The Data Protection Officer, Yellow Pages (Malta) Ltd, Directories Building, Triq Il-Pitkali, Marsa MRS2293, Malta",
     "identifiers": [],
@@ -52796,6 +53246,7 @@
     "emailLanguages": [
      "nl"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.mijnnummervermelding.nl",
     "postal": "Youvia B.V., John M. Keynesplein 12-46, 1066 EP Amsterdam, Netherlands",
     "identifiers": [
@@ -52896,6 +53347,7 @@
     "emailLanguages": [
      "es"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.gran-sorteo.com/unsubscribe.php",
     "postal": "Z99M Digital Consulting, S.L., Carretera de Coín 45, 29140 Churriana, Málaga, Spain",
     "identifiers": [
@@ -53012,6 +53464,7 @@
     "emailLanguages": [
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://mydata.zecible.fr/",
     "postal": "Note Bleue, Service Protection des Données, BP 90004, 31370 Rieumes, France",
     "identifiers": [
@@ -53142,6 +53595,7 @@
      "fr",
      "it"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.zek.ch/de-ch/kredit-leasingnehmer/eintrage-zu-meiner-person",
     "postal": "ZEK, Postfach, 8048 Zürich, Schweiz",
     "identifiers": [
@@ -53236,6 +53690,7 @@
      "en",
      "fr"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.zeliq.com/compliance/do-not-sell-informations",
     "postal": "Getheroes SAS, 160 rue Jeanne d’Arc, 75013 Paris, France",
     "identifiers": [
@@ -53394,6 +53849,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://privacy.zeotap.com/optout/authentication",
     "postal": "zeotap GmbH, Privacy Team, Stresemannstraße 123, 10963 Berlin, Deutschland",
     "identifiers": [
@@ -53493,6 +53949,7 @@
     "emailLanguages": [
      "cs"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "MEDIATEL CZ, s.r.o., Bohdalecká 1490/25, 101 00 Praha 10, Czech Republic",
     "identifiers": [
@@ -53638,6 +54095,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "WeNet SK, s.r.o., Miletičova 21, 821 03 Bratislava, Slovakia",
     "identifiers": [
@@ -53744,6 +54202,7 @@
     "emailLanguages": [
      "en"
     ],
+    "replyDomains": [],
     "formUrl": "https://www.zoominfo.com/trust-center/your-privacy/",
     "postal": "ZoomInfo Ireland Limited, 70 Sir John Rogerson's Quay, Grand Canal Dock, Dublin 2, D02 R296, Ireland",
     "identifiers": [],
@@ -53883,6 +54342,7 @@
     "emailLanguages": [
      "sk"
     ],
+    "replyDomains": [],
     "formUrl": null,
     "postal": "Zoznam, s.r.o., Svätoplukova II.18892/2 A, 821 08 Bratislava, Slovakia",
     "identifiers": [

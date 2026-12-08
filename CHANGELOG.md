@@ -7,6 +7,25 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Zero-touch broker reply automation:
+  - Automatic Article 12(2) GDPR / UK GDPR / Swiss FADP form-pushback letters when a broker demands a separate web
+    form on first reply, keeping the statutory deadline running without bothering the user.
+  - Automatic requested-detail follow-up letters (`info-reply`) when a verified broker asks for an additional profile
+    detail (such as postal address, phone number or date of birth) that the user already holds on file and was withheld
+    initially under data minimisation.
+  - Automatic same-domain privacy redirect (`redirect`) when an unmonitored mailbox or broker reply points to a
+    replacement privacy address on the broker's own verified domains.
+  - Confirmation-link reply detection (`confirmation-link`) that surfaces portal verification links cleanly as
+    "Needs you" without auto-clicking external URLs or sending irrelevant identity pushbacks.
+  - Optional `removal.replyDomains` field in the broker catalog schema plus safe host prefix stripping (`de.`, `www.`,
+    `privacy.`, etc.) to avoid false unexpected-sender reviews from legitimate group or country domains.
+  - Hard-bounce auto-pause circuit breaker (`TB_BOUNCE_PAUSE_AFTER`, default `3` within 30 days) that automatically
+    pauses brokers with dead addresses in `broker_overrides` without overwriting manual operator overrides.
+  - Self-healing case planning in `planUser`: cases previously held (`request.held`) automatically start a new round
+    once required identifiers or broker settings are valid again.
+  - One-click supervisory authority complaint draft generation (`GET /api/dashboard/cases/:id/complaint`) for
+    `unresponsive` and `rejected` cases with official authority portal links, copy and `.txt` download in German and
+    English.
 - Invitations for private instances: an admin invites an address in the console and sends the sign-up link
   personally; only that address can join, and the invitation ends once the account is confirmed or after 30 days.
 - An own host for the app (`TB_APP_ORIGIN`, for example `app.tarnblau.example`): account pages and sign-in answer
