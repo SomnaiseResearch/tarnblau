@@ -76,6 +76,8 @@ describe('classifier proxy', () => {
     expect(seen[0]?.url).toBe('https://inference.hetzner.com/v1/chat/completions');
     expect(seen[0]?.auth).toBe('Bearer hetzner-secret-token');
     expect(seen[0]?.body.store).toBe(false);
+    expect(seen[0]?.body.reasoning_effort).toBe('none');
+    expect(seen[0]?.body.max_tokens).toBe(600);
     expect(seen[0]?.body.model).toBe('Aleph-Alpha/Kolibri-1');
     expect((seen[0]!.body.response_format as Record<string, unknown>).type).toBe('json_schema');
 
