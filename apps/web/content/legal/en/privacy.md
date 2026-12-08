@@ -172,6 +172,9 @@ The legal basis for rate limiting, the security log and the logging of team acce
 <!-- endif -->
 - **E-mail delivery provider:** {{mail.provider}} ({{mail.location}}) delivers our e-mails on our behalf.
 - **Receiving replies:** {{inbound.provider}} ({{inbound.location}}) receives the replies of data brokers on our behalf.
+<!-- if ai.provider -->
+- **Sorting unclear replies:** {{ai.provider}} ({{ai.location}}) assists on our behalf with pre-sorting unclear broker replies after your profile details, references and links have been removed, without storing content or training models.
+<!-- endif -->
 - **Data brokers:** before and after you sign, your account lists by name and with their country the brokers that receive your requests; our public data broker directory lists all of them. Each receives only the details described in section 7.
 
 These service providers act as our processors (Art. 28 GDPR) and process data only on our instructions.
@@ -264,7 +267,14 @@ You can lodge a complaint with a data protection supervisory authority, in parti
 
 ## 17. Automatic sorting of replies
 
-We sort broker replies automatically using fixed text rules in seven languages. No learning model and no external service is involved. If a rule matches with high certainty, your case moves on without a person: a confirmed deletion, a no-data answer or a block-list entry closes the case until the next round; a first question about your identity is answered automatically with a standard letter that points to your authorisation, asks the broker to name its specific doubt and offers that you confirm the authorisation directly. If a broker announces an extension, we send a reminder only after it ends. A refusal is recorded as refused and not repeated on its own. If a broker asks for its form, for the original authorisation or, after our standard answer, for more about your identity, we show you at once, because only you can go on; our team sees these cases as well. Unclear replies, replies from other senders and bounced e-mails go to our team, which sorts them by their content without assessing them legally, or forwards them to you. In our view this is not a decision within the meaning of Art. 22 GDPR, because it does not evaluate you and has no legal effect on you. If you think a reply was sorted wrongly, write to us, and a person will check it and reopen the case if needed.
+<!-- if ai.disabled -->
+We sort broker replies automatically using fixed text rules in seven languages. No learning model and no external service is involved.
+<!-- endif -->
+<!-- if ai.enabled -->
+We sort broker replies primarily using fixed text rules in seven languages and recognised, anonymised reply templates. Where that is not enough and you have not turned off AI assistance in your account settings, we first remove your profile details, references, links and other personal identifiers from the reply text and have the redacted text pre-sorted by a non-learning language model hosted by {{ai.provider}} ({{ai.location}}) under zero data retention and without model training. You can switch off this AI assistance at any time in your settings; unclear replies then go exclusively to our team.
+<!-- endif -->
+
+If a classification matches with high certainty, your case moves on without a person: a confirmed deletion, a no-data answer or a block-list entry closes the case until the next round; a first question about your identity is answered automatically with a standard letter that points to your authorisation, asks the broker to name its specific doubt and offers that you confirm the authorisation directly. If a broker announces an extension, we send a reminder only after it ends. A refusal is recorded as refused and not repeated on its own. If a broker asks for its form, for the original authorisation or, after our standard answer, for more about your identity, we show you at once, because only you can go on; our team sees these cases as well. Unclear replies, replies from other senders and bounced e-mails go to our team, which sorts them by their content without assessing them legally, or forwards them to you. In our view this is not a decision within the meaning of Art. 22 GDPR, because it does not evaluate you and has no legal effect on you. If you think a reply was sorted wrongly, write to us, and a person will check it and reopen the case if needed.
 
 ## 18. Changes to this notice
 

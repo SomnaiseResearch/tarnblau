@@ -7,6 +7,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Optional privacy-first LLM fallback for unclear broker replies (off by default, `TB_LLM_MODE=off|shadow|safe|full`,
+  designed for Hetzner Inference `Aleph-Alpha/Kolibri-1` on DE/EN and `zai-org/GLM-5.3-Flash` on other EU languages):
+  - Deterministic two-wall PII redaction (`packages/core/src/redact.ts`) that strips quoted outbound letters and masks
+    all known profile details, references, raw URLs, non-broker e-mails, IBANs and phone numbers before any text leaves
+    the engine.
+  - Zero-cost anonymised broker template cache (`broker_template_cache`, storing only structural SHA-256 hashes per
+    broker domain, never plaintext or user identifiers), seeded by operator labels and verified model decisions.
+  - Isolated egress-only `classifier-proxy` container (`compose.yaml` profile `ai`, dedicated internal `classifier`
+    network, zero DB/vault access, second-wall PII rejection, strict `json_schema` output, zero prompt logging) so
+    `engine` remains completely air-gapped without internet access.
+  - Prompt-injection guardrails, verbatim evidence-quote verification, asymmetric confidence thresholds (`0.85` safe /
+    `0.92` terminal), 1-click model suggestion badges in the operator review queue, per-account opt-out switch in
+    settings (`users.ai_classification`), and updated privacy notice, DPIA and ROPA templates.
 - Light, dark and playful 8-bit pixel appearance modes across the website, authentication pages and signed-in
   dashboard, controlled by a zero-storage, zero-cookie theme switcher that respects `prefers-color-scheme` on load
   and adapts toasts, borders, shadows and typography without third-party scripts or browser storage.

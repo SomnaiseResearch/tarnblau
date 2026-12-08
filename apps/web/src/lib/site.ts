@@ -93,6 +93,8 @@ export const LEGAL_SETTINGS: Record<string, LegalSetting> = {
   'inbound.location': { env: 'TB_INBOUND_LOCATION', required: true, countries: true },
   'backup.provider': { env: 'TB_BACKUP_PROVIDER' },
   'backup.location': { env: 'TB_BACKUP_LOCATION', countries: true },
+  'ai.provider': { env: 'TB_AI_PROVIDER' },
+  'ai.location': { env: 'TB_AI_LOCATION', countries: true },
   'payment.provider': { env: 'TB_PAYMENT_PROVIDER' },
   'providers.transferBasis': { env: 'TB_TRANSFER_BASIS' },
   'authority.name': { env: 'TB_AUTHORITY_NAME', required: true },
@@ -120,6 +122,8 @@ export const LEGAL_FLAGS = [
   'bfsg.exempt',
   'retention.mailProviderForDays',
   'retention.mailProviderWhileDomain',
+  'ai.enabled',
+  'ai.disabled',
 ] as const;
 
 /** The security log period the engine applies (TB_RETENTION_SECURITY_LOG_MONTHS), shown in the privacy notice. */
@@ -155,6 +159,8 @@ export function legalSettings(locale: string): { values: Record<string, string |
     values['retention.mailProviderDays'] = null;
     flags.add('retention.mailProviderWhileDomain');
   } else flags.add('retention.mailProviderForDays');
+  if (values['ai.provider']) flags.add('ai.enabled');
+  else flags.add('ai.disabled');
   return { values, flags };
 }
 

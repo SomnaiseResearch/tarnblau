@@ -28,6 +28,8 @@ interface Account {
   locale: string;
   mfa: boolean;
   notifyDigest: boolean;
+  aiClassification: boolean;
+  aiAvailable?: boolean;
   sessions: Array<{ id: string; current: boolean; userAgent: string | null; lastSeenAt: string }>;
 }
 
@@ -205,6 +207,26 @@ export function Settings({ brand }: { brand: string }) {
                 <span className="block text-xs text-muted-foreground">{s('digestHint')}</span>
               </span>
             </label>
+            {account.aiAvailable ? (
+              <label className="flex items-start gap-3">
+                <Switch
+                  checked={account.aiClassification}
+                  onCheckedChange={(checked) =>
+                    void act(
+                      () =>
+                        api('/api/account', { method: 'PATCH', body: { aiClassification: checked } }).then(() =>
+                          mutate(),
+                        ),
+                      s('saved'),
+                    )
+                  }
+                />
+                <span>
+                  <span className="block text-sm font-medium">{s('aiClassification')}</span>
+                  <span className="block text-xs text-muted-foreground">{s('aiClassificationHint')}</span>
+                </span>
+              </label>
+            ) : null}
           </Card>
 
           <Card title={s('security')}>

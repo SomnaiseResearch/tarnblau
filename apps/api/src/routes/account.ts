@@ -47,7 +47,7 @@ export const accountRoutes = new Hono<ApiEnv>()
   .use('*', requireSession())
   .get('/', async (c) => {
     const user = c.get('user');
-    const { db, vault } = c.get('deps');
+    const { db, vault, config } = c.get('deps');
     const list = await db
       .select({
         id: sessions.id,
@@ -63,6 +63,8 @@ export const accountRoutes = new Hono<ApiEnv>()
       locale: user.locale,
       mfa: !!user.totpEnabledAt,
       notifyDigest: user.notifyDigest,
+      aiClassification: user.aiClassification,
+      aiAvailable: config.TB_LLM_MODE !== 'off',
       createdAt: user.createdAt,
       sessions: list.map((s) => ({
         id: s.id.slice(0, 12),
@@ -76,7 +78,11 @@ export const accountRoutes = new Hono<ApiEnv>()
   .patch('/', async (c) => {
     const input = await body(
       c,
-      z.object({ locale: z.enum(['de', 'en']).optional(), notifyDigest: z.boolean().optional() }),
+      z.object({
+        locale: z.enum(['de', 'en']).optional(),
+        notifyDigest: z.boolean().optional(),
+        aiClassification: z.boolean().optional(),
+      }),
     );
     const { db, now } = c.get('deps');
     await db
@@ -216,6 +222,7 @@ export const accountRoutes = new Hono<ApiEnv>()
         emailVerifiedAt: user.emailVerifiedAt,
         twoFactor: !!user.totpEnabledAt,
         weeklySummary: user.notifyDigest,
+        aiClassification: user.aiClassification,
         termsVersion: user.termsVersion,
         termsAcceptedAt: user.termsAcceptedAt,
         termsLocale: user.termsLocale,
