@@ -68,6 +68,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A reply that held its case in review and that reprocessing now reads as an auto-reply hands the case back to waiting,
+  also when it failed DMARC. Until now such a case stayed on "action needed" with nothing left to review.
 - A label an operator sets by hand is recorded in the audit log (`operator.labeled-message`), like every other
   operator action on a person's data.
 - Replies from e2ma.biz count as e2ma's own: its imprint names info@e2ma.biz.

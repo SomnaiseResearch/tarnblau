@@ -42,7 +42,7 @@ import {
   users,
 } from '@tarnblau/db';
 import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
-import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { ClassifierTransientError } from './classifier-client.ts';
 import type { EngineContext } from './context.ts';
 import { applyTransition, brokerDomains, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
@@ -135,6 +135,23 @@ async function latestWaitingEvent(db: Db, caseId: string): Promise<string | null
     .orderBy(desc(caseEvents.createdAt))
     .limit(1);
   return latest?.type ?? null;
+}
+
+/** Whether another inbound reply of the case still waits for review. */
+async function hasOtherReview(db: Db, caseId: string, messageId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.caseId, caseId),
+        eq(messages.direction, 'inbound'),
+        eq(messages.status, 'review'),
+        ne(messages.id, messageId),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 const BOUNCE_WINDOW_MS = 30 * 86_400_000;
@@ -975,8 +992,17 @@ export async function classifyInbound(
     return classification;
   }
 
+  // A reprocessed reply that held its case in review and now reads as an auto-reply hands the case back to waiting, even
+  // if it failed DMARC: it caused the review itself, and an auto-reply changes nothing. Another reply of the case that
+  // still waits for review keeps the case where it is.
+  const resumesOwnReview =
+    Boolean(options.reprocess) &&
+    authProblem &&
+    !override &&
+    classification.label === 'auto-reply' &&
+    !(await hasOtherReview(db, loaded.case.id, messageId));
   const waitingEvent =
-    loaded.case.status === 'action-needed' && !override && !authProblem
+    loaded.case.status === 'action-needed' && !override && (!authProblem || resumesOwnReview)
       ? await latestWaitingEvent(db, loaded.case.id)
       : null;
   const transition = onReply(snapshot(loaded, { formRepliesSent }), classification, now, {
