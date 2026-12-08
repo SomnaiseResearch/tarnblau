@@ -6,20 +6,59 @@ import {
   detailKindsFor,
   emailDomain,
   extractRedirectEmail,
+  type LlmMode,
   onDeadline,
   onReply,
+  type ReplyLabel,
   type RequestedDetailKind,
   type RequestSnapshot,
   type ReviewReason,
+  redactForClassifier,
+  replyLabels,
+  requestedDetailKinds,
   requestedDetails,
   responseDeadline,
+  SAFE_AUTO_LABELS,
   senderMatchesDomains,
+  verifyModelPrediction,
 } from '@tarnblau/core';
-import { brokerOverrides, caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
+import {
+  brokerOverrides,
+  brokerTemplateCache,
+  caseEvents,
+  cases,
+  type Db,
+  enqueue,
+  messages,
+  profiles,
+  requests,
+  users,
+} from '@tarnblau/db';
 import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { applyTransition, brokerDomains, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
+
+type ClassificationSuggestion = NonNullable<typeof messages.$inferSelect.classification>['suggestion'];
+
+const MIN_TEMPLATE_CACHE_CHARS = 30;
+
+function isReplyLabel(value: string): value is ReplyLabel {
+  return (replyLabels as readonly string[]).includes(value);
+}
+
+function canApplyCachedTemplate(
+  source: 'operator' | 'model',
+  label: ReplyLabel,
+  hasRequestedDetails: boolean,
+  mode: LlmMode,
+): boolean {
+  // Human-verified broker templates always apply locally with zero API calls.
+  if (source === 'operator') return true;
+  if (mode === 'off' || mode === 'shadow') return false;
+  if (mode === 'full') return true;
+  return SAFE_AUTO_LABELS.has(label) || (label === 'unknown' && hasRequestedDetails);
+}
 
 function snapshot(
   row: { case: CaseRow; request: RequestRow },
@@ -187,10 +226,14 @@ export async function onMessageEvent(
   }
 }
 
+/** True when the receiving MTA explicitly recorded a DMARC failure. */
+function dmarcFailed(content: InboundContent): boolean {
+  return /dmarc=fail/.test((content.headers['authentication-results'] ?? '').toLowerCase());
+}
+
 /** Minimum DMARC result for acting on a reply automatically; replies that fail it go to review. */
 function authenticationProblem(message: typeof messages.$inferSelect, content: InboundContent): boolean {
-  const results = (content.headers['authentication-results'] ?? '').toLowerCase();
-  return /dmarc=fail/.test(results) || message.status === 'review';
+  return dmarcFailed(content) || message.status === 'review';
 }
 
 /**
@@ -245,40 +288,78 @@ export async function classifyInbound(
     classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
     reviewReason = 'unexpected-sender';
   }
+  let classificationMethod: 'rules' | 'model' | 'operator' = override ? 'operator' : 'rules';
+  let modelSuggestion: ClassificationSuggestion = null;
+
   const latestRound = loaded.request.round === loaded.case.round;
-  // A slow broker that confirms deletion after the unresponsive deadline resolves the case instead of staying stuck.
-  const lateResolution =
-    !override &&
-    latestRound &&
-    loaded.case.status === 'completed' &&
-    loaded.case.outcome === 'unresponsive' &&
-    classification.confidence >= AUTOMATIC_CONFIDENCE &&
-    ['deleted', 'no-data', 'suppressed', 'rejected'].includes(classification.label);
-  const operatorReclassify = Boolean(override) && loaded.case.status !== 'cancelled' && latestRound;
-  if (
-    (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') &&
-    !lateResolution &&
-    !operatorReclassify
-  ) {
-    await db
-      .update(messages)
-      .set({ status: 'classified', classification: { ...classification, method: override ? 'operator' : 'rules' } })
-      .where(eq(messages.id, messageId));
-    await recordEvent(db, loaded.case, 'reply.late', { label: classification.label }, now);
-    return classification;
-  }
   const formRepliesSent = sent.filter((row) => row.kind === 'form-pushback').length;
   const infoRepliesSent = sent.filter((row) => row.kind === 'info-reply').length;
   const redirectsSent = sent.filter((row) => row.kind === 'redirect').length;
   const broker = ctx.brokerById.get(loaded.case.brokerId);
   const replyInput = { from: content.from, subject: content.subject, text: content.text, headers: content.headers };
+  const cacheDomain = (message.senderDomain ?? emailDomain(content.from) ?? allowedDomains[0] ?? '').toLowerCase();
+  const openForAutoAssist =
+    !override &&
+    !authProblem &&
+    !foreignSender &&
+    loaded.case.status !== 'cancelled' &&
+    (loaded.request.status !== 'closed' ||
+      (latestRound && loaded.case.status === 'completed' && loaded.case.outcome === 'unresponsive'));
+
+  const sendAutoInfoReply = async (
+    asked: readonly RequestedDetailKind[],
+    method: 'rules' | 'model',
+    rule: string,
+  ): Promise<Classification | null> => {
+    if (!asked.length || infoRepliesSent > 0 || !broker || loaded.request.status === 'closed') return null;
+    const subject = await loadSubject(db, vault, loaded.case.userId);
+    if (!subject) return null;
+    const sentBirthDate = detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate');
+    const sendable: RequestedDetailKind[] = asked.filter((kind) => {
+      if (kind === 'birthDate') return subject.birthDate !== null && !sentBirthDate;
+      return subject.identifiers.some(
+        (identifier) =>
+          identifier.verified && identifier.kind === kind && !loaded.request.identifierIds.includes(identifier.id),
+      );
+    });
+    if (!sendable.length) return null;
+    const restarted = responseDeadline(now, loaded.request.jurisdiction);
+    const due = loaded.request.dueAt && loaded.request.dueAt > restarted ? loaded.request.dueAt : restarted;
+    const autoClassification: Classification = { label: 'unknown', confidence: 0.85, rule };
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      await t
+        .update(messages)
+        .set({ status: 'classified', classification: { ...autoClassification, method } })
+        .where(eq(messages.id, messageId));
+      await t
+        .update(cases)
+        .set({ status: 'awaiting-reply', nextActionAt: due, lastEventAt: now, updatedAt: now })
+        .where(eq(cases.id, loaded.case.id));
+      await t.update(requests).set({ status: 'replied', dueAt: due }).where(eq(requests.id, loaded.request.id));
+      await recordEvent(t, loaded.case, 'reply.info-provided', { kinds: sendable.join(',') }, now);
+      await enqueue(t, QUEUES.composeFollowup, {
+        requestId: loaded.request.id,
+        kind: 'info-reply',
+        inReplyTo: message.messageIdHeader ?? null,
+        extraKinds: sendable,
+      });
+      await enqueue(
+        t,
+        QUEUES.requestDeadline,
+        { requestId: loaded.request.id },
+        { runAt: due, uniqueKey: `deadline:${loaded.request.id}:${due.getTime()}` },
+      );
+    });
+    ctx.logger.info('reply answered with requested details', { messageId, kinds: sendable, method });
+    return autoClassification;
+  };
 
   // When an unmonitored-mailbox auto-reply or redirect message points to a different privacy address on the broker's
   // own verified domains, automatically re-send the full request there once instead of stalling in operator review.
   if (
-    !override &&
-    !authProblem &&
-    !foreignSender &&
+    openForAutoAssist &&
+    loaded.request.status !== 'closed' &&
     redirectsSent === 0 &&
     (classification.label === 'unknown' ||
       (classification.label === 'bounce' && Boolean(classification.rule?.startsWith('unmonitored#'))))
@@ -332,54 +413,174 @@ export async function classifyInbound(
   // When a verified broker asks for an additional detail we already hold on the user's profile (for example a postal
   // address or date of birth that was not sent initially under data minimisation), provide only that detail once so
   // the erasure finishes without bothering the user.
-  if (!override && classification.label === 'unknown' && !authProblem && !foreignSender && infoRepliesSent === 0) {
-    const asked = requestedDetails(replyInput, sentText);
-    if (asked.length) {
-      const subject = await loadSubject(db, vault, loaded.case.userId);
-      if (subject && broker) {
-        const sentBirthDate = detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate');
-        const sendable: RequestedDetailKind[] = asked.filter((kind) => {
-          if (kind === 'birthDate') return subject.birthDate !== null && !sentBirthDate;
-          return subject.identifiers.some(
-            (identifier) =>
-              identifier.verified && identifier.kind === kind && !loaded.request.identifierIds.includes(identifier.id),
-          );
-        });
-        if (sendable.length) {
-          const restarted = responseDeadline(now, loaded.request.jurisdiction);
-          const due = loaded.request.dueAt && loaded.request.dueAt > restarted ? loaded.request.dueAt : restarted;
-          const autoClassification: Classification = { label: 'unknown', confidence: 0.8, rule: 'info-auto-reply' };
-          await db.transaction(async (tx) => {
-            const t = tx as unknown as Db;
-            await t
-              .update(messages)
-              .set({ status: 'classified', classification: { ...autoClassification, method: 'rules' } })
-              .where(eq(messages.id, messageId));
-            await t
-              .update(cases)
-              .set({ status: 'awaiting-reply', nextActionAt: due, lastEventAt: now, updatedAt: now })
-              .where(eq(cases.id, loaded.case.id));
-            await t.update(requests).set({ status: 'replied', dueAt: due }).where(eq(requests.id, loaded.request.id));
-            await recordEvent(t, loaded.case, 'reply.info-provided', { kinds: sendable.join(',') }, now);
-            await enqueue(t, QUEUES.composeFollowup, {
-              requestId: loaded.request.id,
-              kind: 'info-reply',
-              inReplyTo: message.messageIdHeader ?? null,
-              extraKinds: sendable,
-            });
-            await enqueue(
-              t,
-              QUEUES.requestDeadline,
-              { requestId: loaded.request.id },
-              { runAt: due, uniqueKey: `deadline:${loaded.request.id}:${due.getTime()}` },
+  if (openForAutoAssist && classification.label === 'unknown') {
+    const ruleAuto = await sendAutoInfoReply(requestedDetails(replyInput, sentText), 'rules', 'info-auto-reply');
+    if (ruleAuto) return ruleAuto;
+  }
+
+  // Fallback for unclear verified-domain replies:
+  // 1. Deterministically redact all profile details and generic PII before hashing or calling the isolated proxy.
+  // 2. Check the zero-cost anonymized broker template cache (stores only structural SHA-256 hashes, never plaintext).
+  // 3. On cache miss, if TB_LLM_MODE is enabled and the user has not opted out, call the air-gapped classifier-proxy
+  //    (Hetzner Inference Kolibri-1 / GLM-5.3-Flash) and enforce prompt-injection + evidence-quote guardrails.
+  if (openForAutoAssist && classification.label === 'unknown') {
+    const subject = await loadSubject(db, vault, loaded.case.userId);
+    const redacted = redactForClassifier(replyInput, sentText, subject, allowedDomains);
+    let resolvedByCache = false;
+
+    if (cacheDomain && redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS) {
+      const [cached] = await db
+        .select()
+        .from(brokerTemplateCache)
+        .where(
+          and(
+            eq(brokerTemplateCache.brokerDomain, cacheDomain),
+            eq(brokerTemplateCache.templateHash, redacted.templateKey),
+          ),
+        );
+      if (cached && isReplyLabel(cached.label)) {
+        const cachedDetails = cached.requestedDetails.filter((kind): kind is RequestedDetailKind =>
+          (requestedDetailKinds as readonly string[]).includes(kind),
+        );
+        if (canApplyCachedTemplate(cached.source, cached.label, cachedDetails.length > 0, ctx.config.TB_LLM_MODE)) {
+          await db
+            .update(brokerTemplateCache)
+            .set({ hits: sql`${brokerTemplateCache.hits} + 1`, updatedAt: now })
+            .where(
+              and(
+                eq(brokerTemplateCache.brokerDomain, cacheDomain),
+                eq(brokerTemplateCache.templateHash, redacted.templateKey),
+              ),
             );
-          });
-          ctx.logger.info('reply answered with requested details', { messageId, kinds: sendable });
-          return autoClassification;
+          if (cached.label === 'unknown' && cachedDetails.length > 0) {
+            const cachedAuto = await sendAutoInfoReply(
+              cachedDetails,
+              cached.source === 'operator' ? 'rules' : 'model',
+              `template-cache:${cached.source}`,
+            );
+            if (cachedAuto) return cachedAuto;
+          } else if (cached.label !== 'unknown') {
+            classification = {
+              label: cached.label,
+              confidence: 0.9,
+              rule: `template-cache:${cached.source}`,
+            };
+            classificationMethod = cached.source === 'operator' ? 'rules' : 'model';
+            resolvedByCache = true;
+          }
+        }
+      }
+    }
+
+    if (!resolvedByCache && ctx.config.TB_LLM_MODE !== 'off' && ctx.classifier && redacted.text.length >= 20) {
+      const [userRow] = await db
+        .select({ aiClassification: users.aiClassification })
+        .from(users)
+        .where(eq(users.id, loaded.case.userId));
+      if (userRow?.aiClassification ?? true) {
+        const prediction = await ctx.classifier.classify({
+          text: redacted.text,
+          language: redacted.language,
+          brokerDomain: cacheDomain || 'unknown',
+        });
+        if (prediction) {
+          const verification = verifyModelPrediction(prediction, redacted, ctx.config.TB_LLM_MODE);
+          if (verification.apply) {
+            if (prediction.label === 'unknown' && prediction.requestedDetails.length > 0) {
+              const modelAuto = await sendAutoInfoReply(prediction.requestedDetails, 'model', prediction.model);
+              if (modelAuto) {
+                if (cacheDomain && redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS) {
+                  await db
+                    .insert(brokerTemplateCache)
+                    .values({
+                      brokerDomain: cacheDomain,
+                      templateHash: redacted.templateKey,
+                      label: 'unknown',
+                      requestedDetails: prediction.requestedDetails,
+                      source: 'model',
+                      hits: 0,
+                      createdAt: now,
+                      updatedAt: now,
+                    })
+                    .onConflictDoNothing();
+                }
+                return modelAuto;
+              }
+              modelSuggestion = {
+                label: prediction.label,
+                confidence: prediction.confidence,
+                model: prediction.model,
+                evidenceQuote: prediction.evidenceQuote,
+                requestedDetails: prediction.requestedDetails,
+                reason: 'missing-profile-detail',
+              };
+            } else if (prediction.label !== 'unknown') {
+              classification = {
+                label: prediction.label,
+                confidence: prediction.confidence,
+                rule: prediction.model,
+              };
+              classificationMethod = 'model';
+              if (cacheDomain && redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS) {
+                await db
+                  .insert(brokerTemplateCache)
+                  .values({
+                    brokerDomain: cacheDomain,
+                    templateHash: redacted.templateKey,
+                    label: prediction.label,
+                    requestedDetails: [],
+                    source: 'model',
+                    hits: 0,
+                    createdAt: now,
+                    updatedAt: now,
+                  })
+                  .onConflictDoNothing();
+              }
+            }
+          } else if (verification.verified) {
+            modelSuggestion = {
+              label: prediction.label,
+              confidence: prediction.confidence,
+              model: prediction.model,
+              evidenceQuote: prediction.evidenceQuote,
+              ...(prediction.requestedDetails.length ? { requestedDetails: prediction.requestedDetails } : {}),
+              reason: verification.reason,
+            };
+          }
         }
       }
     }
   }
+
+  // A slow broker that confirms deletion after the unresponsive deadline resolves the case instead of staying stuck.
+  const lateResolution =
+    !override &&
+    latestRound &&
+    loaded.case.status === 'completed' &&
+    loaded.case.outcome === 'unresponsive' &&
+    classification.confidence >= AUTOMATIC_CONFIDENCE &&
+    ['deleted', 'no-data', 'suppressed', 'rejected'].includes(classification.label);
+  const operatorReclassify = Boolean(override) && loaded.case.status !== 'cancelled' && latestRound;
+  if (
+    (loaded.case.status === 'cancelled' || loaded.request.status === 'closed') &&
+    !lateResolution &&
+    !operatorReclassify
+  ) {
+    await db
+      .update(messages)
+      .set({
+        status: 'classified',
+        classification: {
+          ...classification,
+          method: classificationMethod,
+          ...(modelSuggestion ? { suggestion: modelSuggestion } : {}),
+        },
+      })
+      .where(eq(messages.id, messageId));
+    await recordEvent(db, loaded.case, 'reply.late', { label: classification.label }, now);
+    return classification;
+  }
+
   const waitingEvent =
     loaded.case.status === 'action-needed' && !override && !authProblem
       ? await latestWaitingEvent(db, loaded.case.id)
@@ -396,11 +597,47 @@ export async function classifyInbound(
       .update(messages)
       .set({
         status: transition.actions.some((a) => a.type === 'review') ? 'review' : 'classified',
-        classification: { ...classification, method: override ? 'operator' : 'rules' },
+        classification: {
+          ...classification,
+          method: classificationMethod,
+          ...(modelSuggestion ? { suggestion: modelSuggestion } : {}),
+        },
       })
       .where(eq(messages.id, messageId));
     await applyTransition(t, loaded, transition, now, { inReplyTo: message.messageIdHeader });
   });
+
+  // When an operator classifies a clean broker-domain reply, seed the anonymized structural template cache so the
+  // next user receiving the exact same broker macro is handled locally with zero external model calls.
+  if (
+    override &&
+    !dmarcFailed(content) &&
+    !foreignSender &&
+    override.label !== 'unknown' &&
+    override.label !== 'bounce'
+  ) {
+    const subject = await loadSubject(db, vault, loaded.case.userId);
+    const redacted = redactForClassifier(replyInput, sentText, subject, allowedDomains);
+    if (cacheDomain && redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS) {
+      await db
+        .insert(brokerTemplateCache)
+        .values({
+          brokerDomain: cacheDomain,
+          templateHash: redacted.templateKey,
+          label: override.label,
+          requestedDetails: [],
+          source: 'operator',
+          hits: 0,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [brokerTemplateCache.brokerDomain, brokerTemplateCache.templateHash],
+          set: { label: override.label, requestedDetails: [], source: 'operator', updatedAt: now },
+        });
+    }
+  }
+
   if (transition.event.type === 'request.bounced') {
     await maybePauseBouncingBroker(ctx, loaded.case.brokerId, now);
   }
@@ -408,6 +645,7 @@ export async function classifyInbound(
     messageId,
     label: classification.label,
     confidence: classification.confidence,
+    method: classificationMethod,
   });
   return classification;
 }

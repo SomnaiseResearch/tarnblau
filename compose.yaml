@@ -31,10 +31,11 @@ x-server: &server
   environment: &server-env
     DATABASE_URL: postgres://tarnblau:${POSTGRES_PASSWORD:-tarnblau}@postgres:5432/tarnblau
     TB_MIGRATE_ON_START: "0"
-    # Data keys are wrapped and unwrapped by the vault; the master keys from the env file are blanked here.
+    # Data keys are wrapped and unwrapped by the vault; master keys and the LLM API key are blanked here.
     TB_VAULT_URL: http://vault:4010
     TB_MASTER_KEYS: ""
     TB_MASTER_KEYS_FILE: ""
+    TB_LLM_API_KEY: ""
   depends_on:
     migrate:
       condition: service_completed_successfully
@@ -127,9 +128,44 @@ services:
   engine:
     <<: *server
     command: ["apps/engine/src/main.ts"]
-    networks: [internal, vault]
+    environment:
+      <<: *server-env
+      TB_CLASSIFIER_URL: ${TB_CLASSIFIER_URL:-http://classifier-proxy:4005}
+    networks: [internal, vault, classifier]
     deploy:
       replicas: 2
+
+  # Optional isolated proxy for redacted LLM fallback classification (Compose profile "ai"). Holds neither database
+  # credentials nor vault keys and never reads the env file; only forwards already-redacted replies to one EU endpoint
+  # (Hetzner Inference by default) after a second PII sanity check.
+  classifier-proxy:
+    profiles: [ai]
+    <<: *hardening
+    image: ${TB_SERVER_IMAGE:-tarnblau/server:local}
+    build: { context: ., target: server }
+    command: ["apps/engine/src/proxy-main.ts"]
+    mem_limit: 128m
+    pids_limit: 64
+    environment:
+      PORT: "4005"
+      TB_LLM_ENDPOINT: ${TB_LLM_ENDPOINT:-https://inference.hetzner.com/v1}
+      TB_LLM_API_KEY: ${TB_LLM_API_KEY:-}
+      TB_LLM_MODEL: ${TB_LLM_MODEL:-Aleph-Alpha/Kolibri-1}
+      TB_LLM_MODEL_MULTILINGUAL: ${TB_LLM_MODEL_MULTILINGUAL:-zai-org/GLM-5.3-Flash}
+      TB_LLM_TIMEOUT_MS: ${TB_LLM_TIMEOUT_MS:-15000}
+      TB_CLASSIFIER_TOKEN: ${TB_CLASSIFIER_TOKEN:-}
+    networks: [classifier, egress]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4005/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 5
 
   dispatcher:
     <<: *server
@@ -202,6 +238,8 @@ services:
       TB_INBOUND_LOCATION: ${TB_INBOUND_LOCATION:-}
       TB_BACKUP_PROVIDER: ${TB_BACKUP_PROVIDER:-}
       TB_BACKUP_LOCATION: ${TB_BACKUP_LOCATION:-}
+      TB_AI_PROVIDER: ${TB_AI_PROVIDER:-}
+      TB_AI_LOCATION: ${TB_AI_LOCATION:-}
       TB_PAYMENT_PROVIDER: ${TB_PAYMENT_PROVIDER:-}
       TB_TRANSFER_BASIS: ${TB_TRANSFER_BASIS:-}
       TB_AUTHORITY_NAME: ${TB_AUTHORITY_NAME:-}
@@ -391,6 +429,8 @@ networks:
   internal:
     internal: true
   vault:
+    internal: true
+  classifier:
     internal: true
   edge:
     internal: true

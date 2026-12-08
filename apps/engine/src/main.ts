@@ -3,6 +3,7 @@ import { brokerById, brokers } from '@tarnblau/catalog';
 import { connect, enqueue, runMigrations, runWorker } from '@tarnblau/db';
 import { createLogger, loadConfig, QUEUES, Vault } from '@tarnblau/platform';
 import { serviceKeysFromEnv } from '@tarnblau/security';
+import { createHttpClassifier } from './classifier-client.ts';
 import type { EngineContext } from './context.ts';
 import { engineHandlers } from './handlers.ts';
 
@@ -15,6 +16,15 @@ const logger = createLogger('engine');
 const database = connect(config.DATABASE_URL, { application: 'tarnblau-engine' });
 if (process.env.TB_MIGRATE_ON_START !== '0') await runMigrations(config.DATABASE_URL);
 const vault = new Vault(database.db, serviceKeysFromEnv());
+const classifier =
+  config.TB_LLM_MODE !== 'off' && config.TB_CLASSIFIER_URL
+    ? createHttpClassifier({
+        url: config.TB_CLASSIFIER_URL,
+        token: config.TB_CLASSIFIER_TOKEN,
+        timeoutMs: config.TB_LLM_TIMEOUT_MS,
+        logger,
+      })
+    : null;
 const ctx: EngineContext = {
   db: database.db,
   vault,
@@ -23,6 +33,7 @@ const ctx: EngineContext = {
   catalog: brokers,
   brokerById,
   now: () => new Date(),
+  classifier,
 };
 
 const controller = new AbortController();
