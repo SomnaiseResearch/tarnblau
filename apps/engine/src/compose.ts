@@ -7,6 +7,7 @@ import {
   type LetterContext,
   type LetterKind,
   type LetterLanguage,
+  type RequestedDetailKind,
   requestReference,
   type SubjectIdentifier,
 } from '@tarnblau/core';
@@ -176,14 +177,16 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
   return 'queued';
 }
 
-/** Sends a reminder after the deadline or the automatic answer to an identity request, in the original thread. */
+/** Sends a follow-up letter (reminder, identity reply, Art. 12(2) form pushback or requested details) in-thread. */
 export async function composeFollowup(
   ctx: EngineContext,
   requestId: string,
   kind: Exclude<LetterKind, 'request'>,
   inReplyTo: string | null,
+  extraKinds: readonly RequestedDetailKind[] = [],
 ): Promise<'queued' | 'skipped'> {
   const { db, vault, config } = ctx;
+  const now = ctx.now();
   const loaded = await loadRequest(db, requestId);
   if (!loaded || loaded.case.status === 'cancelled' || loaded.request.status === 'closed') return 'skipped';
   const { request, case: row } = loaded;
@@ -198,6 +201,21 @@ export async function composeFollowup(
     .orderBy(asc(messages.createdAt));
   const original = thread.find((message) => message.kind === 'request');
   if (!original?.messageIdHeader) return 'skipped';
+  const identifiers: LetterContext['identifiers'] = [];
+  const addedIds: string[] = [];
+  if (kind === 'info-reply') {
+    const requested = new Set(extraKinds);
+    for (const identifier of subject.identifiers) {
+      if (!identifier.verified || !requested.has(identifier.kind)) continue;
+      if (request.identifierIds.includes(identifier.id)) continue;
+      identifiers.push(display(identifier));
+      addedIds.push(identifier.id);
+    }
+    if (requested.has('birthDate') && subject.birthDate) {
+      identifiers.push({ kind: 'birthDate', value: subject.birthDate });
+    }
+    if (!identifiers.length) return 'skipped';
+  }
   const originalContent = await messageContent<OutboundContent>(vault, original);
   const references = [
     original.messageIdHeader,
@@ -207,38 +225,57 @@ export async function composeFollowup(
     reference: requestReference(request.id),
     brokerName: broker.name,
     subjectName: fullName(subject),
-    identifiers: [],
+    identifiers,
     agent: agentFrom(config),
     requestDate: request.sentAt ?? original.createdAt,
   });
   const quoted = originalContent ? `\n\n---\n${originalContent.subject}\n\n${originalContent.text}` : '';
   const token = randomMailToken();
-  await queueOutbound(db, vault, {
-    userId: row.userId,
-    caseId: row.id,
-    requestId: request.id,
-    kind: kind === 'followup' ? 'followup' : 'identity-reply',
-    replyToken: token,
-    messageIdDomain: messageIdDomain(config),
-    content: {
-      from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
-      to: [broker.removal.email],
-      replyTo: replyTo(config, token),
-      subject: letter.subject,
-      text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
-      html: letterHtml(
-        config,
-        letter.document,
-        { name: broker.name, legalName: broker.legalName, email: broker.removal.email },
-        kind === 'followup' && originalContent
-          ? { subject: originalContent.subject, text: originalContent.text }
-          : null,
-      ),
-      inReplyTo: inReplyTo ?? original.messageIdHeader,
-      references,
-      attachAuthorization: authorization.id,
-    },
+  const eventType =
+    kind === 'followup'
+      ? 'request.reminder'
+      : kind === 'identity-reply'
+        ? 'request.identity-reply'
+        : kind === 'form-pushback'
+          ? 'request.form-pushback'
+          : 'request.info-reply';
+  const eventData: Record<string, string | number | boolean | null> =
+    kind === 'info-reply' ? { kinds: extraKinds.join(',') } : {};
+  await db.transaction(async (tx) => {
+    const t = tx as unknown as Db;
+    if (addedIds.length) {
+      await t
+        .update(requests)
+        .set({ identifierIds: [...request.identifierIds, ...addedIds] })
+        .where(eq(requests.id, request.id));
+    }
+    await queueOutbound(t, vault, {
+      userId: row.userId,
+      caseId: row.id,
+      requestId: request.id,
+      kind,
+      replyToken: token,
+      messageIdDomain: messageIdDomain(config),
+      content: {
+        from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
+        to: [broker.removal.email!],
+        replyTo: replyTo(config, token),
+        subject: letter.subject,
+        text: kind === 'followup' ? `${letter.text}${quoted}` : letter.text,
+        html: letterHtml(
+          config,
+          letter.document,
+          { name: broker.name, legalName: broker.legalName, email: broker.removal.email! },
+          kind === 'followup' && originalContent
+            ? { subject: originalContent.subject, text: originalContent.text }
+            : null,
+        ),
+        inReplyTo: inReplyTo ?? original.messageIdHeader,
+        references,
+        attachAuthorization: authorization.id,
+      },
+    });
+    await recordEvent(t, row, eventType, eventData, now);
   });
-  await recordEvent(db, row, kind === 'followup' ? 'request.reminder' : 'request.identity-reply', {}, ctx.now());
   return 'queued';
 }

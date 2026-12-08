@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyReply, type ReplyLabel, stripQuoted } from '../src/index.ts';
+import { classifyReply, type ReplyLabel, requestedDetails, stripQuoted } from '../src/index.ts';
 
 const reply = (
   text: string,
@@ -228,5 +228,33 @@ describe('classifyReply', () => {
     const rewrapped =
       'Verstanden.\n1. alle personenbezogenen Daten zu meiner Person unverzüglich\nzu löschen (Art. 17 DSGVO),\nEine Ausweiskopie ist zur Löschung nicht erforderlich,\nsolange Sie die Daten zuordnen können.';
     expect(classifyReply(reply(rewrapped), sent).label).toBe('unknown');
+  });
+
+  it('extracts requested profile details while ignoring negations, boilerplate and ID demands', () => {
+    expect(
+      requestedDetails(
+        reply(
+          'Guten Tag,\n\nvielen Dank für Ihre Anfrage. Um Ihren Datensatz eindeutig zuordnen zu können, benötigen wir noch Ihre Postanschrift und Ihr Geburtsdatum.',
+        ),
+      ).sort(),
+    ).toEqual(['address', 'birthDate']);
+    expect(
+      requestedDetails(
+        reply('We have received your request. Please provide your phone number and full address so we can locate you.'),
+      ).sort(),
+    ).toEqual(['address', 'phone']);
+    // An acknowledgment that asks for a concrete detail must not be swallowed as a passive acknowledged.
+    expect(
+      classifyReply(reply('We have received your request. We need your postal address to locate your record.')).label,
+    ).toBe('unknown');
+    // Work email must not double-match generic email, and e-mail address must not match postal address.
+    expect(requestedDetails(reply('Please provide your work e-mail address.'))).toEqual(['workEmail']);
+    expect(requestedDetails(reply('Bitte teilen Sie uns Ihre E-Mail-Adresse mit.'))).toEqual(['email']);
+    // Negations, conditional boilerplate and ID copy demands are ignored.
+    expect(requestedDetails(reply('We do not need your postal address or phone number.'))).toEqual([]);
+    expect(requestedDetails(reply('Falls erforderlich benötigen wir ggf. Ihre Postanschrift.'))).toEqual([]);
+    expect(
+      requestedDetails(reply('Bitte senden Sie uns eine Ausweiskopie mit Ihrer Anschrift und Ihrem Geburtsdatum.')),
+    ).toEqual([]);
   });
 });

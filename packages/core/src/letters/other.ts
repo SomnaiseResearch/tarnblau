@@ -61,6 +61,16 @@ The attached confirmation, signed by me, shows that this request comes from me a
 
 Please keep the reference {ref} in your reply.`,
   },
+  formPushback: {
+    subject: en.formPushback.subject,
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request of {date}, transmitted in my name through {brand}. My signed confirmation is attached again.
+
+Under Article 12(2) UK GDPR, the controller must facilitate the exercise of data subject rights under Articles 15 to 22 UK GDPR. Data protection law sets no specific form requirement for an erasure request and does not require using a separate online form or creating an account. My request of {date} submitted by e-mail is valid, and the one-month period under Articles 12(3) and 12A UK GDPR runs from its receipt.
+
+Please process my request of {date} and confirm completion in writing, keeping the reference {ref} in your reply.`,
+  },
 };
 
 export const ccpaTexts: GdprTexts = {
@@ -108,6 +118,28 @@ Thank you for your reply to my request.
 The attached permission is signed by me (Cal. Code Regs. tit. 11, § 7063). My request to opt out of sale and sharing does not require verification (§§ 7026(d) and 7060(b)); please process it now. For my deletion request, if you need me to verify my identity or to confirm my permission directly with you (§ 7063(a)), please tell me how; I will then answer you myself.
 
 Please keep the reference {ref} in your reply.`,
+  },
+  formPushback: {
+    subject: 'Re: Deletion request · {ref}',
+    body: `Hello {broker} privacy team,
+
+Thank you for your reply to my request of {date}, transmitted in my name through {brand}. My signed permission is attached again.
+
+Please process my request of {date} submitted by e-mail without requiring a separate account. In particular, my request to opt out of sale and sharing does not require verification and must be easy to execute (Cal. Code Regs. tit. 11, §§ 7026(a) and 7060(b)).
+
+Please confirm completion in writing, keeping the reference {ref} in your reply.`,
+  },
+  infoReply: {
+    subject: 'Re: Additional details for deletion request · {ref}',
+    body: `Hello {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed permission is attached again.
+
+To help you locate and delete my personal information, here are the additional details requested:
+
+{identifiers}
+
+Please use these details only to process this request and confirm completion in writing, keeping the reference {ref} in your reply.`,
   },
   signature: `Kind regards
 
@@ -157,6 +189,28 @@ Thank you for your reply to my request.
 The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Please go ahead with the deletion if you can match the details in my request to your records. If you need anything specific to verify the request, please tell me exactly what and why; I will then answer you myself.
 
 Please keep the reference {ref} in your reply.`,
+  },
+  formPushback: {
+    subject: 'Re: Deletion request · {ref}',
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request of {date}, transmitted in my name through {brand}. My signed confirmation is attached again.
+
+Please process my deletion request of {date} directly from this e-mail without requiring a separate online form or creating an account.
+
+Please confirm completion in writing, keeping the reference {ref} in your reply.`,
+  },
+  infoReply: {
+    subject: 'Re: Additional details for deletion request · {ref}',
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
+
+To help you locate and delete my personal data, here are the additional details requested:
+
+{identifiers}
+
+Please use these details only to handle this request and confirm completion in writing, keeping the reference {ref} in your reply.`,
   },
 };
 
@@ -209,6 +263,28 @@ Vielen Dank für Ihre Antwort auf mein Begehren.
 Die beigefügte, von mir unterzeichnete Bestätigung belegt, dass dieses Begehren von mir stammt und {brand} es in meinem Namen übermittelt. Haben Sie Zweifel an meiner Identität, teilen Sie mir bitte mit, worin sie bestehen und welche Angaben Sie benötigen; ich antworte Ihnen dann selbst. Passen meine Angaben auf mehrere Datensätze, nennen Sie mir bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
 
 Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
+  },
+  formPushback: {
+    subject: 'AW: Löschbegehren · {ref}',
+    body: `Sehr geehrte Damen und Herren
+
+Vielen Dank für Ihre Antwort auf mein Begehren vom {date}, das {brand} in meinem Namen übermittelt hat. Meine unterzeichnete Bestätigung liegt erneut bei.
+
+Das Datenschutzgesetz (DSG) schreibt für einen Widerspruch oder ein Löschbegehren (Art. 30 Abs. 2 Bst. b und Art. 32 Abs. 2 Bst. c DSG) keine bestimmte Form und insbesondere kein eigenes Online-Formular oder Benutzerkonto vor. Mein Begehren vom {date} per E-Mail ist wirksam gestellt.
+
+Bitte erledigen Sie mein Begehren vom {date} und bestätigen Sie mir dies schriftlich unter Beibehaltung der Referenz {ref}.`,
+  },
+  infoReply: {
+    subject: 'AW: Weitere Angaben zum Löschbegehren · {ref}',
+    body: `Sehr geehrte Damen und Herren
+
+Vielen Dank für Ihre Rückmeldung auf mein über {brand} übermitteltes Begehren. Meine unterzeichnete Bestätigung liegt erneut bei.
+
+Damit Sie meine Daten eindeutig zuordnen und löschen können, teile ich Ihnen folgende weitere Angaben mit:
+
+{identifiers}
+
+Bitte verwenden Sie diese Angaben ausschliesslich zur Bearbeitung dieses Begehrens und bestätigen Sie mir die Erledigung unter Beibehaltung der Referenz {ref}.`,
   },
   signature: `Freundliche Grüsse
 
@@ -266,6 +342,16 @@ La confirmation jointe, que j'ai signée, atteste que cette demande émane de mo
 
 Merci de conserver la référence {ref} dans votre réponse.`,
   },
+  formPushback: {
+    subject: "RE : Demande d'effacement · {ref}",
+    body: `Madame, Monsieur,
+
+Je vous remercie de votre réponse à ma demande du {date}, transmise en mon nom par {brand}. Ma confirmation signée est de nouveau jointe.
+
+La loi fédérale sur la protection des données (LPD) n'impose aucune forme particulière pour une opposition ou une demande d'effacement (art. 30, al. 2, let. b, et art. 32, al. 2, let. c, LPD) et n'exige ni formulaire en ligne distinct ni création de compte. Ma demande du {date} envoyée par courriel est valable.
+
+Je vous prie de traiter ma demande du {date} et de me confirmer son exécution par écrit en conservant la référence {ref} dans votre réponse.`,
+  },
   signature: `Veuillez agréer, Madame, Monsieur, l'expression de mes salutations distinguées.
 
 {name}
@@ -322,6 +408,16 @@ La conferma allegata, da me firmata, attesta che la richiesta proviene da me e c
 
 Vi prego di mantenere il riferimento {ref} nella risposta.`,
   },
+  formPushback: {
+    subject: 'R: Richiesta di cancellazione · {ref}',
+    body: `Gentili Signore e Signori,
+
+grazie per la risposta alla mia richiesta del {date}, trasmessa a mio nome tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
+
+La legge federale sulla protezione dei dati (LPD) non prescrive alcuna forma particolare per un'opposizione o una richiesta di cancellazione (art. 30 cpv. 2 lett. b e art. 32 cpv. 2 lett. c LPD) e non richiede un modulo online separato né la creazione di un account. La mia richiesta del {date} inviata tramite e-mail è valida.
+
+Vi prego di evadere la mia richiesta del {date} e di confermarmi per iscritto l'esecuzione mantenendo il riferimento {ref} nella risposta.`,
+  },
   signature: `Cordiali saluti,
 
 {name}
@@ -376,6 +472,16 @@ Thank you for your reply to my request.
 The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. If you have doubts about my identity, please tell me what they are and which information you need; I will then answer you myself. If my details match more than one record, please tell me which additional detail you need to find the right one.
 
 Please keep the reference {ref} in your reply.`,
+  },
+  formPushback: {
+    subject: en.formPushback.subject,
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request of {date}, transmitted in my name through {brand}. My signed confirmation is attached again.
+
+The Swiss Federal Act on Data Protection (FADP) sets no specific form requirement for an objection or erasure request (Art. 30(2)(b) and Art. 32(2)(c) FADP) and does not require using a separate online form or creating an account. My request of {date} submitted by e-mail is valid.
+
+Please process my request of {date} and confirm completion in writing, keeping the reference {ref} in your reply.`,
   },
 };
 

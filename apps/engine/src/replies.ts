@@ -3,21 +3,27 @@ import {
   type CaseSnapshot,
   type Classification,
   classifyReply,
+  detailKindsFor,
   emailDomain,
   onDeadline,
   onReply,
+  type RequestedDetailKind,
   type RequestSnapshot,
   type ReviewReason,
+  requestedDetails,
   responseDeadline,
   senderMatchesDomains,
 } from '@tarnblau/core';
 import { cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
-import { type InboundContent, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
+import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
 import { and, asc, eq } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { applyTransition, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
 
-function snapshot(row: { case: CaseRow; request: RequestRow }): { case: CaseSnapshot; request: RequestSnapshot } {
+function snapshot(
+  row: { case: CaseRow; request: RequestRow },
+  extra: { formRepliesSent?: number } = {},
+): { case: CaseSnapshot; request: RequestSnapshot } {
   return {
     case: { status: row.case.status, outcome: row.case.outcome, round: row.case.round },
     request: {
@@ -27,6 +33,7 @@ function snapshot(row: { case: CaseRow; request: RequestRow }): { case: CaseSnap
       dueAt: row.request.dueAt,
       followupsSent: row.request.followupsSent,
       identityRepliesSent: row.request.identityRepliesSent,
+      formRepliesSent: extra.formRepliesSent ?? 0,
     },
   };
 }
@@ -212,7 +219,64 @@ export async function classifyInbound(
     await recordEvent(db, loaded.case, 'reply.late', { label: classification.label }, now);
     return classification;
   }
-  const transition = onReply(snapshot(loaded), classification, now, {
+  const formRepliesSent = sent.filter((row) => row.kind === 'form-pushback').length;
+  const infoRepliesSent = sent.filter((row) => row.kind === 'info-reply').length;
+  // When a verified broker asks for an additional detail we already hold on the user's profile (for example a postal
+  // address or date of birth that was not sent initially under data minimisation), provide only that detail once so
+  // the erasure finishes without bothering the user.
+  if (!override && classification.label === 'unknown' && !authProblem && !foreignSender && infoRepliesSent === 0) {
+    const asked = requestedDetails(
+      { from: content.from, subject: content.subject, text: content.text, headers: content.headers },
+      sentText,
+    );
+    if (asked.length) {
+      const subject = await loadSubject(db, vault, loaded.case.userId);
+      const broker = ctx.brokerById.get(loaded.case.brokerId);
+      if (subject && broker) {
+        const sentBirthDate = detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate');
+        const sendable: RequestedDetailKind[] = asked.filter((kind) => {
+          if (kind === 'birthDate') return subject.birthDate !== null && !sentBirthDate;
+          return subject.identifiers.some(
+            (identifier) =>
+              identifier.verified && identifier.kind === kind && !loaded.request.identifierIds.includes(identifier.id),
+          );
+        });
+        if (sendable.length) {
+          const restarted = responseDeadline(now, loaded.request.jurisdiction);
+          const due = loaded.request.dueAt && loaded.request.dueAt > restarted ? loaded.request.dueAt : restarted;
+          const autoClassification: Classification = { label: 'unknown', confidence: 0.8, rule: 'info-auto-reply' };
+          await db.transaction(async (tx) => {
+            const t = tx as unknown as Db;
+            await t
+              .update(messages)
+              .set({ status: 'classified', classification: { ...autoClassification, method: 'rules' } })
+              .where(eq(messages.id, messageId));
+            await t
+              .update(cases)
+              .set({ status: 'awaiting-reply', nextActionAt: due, lastEventAt: now, updatedAt: now })
+              .where(eq(cases.id, loaded.case.id));
+            await t.update(requests).set({ status: 'replied', dueAt: due }).where(eq(requests.id, loaded.request.id));
+            await recordEvent(t, loaded.case, 'reply.info-provided', { kinds: sendable.join(',') }, now);
+            await enqueue(t, QUEUES.composeFollowup, {
+              requestId: loaded.request.id,
+              kind: 'info-reply',
+              inReplyTo: message.messageIdHeader ?? null,
+              extraKinds: sendable,
+            });
+            await enqueue(
+              t,
+              QUEUES.requestDeadline,
+              { requestId: loaded.request.id },
+              { runAt: due, uniqueKey: `deadline:${loaded.request.id}:${due.getTime()}` },
+            );
+          });
+          ctx.logger.info('reply answered with requested details', { messageId, kinds: sendable });
+          return autoClassification;
+        }
+      }
+    }
+  }
+  const transition = onReply(snapshot(loaded, { formRepliesSent }), classification, now, {
     intervalMonths: await intervalOf(db, loaded.case.userId),
     fromOperator: Boolean(override),
     reviewReason,

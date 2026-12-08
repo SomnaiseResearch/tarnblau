@@ -81,22 +81,58 @@ describe('onReply', () => {
     expect(review.actions).toEqual([{ type: 'review', reason: 'extension' }]);
   });
 
-  it('hands a demand for the form or an original authorisation to the person', () => {
-    for (const [label, reason] of [
-      ['use-form', 'form-required'],
-      ['authorization-original', 'authorization-original'],
-    ] as const) {
-      const t = onReply(base, { label, confidence: 0.75, rule: 'x' }, now, { intervalMonths: 3 });
-      expect(t.case.status).toBe('action-needed');
-      expect(t.actions).toEqual([
-        { type: 'review', reason },
+  it('pushes back once on GDPR/UK/Swiss form demands under Art. 12(2) and escalates if the broker insists', () => {
+    for (const jurisdiction of ['gdpr', 'uk-gdpr', 'ch-fadp'] as const) {
+      const current = { ...base, request: { ...base.request, jurisdiction } };
+      const first = onReply(current, { label: 'use-form', confidence: 0.75, rule: 'x' }, now, { intervalMonths: 3 });
+      expect(first.case.status).toBe('awaiting-reply');
+      expect(first.request).toMatchObject({ status: 'replied', formRepliesSent: 1, dueAt: base.request.dueAt });
+      expect(first.actions).toEqual([
+        { type: 'send-form-pushback' },
+        { type: 'schedule-deadline', at: base.request.dueAt },
+      ]);
+      expect(first.event.type).toBe('reply.form-pushback');
+
+      const second = onReply(
+        { ...current, request: { ...current.request, formRepliesSent: 1 } },
+        { label: 'use-form', confidence: 0.75, rule: 'x' },
+        now,
+        { intervalMonths: 3 },
+      );
+      expect(second.case.status).toBe('action-needed');
+      expect(second.actions).toEqual([
+        { type: 'review', reason: 'form-required' },
         { type: 'notify', event: 'action-needed' },
       ]);
-      // No reminder while the person decides.
-      expect(onDeadline({ ...base, case: { ...base.case, status: 'action-needed' } }, now, { intervalMonths: 3 })).toBe(
-        null,
-      );
+      expect(second.event.type).toBe('reply.form-required');
     }
+    // Under CCPA and generic requests, escalate directly.
+    const ccpa = onReply(
+      { ...base, request: { ...base.request, jurisdiction: 'ccpa' as const } },
+      { label: 'use-form', confidence: 0.75, rule: 'x' },
+      now,
+      { intervalMonths: 3 },
+    );
+    expect(ccpa.case.status).toBe('action-needed');
+    expect(ccpa.actions).toEqual([
+      { type: 'review', reason: 'form-required' },
+      { type: 'notify', event: 'action-needed' },
+    ]);
+  });
+
+  it('hands a demand for an original authorisation to the person', () => {
+    const t = onReply(base, { label: 'authorization-original', confidence: 0.75, rule: 'x' }, now, {
+      intervalMonths: 3,
+    });
+    expect(t.case.status).toBe('action-needed');
+    expect(t.actions).toEqual([
+      { type: 'review', reason: 'authorization-original' },
+      { type: 'notify', event: 'action-needed' },
+    ]);
+    // No reminder while the person decides.
+    expect(onDeadline({ ...base, case: { ...base.case, status: 'action-needed' } }, now, { intervalMonths: 3 })).toBe(
+      null,
+    );
   });
 
   it('answers the first identity request itself and escalates the second', () => {

@@ -50,8 +50,8 @@ export async function applyTransition(
       .where(eq(cases.id, current.case.id));
   }
   if (Object.keys(requestChanges).length) {
-    const { jurisdiction: _jurisdiction, ...rest } = requestChanges;
-    await db.update(requests).set(rest).where(eq(requests.id, current.request.id));
+    const { jurisdiction: _jurisdiction, formRepliesSent: _formRepliesSent, ...rest } = requestChanges;
+    if (Object.keys(rest).length) await db.update(requests).set(rest).where(eq(requests.id, current.request.id));
   }
   await recordEvent(db, current.case, transition.event.type, transition.event.data, now);
   for (const action of transition.actions) {
@@ -60,6 +60,13 @@ export async function applyTransition(
         await enqueue(db, QUEUES.composeFollowup, {
           requestId: current.request.id,
           kind: 'identity-reply',
+          inReplyTo: extra.inReplyTo ?? null,
+        });
+        break;
+      case 'send-form-pushback':
+        await enqueue(db, QUEUES.composeFollowup, {
+          requestId: current.request.id,
+          kind: 'form-pushback',
           inReplyTo: extra.inReplyTo ?? null,
         });
         break;

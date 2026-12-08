@@ -24,10 +24,12 @@ export interface RequestSnapshot {
   dueAt: Date | null;
   followupsSent: number;
   identityRepliesSent: number;
+  formRepliesSent?: number;
 }
 
 export type EngineAction =
   | { type: 'send-identity-reply' }
+  | { type: 'send-form-pushback' }
   | { type: 'send-followup' }
   | { type: 'review'; reason: ReviewReason }
   | { type: 'notify'; event: 'completed' | 'action-needed' | 'unresponsive' }
@@ -278,9 +280,25 @@ export function onReply(
       event: event('reply.identity-insisted'),
     };
   }
-  // A form or an authorisation on paper: we cannot provide either yet, so the person learns at once how to file the
-  // request themselves, and the case stays visible to our team. No reminder goes out meanwhile.
+  // Under the GDPR, UK GDPR and Swiss FADP, data protection law sets no form requirement (Art. 12(2) GDPR): answer
+  // once automatically citing the law and keep the statutory deadline running. If the broker insists (or under CCPA /
+  // generic requests where designated methods may apply), escalate so the case stays visible without bothering the user
+  // prematurely.
   if (label === 'use-form') {
+    const canPushBack =
+      (current.request.jurisdiction === 'gdpr' ||
+        current.request.jurisdiction === 'uk-gdpr' ||
+        current.request.jurisdiction === 'ch-fadp') &&
+      (current.request.formRepliesSent ?? 0) === 0;
+    if (canPushBack) {
+      const due = dueOrDefault();
+      return {
+        case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
+        request: { ...reopenRequest, status: 'replied', formRepliesSent: 1, dueAt: due },
+        actions: [{ type: 'send-form-pushback' }, { type: 'schedule-deadline', at: due }],
+        event: event('reply.form-pushback'),
+      };
+    }
     return {
       case: { ...reopenCase, status: 'action-needed' },
       request: { ...reopenRequest, status: 'replied' },

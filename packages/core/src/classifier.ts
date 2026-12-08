@@ -257,6 +257,79 @@ const INFO_REQUEST_QUESTION = compile(
 );
 
 /**
+ * Detail kinds a broker may ask for to locate a record so the engine can answer automatically when the person already
+ * has that verified detail on file.
+ */
+export const requestedDetailKinds = [
+  'address',
+  'phone',
+  'birthDate',
+  'email',
+  'workEmail',
+  'advertisingId',
+  'profileUrl',
+] as const;
+export type RequestedDetailKind = (typeof requestedDetailKinds)[number];
+
+const DETAIL_REQUEST_VERB = compile(
+  /\b(please\s+(provide|send|share|tell\s+us|let\s+us\s+know|specify|confirm|supply|give\s+us|state|include)|could\s+you\s+(please\s+)?(provide|send|share|tell\s+us|confirm|specify|give\s+us)|(we|i)\s+(also\s+|still\s+)?(need|require|would\s+need)|missing\s+(your|the)|without\s+(your|a)|bitte\s+(teilen\s+sie\s+uns|nennen\s+sie\s+uns|senden\s+sie\s+uns|schicken\s+sie\s+uns|übermitteln\s+sie\s+uns|geben\s+sie\s+(uns\s+)?)|wir\s+(benötigen|brauchen)|benötigen\s+wir|brauchen\s+wir|könn(en|ten)\s+sie\s+uns|fehlt\s+uns|fehlen\s+uns|merci\s+de\s+(nous\s+)?(fournir|communiquer|préciser|indiquer|transmettre)|veuillez\s+(nous\s+)?(fournir|communiquer|indiquer)|nous\s+avons\s+besoin|por\s+favor\s+(indíquenos|facilítenos|envíenos|proporciónenos)|necesitamos|(la|vi)\s+preghiamo\s+di\s+(fornirci|indicarci|inviarci|comunicarci)|abbiamo\s+bisogno|kunt\s+u\s+ons|gelieve\s+ons|prosimy\s+o\s+(podanie|przesłanie|wskazanie)|potrzebujemy)\b/,
+);
+
+const DETAIL_PATTERNS: Record<RequestedDetailKind, RegExp> = {
+  address: compile(
+    /\b(postal\s+address|mailing\s+address|home\s+address|street\s+address|residential\s+address|full\s+address|current\s+address|postanschrift|wohnanschrift|wohnadresse|anschrift|(ihre[n]?|aktuelle[n]?|vollständige[n]?|private[n]?|postalische[n]?)\s+adresse|adresse\s+postale|dirección\s+postal|domicilio|indirizzo\s+postale|postadres|adres\s+pocztowy|adres\s+zamieszkania)\b/,
+  ),
+  phone: compile(
+    /\b(phone\s+number|telephone\s+number|mobile\s+number|cell\s+number|telefonnummer|rufnummer|mobilnummer|handynummer|numéro\s+de\s+téléphone|número\s+de\s+teléfono|numero\s+di\s+telefono|telefoonnummer|numer\s+telefonu)\b/,
+  ),
+  birthDate: compile(
+    /\b(date\s+of\s+birth|birth\s+date|birthdate|birthday|geburtsdatum|geburtstag|date\s+de\s+naissance|fecha\s+de\s+nacimiento|data\s+di\s+nascita|geboortedatum|data\s+urodzenia)\b/,
+  ),
+  workEmail: compile(
+    /\b(work\s+e-?mail(\s+address)?|business\s+e-?mail(\s+address)?|corporate\s+e-?mail(\s+address)?|geschäftliche[n]?\s+e-?mail(-?adresse)?|dienstliche[n]?\s+e-?mail(-?adresse)?|adresse\s+e-?mail\s+professionnelle|correo\s+electrónico\s+profesional|e-?mail\s+di\s+lavoro|zakelijk\s+e-?mailadres|służbowy\s+adres\s+e-?mail)\b/,
+  ),
+  email: compile(
+    /\b(e-?mail\s+address|e-?mail-?adresse|adresse\s+e-?mail|correo\s+electrónico|indirizzo\s+e-?mail|e-?mailadres|adres\s+e-?mail)\b/,
+  ),
+  advertisingId: compile(
+    /\b(advertising\s+id|ad\s+id|idfa|gaid|aaid|werbe-?id|identifiant\s+publicitaire|identificador\s+publicitario|id\s+pubblicitario|advertentie-?id|identyfikator\s+reklamowy)\b/,
+  ),
+  profileUrl: compile(
+    /\b(profile\s+(url|link)|listing\s+(url|link)|link\s+to\s+(your|the)\s+(profile|listing)|profil-?(url|link)|link\s+zum\s+(profil|eintrag))\b/,
+  ),
+};
+
+function requestedDetailsFromClauses(parts: readonly string[]): RequestedDetailKind[] {
+  const found = new Set<RequestedDetailKind>();
+  for (const clause of parts) {
+    if (!DETAIL_REQUEST_VERB.test(clause)) continue;
+    if (CLAUSE_NEGATION.test(clause) || CONDITIONAL_BOILERPLATE.test(clause)) continue;
+    if (IDENTITY_EXPLICIT_DEMAND.test(clause)) continue;
+    let remaining = clause;
+    if (DETAIL_PATTERNS.workEmail.test(remaining)) {
+      found.add('workEmail');
+      remaining = remaining.replace(new RegExp(DETAIL_PATTERNS.workEmail.source, 'gu'), ' ');
+    }
+    for (const kind of requestedDetailKinds) {
+      if (kind === 'workEmail') continue;
+      const target = kind === 'email' ? remaining : clause;
+      if (DETAIL_PATTERNS[kind].test(target)) found.add(kind);
+    }
+  }
+  return [...found];
+}
+
+/**
+ * Extracts specific profile detail kinds that the broker explicitly asked for in a reply (for example postal address
+ * or date of birth), ignoring quoted text, negations, conditional boilerplate and identity-document demands.
+ */
+export function requestedDetails(reply: InboundReply, sentText?: string): RequestedDetailKind[] {
+  const body = stripQuoted(reply.text, sentText);
+  const subjectPart = brokerSubject(reply.subject, sentText);
+  return requestedDetailsFromClauses(clauses(`${subjectPart}\n${body}`.toLowerCase()));
+}
+
+/**
  * Removes quoted history: lines starting with ">", everything after a reply header, and lines that appear verbatim
  * (or re-wrapped across 72-char lines) in the letter we sent.
  */
@@ -461,10 +534,11 @@ export function classifyReply(reply: InboundReply, sentText?: string): Classific
   if (hitAcknowledged) {
     // If the broker is asking the requester for more details (e.g. postal address or customer number), do not mask
     // it as a plain acknowledgment that waits silently for a month.
-    const asksForDetails = parts.some(
-      (clause) =>
-        INFO_REQUEST_QUESTION.test(clause) && !CLAUSE_NEGATION.test(clause) && !CONDITIONAL_BOILERPLATE.test(clause),
-    );
+    const asksForDetails =
+      parts.some(
+        (clause) =>
+          INFO_REQUEST_QUESTION.test(clause) && !CLAUSE_NEGATION.test(clause) && !CONDITIONAL_BOILERPLATE.test(clause),
+      ) || requestedDetailsFromClauses(parts).length > 0;
     if (asksForDetails) return { label: 'unknown', confidence: 0, rule: null };
     return { label: 'acknowledged', confidence: 0.75, rule: hitAcknowledged };
   }

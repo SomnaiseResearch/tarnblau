@@ -97,11 +97,19 @@ async function insertOutbound(
   return row!;
 }
 
+export type OutboundLetterKind =
+  | 'request'
+  | 'followup'
+  | 'identity-reply'
+  | 'form-pushback'
+  | 'info-reply'
+  | 'redirect';
+
 /** Stores a letter to a broker and queues it for the dispatcher, with a keyed digest of its content as evidence. */
 export async function queueOutbound(
   db: Db,
   vault: Vault,
-  input: OutboundInput & { kind: 'request' | 'followup' | 'identity-reply' },
+  input: OutboundInput & { kind: OutboundLetterKind },
 ): Promise<MessageRow> {
   return insertOutbound(db, vault, input, contentDigest(vault, input.content));
 }

@@ -559,3 +559,90 @@ describe('automatic removal flow', () => {
     expect(transport.sent.length).toBe(before);
   });
 });
+
+describe('zero-touch automation', () => {
+  it('pushes back automatically on GDPR form demands and auto-replies with requested profile details', async () => {
+    clock = new Date('2027-04-01T09:00:00Z');
+    const autoUser = await createUser(t.db, t.vault, {
+      email: 'alex@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, autoUser.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Alex', family: 'Beispiel', alternates: [] },
+      birthDate: '1991-05-14',
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await addIdentifier(t.db, t.vault, autoUser.id, 'DE', { kind: 'email', value: 'alex@example.org' }, true);
+    await addIdentifier(t.db, t.vault, autoUser.id, 'DE', {
+      kind: 'address',
+      value: { street: 'Hauptstr. 5', postalCode: '10115', city: 'Berlin', country: 'DE' },
+    });
+    await addIdentifier(t.db, t.vault, autoUser.id, 'DE', { kind: 'phone', value: '+49 151 99887766' });
+    await signAuthorization(t.db, t.vault, t.config, autoUser.id, { signedName: 'Alex Beispiel', locale: 'de' });
+
+    const beforePlan = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: autoUser.id } } as never);
+    await drain();
+
+    // 1. GDPR form demand triggers an automatic Art. 12(2) form-pushback; a second insistence escalates to review.
+    const alphaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@alpha.example');
+    expect(alphaIdx).toBeGreaterThanOrEqual(beforePlan);
+    const beforePushback = transport.sent.length;
+    await brokerReply(alphaIdx, 'Bitte nutzen Sie unser Online-Formular für Datenschutzanfragen.');
+    await drain();
+    expect(transport.sent.length).toBe(beforePushback + 1);
+    const pushback = transport.sent.at(-1)!;
+    expect(pushback.to).toEqual(['privacy@alpha.example']);
+    expect(pushback.text).toContain('Art. 12 Abs. 2 DSGVO');
+    expect(pushback.attachments?.[0]?.filename).toBe('authorisation.pdf');
+    const [alphaCaseAfterFirst] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'alpha'));
+    expect(alphaCaseAfterFirst).toMatchObject({ status: 'awaiting-reply' });
+
+    await brokerReply(alphaIdx, 'Bitte nutzen Sie zwingend unser Online-Formular.');
+    await drain();
+    expect(transport.sent.length).toBe(beforePushback + 1);
+    const [alphaCaseAfterSecond] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'alpha'));
+    expect(alphaCaseAfterSecond).toMatchObject({ status: 'action-needed' });
+
+    // 2. Broker asks for postal address and date of birth (not sent initially under data minimisation): Tarnblau
+    // automatically supplies ONLY those requested details in-thread and keeps the case awaiting reply.
+    const betaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@beta.example');
+    expect(betaIdx).toBeGreaterThanOrEqual(beforePlan);
+    expect(transport.sent[betaIdx]!.text).not.toContain('Hauptstr. 5');
+    expect(transport.sent[betaIdx]!.text).not.toContain('1991-05-14');
+    const beforeInfo = transport.sent.length;
+    await brokerReply(
+      betaIdx,
+      'We have received your request. To locate your record, please provide your postal address and date of birth.',
+    );
+    await drain();
+    expect(transport.sent.length).toBe(beforeInfo + 1);
+    const infoMail = transport.sent.at(-1)!;
+    expect(infoMail.to).toEqual(['privacy@beta.example']);
+    expect(infoMail.text).toContain('Hauptstr. 5');
+    expect(infoMail.text).toContain('1991-05-14');
+    // Phone was not requested and must not be disclosed.
+    expect(infoMail.text).not.toContain('99887766');
+    expect(infoMail.attachments?.[0]?.filename).toBe('authorisation.pdf');
+    const [betaCase] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'beta'));
+    expect(betaCase).toMatchObject({ status: 'awaiting-reply' });
+    const [betaReq] = await t.db.select().from(requests).where(eq(requests.caseId, betaCase!.id));
+    expect(betaReq!.identifierIds.length).toBe(2);
+  });
+});
