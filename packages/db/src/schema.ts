@@ -63,6 +63,8 @@ export const users = pgTable('users', {
   totpEnabledAt: at('totp_enabled_at'),
   totpLastCounter: bigint('totp_last_counter', { mode: 'number' }),
   notifyDigest: boolean('notify_digest').notNull().default(true),
+  /** Whether unclear broker replies may be pre-classified via redacted EU inference (opt-out for vulnerable users). */
+  aiClassification: boolean('ai_classification').notNull().default(true),
   digestSentAt: at('digest_sent_at'),
   /** Version, time and language of the terms accepted at sign-up, and when the person confirmed being of age. */
   termsVersion: text('terms_version'),
@@ -257,6 +259,25 @@ export const brokerOverrides = pgTable('broker_overrides', {
   updatedAt: updatedAt(),
 });
 
+/**
+ * Anonymized structural template cache for repeating broker macro replies. Holds only a SHA-256 hash of the
+ * PII-redacted structure per broker domain, never plaintext or user identifiers, so repeating replies cost 0 tokens.
+ */
+export const brokerTemplateCache = pgTable(
+  'broker_template_cache',
+  {
+    brokerDomain: text('broker_domain').notNull(),
+    templateHash: text('template_hash').notNull(),
+    label: text('label').notNull(),
+    requestedDetails: jsonb('requested_details').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    source: text('source', { enum: ['operator', 'model'] }).notNull(),
+    hits: integer('hits').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.brokerDomain, t.templateHash] })],
+);
+
 export const catalogCheckKinds = ['mx', 'http'] as const;
 export const catalogCheckStatuses = ['ok', 'failed', 'unknown', 'skipped'] as const;
 
@@ -391,6 +412,14 @@ export const messages = pgTable(
       confidence: number;
       rule: string | null;
       method: 'rules' | 'model' | 'operator';
+      suggestion?: {
+        label: string;
+        confidence: number;
+        model: string;
+        evidenceQuote: string;
+        requestedDetails?: string[];
+        reason: string;
+      } | null;
     }>(),
     attempts: integer('attempts').notNull().default(0),
     lastError: text('last_error'),
