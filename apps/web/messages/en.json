@@ -501,7 +501,11 @@
     "invalid-reference": "That is not a reference. It looks like this: TB-7K3Q-9XPA.",
     "ambiguous-reference": "This reference matches several requests. Please do not assign the mail.",
     "content-purged": "The text of this mail has already been deleted.",
-    "not-found": "Not found."
+    "not-found": "Not found.",
+    "shared-mail-domain": "That is a public mailbox provider, not a broker's domain.",
+    "dmarc-not-passed": "This reply did not pass DMARC, so its domain cannot be confirmed.",
+    "already-own": "This domain already belongs to the broker.",
+    "no-sender": "No sender is stored for this reply."
   },
   "app": {
     "overview": "Overview",
@@ -850,6 +854,19 @@
     "abuseRemove": "Remove the detail",
     "abuseRevoke": "Revoke the authorisation",
     "abuseNone": "No account holds this detail.",
-    "abuseNoProfile": "no profile"
+    "abuseNoProfile": "no profile",
+    "senderLine": "Sender: {domain} · DMARC {dmarc}",
+    "dmarcPass": "passed",
+    "dmarcFail": "failed",
+    "dmarcNone": "no result",
+    "trustDomain": "Confirm {domain} as a domain of {broker}",
+    "trustDomainConfirm": "Replies from {domain} will then count as replies from {broker}, for every person, and go ahead without this check. Confirm only if the domain surely belongs to the broker, such as its external data protection officer.",
+    "trustDomainYes": "Confirm",
+    "trustDomainNo": "Cancel",
+    "trustedDomain": "{domain} confirmed, {count, plural, one {# reply is} other {# replies are}} checked again",
+    "replyDomains": "Confirmed reply domains",
+    "replyDomainsLead": "Domains an admin confirmed as a broker's own. Replies from there count as replies from the broker.",
+    "removeDomain": "Remove",
+    "removedDomain": "{domain} removed"
   }
 }

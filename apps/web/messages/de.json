@@ -501,7 +501,11 @@
     "invalid-reference": "Das ist keine Referenz. Sie sieht so aus: TB-7K3Q-9XPA.",
     "ambiguous-reference": "Diese Referenz passt zu mehreren Anträgen. Ordne die E-Mail bitte nicht zu.",
     "content-purged": "Der Text dieser E-Mail ist schon gelöscht.",
-    "not-found": "Nicht gefunden."
+    "not-found": "Nicht gefunden.",
+    "shared-mail-domain": "Das ist ein öffentlicher E-Mail-Anbieter, keine Domain eines Brokers.",
+    "dmarc-not-passed": "Diese Antwort hat die DMARC-Prüfung nicht bestanden, ihre Domain lässt sich nicht übernehmen.",
+    "already-own": "Diese Domain gehört schon zum Broker.",
+    "no-sender": "Zu dieser Antwort ist kein Absender gespeichert."
   },
   "app": {
     "overview": "Übersicht",
@@ -850,6 +854,19 @@
     "abuseRemove": "Angabe entfernen",
     "abuseRevoke": "Vollmacht widerrufen",
     "abuseNone": "Kein Konto hat diese Angabe.",
-    "abuseNoProfile": "kein Profil"
+    "abuseNoProfile": "kein Profil",
+    "senderLine": "Absender: {domain} · DMARC {dmarc}",
+    "dmarcPass": "bestanden",
+    "dmarcFail": "nicht bestanden",
+    "dmarcNone": "ohne Ergebnis",
+    "trustDomain": "{domain} als Domain von {broker} übernehmen",
+    "trustDomainConfirm": "Antworten von {domain} gelten dann als Antworten von {broker}, für alle Personen, und gehen ohne diese Prüfung weiter. Nur übernehmen, wenn die Domain sicher zum Broker gehört, etwa sein externer Datenschutzbeauftragter.",
+    "trustDomainYes": "Übernehmen",
+    "trustDomainNo": "Abbrechen",
+    "trustedDomain": "{domain} übernommen, {count, plural, one {# Antwort wird} other {# Antworten werden}} neu geprüft",
+    "replyDomains": "Bestätigte Antwortdomains",
+    "replyDomainsLead": "Domains, die ein Admin als Domain eines Brokers bestätigt hat. Antworten von dort gelten als Antworten des Brokers.",
+    "removeDomain": "Entfernen",
+    "removedDomain": "{domain} entfernt"
   }
 }

@@ -34,9 +34,13 @@ interface Review {
 
 interface CaseDetail {
   case: { id: string; brokerId: string; status: string; outcome: string | null; round: number };
+  broker: { id: string; name: string } | null;
+  trustedDomains: string[];
   replies: Array<{
     id: string;
     status: string;
+    dmarc: 'pass' | 'fail' | 'none';
+    ownDomain: boolean;
     classification: {
       label: string;
       confidence: number;
@@ -80,6 +84,67 @@ const labels = [
 ];
 const outcomes = ['deleted', 'no-data', 'suppressed', 'rejected', 'unsupported'];
 
+const DMARC_TEXT = { pass: 'dmarcPass', fail: 'dmarcFail', none: 'dmarcNone' } as const;
+
+/**
+ * A reply that passed DMARC from a domain that is not the broker's yet (its external data protection officer, a
+ * ticket system on another domain): the operator may confirm the domain as the broker's own, after a second click.
+ */
+function TrustDomain({
+  brokerId,
+  brokerName,
+  messageId,
+  domain,
+  onDone,
+}: {
+  brokerId: string;
+  brokerName: string;
+  messageId: string;
+  domain: string;
+  onDone: () => void;
+}) {
+  const t = useTranslations('admin');
+  const message = useErrorMessage();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!confirming) {
+    return (
+      <Button size="xs" variant="outline" className="mt-2" onClick={() => setConfirming(true)}>
+        {t('trustDomain', { domain, broker: brokerName })}
+      </Button>
+    );
+  }
+  return (
+    <div className="mt-2 space-y-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs">
+      <p className="max-w-[70ch]">{t('trustDomainConfirm', { domain, broker: brokerName })}</p>
+      <div className="flex gap-2">
+        <Button
+          size="xs"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void api<{ requeued: number }>(`/api/admin/brokers/${brokerId}/reply-domains`, { body: { messageId } })
+              .then((result) => {
+                toast(t('trustedDomain', { domain, count: result.requeued }));
+                onDone();
+              })
+              .catch((error) => toast(message(error)))
+              .finally(() => {
+                setBusy(false);
+                setConfirming(false);
+              });
+          }}
+        >
+          {t('trustDomainYes')}
+        </Button>
+        <Button size="xs" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
+          {t('trustDomainNo')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
   const t = useTranslations('admin');
   const message = useErrorMessage();
@@ -99,11 +164,20 @@ function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
         <div key={reply.id} className="rounded-lg border bg-card p-4 text-sm">
           <p className="font-medium">{reply.subject}</p>
           <p className="text-xs text-muted-foreground">
-            {reply.senderDomain} ·{' '}
+            {t('senderLine', { domain: reply.senderDomain ?? '?', dmarc: t(DMARC_TEXT[reply.dmarc]) })} ·{' '}
             {reply.classification
               ? `${reply.classification.label} (${reply.classification.confidence})${reply.classification.rule ? ` · ${reply.classification.rule}` : ''}`
               : 'unclassified'}
           </p>
+          {!reply.ownDomain && reply.dmarc === 'pass' && reply.senderDomain && data.broker ? (
+            <TrustDomain
+              brokerId={data.broker.id}
+              brokerName={data.broker.name}
+              messageId={reply.id}
+              domain={reply.senderDomain}
+              onDone={onDone}
+            />
+          ) : null}
           {reply.classification?.suggestion ? (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/25 bg-info-soft px-3 py-2 text-xs">
               <div className="min-w-0 space-y-0.5">
@@ -489,6 +563,7 @@ interface CatalogHealthData {
     consecutiveFailures: number;
   }[];
   paused: { brokerId: string; brokerName: string; reason: string | null; automatic: boolean }[];
+  replyDomains: { brokerId: string; brokerName: string; domains: string[] }[];
 }
 
 /** Findings of the catalog monitor: paused brokers and checks that keep failing. */
@@ -631,6 +706,11 @@ function CatalogHealth() {
     toast(t('resumed'));
     void mutate();
   }
+  async function removeDomain(brokerId: string, domain: string) {
+    await api(`/api/admin/brokers/${brokerId}/reply-domains/${encodeURIComponent(domain)}`, { method: 'DELETE' });
+    toast(t('removedDomain', { domain }));
+    void mutate();
+  }
   return (
     <section className="space-y-4 rounded-xl border bg-card p-5">
       <div>
@@ -664,6 +744,30 @@ function CatalogHealth() {
                 </Button>
               </li>
             ))}
+          </ul>
+        </div>
+      ) : null}
+      {data.replyDomains.length ? (
+        <div>
+          <h3 className="text-sm font-medium">{t('replyDomains')}</h3>
+          <p className="mb-2 text-xs text-muted-foreground">{t('replyDomainsLead')}</p>
+          <ul className="divide-y rounded-lg border">
+            {data.replyDomains.flatMap((item) =>
+              item.domains.map((domain) => (
+                <li
+                  key={`${item.brokerId}-${domain}`}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm"
+                >
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-medium">{item.brokerName}</span>{' '}
+                    <span className="text-muted-foreground">· {domain}</span>
+                  </span>
+                  <Button size="sm" variant="outline" onClick={() => void removeDomain(item.brokerId, domain)}>
+                    {t('removeDomain')}
+                  </Button>
+                </li>
+              )),
+            )}
           </ul>
         </div>
       ) : null}
