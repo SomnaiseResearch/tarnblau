@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib';
 import type { Broker } from '@tarnblau/catalog';
 import { brokerOverrides, caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
@@ -678,14 +679,23 @@ describe('zero-touch automation', () => {
       .then((rows) => rows.filter((r) => r.brokerId === 'delta'));
     expect(deltaClosed).toMatchObject({ status: 'completed', outcome: 'deleted' });
 
-    // 4. Confirmation-link reply routes cleanly to action-needed with reply.confirmation-link (never auto-clicked).
+    // 4. HTML-only confirmation-link reply routes to action-needed (preserving the https link), and a subsequent
+    // broker acknowledgment after the user clicks the link automatically restores awaiting-reply.
     const epsIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@epsilon.example');
     expect(epsIdx).toBeGreaterThanOrEqual(beforePlan);
     const beforeConfirm = transport.sent.length;
-    await brokerReply(
-      epsIdx,
-      'Bitte klicken Sie auf den Bestätigungslink, um Ihren Antrag zu bestätigen: https://epsilon.example/confirm/xyz',
-    );
+    const epsOriginal = transport.sent[epsIdx]!;
+    const htmlConfirmMail = [
+      `From: Datenschutz <${epsOriginal.to[0]}>`,
+      `To: ${epsOriginal.replyTo}`,
+      `Subject: Re: ${epsOriginal.subject}`,
+      'Message-ID: <html-confirm-1@epsilon.example>',
+      `In-Reply-To: ${epsOriginal.messageId}`,
+      'Content-Type: text/html; charset=utf-8',
+      '',
+      '<p>Bitte klicken Sie auf den Bestätigungslink, um Ihren Antrag zu bestätigen:</p><p><a href="https://epsilon.example/confirm/xyz">Antrag bestätigen</a></p>',
+    ].join('\r\n');
+    await ingestMail(inbound, await parseRawMail(htmlConfirmMail));
     await drain();
     expect(transport.sent.length).toBe(beforeConfirm);
     const [epsCase] = await t.db
@@ -696,6 +706,55 @@ describe('zero-touch automation', () => {
     expect(epsCase).toMatchObject({ status: 'action-needed' });
     const epsEvents = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, epsCase!.id));
     expect(epsEvents.some((event) => event.type === 'reply.confirmation-link')).toBe(true);
+
+    // Once the user clicks the link, the broker confirms processing -> case returns to awaiting-reply automatically.
+    await brokerReply(epsIdx, 'Vielen Dank, Ihr Antrag ist eingegangen und wird derzeit bearbeitet.');
+    await drain();
+    const [epsResumed] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'epsilon'));
+    expect(epsResumed).toMatchObject({ status: 'awaiting-reply' });
+
+    // 5. Broker sends deletion confirmation inside a PDF attachment ("Anbei unsere Antwort") -> auto-closed!
+    const pdfBody = deflateSync(
+      Buffer.from('BT /F1 12 Tf 72 720 Td (Ihre Daten wurden vollst\\344ndig gel\\366scht.) Tj ET', 'latin1'),
+    );
+    const pdfBuf = Buffer.concat([
+      Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Length ${pdfBody.length} /Filter /FlateDecode >>\nstream\n`),
+      pdfBody,
+      Buffer.from('\nendstream\nendobj\n%%EOF'),
+    ]);
+    const pdfReplyMime = [
+      `From: Datenschutz <${epsOriginal.to[0]}>`,
+      `To: ${epsOriginal.replyTo}`,
+      `Subject: Re: ${epsOriginal.subject}`,
+      'Message-ID: <pdf-deleted-1@epsilon.example>',
+      `In-Reply-To: ${epsOriginal.messageId}`,
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="pdfreply"',
+      '',
+      '--pdfreply',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'Sehr geehrte Damen und Herren, im Anhang finden Sie unsere Antwort.',
+      '--pdfreply',
+      'Content-Type: application/pdf; name="Loeschbestaetigung.pdf"',
+      'Content-Disposition: attachment; filename="Loeschbestaetigung.pdf"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      pdfBuf.toString('base64'),
+      '--pdfreply--',
+    ].join('\r\n');
+    await ingestMail(inbound, await parseRawMail(pdfReplyMime));
+    await drain();
+    const [epsDeleted] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.userId, autoUser.id))
+      .then((rows) => rows.filter((r) => r.brokerId === 'epsilon'));
+    expect(epsDeleted).toMatchObject({ status: 'completed', outcome: 'deleted' });
   });
 
   it('automatically pauses a broker after repeated hard bounces and self-heals held cases on planUser', async () => {

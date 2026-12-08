@@ -1,7 +1,7 @@
 import { addMonths } from '@tarnblau/core';
-import { auditEvents, enqueue, identifiers, jobs, messages, users } from '@tarnblau/db';
+import { auditEvents, cases, enqueue, identifiers, jobs, messages, profiles, requests, users } from '@tarnblau/db';
 import { cleanupExpired, QUEUES } from '@tarnblau/platform';
-import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, lte, notExists } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { dueProfiles } from './planning.ts';
 
@@ -23,6 +23,124 @@ export async function scheduleCycles(ctx: EngineContext): Promise<number> {
   const due = await dueProfiles(ctx.db, ctx.now());
   for (const userId of due) await enqueue(ctx.db, QUEUES.planUser, { userId }, { uniqueKey: `plan:${userId}` });
   return due.length;
+}
+
+const WATCHDOG_GRACE_MS = 15 * 60_000;
+const UNCOMPOSED_GRACE_MS = 3600_000;
+
+/**
+ * Self-healing watchdog for work that could otherwise sit silently stranded (for example after a dead-lettered job or
+ * transient outage): re-queues overdue request deadlines, due repeat rounds and uncomposed queued requests for active
+ * profiles. Uses day-bucketed unique keys so each case is nudged at most once per UTC day.
+ */
+export async function sweepStalled(
+  ctx: EngineContext,
+  limit = 200,
+): Promise<{ deadlines: number; rounds: number; compositions: number }> {
+  const { db } = ctx;
+  const now = ctx.now();
+  const dayKey = now.toISOString().slice(0, 10);
+  const graceCutoff = new Date(now.getTime() - WATCHDOG_GRACE_MS);
+  const composeCutoff = new Date(now.getTime() - UNCOMPOSED_GRACE_MS);
+
+  const overdue = await db
+    .select({ requestId: requests.id })
+    .from(requests)
+    .innerJoin(cases, eq(cases.id, requests.caseId))
+    .innerJoin(profiles, eq(profiles.userId, cases.userId))
+    .where(
+      and(
+        eq(profiles.status, 'active'),
+        eq(cases.status, 'awaiting-reply'),
+        inArray(requests.status, ['sent', 'delivered', 'replied', 'overdue']),
+        isNotNull(requests.dueAt),
+        lte(requests.dueAt, graceCutoff),
+      ),
+    )
+    .limit(limit);
+  let deadlines = 0;
+  for (const row of overdue) {
+    if (
+      await enqueue(
+        db,
+        QUEUES.requestDeadline,
+        { requestId: row.requestId },
+        { uniqueKey: `watchdog:deadline:${row.requestId}:${dayKey}` },
+      )
+    ) {
+      deadlines++;
+    }
+  }
+
+  const dueRounds = await db
+    .select({ caseId: cases.id, round: cases.round })
+    .from(cases)
+    .innerJoin(profiles, eq(profiles.userId, cases.userId))
+    .where(
+      and(
+        eq(profiles.status, 'active'),
+        eq(cases.status, 'completed'),
+        isNotNull(cases.nextActionAt),
+        lte(cases.nextActionAt, graceCutoff),
+      ),
+    )
+    .limit(limit);
+  let rounds = 0;
+  for (const row of dueRounds) {
+    if (
+      await enqueue(
+        db,
+        QUEUES.caseRound,
+        { caseId: row.caseId },
+        { uniqueKey: `watchdog:round:${row.caseId}:${row.round + 1}:${dayKey}` },
+      )
+    ) {
+      rounds++;
+    }
+  }
+
+  const uncomposed = await db
+    .select({ requestId: requests.id })
+    .from(requests)
+    .innerJoin(cases, eq(cases.id, requests.caseId))
+    .innerJoin(profiles, eq(profiles.userId, cases.userId))
+    .where(
+      and(
+        eq(profiles.status, 'active'),
+        eq(cases.status, 'queued'),
+        eq(requests.status, 'queued'),
+        eq(requests.channel, 'email'),
+        lte(requests.createdAt, composeCutoff),
+        notExists(
+          db
+            .select({ id: messages.id })
+            .from(messages)
+            .where(
+              and(
+                eq(messages.requestId, requests.id),
+                eq(messages.direction, 'outbound'),
+                eq(messages.kind, 'request'),
+              ),
+            ),
+        ),
+      ),
+    )
+    .limit(limit);
+  let compositions = 0;
+  for (const row of uncomposed) {
+    if (
+      await enqueue(
+        db,
+        QUEUES.composeRequest,
+        { requestId: row.requestId },
+        { uniqueKey: `watchdog:compose:${row.requestId}:${dayKey}` },
+      )
+    ) {
+      compositions++;
+    }
+  }
+
+  return { deadlines, rounds, compositions };
 }
 
 /**

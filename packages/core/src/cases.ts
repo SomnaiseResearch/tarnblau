@@ -147,6 +147,8 @@ export interface ReplyOptions {
   fromOperator?: boolean;
   /** Explicit review reason (for example "unexpected-sender" when a reply fails domain or DMARC checks). */
   reviewReason?: ReviewReason;
+  /** Latest waiting event when the case is in `action-needed`, allowing confirmation-link completion recovery. */
+  waitingEvent?: string | null;
 }
 
 /** Applies a classified reply to an open request (or an operator reclassification / late resolution). */
@@ -230,7 +232,8 @@ export function onReply(
       };
     }
     const due = current.request.dueAt && current.request.dueAt > extended ? current.request.dueAt : extended;
-    if (current.case.status === 'action-needed' && !options.fromOperator) {
+    const confirmedResume = options.waitingEvent === 'reply.confirmation-link';
+    if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume) {
       return {
         case: {},
         request: { status: 'replied', dueAt: due },
@@ -246,11 +249,19 @@ export function onReply(
     };
   }
   if (label === 'acknowledged') {
-    // A delayed receipt must not clear an existing action-needed state (such as a form demand or pending review).
-    if (current.case.status === 'action-needed' && !options.fromOperator) {
+    // A delayed receipt must not clear an existing action-needed state (such as a form demand or pending review),
+    // EXCEPT when the case was waiting on a confirmation link that the user has now clicked: the broker's
+    // confirmation/processing receipt restores full autopilot automatically.
+    const confirmedResume = options.waitingEvent === 'reply.confirmation-link';
+    if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume) {
       return { case: {}, request: {}, actions: [], event: event('reply.acknowledged') };
     }
-    const due = dueOrDefault();
+    const due = confirmedResume
+      ? (() => {
+          const restarted = responseDeadline(now, current.request.jurisdiction);
+          return current.request.dueAt && current.request.dueAt > restarted ? current.request.dueAt : restarted;
+        })()
+      : dueOrDefault();
     return {
       case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
       request: { ...reopenRequest, status: 'replied', dueAt: due },

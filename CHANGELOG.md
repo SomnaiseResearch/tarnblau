@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Zero-touch broker reply automation:
+  - HTML-to-text conversion (`htmlToText`) now preserves `https://` and `mailto:` link targets when the visible link
+    label does not already show them, so HTML-only confirmation buttons remain detectable and clickable.
+  - Bounded, zero-dependency PDF text extraction for broker reply attachments (`application/pdf`, supporting
+    `/FlateDecode`, WinAnsi and `/ToUnicode` CMaps while skipping echoed `authorisation.pdf`), so brokers that send
+    deletion confirmations inside attached PDFs are classified and closed automatically.
+  - Resilient `TB-XXXX-XXXX` reference matching across reformatted separators (spaces, underscores, line wraps, stripped
+    hyphens), employee-departure detection feeding into same-domain redirects, and automatic recovery from
+    `confirmation-link` `action-needed` states once the broker confirms processing.
+  - Hourly self-healing engine watchdog (`sweepStalled`) that re-queues overdue deadlines, due repeat rounds and
+    uncomposed queued requests for active profiles if a scheduled job was lost or dead-lettered, plus updated weekly
+    digest counts for all new reply/action events.
   - Automatic Article 12(2) GDPR / UK GDPR / Swiss FADP form-pushback letters when a broker demands a separate web
     form on first reply, keeping the statutory deadline running without bothering the user.
   - Automatic requested-detail follow-up letters (`info-reply`) when a verified broker asks for an additional profile

@@ -29,13 +29,14 @@ export function requestReference(requestId: string): string {
   return `TB-${out.slice(0, 4)}-${out.slice(4)}`;
 }
 
-const REFERENCE = /\bTB-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/;
-const ALL_REFERENCES = /\bTB-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})\b/g;
+const REFERENCE = /\bTB[-_\s]{0,2}([2-9A-HJ-NP-Z]{4})[-_\s]{0,2}([2-9A-HJ-NP-Z]{4})\b/;
+const ALL_REFERENCES = /\bTB[-_\s]{0,2}([2-9A-HJ-NP-Z]{4})[-_\s]{0,2}([2-9A-HJ-NP-Z]{4})\b/g;
+const CANONICAL_REFERENCE = /^TB-([2-9A-HJ-NP-Z]{4})-([2-9A-HJ-NP-Z]{4})$/;
 
 /** The first request reference in a text, for example the subject of a reply. */
 export function findReference(text: string): string | null {
   const match = REFERENCE.exec(text.toUpperCase());
-  return match ? `${match[0].slice(0, 2)}-${match[1]}-${match[2]}` : null;
+  return match ? `TB-${match[1]}-${match[2]}` : null;
 }
 
 /** Every distinct request reference in a text, in order of first appearance. */
@@ -52,7 +53,7 @@ export function findReferences(text: string): string[] {
  * that is not a reference. Request ids end with these digits, so a reference finds its request without storing it.
  */
 export function referenceTail(reference: string): string | null {
-  const match = REFERENCE.exec(reference.trim().toUpperCase());
+  const match = CANONICAL_REFERENCE.exec(reference.trim().toUpperCase());
   if (!match) return null;
   let value = 0n;
   for (const char of `${match[1]}${match[2]}`) value = value * 32n + BigInt(REF_ALPHABET.indexOf(char));

@@ -177,14 +177,30 @@ describe('onReply', () => {
     ).toEqual([]);
   });
 
-  it('does not let a delayed acknowledgment or extension overwrite an action-needed case', () => {
+  it('does not let a delayed acknowledgment or extension overwrite an action-needed case, except after confirmation-link', () => {
     const waiting = { ...base, case: { ...base.case, status: 'action-needed' as const } };
-    const ack = onReply(waiting, { label: 'acknowledged', confidence: 0.75, rule: 'x' }, now, { intervalMonths: 3 });
+    const ack = onReply(waiting, { label: 'acknowledged', confidence: 0.75, rule: 'x' }, now, {
+      intervalMonths: 3,
+      waitingEvent: 'reply.form-required',
+    });
     expect(ack.case).toEqual({});
     expect(ack.actions).toEqual([]);
-    const ext = onReply(waiting, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+    const ext = onReply(waiting, { label: 'extension', confidence: 0.8, rule: 'x' }, now, {
+      intervalMonths: 3,
+      waitingEvent: 'reply.review',
+    });
     expect(ext.case).toEqual({});
     expect(ext.request.dueAt?.toISOString()).toBe('2027-02-03T12:00:00.000Z');
+
+    // After the user clicks a confirmation link, the broker's processing receipt restores awaiting-reply automatically.
+    const resumed = onReply(waiting, { label: 'acknowledged', confidence: 0.75, rule: 'x' }, now, {
+      intervalMonths: 3,
+      waitingEvent: 'reply.confirmation-link',
+    });
+    const restarted = new Date('2027-01-08T12:00:00Z');
+    expect(resumed.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: restarted });
+    expect(resumed.request).toMatchObject({ status: 'replied', dueAt: restarted });
+    expect(resumed.actions).toEqual([{ type: 'schedule-deadline', at: restarted }]);
   });
 
   it('lets an operator recover an action-needed or wrongly closed case via auto-reply or acknowledged', () => {

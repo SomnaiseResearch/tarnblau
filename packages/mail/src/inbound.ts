@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { type AddressObject, type ParsedMail, simpleParser } from 'mailparser';
+import { extractPdfText } from './pdf.ts';
 
 /** A received e-mail, normalized from raw MIME or from a provider's JSON. */
 export interface InboundMail {
@@ -97,9 +98,54 @@ function decodeEntities(text: string): string {
   });
 }
 
+/** Extracts a safe `https://` or `mailto:` href from an opening `<a ...>` tag slice in linear time. */
+function extractAnchorHref(tagSlice: string): string | null {
+  const lower = tagSlice.toLowerCase();
+  let pos = 1;
+  while (pos < lower.length) {
+    const idx = lower.indexOf('href', pos);
+    if (idx === -1) return null;
+    const before = lower[idx - 1];
+    if (before && !/[\s/]/.test(before)) {
+      pos = idx + 4;
+      continue;
+    }
+    let cur = idx + 4;
+    while (cur < tagSlice.length && /\s/.test(tagSlice[cur]!)) cur++;
+    if (tagSlice[cur] !== '=') {
+      pos = cur;
+      continue;
+    }
+    cur++;
+    while (cur < tagSlice.length && /\s/.test(tagSlice[cur]!)) cur++;
+    const quote = tagSlice[cur];
+    let rawUrl: string;
+    if (quote === '"' || quote === "'") {
+      const end = tagSlice.indexOf(quote, cur + 1);
+      if (end === -1) return null;
+      rawUrl = tagSlice.slice(cur + 1, end);
+    } else {
+      let end = cur;
+      while (end < tagSlice.length && !/[\s>]/.test(tagSlice[end]!)) end++;
+      rawUrl = tagSlice.slice(cur, end);
+    }
+    const decoded = decodeEntities(rawUrl).trim();
+    if (decoded.length > 500 || /\s/.test(decoded)) return null;
+    for (let k = 0; k < decoded.length; k++) {
+      if (decoded.charCodeAt(k) < 0x20) return null;
+    }
+    const lowered = decoded.toLowerCase();
+    if (lowered.startsWith('https://') || lowered.startsWith('mailto:')) return decoded;
+    return null;
+  }
+  return null;
+}
+
 /**
  * Converts HTML mail bodies to readable text without executing or fetching anything. One forward scan with
- * indexOf, so the work stays linear in the size of the mail whatever markup a sender crafts.
+ * indexOf, so the work stays linear in the size of the mail whatever markup a sender crafts. Preserves `https://`
+ * and `mailto:` link destinations when the visible link text does not already show them (so confirmation buttons
+ * and privacy contact links remain actionable).
  */
 export function htmlToText(html: string): string {
   const lower = html.toLowerCase();
@@ -107,13 +153,19 @@ export function htmlToText(html: string): string {
   const closing = new Map<string, number>();
   let out = '';
   let i = 0;
+  let pendingHref: string | null = null;
+  let anchorText = '';
+  const append = (chunk: string) => {
+    out += chunk;
+    if (pendingHref && anchorText.length < 600) anchorText += chunk;
+  };
   while (i < html.length) {
     const open = html.indexOf('<', i);
     if (open === -1) {
-      out += decodeEntities(html.slice(i));
+      append(decodeEntities(html.slice(i)));
       break;
     }
-    out += decodeEntities(html.slice(i, open));
+    append(decodeEntities(html.slice(i, open)));
     if (html.startsWith('<!--', open)) {
       const end = html.indexOf('-->', open + 4);
       i = end === -1 ? html.length : end + 3;
@@ -121,7 +173,7 @@ export function htmlToText(html: string): string {
     }
     const close = html.indexOf('>', open + 1);
     if (close === -1) {
-      out += decodeEntities(html.slice(open));
+      append(decodeEntities(html.slice(open)));
       break;
     }
     i = close + 1;
@@ -129,12 +181,29 @@ export function htmlToText(html: string): string {
     const name = TAG_NAME.exec(tag)?.[1];
     if (!name) continue;
     if (tag[0] === '/') {
-      if (LINE_ENDING_ELEMENTS.has(name)) out += '\n';
-      else if (name === 'td' || name === 'th') out += ' ';
+      if (name === 'a' && pendingHref) {
+        const visible = anchorText.trim();
+        const isMailto = pendingHref.toLowerCase().startsWith('mailto:');
+        const target = isMailto ? pendingHref.slice(7).split('?')[0]! : pendingHref;
+        if (target && !visible.toLowerCase().includes(target.toLowerCase())) {
+          out += visible ? ` (${target})` : target;
+        }
+        pendingHref = null;
+        anchorText = '';
+      } else if (LINE_ENDING_ELEMENTS.has(name)) {
+        append('\n');
+      } else if (name === 'td' || name === 'th') {
+        append(' ');
+      }
+      continue;
+    }
+    if (name === 'a') {
+      pendingHref = extractAnchorHref(html.slice(open + 1, close));
+      anchorText = '';
       continue;
     }
     if (name === 'br') {
-      out += '\n';
+      append('\n');
       continue;
     }
     if (SKIPPED_ELEMENTS.has(name)) {
@@ -161,6 +230,27 @@ function authenticationResults(header: string | undefined) {
   return { dkim: pick('dkim'), dmarc: pick('dmarc'), spf: pick('spf') };
 }
 
+const MAX_PDF_ATTACHMENTS = 3;
+const OWN_AUTHORIZATION_PDF = /^authori[sz]ation\.pdf$/i;
+
+function pdfAttachmentTexts(attachments: ParsedMail['attachments']): string[] {
+  const sections: string[] = [];
+  let checked = 0;
+  for (const attachment of attachments) {
+    if (checked >= MAX_PDF_ATTACHMENTS) break;
+    const type = attachment.contentType.toLowerCase();
+    const filename = attachment.filename?.trim() ?? '';
+    const isPdf = type === 'application/pdf' || filename.toLowerCase().endsWith('.pdf');
+    if (!isPdf || OWN_AUTHORIZATION_PDF.test(filename)) continue;
+    checked++;
+    const extracted = extractPdfText(attachment.content);
+    if (!extracted) continue;
+    const safeName = (filename || 'attachment.pdf').replace(/[\r\n[\]]/g, '').slice(0, 120);
+    sections.push(`[Attachment: ${safeName}]\n${extracted}`);
+  }
+  return sections;
+}
+
 /** Parses a raw RFC 5322 message. */
 export async function parseRawMail(raw: Buffer | string): Promise<InboundMail> {
   const parsed = await simpleParser(raw, { skipHtmlToText: true, skipTextToHtml: true, skipImageLinks: true });
@@ -174,7 +264,9 @@ export async function parseRawMail(raw: Buffer | string): Promise<InboundMail> {
     : parsed.references
       ? [parsed.references]
       : [];
-  const text = parsed.text?.trim() || (typeof parsed.html === 'string' ? htmlToText(parsed.html) : '');
+  const baseText = parsed.text?.trim() || (typeof parsed.html === 'string' ? htmlToText(parsed.html) : '');
+  const pdfSections = pdfAttachmentTexts(parsed.attachments);
+  const text = pdfSections.length ? [baseText, ...pdfSections].filter(Boolean).join('\n\n') : baseText;
   return {
     messageId: parsed.messageId ?? null,
     inReplyTo: parsed.inReplyTo ?? null,
