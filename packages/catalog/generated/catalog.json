@@ -19795,7 +19795,9 @@
     "emailLanguages": [
      "de"
     ],
-    "replyDomains": [],
+    "replyDomains": [
+     "e2ma.biz"
+    ],
     "formUrl": null,
     "postal": "E2Ma GmbH, Gredinger Straße 24 A, 90453 Nürnberg, Germany",
     "identifiers": [
@@ -19873,6 +19875,15 @@
       "summary"
      ],
      "checkedAt": "2026-12-06",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://e2ma.de/impressum/",
+     "evidence": "E2Ma GmbH, Gredinger Straße 24 A, 90453 Nürnberg ... eMail: info@e2ma.biz",
+     "supports": [
+      "replyDomains"
+     ],
+     "checkedAt": "2026-12-08",
      "robots": "allowed"
     }
    ],

@@ -70,6 +70,7 @@ All notable changes to this project are documented here. The format follows
 
 - A label an operator sets by hand is recorded in the audit log (`operator.labeled-message`), like every other
   operator action on a person's data.
+- Replies from e2ma.biz count as e2ma's own: its imprint names info@e2ma.biz.
 - When a broker asks for further details, the autopilot sends only kinds the broker documents as needed or the person
   switched on during setup, as the privacy notice says; for any other kind the broker gets the clarification letter,
   which discloses nothing new. That letter no longer states in the person's name that they are not a customer of the
