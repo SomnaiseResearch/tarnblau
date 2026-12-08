@@ -555,11 +555,11 @@
     "brokerPage": "Über diesen Broker",
     "loading": "Wird geladen",
     "selfServiceTitle": "Dieser Broker nimmt nur ein Formular oder einen Brief an",
-    "selfServiceText": "Formulare und Briefe reichen wir noch nicht ein, und wir zählen diesen Broker nicht als angeschrieben. Du kannst den Antrag selbst stellen: über das Formular des Brokers oder per Brief an die Anschrift unten.",
+    "selfServiceText": "Formulare und Briefe reichen wir bei diesem Broker nicht ein, und wir zählen ihn nicht als angeschrieben. Du kannst den Antrag selbst stellen: über das Formular des Brokers oder per Brief an die Anschrift unten.",
     "selfServiceForm": "Formular des Brokers öffnen",
     "selfServicePost": "Postanschrift",
     "selfServiceFormTitle": "Dieser Broker verlangt sein Formular",
-    "selfServiceFormText": "Der Broker hat auf unseren Antrag geantwortet, dass er Anträge nur über sein Formular bearbeitet. Formulare füllen wir noch nicht für dich aus. Du kannst den Antrag dort selbst stellen; die Antwort des Brokers steht unten im Verlauf.",
+    "selfServiceFormText": "Der Broker hat auf unseren Antrag geantwortet, dass er Anträge nur über sein Formular bearbeitet. Bei diesem Broker füllen wir das Formular nicht für dich aus. Du kannst den Antrag dort selbst stellen; die Antwort des Brokers steht unten im Verlauf.",
     "selfServiceOriginalTitle": "Dieser Broker verlangt die Vollmacht im Original",
     "selfServiceOriginalText": "Der Broker erkennt unsere Vollmacht nur an, wenn sie ihm auf Papier mit deiner Unterschrift vorliegt. Das können wir noch nicht leisten. Du kannst den Antrag selbst stellen, denn für dich selbst brauchst du keine Vollmacht: per E-Mail, über das Formular oder per Brief an die Anschrift unten.",
     "selfServiceIdentityTitle": "Dieser Broker will mehr über deine Identität wissen",
@@ -650,7 +650,12 @@
     "robotMessage": "Über das Formular des Brokers",
     "robotMessageQueued": "Wird über das Formular eingereicht.",
     "robotMessageFailed": "Nicht eingereicht.",
-    "outcomeTextRobot": "Unser Formular-Roboter hat den Antrag am {sent} eingereicht. Weil das Formular nach deiner E-Mail-Adresse fragt, antwortet der Broker dir direkt. Die gesetzliche Frist endet am {due}. Sobald du seine Antwort hast, sag uns hier, wie es ausgegangen ist."
+    "outcomeTextRobot": "Unser Formular-Roboter hat den Antrag am {sent} eingereicht. Weil das Formular nach deiner E-Mail-Adresse fragt, antwortet der Broker dir direkt. Die gesetzliche Frist endet am {due}. Sobald du seine Antwort hast, sag uns hier, wie es ausgegangen ist.",
+    "selfServiceTextRobot": "Dieser Broker nimmt Anträge nur über sein Formular oder per Brief an. Du kannst unten unseren Formular-Roboter beauftragen oder den Antrag selbst stellen: über das Formular des Brokers oder per Brief an die Anschrift unten.",
+    "selfServiceFormTextRobot": "Der Broker hat auf unseren Antrag geantwortet, dass er Anträge nur über sein Formular bearbeitet. Du kannst unten unseren Formular-Roboter beauftragen oder den Antrag dort selbst stellen; die Antwort des Brokers steht unten im Verlauf.",
+    "robotQuestion": {
+      "salutation": "Anrede"
+    }
   },
   "status": {
     "queued": "Wird vorbereitet",

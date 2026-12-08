@@ -555,11 +555,11 @@
     "brokerPage": "About this broker",
     "loading": "Loading",
     "selfServiceTitle": "This broker only accepts a form or a letter",
-    "selfServiceText": "We do not file forms or letters yet, and we do not count this broker as contacted. You can send the request yourself: through the broker's form or by post to the address below.",
+    "selfServiceText": "We do not file forms or letters with this broker, and we do not count it as contacted. You can file the request yourself: through the broker's form or by letter to the address below.",
     "selfServiceForm": "Open the broker's form",
     "selfServicePost": "Postal address",
     "selfServiceFormTitle": "This broker asks for its form",
-    "selfServiceFormText": "The broker replied to our request that it handles requests only through its form. We do not fill in forms for you yet. You can file the request there yourself; the broker's reply is in the history below.",
+    "selfServiceFormText": "The broker replied to our request that it handles requests only through its form. We do not fill in this broker's form for you. You can file the request there yourself; the broker's reply is in the history below.",
     "selfServiceOriginalTitle": "This broker asks for the original authorisation",
     "selfServiceOriginalText": "The broker accepts our authorisation only on paper, signed by you. We cannot provide that yet. You can file the request yourself, because you need no authorisation to act for yourself: by e-mail, through the form or by post to the address below.",
     "selfServiceIdentityTitle": "This broker wants to know more about your identity",
@@ -650,7 +650,12 @@
     "robotMessage": "Through the broker's form",
     "robotMessageQueued": "Being filed through the form.",
     "robotMessageFailed": "Not filed.",
-    "outcomeTextRobot": "Our form robot filed the request on {sent}. Because the form asks for your e-mail address, the broker answers you directly. The statutory deadline ends on {due}. Once you have its answer, tell us here how it went."
+    "outcomeTextRobot": "Our form robot filed the request on {sent}. Because the form asks for your e-mail address, the broker answers you directly. The statutory deadline ends on {due}. Once you have its answer, tell us here how it went.",
+    "selfServiceTextRobot": "This broker accepts requests only through its form or by letter. You can instruct our form robot below, or file the request yourself: through the broker's form or by letter to the address below.",
+    "selfServiceFormTextRobot": "The broker replied to our request that it handles requests only through its form. You can instruct our form robot below, or file the request there yourself; the broker's reply is in the history below.",
+    "robotQuestion": {
+      "salutation": "Salutation"
+    }
   },
   "status": {
     "queued": "Being prepared",

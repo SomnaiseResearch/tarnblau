@@ -163,10 +163,17 @@ function SelfService({
   const text = SELF_SERVICE_TEXT[reason];
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  // With the robot on offer the lead names it; the robot panel itself says when it cannot help.
+  const lead =
+    robot && !robot.blocker && (reason === 'assisted' || reason === 'form')
+      ? reason === 'assisted'
+        ? 'selfServiceTextRobot'
+        : 'selfServiceFormTextRobot'
+      : text.text;
   return (
     <section className="space-y-3 rounded-xl border border-warning/30 bg-warning-soft p-5 lg:col-span-2 3xl:col-span-3">
       <h2 className="font-semibold">{t(text.title)}</h2>
-      <p className="max-w-[70ch] text-sm leading-relaxed">{t(text.text)}</p>
+      <p className="max-w-[70ch] text-sm leading-relaxed">{t(lead)}</p>
       <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
         {(reason === 'original' || reason === 'identity') && removal.email ? (
           <a href={`mailto:${removal.email}`} className="font-medium text-primary hover:underline">
@@ -290,7 +297,10 @@ function RobotFiling({
         </div>
       ) : null}
       {offer.questions.map((question) => (
-        <fieldset key={question.question} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <fieldset key={question.question} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          {t.has(`robotQuestion.${question.question}`) ? (
+            <legend className="mb-1 w-full font-medium">{t(`robotQuestion.${question.question}`)}</legend>
+          ) : null}
           {question.options.map((option) => (
             <label key={option.value} className="inline-flex items-center gap-2">
               <input

@@ -127,7 +127,12 @@ export const adminRoutes = new Hono<ApiEnv>()
             data: caseEvents.data,
           })
           .from(caseEvents)
-          .where(and(inArray(caseEvents.caseId, waitingIds), inArray(caseEvents.type, reviewEventTypes)))
+          .where(
+            and(
+              inArray(caseEvents.caseId, waitingIds),
+              inArray(caseEvents.type, [...reviewEventTypes, 'request.outcome-asked']),
+            ),
+          )
           .orderBy(caseEvents.caseId, desc(caseEvents.createdAt))
       : [];
     const eventByCase = new Map(latestEvents.map((event) => [event.caseId, event]));
@@ -136,8 +141,10 @@ export const adminRoutes = new Hono<ApiEnv>()
       .from(messages)
       .where(and(eq(messages.direction, 'inbound'), isNull(messages.userId), eq(messages.status, 'review')))
       .limit(100);
+    // A case whose broker answers the person, past its deadline, waits for the person's report, not for the team.
+    const forTeam = waiting.filter((row) => eventByCase.get(row.id)?.type !== 'request.outcome-asked');
     return c.json({
-      cases: waiting.map((row) => {
+      cases: forTeam.map((row) => {
         const broker = brokerById.get(row.brokerId);
         const latest = eventByCase.get(row.id);
         const reason =

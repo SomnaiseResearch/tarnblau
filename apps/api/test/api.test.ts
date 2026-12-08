@@ -652,6 +652,16 @@ describe('requests the person files themselves', () => {
       .insert(caseEvents)
       .values({ id: uuidv7(), caseId: teamCase, userId, type: 'reply.review', data: {}, createdAt: clock });
     expect((await client.call('POST', `/api/dashboard/cases/${teamCase}/done`, {})).status).toBe(409);
+
+    // Past the deadline the case waits for the person's report: it is not the team's to review.
+    await t.db.update(cases).set({ status: 'action-needed' }).where(eq(cases.id, caseId));
+    await t.db
+      .insert(caseEvents)
+      .values({ id: uuidv7(), caseId, userId, type: 'request.outcome-asked', data: {}, createdAt: clock });
+    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, userId));
+    const queue = (await client.call('GET', '/api/admin/review')).body.cases as Array<{ id: string }>;
+    expect(queue.map((item) => item.id)).toContain(teamCase);
+    expect(queue.map((item) => item.id)).not.toContain(caseId);
   });
 });
 
