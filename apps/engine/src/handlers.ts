@@ -12,6 +12,7 @@ import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
 import { rotateKeys, scheduleCycles, sweepRetention, sweepReviewQueue, sweepStalled } from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
+import { applyPersonAction, parsePersonAction } from './person.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
 
@@ -87,6 +88,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       if (!['submitted', 'resolve', 'cancel', 'retry'].includes(action)) throw new Error(`unknown action ${action}`);
       const outcome = typeof job.payload.outcome === 'string' ? (job.payload.outcome as CaseOutcome) : null;
       await applyOperatorAction(ctx, field(job, 'caseId'), action as OperatorAction, outcome);
+    },
+    [QUEUES.personAction]: async (job) => {
+      await applyPersonAction(ctx, field(job, 'caseId'), field(job, 'userId'), parsePersonAction(job.payload));
     },
     [QUEUES.requestDeadline]: async (job) => {
       await checkDeadline(ctx, field(job, 'requestId'));

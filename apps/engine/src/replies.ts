@@ -102,6 +102,7 @@ function snapshot(
       followupsSent: row.request.followupsSent,
       identityRepliesSent: row.request.identityRepliesSent,
       formRepliesSent: extra.formRepliesSent ?? 0,
+      submittedBy: row.request.submittedBy ?? null,
     },
   };
 }

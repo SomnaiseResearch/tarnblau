@@ -49,4 +49,30 @@ describe('supervisory complaints', () => {
       }
     }
   });
+
+  it('describes a request the person filed themselves without our reference or authorisation', () => {
+    for (const locale of ['de', 'en'] as const) {
+      const draft = composeComplaintDraft({
+        locale,
+        country: 'DE',
+        california: false,
+        jurisdiction: 'gdpr',
+        outcome: 'unresponsive',
+        reference: 'TB-7Q2K-9XRT',
+        subjectName: 'Mika Muster',
+        subjectEmail: 'mika@example.org',
+        brokerName: 'Example Data',
+        brokerWebsite: 'https://example-data.example',
+        sentAt: new Date('2026-11-03T10:00:00Z'),
+        brand: 'Tarnblau',
+        filedByPerson: true,
+      });
+      const all = `${draft.subject}${draft.text}`;
+      expect(all).not.toContain('TB-7Q2K-9XRT');
+      expect(all).not.toContain('Tarnblau');
+      expect(all).not.toMatch(/unterschrieben|signed/);
+      expect(draft.text).toContain(locale === 'de' ? 'selbst die Löschung' : 'asked the controller directly');
+      expect(all).not.toMatch(/[–—]|\{\w+\}/);
+    }
+  });
 });

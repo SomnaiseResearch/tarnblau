@@ -18,6 +18,8 @@ export const QUEUES = {
   composeFollowup: 'request.followup',
   /** { caseId, action, outcome?, operatorId } A decision taken by an operator in the review console. */
   operatorAction: 'operator.action',
+  /** { caseId, userId, action: 'filed' | 'outcome', filing? | outcome? } A step the person took on their own case. */
+  personAction: 'case.person-action',
   /** {} Periodic scheduler tick (cycles, retention). */
   tick: 'engine.tick',
 } as const;
