@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `TB_LLM_SCOPE=all` lets the model read every broker reply as a cross-check of the rules. If both read a reply the
+  same way, the rules' result stands; a reading the model contests applies only if the second model confirms it,
+  otherwise the team decides. The privacy notice says whether only unclear replies or all replies go to the model.
 - Optional privacy-first LLM fallback for unclear broker replies (off by default, `TB_LLM_MODE=off|shadow|safe|full`,
   designed for Hetzner Inference `Aleph-Alpha/Kolibri-1` on DE/EN and `zai-org/GLM-5.3-Flash` on other EU languages):
   - Deterministic two-wall PII redaction (`packages/core/src/redact.ts`) that strips quoted outbound letters and masks

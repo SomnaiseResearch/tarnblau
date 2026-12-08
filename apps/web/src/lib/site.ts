@@ -124,6 +124,8 @@ export const LEGAL_FLAGS = [
   'retention.mailProviderWhileDomain',
   'ai.enabled',
   'ai.disabled',
+  'ai.unclearOnly',
+  'ai.allReplies',
 ] as const;
 
 /** The security log period the engine applies (TB_RETENTION_SECURITY_LOG_MONTHS), shown in the privacy notice. */
@@ -159,8 +161,11 @@ export function legalSettings(locale: string): { values: Record<string, string |
     values['retention.mailProviderDays'] = null;
     flags.add('retention.mailProviderWhileDomain');
   } else flags.add('retention.mailProviderForDays');
-  if (values['ai.provider']) flags.add('ai.enabled');
-  else flags.add('ai.disabled');
+  if (values['ai.provider']) {
+    flags.add('ai.enabled');
+    // TB_LLM_SCOPE=all: the model reads every reply, not only those the rules cannot place.
+    flags.add(setting('TB_LLM_SCOPE') === 'all' ? 'ai.allReplies' : 'ai.unclearOnly');
+  } else flags.add('ai.disabled');
   return { values, flags };
 }
 
