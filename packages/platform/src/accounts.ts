@@ -343,6 +343,8 @@ export type AuditAction =
   | 'operator.removed-identifier'
   | 'operator.revoked-authorization'
   | 'operator.paused-broker'
+  | 'operator.trusted-reply-domain'
+  | 'operator.removed-reply-domain'
   | 'operator.reprocessed-review';
 
 /** Security and accountability log. Never put personal data into `meta`. */

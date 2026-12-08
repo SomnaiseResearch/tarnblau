@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   addressKey,
+  brokerDomains,
+  isSharedMailDomain,
   knownHostDomains,
   normalizeAdvertisingId,
   normalizeEmail,
@@ -71,5 +73,32 @@ describe('senderMatchesDomains', () => {
     expect(knownHostDomains('www.broker.co.uk')).toEqual(['www.broker.co.uk', 'broker.co.uk']);
     expect(knownHostDomains('uk.co.uk')).toEqual(['uk.co.uk']);
     expect(knownHostDomains('broker.example')).toEqual(['broker.example']);
+  });
+});
+
+describe('reply domains of a broker', () => {
+  const broker = {
+    website: 'https://www.trusty.example',
+    removal: { email: 'privacy@mail.trusty.example', replyDomains: ['trusty-group.example'] },
+  } as unknown as Parameters<typeof brokerDomains>[0];
+
+  it('joins website, privacy mailbox, catalog domains, confirmed domains and the letters sent', () => {
+    const domains = brokerDomains(broker, [{ recipientDomain: 'Redirect.Example' }], ['dpo-service.example']);
+    expect(domains).toEqual(
+      expect.arrayContaining([
+        'trusty.example',
+        'mail.trusty.example',
+        'trusty-group.example',
+        'dpo-service.example',
+        'redirect.example',
+      ]),
+    );
+    expect(brokerDomains(broker, [])).not.toContain('dpo-service.example');
+  });
+
+  it('never takes a public mailbox provider for a broker domain', () => {
+    expect(isSharedMailDomain('gmail.com')).toBe(true);
+    expect(isSharedMailDomain(' GMX.de ')).toBe(true);
+    expect(isSharedMailDomain('dpo-service.example')).toBe(false);
   });
 });

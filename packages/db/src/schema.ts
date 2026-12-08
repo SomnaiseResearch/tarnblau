@@ -255,6 +255,11 @@ export const brokerOverrides = pgTable('broker_overrides', {
   brokerId: text('broker_id').primaryKey(),
   paused: boolean('paused').notNull().default(false),
   reason: text('reason'),
+  /**
+   * Domains an operator confirmed as the broker's own after a reply from there passed DMARC, such as its external data
+   * protection officer. Replies from them count like replies from the catalog's domains, for every person.
+   */
+  replyDomains: jsonb('reply_domains').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   updatedBy: uuid('updated_by'),
   updatedAt: updatedAt(),
 });

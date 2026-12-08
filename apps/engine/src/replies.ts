@@ -45,7 +45,15 @@ import { type InboundContent, loadSubject, messageContent, type OutboundContent,
 import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { ClassifierTransientError } from './classifier-client.ts';
 import type { EngineContext } from './context.ts';
-import { applyTransition, brokerDomains, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
+import {
+  applyTransition,
+  brokerDomains,
+  type CaseRow,
+  loadRequest,
+  type RequestRow,
+  recordEvent,
+  trustedReplyDomains,
+} from './state.ts';
 
 type StoredClassification = NonNullable<typeof messages.$inferSelect.classification>;
 type ClassificationSuggestion = StoredClassification['suggestion'];
@@ -347,7 +355,11 @@ export async function classifyInbound(
   // domain with explicit `dmarc=pass` + per-message reply token / thread match (never allowed to trigger PII replies
   // or redirects, and always cross-verified when LLM-classified).
   const authProblem = authenticationProblem(message, content, Boolean(options.reprocess));
-  const allowedDomains = brokerDomains(ctx.brokerById.get(loaded.case.brokerId), sent);
+  const allowedDomains = brokerDomains(
+    ctx.brokerById.get(loaded.case.brokerId),
+    sent,
+    await trustedReplyDomains(db, loaded.case.brokerId),
+  );
   const foreignSender = !senderMatchesDomains(content.from, allowedDomains);
   const matchedByTokenOrThread =
     Boolean(message.inReplyTo) || content.to.some((addr) => /^r-[a-z2-7]{20}@/i.test(addr));

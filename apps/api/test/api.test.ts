@@ -654,6 +654,106 @@ describe('requests the person files themselves', () => {
   });
 });
 
+describe('reply domains an operator confirms', () => {
+  it('confirms a domain only from a reply that passed DMARC, logs it, rechecks waiting replies and can undo it', async () => {
+    const person = await signedIn('dpo-case@example.org');
+    const userId: string = (await person.call('GET', '/api/auth/session')).body.user.id;
+    brokerById.set('trusty', {
+      id: 'trusty',
+      name: 'Trusty Data',
+      website: 'https://trusty.example',
+      automation: 'email',
+      removal: { email: 'privacy@trusty.example', replyDomains: [] },
+    } as unknown as Broker);
+    const caseId = uuidv7();
+    await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'trusty', status: 'action-needed' });
+    const key = await t.vault.ensure(userId);
+    const reply = async (from: string, dmarc: string | null) => {
+      const id = uuidv7();
+      const content = {
+        from,
+        to: ['r-abcdefghijklmnopqrst@letters.tarnblau.example'],
+        cc: [],
+        subject: 'Re: Erasure request',
+        text: 'We have deleted your data.',
+        headers: dmarc ? { 'authentication-results': `dmarc=${dmarc}` } : {},
+        attachments: [],
+      } as InboundContent;
+      await t.db.insert(messages).values({
+        id,
+        userId,
+        caseId,
+        direction: 'inbound',
+        kind: 'broker-reply',
+        status: 'review',
+        senderDomain: from.split('@')[1],
+        receivedAt: clock,
+        ...encryptContent(t.vault, key, id, content),
+      } as never);
+      return id;
+    };
+    const fromDpo = await reply('privacy@dpo-service.example', 'pass');
+    const unchecked = await reply('privacy@other-dpo.example', 'fail');
+    const freemail = await reply('trusty.privacy@gmail.com', 'pass');
+    const own = await reply('privacy@trusty.example', 'pass');
+
+    const operator = await signedIn('operator-domains@example.org');
+    const operatorId: string = (await operator.call('GET', '/api/auth/session')).body.user.id;
+    const confirm = (messageId: string, brokerId = 'trusty') =>
+      operator.call('POST', `/api/admin/brokers/${brokerId}/reply-domains`, { messageId });
+    expect((await confirm(fromDpo)).status).toBe(403);
+    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, operatorId));
+
+    const panel = (await operator.call('GET', `/api/admin/cases/${caseId}`)).body;
+    const shown = (id: string) => panel.replies.find((item: { id: string }) => item.id === id);
+    expect(shown(fromDpo)).toMatchObject({ dmarc: 'pass', ownDomain: false });
+    expect(shown(unchecked)).toMatchObject({ dmarc: 'fail', ownDomain: false });
+    expect(shown(own)).toMatchObject({ ownDomain: true });
+
+    expect((await confirm(unchecked)).body.error).toBe('dmarc-not-passed');
+    expect((await confirm(freemail)).body.error).toBe('shared-mail-domain');
+    expect((await confirm(own)).body.error).toBe('already-own');
+    expect((await confirm(fromDpo, 'someone-else')).status).toBe(404);
+
+    const confirmed = await confirm(fromDpo);
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body).toEqual({ domains: ['dpo-service.example'], requeued: 1 });
+    expect((await confirm(fromDpo)).body.error).toBe('already-own');
+    const [logged] = await t.db
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.action, 'operator.trusted-reply-domain'));
+    expect(logged).toMatchObject({ actorId: operatorId, targetId: 'trusty' });
+    expect(logged?.meta).toMatchObject({ domain: 'dpo-service.example' });
+    const rechecks = (await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.classifyReply))).map(
+      (job) => job.payload,
+    );
+    expect(rechecks).toContainEqual({ messageId: fromDpo, reprocess: true });
+    expect(rechecks).not.toContainEqual({ messageId: unchecked, reprocess: true });
+    expect(
+      (await operator.call('GET', `/api/admin/cases/${caseId}`)).body.replies.find(
+        (item: { id: string }) => item.id === fromDpo,
+      ),
+    ).toMatchObject({ ownDomain: true });
+    expect((await operator.call('GET', '/api/admin/catalog-health')).body.replyDomains).toContainEqual({
+      brokerId: 'trusty',
+      brokerName: 'Trusty Data',
+      domains: ['dpo-service.example'],
+    });
+
+    const removed = await operator.call('DELETE', '/api/admin/brokers/trusty/reply-domains/dpo-service.example');
+    expect(removed.body).toEqual({ domains: [] });
+    expect((await operator.call('DELETE', '/api/admin/brokers/trusty/reply-domains/dpo-service.example')).status).toBe(
+      404,
+    );
+    const [unlogged] = await t.db
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.action, 'operator.removed-reply-domain'));
+    expect(unlogged?.meta).toMatchObject({ domain: 'dpo-service.example' });
+  });
+});
+
 describe('mail that matched no request', () => {
   it('lets an operator read it, logged, and assign it by the reference it names', async () => {
     const person = await signedIn('unmatched-owner@example.org');
