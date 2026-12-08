@@ -382,7 +382,9 @@ export const adminRoutes = new Hono<ApiEnv>()
         brokerId: row.brokerId,
         brokerName: name(row.brokerId),
         reason: row.reason,
-        automatic: row.updatedBy === null && (row.reason ?? '').startsWith('catalog-monitor: '),
+        automatic:
+          row.updatedBy === null &&
+          ((row.reason ?? '').startsWith('catalog-monitor: ') || (row.reason ?? '').startsWith('bounce-monitor: ')),
         updatedAt: row.updatedAt,
       })),
     });

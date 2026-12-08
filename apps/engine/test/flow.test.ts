@@ -1,5 +1,5 @@
 import type { Broker } from '@tarnblau/catalog';
-import { caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
+import { brokerOverrides, caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import {
@@ -696,5 +696,116 @@ describe('zero-touch automation', () => {
     expect(epsCase).toMatchObject({ status: 'action-needed' });
     const epsEvents = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, epsCase!.id));
     expect(epsEvents.some((event) => event.type === 'reply.confirmation-link')).toBe(true);
+  });
+
+  it('automatically pauses a broker after repeated hard bounces and self-heals held cases on planUser', async () => {
+    clock = new Date('2027-04-10T09:00:00Z');
+    // 1. Self-healing planUser: simulate a case previously held with request.held / status=failed.
+    const healUser = await createUser(t.db, t.vault, {
+      email: 'heal@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, healUser.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Heike', family: 'Heiler', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    const emailId = (
+      await addIdentifier(t.db, t.vault, healUser.id, 'DE', { kind: 'email', value: 'heal@example.org' }, true)
+    ).id;
+    await signAuthorization(t.db, t.vault, t.config, healUser.id, { signedName: 'Heike Heiler', locale: 'de' });
+
+    const heldCaseId = '01950000-0000-7000-8000-000000000001';
+    const heldReqId = '01950000-0000-7000-8000-000000000002';
+    await t.db.insert(cases).values({
+      id: heldCaseId,
+      userId: healUser.id,
+      brokerId: 'alpha',
+      status: 'action-needed',
+      round: 1,
+      createdAt: clock,
+      lastEventAt: clock,
+    });
+    await t.db.insert(requests).values({
+      id: heldReqId,
+      caseId: heldCaseId,
+      round: 1,
+      channel: 'email',
+      status: 'failed',
+      language: 'de',
+      jurisdiction: 'gdpr',
+      identifierIds: [emailId],
+      createdAt: clock,
+    });
+    await t.db.insert(caseEvents).values({
+      id: '01950000-0000-7000-8000-000000000003',
+      caseId: heldCaseId,
+      userId: healUser.id,
+      type: 'request.held',
+      data: { reason: 'identifiers-removed' },
+      createdAt: clock,
+    });
+
+    const beforeHeal = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: healUser.id } } as never);
+    await drain();
+    const [healedCase] = await t.db.select().from(cases).where(eq(cases.id, heldCaseId));
+    expect(healedCase).toMatchObject({ status: 'awaiting-reply', round: 2 });
+    expect(transport.sent.slice(beforeHeal).some((m) => m.to[0] === 'privacy@alpha.example')).toBe(true);
+
+    // 2. Hard-bounce circuit breaker: 3 bounces for epsilon within 30 days auto-pause epsilon in broker_overrides.
+    const bounceUsers = await Promise.all(
+      ['b1@example.org', 'b2@example.org', 'b3@example.org'].map(async (email) => {
+        const u = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
+        await saveProfile(t.db, t.vault, u.id, {
+          country: 'DE',
+          california: false,
+          name: { given: 'Bea', family: 'Bouncer', alternates: [] },
+          birthDate: null,
+          intervalMonths: 3,
+          includeNewBrokers: true,
+        });
+        await addIdentifier(t.db, t.vault, u.id, 'DE', { kind: 'email', value: email }, true);
+        await signAuthorization(t.db, t.vault, t.config, u.id, { signedName: 'Bea Bouncer', locale: 'de' });
+        return u;
+      }),
+    );
+    for (const u of bounceUsers) {
+      const start = transport.sent.length;
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: u.id } } as never);
+      await drain();
+      const epsMail = transport.sent.slice(start).find((m) => m.to[0] === 'privacy@epsilon.example')!;
+      expect(epsMail).toBeDefined();
+      await ingestMail(inbound, await parseRawMail(deliveryFailure(epsMail.messageId!)));
+      await drain();
+    }
+    const [override] = await t.db.select().from(brokerOverrides).where(eq(brokerOverrides.brokerId, 'epsilon'));
+    expect(override).toMatchObject({ paused: true, updatedBy: null });
+    expect(override!.reason).toMatch(/^bounce-monitor: /);
+
+    // A fourth user planned afterwards no longer receives a queued letter to paused epsilon.
+    const fourth = await createUser(t.db, t.vault, {
+      email: 'b4@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, fourth.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Berta', family: 'Vier', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await addIdentifier(t.db, t.vault, fourth.id, 'DE', { kind: 'email', value: 'b4@example.org' }, true);
+    await signAuthorization(t.db, t.vault, t.config, fourth.id, { signedName: 'Berta Vier', locale: 'de' });
+    const beforeFourth = transport.sent.length;
+    await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: fourth.id } } as never);
+    await drain();
+    expect(transport.sent.slice(beforeFourth).some((m) => m.to[0] === 'privacy@epsilon.example')).toBe(false);
   });
 });

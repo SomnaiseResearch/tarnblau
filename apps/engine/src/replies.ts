@@ -15,9 +15,9 @@ import {
   responseDeadline,
   senderMatchesDomains,
 } from '@tarnblau/core';
-import { cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
+import { brokerOverrides, caseEvents, cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
 import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { applyTransition, brokerDomains, type CaseRow, loadRequest, type RequestRow, recordEvent } from './state.ts';
 
@@ -45,6 +45,42 @@ async function intervalOf(db: Db, userId: string): Promise<number> {
     .from(profiles)
     .where(eq(profiles.userId, userId));
   return profile?.intervalMonths ?? 3;
+}
+
+const BOUNCE_WINDOW_MS = 30 * 86_400_000;
+
+/**
+ * Circuit breaker for broken broker addresses: once a broker accumulates `TB_BOUNCE_PAUSE_AFTER` hard bounces within
+ * 30 days, automatically pause it in `broker_overrides` so further users are not hit by the same dead address. Never
+ * overwrites an existing operator decision (`onConflictDoNothing`).
+ */
+async function maybePauseBouncingBroker(ctx: EngineContext, brokerId: string, now: Date): Promise<boolean> {
+  const threshold = ctx.config.TB_BOUNCE_PAUSE_AFTER;
+  if (threshold <= 0) return false;
+  const since = new Date(now.getTime() - BOUNCE_WINDOW_MS);
+  const [counts] = await ctx.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(caseEvents)
+    .innerJoin(cases, eq(cases.id, caseEvents.caseId))
+    .where(and(eq(cases.brokerId, brokerId), eq(caseEvents.type, 'request.bounced'), gte(caseEvents.createdAt, since)));
+  const bounces = counts?.n ?? 0;
+  if (bounces < threshold) return false;
+  const inserted = await ctx.db
+    .insert(brokerOverrides)
+    .values({
+      brokerId,
+      paused: true,
+      reason: `bounce-monitor: ${bounces} delivery failures in 30 days`,
+      updatedBy: null,
+      updatedAt: now,
+    })
+    .onConflictDoNothing()
+    .returning({ brokerId: brokerOverrides.brokerId });
+  if (inserted.length) {
+    ctx.logger.warn('broker paused automatically after repeated bounces', { brokerId, bounces });
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -124,6 +160,7 @@ export async function onMessageEvent(
         .where(eq(cases.id, row.id));
       await recordEvent(t, row, event === 'bounced' ? 'request.bounced' : 'request.failed', {}, now);
     });
+    if (event === 'bounced') await maybePauseBouncingBroker(ctx, row.brokerId, now);
   }
 }
 
@@ -336,6 +373,9 @@ export async function classifyInbound(
       .where(eq(messages.id, messageId));
     await applyTransition(t, loaded, transition, now, { inReplyTo: message.messageIdHeader });
   });
+  if (transition.event.type === 'request.bounced') {
+    await maybePauseBouncingBroker(ctx, loaded.case.brokerId, now);
+  }
   ctx.logger.info('reply classified', {
     messageId,
     label: classification.label,

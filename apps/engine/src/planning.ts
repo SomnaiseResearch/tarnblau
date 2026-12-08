@@ -1,8 +1,17 @@
 import { transferBasis } from '@tarnblau/catalog';
 import { addMonths, isCreditBureau, type PlannedRequest, planRequests, uuidv7 } from '@tarnblau/core';
-import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
+import {
+  brokerExclusions,
+  brokerOverrides,
+  caseEvents,
+  cases,
+  type Db,
+  enqueue,
+  profiles,
+  requests,
+} from '@tarnblau/db';
 import { currentAuthorization, loadSubject, QUEUES } from '@tarnblau/platform';
-import { and, asc, eq, inArray, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, ne } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { latestRequest, recordEvent } from './state.ts';
 
@@ -127,6 +136,35 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           .where(eq(cases.id, current.id));
         await openRound(t, current.id, userId, round, plan, now);
         opened++;
+      } else if (current.status === 'action-needed' && plan.channel === 'email') {
+        // Self-heal cases that composeRequest previously held (for example because a required identifier was
+        // temporarily removed or the broker temporarily changed): once the broker is eligible again, open the next
+        // round automatically without requiring manual operator intervention.
+        const previous = await latestRequest(t, current.id);
+        if (previous?.status === 'failed') {
+          const [lastEvent] = await t
+            .select({ type: caseEvents.type })
+            .from(caseEvents)
+            .where(eq(caseEvents.caseId, current.id))
+            .orderBy(desc(caseEvents.createdAt))
+            .limit(1);
+          if (lastEvent?.type === 'request.held') {
+            const round = current.round + 1;
+            await t
+              .update(cases)
+              .set({
+                status: 'queued',
+                outcome: null,
+                round,
+                nextActionAt: null,
+                lastEventAt: now,
+                updatedAt: now,
+              })
+              .where(eq(cases.id, current.id));
+            await openRound(t, current.id, userId, round, plan, now);
+            opened++;
+          }
+        }
       }
     }
     const openStatuses = ['queued', 'sent', 'awaiting-reply', 'action-needed'] as const;
