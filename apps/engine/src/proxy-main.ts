@@ -15,14 +15,16 @@ const multilingualModel =
   process.env.TB_LLM_MODEL_MULTILINGUAL !== undefined
     ? process.env.TB_LLM_MODEL_MULTILINGUAL.trim()
     : DEFAULT_MULTILINGUAL_MODEL;
+const verifierModel = process.env.TB_LLM_MODEL_VERIFIER?.trim() || undefined;
 const internalToken = process.env.TB_CLASSIFIER_TOKEN?.trim() || undefined;
-const timeoutMs = Number(process.env.TB_LLM_TIMEOUT_MS || 15_000);
+const timeoutMs = Number(process.env.TB_LLM_TIMEOUT_MS || 45_000);
 
 const server = createClassifierProxyServer({
   endpoint,
   apiKey,
   primaryModel,
   multilingualModel,
+  verifierModel,
   internalToken,
   timeoutMs,
   onLog: (entry) => {
@@ -39,6 +41,7 @@ server.listen(port, bind, () => {
       endpointHost: new URL(endpoint).host,
       primaryModel,
       multilingualModel: multilingualModel || null,
+      verifierModel: verifierModel ?? null,
       configured: Boolean(apiKey),
     }),
   );

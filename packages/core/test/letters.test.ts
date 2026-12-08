@@ -38,7 +38,14 @@ const combos: Array<[Jurisdiction, (typeof letterLanguages)[number]]> = [
   ['generic', 'en'],
 ];
 
-const kinds: LetterKind[] = ['request', 'followup', 'identity-reply', 'form-pushback', 'info-reply'];
+const kinds: LetterKind[] = [
+  'request',
+  'followup',
+  'identity-reply',
+  'form-pushback',
+  'info-reply',
+  'clarification-reply',
+];
 
 describe('composeLetter', () => {
   for (const [jurisdiction, language] of combos) {
@@ -50,7 +57,7 @@ describe('composeLetter', () => {
         expect(letter.text).toContain('requests@tarnblau.example');
         expect(`${letter.subject}${letter.text}`).not.toMatch(/\{\w+\}/);
         expect(`${letter.subject}${letter.text}`).not.toMatch(/[–—]/);
-        if (kind === 'request' || kind === 'info-reply') {
+        if (kind === 'request' || kind === 'info-reply' || kind === 'clarification-reply') {
           expect(letter.text).toContain('mika@example.org');
           expect(letter.text).toContain('Musterweg 1');
         }
@@ -65,7 +72,7 @@ describe('composeLetter', () => {
         expect(document.title).toBe(letter.subject.replace(` · ${context.reference}`, ''));
         expect(document.reference).toBe(context.reference);
         expect(document.blocks.at(-1)?.kind).toBe('signature');
-        if (kind === 'request' || kind === 'info-reply') {
+        if (kind === 'request' || kind === 'info-reply' || kind === 'clarification-reply') {
           const details = document.blocks.find((block) => block.kind === 'details');
           expect(details?.kind === 'details' && details.rows.map((row) => row.value)).toEqual([
             'Mika Muster',

@@ -2,7 +2,13 @@ import type { IdentifierKind } from '@tarnblau/catalog';
 
 export const letterLanguages = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl'] as const;
 export type LetterLanguage = (typeof letterLanguages)[number];
-export type LetterKind = 'request' | 'followup' | 'identity-reply' | 'form-pushback' | 'info-reply';
+export type LetterKind =
+  | 'request'
+  | 'followup'
+  | 'identity-reply'
+  | 'form-pushback'
+  | 'info-reply'
+  | 'clarification-reply';
 
 /**
  * The operator of the service that transmits a person's requests in their name and receives the replies for them,

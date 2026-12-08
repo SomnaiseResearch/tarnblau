@@ -21,6 +21,7 @@ import {
   messageContent,
   type OutboundContent,
   replaceRecoveryCodes,
+  SESSION_ABSOLUTE_MS,
   userEmail,
 } from '@tarnblau/platform';
 import {
@@ -33,7 +34,7 @@ import {
   verifyPassword,
   verifyTotp,
 } from '@tarnblau/security';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type ApiEnv, ApiError } from '../context.ts';
@@ -47,7 +48,9 @@ export const accountRoutes = new Hono<ApiEnv>()
   .use('*', requireSession())
   .get('/', async (c) => {
     const user = c.get('user');
-    const { db, vault, config } = c.get('deps');
+    const { db, vault, config, now } = c.get('deps');
+    const currentTime = now();
+    const absoluteCutoff = new Date(currentTime.getTime() - SESSION_ABSOLUTE_MS);
     const list = await db
       .select({
         id: sessions.id,
@@ -56,7 +59,14 @@ export const accountRoutes = new Hono<ApiEnv>()
         lastSeenAt: sessions.lastSeenAt,
       })
       .from(sessions)
-      .where(and(eq(sessions.userId, user.id), eq(sessions.stage, 'full')))
+      .where(
+        and(
+          eq(sessions.userId, user.id),
+          eq(sessions.stage, 'full'),
+          gt(sessions.expiresAt, currentTime),
+          gt(sessions.createdAt, absoluteCutoff),
+        ),
+      )
       .orderBy(desc(sessions.lastSeenAt));
     return c.json({
       email: await userEmail(vault, user),

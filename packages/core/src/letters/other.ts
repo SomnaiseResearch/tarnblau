@@ -71,6 +71,18 @@ Under Article 12(2) UK GDPR, the controller must facilitate the exercise of data
 
 Please process my request of {date} and confirm completion in writing, keeping the reference {ref} in your reply.`,
   },
+  clarificationReply: {
+    subject: 'Re: Erasure request · {ref}',
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
+
+I am not a customer of your organisation and do not hold a customer, contract, order or account number. In line with data minimisation (Articles 5(1)(c) and 11(2) UK GDPR), I cannot provide additional optional details beyond those already submitted for this request:
+
+{identifiers}
+
+Please check all of your databases (including marketing, address-trading, public-directory and third-party sources) using these details, erase any personal data held about me, or confirm in writing that you hold no matching personal data. Please keep the reference {ref} in your reply.`,
+  },
 };
 
 export const ccpaTexts: GdprTexts = {
@@ -140,6 +152,18 @@ To help you locate and delete my personal information, here are the additional d
 {identifiers}
 
 Please use these details only to process this request and confirm completion in writing, keeping the reference {ref} in your reply.`,
+  },
+  clarificationReply: {
+    subject: 'Re: Deletion request · {ref}',
+    body: `Hello {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed permission is attached again.
+
+I do not have a customer account, contract or order number with your organisation, and I cannot provide additional optional details beyond those already submitted for this request:
+
+{identifiers}
+
+Please search all of your records (including marketing, broker and third-party datasets) using these details, delete my personal information and honour my opt-out of sale and sharing, or confirm in writing that you hold no matching personal information. Please keep the reference {ref} in your reply.`,
   },
   signature: `Kind regards
 
@@ -211,6 +235,18 @@ To help you locate and delete my personal data, here are the additional details 
 {identifiers}
 
 Please use these details only to handle this request and confirm completion in writing, keeping the reference {ref} in your reply.`,
+  },
+  clarificationReply: {
+    subject: 'Re: Deletion request · {ref}',
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
+
+I am not a customer of your organisation and do not hold a customer, contract or account number, and I cannot provide additional optional details beyond those already submitted for this request:
+
+{identifiers}
+
+Please search all of your records using these details, delete any personal data held about me, or confirm in writing that you hold no matching personal data. Please keep the reference {ref} in your reply.`,
   },
 };
 
@@ -286,6 +322,18 @@ Damit Sie meine Daten eindeutig zuordnen und löschen können, teile ich Ihnen f
 
 Bitte verwenden Sie diese Angaben ausschliesslich zur Bearbeitung dieses Begehrens und bestätigen Sie mir die Erledigung unter Beibehaltung der Referenz {ref}.`,
   },
+  clarificationReply: {
+    subject: 'AW: Löschbegehren · {ref}',
+    body: `Sehr geehrte Damen und Herren
+
+Vielen Dank für Ihre Rückmeldung auf mein über {brand} übermitteltes Begehren. Meine unterzeichnete Bestätigung liegt erneut bei.
+
+Ich stehe in keiner Kundenbeziehung zu Ihrem Unternehmen und verfüge daher über keine Kunden-, Vertrags- oder Kontonummer. Im Sinne der Verhältnismässigkeit (Art. 6 DSG) kann ich darüber hinaus keine zusätzlichen freiwilligen Angaben übermitteln. Bitte prüfen Sie Ihren gesamten Datenbestand anhand der bereits mitgeteilten Angaben:
+
+{identifiers}
+
+Bitte löschen Sie sämtliche zu meiner Person gespeicherten Personendaten oder bestätigen Sie mir schriftlich, dass keine Daten über mich vorliegen. Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
+  },
   signature: `Freundliche Grüsse
 
 {name}
@@ -351,6 +399,18 @@ Je vous remercie de votre réponse à ma demande du {date}, transmise en mon nom
 La loi fédérale sur la protection des données (LPD) n'impose aucune forme particulière pour une opposition ou une demande d'effacement (art. 30, al. 2, let. b, et art. 32, al. 2, let. c, LPD) et n'exige ni formulaire en ligne distinct ni création de compte. Ma demande du {date} envoyée par courriel est valable.
 
 Je vous prie de traiter ma demande du {date} et de me confirmer son exécution par écrit en conservant la référence {ref} dans votre réponse.`,
+  },
+  clarificationReply: {
+    subject: "RE : Demande d'effacement · {ref}",
+    body: `Madame, Monsieur,
+
+Je vous remercie de votre réponse à ma demande transmise par l'intermédiaire de {brand}. Ma confirmation signée est de nouveau jointe.
+
+Je n'entretiens aucune relation commerciale avec votre organisation et ne dispose d'aucun numéro de client, de contrat ou de compte. Conformément au principe de proportionnalité (art. 6 LPD), je ne peux pas fournir d'informations facultatives supplémentaires au-delà de celles déjà transmises :
+
+{identifiers}
+
+Merci de vérifier l'ensemble de vos bases de données à l'aide de ces éléments, d'effacer toute donnée personnelle me concernant ou de me confirmer par écrit que vous ne détenez aucune donnée à mon sujet, en conservant la référence {ref} dans votre réponse.`,
   },
   signature: `Veuillez agréer, Madame, Monsieur, l'expression de mes salutations distinguées.
 
@@ -418,6 +478,18 @@ La legge federale sulla protezione dei dati (LPD) non prescrive alcuna forma par
 
 Vi prego di evadere la mia richiesta del {date} e di confermarmi per iscritto l'esecuzione mantenendo il riferimento {ref} nella risposta.`,
   },
+  clarificationReply: {
+    subject: 'R: Richiesta di cancellazione · {ref}',
+    body: `Gentili Signore e Signori,
+
+grazie per la risposta alla mia richiesta trasmessa tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
+
+Non ho alcun rapporto contrattuale con la vostra organizzazione e non dispongo di alcun codice cliente, numero di contratto o account. In conformità al principio di proporzionalità (art. 6 LPD), non posso fornire ulteriori dati facoltativi oltre a quelli già comunicati:
+
+{identifiers}
+
+Vi prego di verificare tutti i vostri archivi sulla base di questi dati, cancellare eventuali dati personali che mi riguardano o confermarmi per iscritto che non detenete alcun dato a mio nome, mantenendo il riferimento {ref} nella risposta.`,
+  },
   signature: `Cordiali saluti,
 
 {name}
@@ -482,6 +554,18 @@ Thank you for your reply to my request of {date}, transmitted in my name through
 The Swiss Federal Act on Data Protection (FADP) sets no specific form requirement for an objection or erasure request (Art. 30(2)(b) and Art. 32(2)(c) FADP) and does not require using a separate online form or creating an account. My request of {date} submitted by e-mail is valid.
 
 Please process my request of {date} and confirm completion in writing, keeping the reference {ref} in your reply.`,
+  },
+  clarificationReply: {
+    subject: 'Re: Erasure request · {ref}',
+    body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
+
+I am not a customer of your organisation and do not hold a customer, contract or account number. In line with proportionality (Art. 6 FADP), I cannot provide additional optional details beyond those already submitted for this request:
+
+{identifiers}
+
+Please check all of your databases using these details, erase any personal data held about me, or confirm in writing that you hold no matching personal data. Please keep the reference {ref} in your reply.`,
   },
 };
 

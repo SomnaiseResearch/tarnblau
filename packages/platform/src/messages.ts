@@ -103,6 +103,7 @@ export type OutboundLetterKind =
   | 'identity-reply'
   | 'form-pushback'
   | 'info-reply'
+  | 'clarification-reply'
   | 'redirect';
 
 /** Stores a letter to a broker and queues it for the dispatcher, with a keyed digest of its content as evidence. */

@@ -14,6 +14,7 @@ export interface GdprTexts {
   identity: { subject: string; body: string };
   formPushback: { subject: string; body: string };
   infoReply: { subject: string; body: string };
+  clarificationReply: { subject: string; body: string };
   signature: string;
   dateLocale: string;
   /**
@@ -112,6 +113,18 @@ To help you locate and erase my records, here are the additional details request
 
 Please use these details only to handle this request and confirm completion in writing, keeping the reference {ref} in your reply.`,
     },
+    clarificationReply: {
+      subject: 'Re: Erasure request · {ref}',
+      body: `Dear {broker} privacy team,
+
+Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
+
+I am not a customer of your organisation and do not hold a customer, contract, order or account number. In line with data minimisation (Articles 5(1)(c) and 11(2) GDPR), I cannot provide additional optional details beyond those already submitted for this request:
+
+{identifiers}
+
+Please check all of your databases (including marketing, address-trading, public-directory and third-party sources) using these details, erase any personal data held about me, or confirm in writing that you hold no matching personal data. Please keep the reference {ref} in your reply.`,
+    },
     signature: `Kind regards
 
 {name}
@@ -199,6 +212,18 @@ Damit Sie meine Daten eindeutig zuordnen und löschen können, teile ich Ihnen f
 {identifiers}
 
 Bitte verwenden Sie diese Angaben ausschließlich zur Bearbeitung dieses Antrags und bestätigen Sie mir die Erledigung unter Beibehaltung der Referenz {ref}.`,
+    },
+    clarificationReply: {
+      subject: 'AW: Löschantrag · {ref}',
+      body: `Sehr geehrte Damen und Herren,
+
+vielen Dank für Ihre Rückmeldung auf meinen über {brand} übermittelten Antrag. Meine unterschriebene Bestätigung liegt erneut bei.
+
+Ich stehe in keiner Kundenbeziehung zu Ihrem Unternehmen und verfüge daher über keine Kunden-, Vertrags-, Auftrags- oder Kontonummer. Im Sinne der Datenminimierung (Art. 5 Abs. 1 lit. c und Art. 11 Abs. 2 DSGVO) liegen mir darüber hinaus keine weiteren Angaben vor beziehungsweise möchte ich keine zusätzlichen freiwilligen Daten übermitteln. Bitte prüfen Sie Ihren gesamten Datenbestand (einschließlich Adresshandel, Marketing-Datenbanken, öffentlicher Verzeichnisse und Drittquellen) anhand der bereits mitgeteilten Angaben:
+
+{identifiers}
+
+Bitte löschen Sie sämtliche zu meiner Person gespeicherten Daten oder bestätigen Sie mir schriftlich, dass keine personenbezogenen Daten zu meiner Person vorliegen. Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
     },
     signature: `Mit freundlichen Grüßen
 
@@ -288,6 +313,18 @@ Pour vous permettre de retrouver et d'effacer mes données, voici les informatio
 
 Ces informations ne doivent servir qu'au traitement de la présente demande. Merci de me confirmer son exécution en conservant la référence {ref} dans votre réponse.`,
     },
+    clarificationReply: {
+      subject: "RE : Demande d'effacement · {ref}",
+      body: `Madame, Monsieur,
+
+Je vous remercie de votre réponse à ma demande transmise par l'intermédiaire de {brand}. Ma confirmation signée est de nouveau jointe.
+
+Je n'entretiens aucune relation commerciale avec votre organisation et ne dispose d'aucun numéro de client, de contrat, de commande ou de compte. Conformément au principe de minimisation des données (article 5, paragraphe 1, point c, et article 11, paragraphe 2, du RGPD), je ne peux pas fournir d'autres informations facultatives que celles déjà transmises :
+
+{identifiers}
+
+Merci de vérifier l'ensemble de vos bases de données (y compris prospection, courtage d'adresses et sources tierces) à l'aide de ces éléments, d'effacer toute donnée personnelle me concernant ou de me confirmer par écrit que vous ne détenez aucune donnée à mon sujet, en conservant la référence {ref} dans votre réponse.`,
+    },
     signature: `Veuillez agréer, Madame, Monsieur, l'expression de mes salutations distinguées.
 
 {name}
@@ -375,6 +412,18 @@ Para que puedan localizar y suprimir mis datos, les facilito la siguiente inform
 {identifiers}
 
 Utilicen estos datos únicamente para tramitar esta solicitud y confírmenme su cumplimiento manteniendo la referencia {ref} en su respuesta.`,
+    },
+    clarificationReply: {
+      subject: 'RE: Solicitud de supresión · {ref}',
+      body: `Estimados señores:
+
+Les agradezco su respuesta a mi solicitud transmitida a través de {brand}. Adjunto de nuevo mi confirmación firmada.
+
+No mantengo ninguna relación comercial con su entidad y no dispongo de ningún número de cliente, contrato, pedido o cuenta. Conforme al principio de minimización de datos (artículo 5, apartado 1, letra c, y artículo 11, apartado 2, del RGPD), no puedo aportar datos opcionales adicionales más allá de los ya facilitados:
+
+{identifiers}
+
+Les ruego que revisen todas sus bases de datos (incluidas listas comerciales, directorios públicos y fuentes de terceros) con estos datos, supriman cualquier dato personal sobre mí o me confirmen por escrito que no conservan ningún dato personal sobre mí, manteniendo la referencia {ref} en su respuesta.`,
     },
     signature: `Atentamente,
 
@@ -464,6 +513,18 @@ Per consentirvi di individuare e cancellare i miei dati, vi comunico le seguenti
 
 Utilizzate queste informazioni esclusivamente per gestire la presente richiesta e confermatemi per iscritto l'esecuzione mantenendo il riferimento {ref} nella risposta.`,
     },
+    clarificationReply: {
+      subject: 'R: Richiesta di cancellazione · {ref}',
+      body: `Gentili Signore e Signori,
+
+grazie per la risposta alla mia richiesta trasmessa tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
+
+Non ho alcun rapporto contrattuale con la vostra organizzazione e non dispongo di alcun codice cliente, numero di contratto, ordine o account. In conformità al principio di minimizzazione dei dati (articolo 5, paragrafo 1, lettera c, e articolo 11, paragrafo 2, del GDPR), non posso fornire ulteriori dati facoltativi oltre a quelli già comunicati:
+
+{identifiers}
+
+Vi prego di verificare tutti i vostri archivi (inclusi elenchi commerciali, fonti pubbliche e fonti terze) sulla base di questi dati, cancellare eventuali dati personali che mi riguardano o confermarmi per iscritto che non detenete alcun dato a mio nome, mantenendo il riferimento {ref} nella risposta.`,
+    },
     signature: `Cordiali saluti,
 
 {name}
@@ -552,6 +613,18 @@ Om mijn gegevens te kunnen terugvinden en wissen, deel ik de volgende aanvullend
 
 Gebruik deze gegevens uitsluitend voor de behandeling van dit verzoek en bevestig de uitvoering schriftelijk met behoud van de referentie {ref} in uw antwoord.`,
     },
+    clarificationReply: {
+      subject: 'Re: Verzoek om wissing · {ref}',
+      body: `Geachte heer, mevrouw,
+
+Hartelijk dank voor uw reactie op mijn verzoek dat via {brand} is verzonden. Mijn ondertekende bevestiging is opnieuw bijgevoegd.
+
+Ik ben geen klant van uw organisatie en beschik niet over een klant-, contract-, order- of accountnummer. In overeenstemming met het beginsel van minimale gegevensverwerking (artikel 5, lid 1, onder c, en artikel 11, lid 2, AVG) kan ik geen aanvullende optionele gegevens verstrekken naast de reeds opgegeven gegevens:
+
+{identifiers}
+
+Ik verzoek u al uw databanken (waaronder marketinglijsten, openbare registers en bronnen van derden) op basis van deze gegevens te controleren, eventuele persoonsgegevens over mij te wissen of schriftelijk te bevestigen dat u geen gegevens over mij bewaart, met behoud van de referentie {ref} in uw antwoord.`,
+    },
     signature: `Met vriendelijke groet,
 
 {name}
@@ -639,6 +712,18 @@ Aby umożliwić Państwu odnalezienie i usunięcie moich danych, przekazuję nas
 {identifiers}
 
 Proszę wykorzystać te informacje wyłącznie do rozpatrzenia niniejszego żądania i potwierdzić jego wykonanie z zachowaniem numeru referencyjnego {ref}.`,
+    },
+    clarificationReply: {
+      subject: 'Odp.: Żądanie usunięcia danych · {ref}',
+      body: `Szanowni Państwo,
+
+dziękuję za odpowiedź na moje żądanie przesłane za pośrednictwem {brand}. Ponownie załączam podpisane przeze mnie potwierdzenie.
+
+Nie korzystam z Państwa usług i nie posiadam numeru klienta, umowy, zamówienia ani konta. Zgodnie z zasadą minimalizacji danych (art. 5 ust. 1 lit. c oraz art. 11 ust. 2 RODO) nie przekazuję dodatkowych danych wykraczających poza informacje już podane w tym żądaniu:
+
+{identifiers}
+
+Proszę o sprawdzenie wszystkich Państwa baz danych (w tym baz marketingowych, rejestrów publicznych i źródeł zewnętrznych) na podstawie powyższych danych, usunięcie wszelkich moich danych osobowych lub pisemne potwierdzenie, że nie przetwarzają Państwo żadnych moich danych, z zachowaniem numeru referencyjnego {ref}.`,
     },
     signature: `Z poważaniem
 

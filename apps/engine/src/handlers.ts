@@ -10,7 +10,7 @@ import { QUEUES } from '@tarnblau/platform';
 import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
-import { rotateKeys, scheduleCycles, sweepRetention, sweepStalled } from './maintenance.ts';
+import { rotateKeys, scheduleCycles, sweepRetention, sweepReviewQueue, sweepStalled } from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
@@ -36,10 +36,26 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       const kind = field(job, 'kind');
       const inReplyTo = typeof job.payload.inReplyTo === 'string' ? job.payload.inReplyTo : null;
       if (kind === 'redirect') {
-        await composeRedirect(ctx, field(job, 'requestId'), field(job, 'sourceMessageId'), inReplyTo);
+        const redirectEmailIndex =
+          typeof job.payload.redirectEmailIndex === 'number' && Number.isInteger(job.payload.redirectEmailIndex)
+            ? job.payload.redirectEmailIndex
+            : undefined;
+        await composeRedirect(
+          ctx,
+          field(job, 'requestId'),
+          field(job, 'sourceMessageId'),
+          inReplyTo,
+          redirectEmailIndex,
+        );
         return;
       }
-      if (kind !== 'followup' && kind !== 'identity-reply' && kind !== 'form-pushback' && kind !== 'info-reply') {
+      if (
+        kind !== 'followup' &&
+        kind !== 'identity-reply' &&
+        kind !== 'form-pushback' &&
+        kind !== 'info-reply' &&
+        kind !== 'clarification-reply'
+      ) {
         throw new Error(`unknown follow-up kind ${kind}`);
       }
       const rawKinds = Array.isArray(job.payload.extraKinds) ? job.payload.extraKinds : [];
@@ -47,7 +63,8 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
         (item): item is RequestedDetailKind =>
           typeof item === 'string' && (requestedDetailKinds as readonly string[]).includes(item),
       );
-      await composeFollowup(ctx, field(job, 'requestId'), kind, inReplyTo, extraKinds);
+      const allowAlreadyDisclosed = Boolean(job.payload.allowAlreadyDisclosed);
+      await composeFollowup(ctx, field(job, 'requestId'), kind, inReplyTo, extraKinds, { allowAlreadyDisclosed });
     },
     [QUEUES.messageEvent]: async (job) => {
       const event = field(job, 'event');
@@ -60,7 +77,10 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
         typeof label === 'string' && (replyLabels as readonly string[]).includes(label)
           ? { label: label as ReplyLabel, operatorId: field(job, 'operatorId') }
           : null;
-      await classifyInbound(ctx, field(job, 'messageId'), override);
+      const reprocess = Boolean(job.payload.reprocess);
+      // Retry transient proxy/upstream blips in the Postgres queue on the first 3 attempts before failing closed.
+      const allowTransientThrow = !override && job.attempts < Math.min(3, job.maxAttempts);
+      await classifyInbound(ctx, field(job, 'messageId'), override, { reprocess, allowTransientThrow });
     },
     [QUEUES.operatorAction]: async (job) => {
       const action = field(job, 'action');
@@ -81,8 +101,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
         lastSweep = now;
         const { purged, deleted } = await sweepRetention(ctx);
         const stalled = await sweepStalled(ctx);
+        const reprocessed = await sweepReviewQueue(ctx);
         const digests = await sendDigests(ctx);
-        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, digests });
+        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, reprocessed, digests });
       }
       if (now - lastRotation > 6 * 3600_000) {
         lastRotation = now;

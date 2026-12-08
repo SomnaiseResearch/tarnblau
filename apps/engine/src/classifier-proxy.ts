@@ -7,10 +7,16 @@ import {
   DEFAULT_MULTILINGUAL_MODEL,
   DEFAULT_PRIMARY_MODEL,
   type DetectedLanguage,
+  describePlannedAction,
   findUnredactedPii,
   type ModelPrediction,
   parseModelPrediction,
+  parseVerifierDecision,
   selectClassifierModel,
+  selectVerifierModel,
+  VERIFIER_JSON_SCHEMA,
+  VERIFIER_SYSTEM_PROMPT,
+  type VerifierDecision,
 } from '@tarnblau/core';
 
 export interface ClassifierProxyOptions {
@@ -22,6 +28,8 @@ export interface ClassifierProxyOptions {
   primaryModel?: string;
   /** Optional multilingual fallback model on the same endpoint for FR/ES/IT/NL/PL (default: zai-org/GLM-5.3-Flash). */
   multilingualModel?: string;
+  /** Optional explicit second-instance verifier model; when unset, automatically pairs the complementary model family. */
+  verifierModel?: string;
   /** Optional shared bearer token required from the engine container on the internal classifier network. */
   internalToken?: string;
   /** Upstream request timeout in milliseconds. */
@@ -90,20 +98,16 @@ export function validateEndpointUrl(raw: string): string {
   return raw.replace(/\/+$/, '');
 }
 
-/**
- * Calls an OpenAI-compatible inference endpoint (Hetzner Inference by default) with strict json_schema output,
- * zero-storage hints and automatic language-based model selection.
- */
-export async function classifyViaOpenAiEndpoint(
-  input: { text: string; language: DetectedLanguage; brokerDomain: string },
-  options: Required<Pick<ClassifierProxyOptions, 'endpoint' | 'apiKey' | 'primaryModel' | 'timeoutMs' | 'fetchFn'>> & {
-    multilingualModel?: string;
+async function callOpenAiJson(
+  params: {
+    model: string;
+    systemPrompt: string;
+    userContent: string;
+    jsonSchema: Record<string, unknown>;
   },
-): Promise<ModelPrediction> {
-  const model = selectClassifierModel(input.language, options.primaryModel, options.multilingualModel);
+  options: Required<Pick<ClassifierProxyOptions, 'endpoint' | 'apiKey' | 'timeoutMs' | 'fetchFn'>>,
+): Promise<unknown> {
   const url = `${options.endpoint}/chat/completions`;
-  const userContent = `Broker domain: ${input.brokerDomain}\n\nRedacted broker reply:\n${input.text}`;
-
   const send = async (payloadOptions: { responseFormat: Record<string, unknown>; includeReasoningEffort: boolean }) =>
     options.fetchFn(url, {
       method: 'POST',
@@ -112,21 +116,21 @@ export async function classifyViaOpenAiEndpoint(
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model,
+        model: params.model,
         temperature: 0,
-        max_tokens: 600,
+        max_tokens: 4096,
         ...(payloadOptions.includeReasoningEffort ? { reasoning_effort: 'none' } : {}),
         store: false,
         response_format: payloadOptions.responseFormat,
         messages: [
-          { role: 'system', content: CLASSIFIER_SYSTEM_PROMPT },
-          { role: 'user', content: userContent },
+          { role: 'system', content: params.systemPrompt },
+          { role: 'user', content: params.userContent },
         ],
       }),
       signal: AbortSignal.timeout(options.timeoutMs),
     });
 
-  let responseFormat: Record<string, unknown> = { type: 'json_schema', json_schema: CLASSIFIER_JSON_SCHEMA };
+  let responseFormat: Record<string, unknown> = { type: 'json_schema', json_schema: params.jsonSchema };
   let includeReasoningEffort = true;
   let response = await send({ responseFormat, includeReasoningEffort });
   if (response.status === 400) {
@@ -138,7 +142,7 @@ export async function classifyViaOpenAiEndpoint(
       if (dropSchema) responseFormat = { type: 'json_object' };
       response = await send({ responseFormat, includeReasoningEffort });
     } else {
-      throw new Error(`upstream-http-400`);
+      throw new Error('upstream-http-400');
     }
   }
   if (!response.ok) {
@@ -151,15 +155,87 @@ export async function classifyViaOpenAiEndpoint(
   if (typeof content !== 'string' || !content.trim()) {
     throw new Error('upstream-empty-content');
   }
-  let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(extractJsonText(content));
+    return JSON.parse(extractJsonText(content));
   } catch {
     throw new Error('upstream-invalid-json');
   }
+}
+
+/**
+ * Calls an OpenAI-compatible inference endpoint (Hetzner Inference by default) with strict json_schema output,
+ * zero-storage hints and automatic language-based model selection.
+ */
+export async function classifyViaOpenAiEndpoint(
+  input: { text: string; language: DetectedLanguage; brokerDomain: string },
+  options: Required<Pick<ClassifierProxyOptions, 'endpoint' | 'apiKey' | 'primaryModel' | 'timeoutMs' | 'fetchFn'>> & {
+    multilingualModel?: string;
+  },
+): Promise<ModelPrediction> {
+  const model = selectClassifierModel(input.language, options.primaryModel, options.multilingualModel);
+  const userContent = `Broker domain: ${input.brokerDomain}\n\nRedacted broker reply:\n${input.text}`;
+  const parsedJson = await callOpenAiJson(
+    {
+      model,
+      systemPrompt: CLASSIFIER_SYSTEM_PROMPT,
+      userContent,
+      jsonSchema: CLASSIFIER_JSON_SCHEMA,
+    },
+    options,
+  );
   const prediction = parseModelPrediction(parsedJson, model);
   if (!prediction) throw new Error('upstream-invalid-schema');
   return prediction;
+}
+
+/**
+ * Runs an independent second-instance cross-model verification pass on a proposed classification before executing an
+ * automated action (sending PII, sending a legal pushback, redirecting, or closing a case).
+ */
+export async function verifyViaOpenAiEndpoint(
+  input: {
+    text: string;
+    language: DetectedLanguage;
+    brokerDomain: string;
+    prediction: ModelPrediction;
+    plannedAction?: string;
+  },
+  options: Required<Pick<ClassifierProxyOptions, 'endpoint' | 'apiKey' | 'primaryModel' | 'timeoutMs' | 'fetchFn'>> & {
+    multilingualModel?: string;
+    verifierModel?: string;
+  },
+): Promise<VerifierDecision> {
+  const model = selectVerifierModel(input.language, input.prediction.model, {
+    verifierModel: options.verifierModel,
+    primaryModel: options.primaryModel,
+    multilingualModel: options.multilingualModel,
+  });
+  const action = input.plannedAction?.trim() || describePlannedAction(input.prediction);
+  const userContent = [
+    `Broker domain: ${input.brokerDomain}`,
+    `Proposed classification by ${input.prediction.model}: ${JSON.stringify({
+      label: input.prediction.label,
+      requestedDetails: input.prediction.requestedDetails,
+      redirectEmailIndex: input.prediction.redirectEmailIndex ?? 0,
+      confidence: input.prediction.confidence,
+    })}`,
+    `Planned automated action: ${action}`,
+    '',
+    'Redacted broker reply:',
+    input.text,
+  ].join('\n');
+  const parsedJson = await callOpenAiJson(
+    {
+      model,
+      systemPrompt: VERIFIER_SYSTEM_PROMPT,
+      userContent,
+      jsonSchema: VERIFIER_JSON_SCHEMA,
+    },
+    options,
+  );
+  const decision = parseVerifierDecision(parsedJson, model);
+  if (!decision) throw new Error('upstream-invalid-verifier-schema');
+  return decision;
 }
 
 /**
@@ -173,7 +249,8 @@ export function createClassifierProxyHandler(options: ClassifierProxyOptions) {
   const primaryModel = options.primaryModel?.trim() || DEFAULT_PRIMARY_MODEL;
   const multilingualModel =
     options.multilingualModel === undefined ? DEFAULT_MULTILINGUAL_MODEL : options.multilingualModel.trim();
-  const timeoutMs = options.timeoutMs ?? 15_000;
+  const verifierModel = options.verifierModel?.trim() || undefined;
+  const timeoutMs = options.timeoutMs ?? 45_000;
   const fetchFn = options.fetchFn ?? fetch;
   const log = options.onLog ?? (() => undefined);
 
@@ -186,11 +263,12 @@ export function createClassifierProxyHandler(options: ClassifierProxyOptions) {
         endpointHost,
         primaryModel,
         multilingualModel: multilingualModel || null,
+        verifierModel: verifierModel ?? null,
       });
       return;
     }
 
-    if (req.method !== 'POST' || path !== '/classify') {
+    if (req.method !== 'POST' || (path !== '/classify' && path !== '/verify')) {
       sendJson(res, 404, { error: 'not-found' });
       return;
     }
@@ -217,9 +295,15 @@ export function createClassifierProxyHandler(options: ClassifierProxyOptions) {
       return;
     }
 
-    let body: { text?: unknown; language?: unknown; brokerDomain?: unknown };
+    let body: {
+      text?: unknown;
+      language?: unknown;
+      brokerDomain?: unknown;
+      prediction?: unknown;
+      plannedAction?: unknown;
+    };
     try {
-      body = JSON.parse(rawBody) as { text?: unknown; language?: unknown; brokerDomain?: unknown };
+      body = JSON.parse(rawBody) as typeof body;
     } catch {
       sendJson(res, 400, { error: 'invalid-json' });
       return;
@@ -241,12 +325,61 @@ export function createClassifierProxyHandler(options: ClassifierProxyOptions) {
     // Second-wall PII defense: reject any unredacted email, URL, Tarnblau reference or IBAN before egress.
     const findings = findUnredactedPii(body.text);
     if (findings.length) {
-      log({ event: 'classifier.rejected_pii', count: findings.length, language });
+      log({ event: 'classifier.rejected_pii', path, count: findings.length, language });
       sendJson(res, 400, { error: 'unredacted-pii', findings });
       return;
     }
 
     const started = Date.now();
+    if (path === '/verify') {
+      const rawPred = body.prediction as { model?: unknown } | undefined;
+      const predModel =
+        rawPred && typeof rawPred === 'object' && typeof rawPred.model === 'string' && rawPred.model.trim()
+          ? rawPred.model.trim()
+          : primaryModel;
+      const prediction = parseModelPrediction(body.prediction, predModel);
+      if (!prediction) {
+        sendJson(res, 400, { error: 'invalid-prediction' });
+        return;
+      }
+      const plannedAction =
+        typeof body.plannedAction === 'string' ? body.plannedAction.trim().slice(0, 300) : undefined;
+      if (plannedAction && findUnredactedPii(plannedAction).length) {
+        log({ event: 'verifier.rejected_pii', language });
+        sendJson(res, 400, { error: 'unredacted-pii' });
+        return;
+      }
+      try {
+        const decision = await verifyViaOpenAiEndpoint(
+          { text: body.text, language, brokerDomain, prediction, plannedAction },
+          {
+            endpoint,
+            apiKey: options.apiKey,
+            primaryModel,
+            multilingualModel,
+            verifierModel,
+            timeoutMs,
+            fetchFn,
+          },
+        );
+        log({
+          event: 'verifier.ok',
+          model: decision.model,
+          language,
+          approved: decision.approved,
+          label: decision.label,
+          confidence: decision.confidence,
+          durationMs: Date.now() - started,
+        });
+        sendJson(res, 200, decision);
+      } catch (error) {
+        const code = error instanceof Error ? error.message : 'upstream-error';
+        log({ event: 'verifier.error', language, error: code, durationMs: Date.now() - started });
+        sendJson(res, 502, { error: 'upstream-failed', code });
+      }
+      return;
+    }
+
     try {
       const prediction = await classifyViaOpenAiEndpoint(
         { text: body.text, language, brokerDomain },

@@ -287,6 +287,7 @@ export function digestCounts(rows: ReadonlyArray<{ type: string; outcome: string
       'reply.identity-requested',
       'reply.form-pushback',
       'reply.info-provided',
+      'reply.clarification-provided',
       'reply.confirmation-link',
       'request.redirected',
       'reply.review',

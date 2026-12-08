@@ -119,7 +119,9 @@ export function composeLetter(
           ? texts.identity
           : kind === 'form-pushback'
             ? texts.formPushback
-            : texts.infoReply;
+            : kind === 'info-reply'
+              ? texts.infoReply
+              : texts.clarificationReply;
   // Optional paragraphs of a request: the GDPR note of UK and Swiss letters for people in the EU or the EEA, and the
   // reference to the earlier request in later rounds. A paragraph without content is left out with its spacing.
   const previousDate = context.previousRequestDate ? formatDate(context.previousRequestDate, texts.dateLocale) : '';

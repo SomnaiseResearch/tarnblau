@@ -1,7 +1,7 @@
-import { addMonths } from '@tarnblau/core';
+import { AUTOMATIC_CONFIDENCE, addMonths } from '@tarnblau/core';
 import { auditEvents, cases, enqueue, identifiers, jobs, messages, profiles, requests, users } from '@tarnblau/db';
 import { cleanupExpired, QUEUES } from '@tarnblau/platform';
-import { and, eq, inArray, isNotNull, isNull, lt, lte, notExists } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, lte, notExists } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { dueProfiles } from './planning.ts';
 
@@ -141,6 +141,59 @@ export async function sweepStalled(
   }
 
   return { deadlines, rounds, compositions };
+}
+
+/**
+ * Self-healing team-queue reprocessor: picks up open `action-needed` cases whose latest broker reply is sitting in
+ * `status = 'review'` with an unresolved `unknown` or low-confidence classification (for example replies that arrived
+ * before `TB_LLM_MODE` was turned on or during a transient outage) and queues them once for automatic autopilot
+ * classification + cross-model verification.
+ */
+export async function sweepReviewQueue(ctx: EngineContext, limit = 50): Promise<number> {
+  const mode = ctx.config.TB_LLM_MODE;
+  if (mode !== 'safe' && mode !== 'full') return 0;
+  if (!ctx.classifier) return 0;
+  const { db } = ctx;
+  const candidates = await db
+    .select({
+      messageId: messages.id,
+      classification: messages.classification,
+    })
+    .from(messages)
+    .innerJoin(cases, eq(cases.id, messages.caseId))
+    .innerJoin(profiles, eq(profiles.userId, cases.userId))
+    .where(
+      and(
+        eq(profiles.status, 'active'),
+        eq(cases.status, 'action-needed'),
+        eq(messages.direction, 'inbound'),
+        eq(messages.kind, 'broker-reply'),
+        eq(messages.status, 'review'),
+        isNotNull(messages.userId),
+        isNotNull(messages.requestId),
+        isNotNull(messages.contentEnc),
+      ),
+    )
+    .orderBy(desc(messages.receivedAt))
+    .limit(limit * 3);
+
+  let queued = 0;
+  for (const row of candidates) {
+    if (queued >= limit) break;
+    const c = row.classification;
+    if (c?.method === 'operator') continue;
+    if (c?.reprocessedAt) continue;
+    const unresolved = !c || c.label === 'unknown' || c.confidence < AUTOMATIC_CONFIDENCE;
+    if (!unresolved) continue;
+    const inserted = await enqueue(
+      db,
+      QUEUES.classifyReply,
+      { messageId: row.messageId, reprocess: true },
+      { uniqueKey: `reprocess:${row.messageId}:${mode}` },
+    );
+    if (inserted) queued += 1;
+  }
+  return queued;
 }
 
 /**
