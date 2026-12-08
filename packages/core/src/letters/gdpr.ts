@@ -119,7 +119,7 @@ Please use these details only to handle this request and confirm completion in w
 
 Thank you for your reply to my request transmitted through {brand}. My signed confirmation is attached again.
 
-I am not a customer of your organisation and do not hold a customer, contract, order or account number. In line with data minimisation (Articles 5(1)(c) and 11(2) GDPR), I cannot provide additional optional details beyond those already submitted for this request:
+My request does not depend on a customer, contract, order or account number. In line with data minimisation (Article 5(1)(c) GDPR), I am not providing optional details beyond those already submitted for this request:
 
 {identifiers}
 
@@ -219,7 +219,7 @@ Bitte verwenden Sie diese Angaben ausschließlich zur Bearbeitung dieses Antrags
 
 vielen Dank für Ihre Rückmeldung auf meinen über {brand} übermittelten Antrag. Meine unterschriebene Bestätigung liegt erneut bei.
 
-Ich stehe in keiner Kundenbeziehung zu Ihrem Unternehmen und verfüge daher über keine Kunden-, Vertrags-, Auftrags- oder Kontonummer. Im Sinne der Datenminimierung (Art. 5 Abs. 1 lit. c und Art. 11 Abs. 2 DSGVO) liegen mir darüber hinaus keine weiteren Angaben vor beziehungsweise möchte ich keine zusätzlichen freiwilligen Daten übermitteln. Bitte prüfen Sie Ihren gesamten Datenbestand (einschließlich Adresshandel, Marketing-Datenbanken, öffentlicher Verzeichnisse und Drittquellen) anhand der bereits mitgeteilten Angaben:
+Mein Antrag setzt keine Kunden-, Vertrags-, Auftrags- oder Kontonummer voraus. Im Sinne der Datenminimierung (Art. 5 Abs. 1 lit. c DSGVO) übermittle ich keine zusätzlichen freiwilligen Angaben. Bitte prüfen Sie Ihren gesamten Datenbestand (einschließlich Adresshandel, Marketing-Datenbanken, öffentlicher Verzeichnisse und Drittquellen) anhand der bereits mitgeteilten Angaben:
 
 {identifiers}
 
@@ -319,7 +319,7 @@ Ces informations ne doivent servir qu'au traitement de la présente demande. Mer
 
 Je vous remercie de votre réponse à ma demande transmise par l'intermédiaire de {brand}. Ma confirmation signée est de nouveau jointe.
 
-Je n'entretiens aucune relation commerciale avec votre organisation et ne dispose d'aucun numéro de client, de contrat, de commande ou de compte. Conformément au principe de minimisation des données (article 5, paragraphe 1, point c, et article 11, paragraphe 2, du RGPD), je ne peux pas fournir d'autres informations facultatives que celles déjà transmises :
+Ma demande ne suppose aucun numéro de client, de contrat, de commande ou de compte. Conformément au principe de minimisation des données (article 5, paragraphe 1, point c, du RGPD), je ne transmets pas d'autres informations facultatives que celles déjà fournies :
 
 {identifiers}
 
@@ -419,7 +419,7 @@ Utilicen estos datos únicamente para tramitar esta solicitud y confírmenme su 
 
 Les agradezco su respuesta a mi solicitud transmitida a través de {brand}. Adjunto de nuevo mi confirmación firmada.
 
-No mantengo ninguna relación comercial con su entidad y no dispongo de ningún número de cliente, contrato, pedido o cuenta. Conforme al principio de minimización de datos (artículo 5, apartado 1, letra c, y artículo 11, apartado 2, del RGPD), no puedo aportar datos opcionales adicionales más allá de los ya facilitados:
+Mi solicitud no depende de ningún número de cliente, contrato, pedido o cuenta. Conforme al principio de minimización de datos (artículo 5, apartado 1, letra c, del RGPD), no aporto datos opcionales adicionales más allá de los ya facilitados:
 
 {identifiers}
 
@@ -519,7 +519,7 @@ Utilizzate queste informazioni esclusivamente per gestire la presente richiesta 
 
 grazie per la risposta alla mia richiesta trasmessa tramite {brand}. In allegato trovate di nuovo la mia conferma firmata.
 
-Non ho alcun rapporto contrattuale con la vostra organizzazione e non dispongo di alcun codice cliente, numero di contratto, ordine o account. In conformità al principio di minimizzazione dei dati (articolo 5, paragrafo 1, lettera c, e articolo 11, paragrafo 2, del GDPR), non posso fornire ulteriori dati facoltativi oltre a quelli già comunicati:
+La mia richiesta non presuppone alcun codice cliente, numero di contratto, ordine o account. In conformità al principio di minimizzazione dei dati (articolo 5, paragrafo 1, lettera c, del GDPR), non fornisco ulteriori dati facoltativi oltre a quelli già comunicati:
 
 {identifiers}
 
@@ -619,7 +619,7 @@ Gebruik deze gegevens uitsluitend voor de behandeling van dit verzoek en bevesti
 
 Hartelijk dank voor uw reactie op mijn verzoek dat via {brand} is verzonden. Mijn ondertekende bevestiging is opnieuw bijgevoegd.
 
-Ik ben geen klant van uw organisatie en beschik niet over een klant-, contract-, order- of accountnummer. In overeenstemming met het beginsel van minimale gegevensverwerking (artikel 5, lid 1, onder c, en artikel 11, lid 2, AVG) kan ik geen aanvullende optionele gegevens verstrekken naast de reeds opgegeven gegevens:
+Mijn verzoek is niet afhankelijk van een klant-, contract-, order- of accountnummer. In overeenstemming met het beginsel van minimale gegevensverwerking (artikel 5, lid 1, onder c, AVG) verstrek ik geen aanvullende optionele gegevens naast de reeds opgegeven gegevens:
 
 {identifiers}
 
@@ -719,7 +719,7 @@ Proszę wykorzystać te informacje wyłącznie do rozpatrzenia niniejszego żąd
 
 dziękuję za odpowiedź na moje żądanie przesłane za pośrednictwem {brand}. Ponownie załączam podpisane przeze mnie potwierdzenie.
 
-Nie korzystam z Państwa usług i nie posiadam numeru klienta, umowy, zamówienia ani konta. Zgodnie z zasadą minimalizacji danych (art. 5 ust. 1 lit. c oraz art. 11 ust. 2 RODO) nie przekazuję dodatkowych danych wykraczających poza informacje już podane w tym żądaniu:
+Moje żądanie nie wymaga numeru klienta, umowy, zamówienia ani konta. Zgodnie z zasadą minimalizacji danych (art. 5 ust. 1 lit. c RODO) nie przekazuję dodatkowych danych wykraczających poza informacje już podane w tym żądaniu:
 
 {identifiers}
 

@@ -2,7 +2,15 @@ import type { Broker } from '@tarnblau/catalog';
 import type { ModelPrediction, VerifierDecision } from '@tarnblau/core';
 import { cases, claim, complete, messages } from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
-import { addIdentifier, createUser, memoryLogger, QUEUES, saveProfile, signAuthorization } from '@tarnblau/platform';
+import {
+  addIdentifier,
+  createUser,
+  memoryLogger,
+  QUEUES,
+  saveProfile,
+  setOptionalKinds,
+  signAuthorization,
+} from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -32,7 +40,9 @@ function makeBroker(id: string, lang: 'de' | 'en' | 'fr' | 'es' | 'it' | 'nl' | 
       formUrl: null,
       postal: null,
       identifiers: ['name', 'email'],
-      optionalIdentifiers: ['address', 'birthDate', 'phone', 'workEmail', 'advertisingId', 'profileUrl'],
+      // Lists nothing as merely helpful: the first request carries name and e-mail only, and further details go out
+      // only when the broker asks for a kind the person switched on (setOptionalKinds below).
+      optionalIdentifiers: [],
       agents: 'accepted',
       identityCheck: 'none',
       suppressionList: null,
@@ -67,7 +77,7 @@ async function drain(engine: EngineContext) {
   throw new Error('queue did not drain');
 }
 
-async function setupBenchmarkUser(tag: string, omitPhone = false) {
+async function setupBenchmarkUser(tag: string, omitPhone = false, shareDetails = true) {
   const email = `${tag}.${BENCHMARK_SUBJECT.email}`;
   const user = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
   await saveProfile(t.db, t.vault, user.id, {
@@ -92,6 +102,16 @@ async function setupBenchmarkUser(tag: string, omitPhone = false) {
   );
   if (!omitPhone) {
     await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'phone', value: BENCHMARK_SUBJECT.phone }, true);
+  }
+  if (shareDetails) {
+    await setOptionalKinds(t.db, user.id, [
+      'address',
+      'birthDate',
+      'phone',
+      'workEmail',
+      'advertisingId',
+      'profileUrl',
+    ]);
   }
   await signAuthorization(t.db, t.vault, t.config, user.id, {
     signedName: `${BENCHMARK_SUBJECT.given} ${BENCHMARK_SUBJECT.family}`,
@@ -148,6 +168,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
     expect(deterministicCases.length).toBeGreaterThanOrEqual(10);
     const withPhone = await setupBenchmarkUser('det-full', false);
     const withoutPhone = await setupBenchmarkUser('det-nophone', true);
+    const privateProfile = await setupBenchmarkUser('det-private', false, false);
 
     for (const item of deterministicCases) {
       const brokerId = item.id === 'de-redirect-same-domain-rules' ? 'benchbroker' : `det-${item.id.slice(0, 20)}`;
@@ -161,7 +182,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
         brokerById: new Map([[broker.id, broker]]),
         now: () => clock,
       };
-      const { user, email } = item.omitPhone ? withoutPhone : withPhone;
+      const { user, email } = item.privateProfile ? privateProfile : item.omitPhone ? withoutPhone : withPhone;
       const beforePlan = transport.sent.length;
       await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
       await drain(engine);

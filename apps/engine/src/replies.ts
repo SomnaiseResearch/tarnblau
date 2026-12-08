@@ -424,9 +424,15 @@ export async function classifyInbound(
 
     const askedProfileKinds = asked.filter((kind): kind is ProfileDetailKind => kind !== 'customerNumber');
     const askedCustomerNumber = asked.includes('customerNumber');
-    const sentBirthDate = detailKindsFor(broker, subject.optionalKinds).sent.has('birthDate');
+    const detailKinds = detailKindsFor(broker, subject.optionalKinds);
+    const sentBirthDate = detailKinds.sent.has('birthDate');
+    // New details go out only as far as the person agreed at setup: kinds the broker documents as needed and kinds
+    // the person switched on for brokers that say they help (Art. 25(2) GDPR, privacy notice section 5). Any other
+    // ask gets the clarification reply below, which discloses nothing new.
+    const shareable = new Set<string>([...detailKinds.required, ...(subject.optionalKinds ?? [])]);
 
     const unsentSendable: ProfileDetailKind[] = askedProfileKinds.filter((kind) => {
+      if (!shareable.has(kind)) return false;
       if (kind === 'birthDate') return subject.birthDate !== null && !sentBirthDate;
       return subject.identifiers.some(
         (identifier) =>
@@ -536,8 +542,9 @@ export async function classifyInbound(
       return autoClassification;
     }
 
-    // Broker asked for a customer/contract/account number or optional details not held on the profile: answer once
-    // citing non-customer status & data minimisation (Art. 5(1)(c) / Art. 11(2) GDPR) without disclosing new PII.
+    // Broker asked for a customer/contract/account number, for details not held on the profile or for details the
+    // person has not agreed to share: answer once citing data minimisation (Art. 5(1)(c) GDPR) without disclosing new
+    // PII and without any statement about the person's relationship with the broker.
     if ((askedCustomerNumber || askedProfileKinds.length > 0) && clarificationRepliesSent === 0) {
       const restarted = responseDeadline(now, loaded.request.jurisdiction);
       const due = loaded.request.dueAt && loaded.request.dueAt > restarted ? loaded.request.dueAt : restarted;
