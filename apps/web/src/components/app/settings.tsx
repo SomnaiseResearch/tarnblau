@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useRouter } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
-import { formatDateTime, useProfile, useSession } from './hooks';
+import { clearAccountCache, formatDateTime, useProfile, useSession } from './hooks';
 import { Authorize, CreditBureaus, ThirdCountryConsent } from './onboarding';
 
 interface Account {
@@ -404,7 +404,11 @@ export function Settings({ brand }: { brand: string }) {
                   variant="destructive"
                   disabled={deleteText !== deleteWord}
                   onClick={() =>
-                    confirm(() => api('/api/account', { method: 'DELETE' }).then(() => router.replace('/')))
+                    confirm(async () => {
+                      await api('/api/account', { method: 'DELETE' });
+                      await clearAccountCache();
+                      router.replace('/');
+                    })
                   }
                 >
                   {s('delete')}

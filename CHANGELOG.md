@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Signing out (or losing a session) no longer causes a redirect loop between the app and sign-in: signing out, session
+  expiry and account deletion clear the client cache before navigating, and the sign-in and sign-up pages wait for a
+  fresh, error-free session answer before opening the account.
 - After signing in, the app opened the account only after a reload: it acted on the sign-in page's earlier
   "signed out" answer. The session is looked up again before the account opens, and the app waits for a fresh
   answer before it sends anyone to sign-in.

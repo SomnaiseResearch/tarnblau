@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { useSession } from '@/components/app/hooks';
 import { Button } from '@/components/ui/button';
 import { getPathname, Link } from '@/i18n/navigation';
+import { isSignedInSession } from '@/lib/session-guard';
 import { cn } from '@/lib/utils';
 
 type AppHref = '/app' | '/login' | '/signup';
@@ -31,9 +32,9 @@ export function AccountActions({
   appOrigin?: string;
 }) {
   const t = useTranslations('nav');
-  const { data } = useSession();
+  const { data, error } = useSession();
   const light = tone === 'light';
-  if (data?.user.verified) {
+  if (isSignedInSession({ data, error })) {
     return (
       <Button
         asChild

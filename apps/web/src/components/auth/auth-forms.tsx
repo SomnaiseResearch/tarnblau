@@ -5,37 +5,44 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { mutate } from 'swr';
-import { useSession } from '@/components/app/hooks';
+import { clearAccountCache, type SessionInfo, useSession } from '@/components/app/hooks';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
 import { Link, useRouter } from '@/i18n/navigation';
-import { api, useErrorMessage } from '@/lib/api';
+import { api, fetcher, useErrorMessage } from '@/lib/api';
+import { shouldRedirectAuthPageToApp } from '@/lib/session-guard';
 
 type AuthStatus = {
   status: 'signed-in' | 'mfa-required' | 'verification-required' | 'verification-sent' | 'reset-sent';
 };
 
 /** Someone who is already signed in and opens sign-in or sign-up goes straight to their account. */
-function useAccountWhenSignedIn() {
+function useAccountWhenSignedIn(active = true) {
   const router = useRouter();
-  const { data } = useSession();
+  const { data, error, isLoading, isValidating } = useSession();
   useEffect(() => {
-    if (data?.user.verified) router.replace('/app');
-  }, [data, router]);
+    if (shouldRedirectAuthPageToApp({ data, error, isLoading, isValidating, active })) router.replace('/app');
+  }, [active, data, error, isLoading, isValidating, router]);
 }
 
 /**
- * Opens the account once signing in worked. The session lookup is refreshed first: the sign-in page asked it while
- * signed out, and the app would otherwise act on that old answer and send the person back to sign in.
+ * Opens the account once signing in worked. Clears any stale cache from a previous user and loads the fresh session
+ * before navigating, so the app opens immediately without acting on an earlier signed-out response.
  */
 function useOpenAccount() {
   const router = useRouter();
-  return (path: '/app' | '/app/onboarding') => {
-    void mutate('/api/auth/session').finally(() => router.push(path));
+  const [opening, setOpening] = useState(false);
+  const open = (path: '/app' | '/app/onboarding') => {
+    setOpening(true);
+    void clearAccountCache()
+      .then(() => mutate('/api/auth/session', fetcher<SessionInfo>('/api/auth/session'), { revalidate: false }))
+      .catch(() => undefined)
+      .finally(() => router.replace(path));
   };
+  return { opening, open };
 }
 
 function Heading({ title, lead }: { title: string; lead?: ReactNode }) {
@@ -164,13 +171,13 @@ function MfaStep({ onDone }: { onDone: () => void }) {
 export function SignupForm({ brand }: { brand: string }) {
   const t = useTranslations('auth');
   const locale = useLocale();
-  const openAccount = useOpenAccount();
+  const { opening, open: openAccount } = useOpenAccount();
   const [step, setStep] = useState<'form' | 'code' | 'mfa'>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [adult, setAdult] = useState(false);
   const { busy, error, run } = useSubmit();
-  useAccountWhenSignedIn();
+  useAccountWhenSignedIn(step === 'form' && !opening);
   const finish = (result: AuthStatus) => {
     if (result.status === 'mfa-required') setStep('mfa');
     else openAccount('/app/onboarding');
@@ -260,9 +267,9 @@ export function SignupForm({ brand }: { brand: string }) {
 
 export function LoginForm() {
   const t = useTranslations('auth');
-  const openAccount = useOpenAccount();
-  useAccountWhenSignedIn();
+  const { opening, open: openAccount } = useOpenAccount();
   const [step, setStep] = useState<'form' | 'code' | 'mfa'>('form');
+  useAccountWhenSignedIn(step === 'form' && !opening);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, run } = useSubmit();
@@ -325,7 +332,7 @@ export function LoginForm() {
 
 export function ResetForm() {
   const t = useTranslations('auth');
-  const openAccount = useOpenAccount();
+  const { open: openAccount } = useOpenAccount();
   const [step, setStep] = useState<'email' | 'confirm' | 'mfa'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
