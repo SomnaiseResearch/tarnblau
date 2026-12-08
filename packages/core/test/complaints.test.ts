@@ -12,7 +12,7 @@ describe('supervisory complaints', () => {
     }
     const ca = supervisoryAuthorityFor('US', { california: true });
     expect(ca.name).toContain('CPPA');
-    expect(ca.portalUrl).toMatch(/^https:\/\/cppa\.ca\.gov/);
+    expect(new URL(ca.portalUrl).hostname).toBe('cppa.ca.gov');
   });
 
   it('composes complete DE and EN complaint drafts without dashes or leftover placeholders', () => {
