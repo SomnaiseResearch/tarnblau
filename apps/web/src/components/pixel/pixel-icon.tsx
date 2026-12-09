@@ -85,6 +85,11 @@ const glyphs = {
   eye: {
     shape: 'M5 4h6v1h2v1h1v1h1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2V9H1V7h1V6h1V5h2zM5 6v1H3v2h2v1h6V9h2V7h-2V6zM7 7h2v2H7z',
   },
+  cog: {
+    shape:
+      'M7 1h2v3H7zM3 3h2v2H3zM11 3h2v2h-2zM5 4h6v2H5zM1 7h3v2H1zM4 6h2v4H4zM10 6h2v4h-2zM12 7h3v2h-3zM5 10h6v2H5zM3 11h2v2H3zM11 11h2v2h-2zM7 12h2v3H7z',
+    detail: 'M7 7h2v2H7z',
+  },
   gamepad: {
     shape: 'M3 4h10v1h1v1h1v5h-1v2h-3v-2H5v2H2v-2H1V6h1V5h1zM4 7h1v1h1v1H5v1H4V9H3V8h1zM11 6h2v2h-2zM9 8h2v2H9z',
     detail: 'M7 2h2v2H7z',
