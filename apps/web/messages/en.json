@@ -560,7 +560,10 @@
     "historyToday": "Today",
     "historyDay": "Day",
     "historyEmpty": "Once the first requests are on their way, you will see here how things are going.",
-    "historyChart": "Progress: {brokers} brokers contacted, {resolved} of them resolved and {inProgress} in progress. Use the arrow keys to pick a day."
+    "historyChart": "Progress: {brokers} brokers contacted, {resolved} of them resolved and {inProgress} in progress. Use the arrow keys to pick a day.",
+    "formsNoticeTitle": "We now fill in forms too",
+    "formsNotice": "Some data brokers accept requests only through their web form. We now fill in those forms for you. To be allowed to, please sign the new version of your authorisation once. Until then, these brokers get no request from you.",
+    "formsNoticeAction": "View authorisation"
   },
   "status": {
     "active": "In progress"

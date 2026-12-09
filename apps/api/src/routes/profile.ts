@@ -16,6 +16,7 @@ import {
   authorizationDocument,
   consumeCode,
   currentAuthorization,
+  fullName,
   type IdentifierInput,
   issueCode,
   listIdentifiers,
@@ -28,6 +29,7 @@ import {
   saveProfile,
   setOptionalKinds,
   signAuthorization,
+  unattendedFormsAuthorized,
   userEmail,
 } from '@tarnblau/platform';
 import { and, eq } from 'drizzle-orm';
@@ -118,9 +120,10 @@ async function requireProfile(c: Context<ApiEnv>) {
 export const profileRoutes = new Hono<ApiEnv>()
   .use('*', requireSession())
   .get('/', async (c) => {
-    const { db, vault } = c.get('deps');
+    const { db, vault, config } = c.get('deps');
     const user = c.get('user');
     const profile = await loadProfile(db, vault, user.id);
+    const subject = await loadSubject(db, vault, user.id);
     const list = await listIdentifiers(db, vault, user.id);
     const authorization = await currentAuthorization(db, user.id);
     const loginEmail = await userEmail(vault, user);
@@ -151,6 +154,9 @@ export const profileRoutes = new Hono<ApiEnv>()
       },
       // A newer text of the authorisation: the signed one stays valid until the person signs the new one.
       authorizationVersion: AUTHORIZATION_VERSION,
+      // Whether the signed authorisation lets the service file through broker forms on its own. Without it, brokers
+      // that take requests only through their form get none for this person.
+      unattendedForms: Boolean(subject && unattendedFormsAuthorized(authorization, fullName(subject), config)),
     });
   })
   .put('/', async (c) => {

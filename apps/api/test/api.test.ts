@@ -485,6 +485,11 @@ describe('onboarding', () => {
     const [stored] = await t.db.select().from(authorizations).where(eq(authorizations.id, signed.body.authorizationId));
     expect(stored).toMatchObject({ signatureMethod: 'drawn', version: '2026-12-9' });
     expect(stored!.signatureEnc).not.toBeNull();
+    // The current text covers filing through broker forms on its own; an older one does not, and the app says so.
+    expect((await client.call('GET', '/api/profile')).body.unattendedForms).toBe(true);
+    await t.db.update(authorizations).set({ version: '2026-12-5' }).where(eq(authorizations.id, stored!.id));
+    expect((await client.call('GET', '/api/profile')).body.unattendedForms).toBe(false);
+    await t.db.update(authorizations).set({ version: '2026-12-9' }).where(eq(authorizations.id, stored!.id));
     const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'plan.user'));
     expect(queued.length).toBeGreaterThan(0);
     const pdf = await client.call('GET', '/api/profile/authorization/pdf');

@@ -1,4 +1,4 @@
-import type { Broker, FormRecipe, RecipeValue } from '@tarnblau/catalog';
+import type { Broker, FormRecipe, RecipeDeclaration, RecipeValue } from '@tarnblau/catalog';
 import { detailKindsFor, type Subject } from './planning.ts';
 
 /** Which profile detail a robot value reveals; service values reveal none. */
@@ -24,11 +24,21 @@ export function recipeKinds(recipe: FormRecipe): string[] {
 }
 
 /**
- * Whether the robot files without anybody at hand: a form that makes the sender tick a statement (such as having read
- * the privacy notice) or answer a question only the person can answer needs the person, and the robot never asks.
+ * Whether the robot files without anybody at hand: a question only the person can answer (a salutation, say) needs
+ * the person, and the robot never asks. The statements a form makes the sender tick are covered by the authorisation
+ * that allows unattended forms (`recipeStatements`), which the engine checks before every filing.
  */
 export function unattended(recipe: FormRecipe): boolean {
-  return !recipe.steps.some((step) => step.action === 'declare' || step.action === 'ask');
+  return !recipe.steps.some((step) => step.action === 'ask');
+}
+
+/**
+ * The statements a recipe ticks. The authorisation that covers unattended forms (from version 2026-12-9) lets the
+ * service confirm exactly these: that it acts with the person's authorisation, that the person's details are accurate
+ * (the person confirms that in the authorisation) and that the privacy notice the form refers to was taken note of.
+ */
+export function recipeStatements(recipe: FormRecipe): RecipeDeclaration[] {
+  return [...new Set(recipe.steps.flatMap((step) => (step.action === 'declare' ? [step.declaration] : [])))];
 }
 
 /**

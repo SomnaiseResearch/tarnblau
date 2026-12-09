@@ -102,6 +102,8 @@ export interface ProfileResponse {
   authorization: { id: string; version: string; signedAt: string; documentSha256: string } | null;
   /** The current version of the authorisation text; differs from `authorization.version` after a change. */
   authorizationVersion: string;
+  /** Whether the signed authorisation lets the service file through broker forms on its own. */
+  unattendedForms: boolean;
 }
 
 export function useProfile() {

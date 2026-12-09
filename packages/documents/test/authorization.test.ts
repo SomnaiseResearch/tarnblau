@@ -50,6 +50,19 @@ describe('authorization', () => {
     expect(first('en', 'DE')).toContain('resident in Germany,');
   });
 
+  it('names the only statements the service confirms in a form, the accuracy one confirmed by the person', () => {
+    const de = authorizationText('de', input).paragraphs.join(' ');
+    expect(de).toContain(
+      'bestätigt Tarnblau nur, dass Tarnblau mit meiner Vollmacht handelt, dass meine Angaben zutreffen, was ich hiermit bestätige, und dass die Datenschutzhinweise zur Kenntnis genommen wurden',
+    );
+    expect(de).toContain('weitere Erklärungen gibt Tarnblau nicht ab');
+    const en = authorizationText('en', input).paragraphs.join(' ');
+    expect(en).toContain(
+      'Tarnblau confirms only that it acts with my authorisation, that my details are accurate, which I hereby confirm, and that the privacy notice the form refers to has been taken note of',
+    );
+    expect(en).toContain('it makes no further statements');
+  });
+
   it('promises nothing after revocation that the service does not do', () => {
     const de = authorizationText('de', input).paragraphs.join(' ');
     expect(de).toContain('schreibt den Datenhändlern nicht mehr');
