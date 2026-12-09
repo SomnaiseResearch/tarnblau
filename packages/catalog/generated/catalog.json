@@ -17086,6 +17086,7 @@
       "deeplead.io"
      ],
      "replies": "person",
+     "outcome": "deleted",
      "steps": [
       {
        "action": "fill",
@@ -35240,11 +35241,13 @@
     "interests"
    ],
    "removal": {
-    "email": "mismail.de@extdsb.org",
+    "email": "datenschutz@mismail.de",
     "emailLanguages": [
      "de"
     ],
-    "replyDomains": [],
+    "replyDomains": [
+     "extdsb.org"
+    ],
     "formUrl": "https://www.mediainformationsystems.de/#kontakt",
     "postal": "Media Information Systems Deutschland GmbH, Fritz-Kneidl-Str. 5a, 82031 Grünwald, Germany",
     "identifiers": [
@@ -35361,9 +35364,9 @@
      "url": "https://www.mediainformationsystems.de/datenschutzerklaerung/",
      "evidence": "Name und Anschrift des Datenschutzbeauftragten ... E-Mail: mismail.de@extdsb.org",
      "supports": [
-      "email"
+      "replyDomains"
      ],
-     "checkedAt": "2026-12-06",
+     "checkedAt": "2026-12-09",
      "robots": "allowed"
     },
     {
@@ -35385,7 +35388,7 @@
       "summary",
       "email"
      ],
-     "checkedAt": "2026-12-06",
+     "checkedAt": "2026-12-09",
      "robots": "allowed"
     },
     {
@@ -35462,7 +35465,7 @@
      "robots": "allowed"
     }
    ],
-   "verifiedAt": "2026-12-06",
+   "verifiedAt": "2026-12-09",
    "verification": "verified"
   },
   {
