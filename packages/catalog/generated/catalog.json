@@ -1602,6 +1602,82 @@
    "verification": "verified"
   },
   {
+   "id": "addefend-de",
+   "name": "AdDefend",
+   "legalName": "AdDefend GmbH",
+   "website": "https://www.addefend.com",
+   "categories": [
+    "ad-tech"
+   ],
+   "audience": "consumers",
+   "jurisdictions": [
+    "EU"
+   ],
+   "headquarters": "DE",
+   "summary": {
+    "en": "AdDefend GmbH from Hamburg is an online advertising company that takes part in the IAB Europe Transparency and Consent Framework as vendor 539.",
+    "de": "Die AdDefend GmbH aus Hamburg ist ein Unternehmen für Onlinewerbung und nimmt als Anbieter 539 am Transparency and Consent Framework von IAB Europe teil."
+   },
+   "dataCategories": [],
+   "removal": {
+    "email": "privacy@addefend.com",
+    "emailLanguages": [
+     "de",
+     "en"
+    ],
+    "replyDomains": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+     "email"
+    ],
+    "optionalIdentifiers": [
+     "advertisingId"
+    ],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": {
+     "en": "The privacy policy names privacy@addefend.com as the contact and lists the rights to erasure, blocking and objection. It describes the website and newsletter in detail but not which data the advertising technology keeps, so a request may only find data linked to the e-mail address.",
+     "de": "Die Datenschutzerklärung nennt privacy@addefend.com als Kontakt und führt die Rechte auf Löschung, Sperrung und Widerspruch auf. Sie beschreibt die Website und den Newsletter ausführlich, aber nicht, welche Daten die Werbetechnik speichert; eine Anfrage findet daher womöglich nur Daten zur E-Mail-Adresse."
+    }
+   },
+   "automation": "email",
+   "status": "active",
+   "sources": [
+    {
+     "url": "https://www.addefend.com/en/privacy-policy/",
+     "evidence": "AdDefend GmbH participates in the IAB Europe Transparency & Consent Framework and complies with its Specifications and Policies. AdDefend GmbH’s identification number within the framework is 539.",
+     "supports": [
+      "exists",
+      "summary"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.addefend.com/en/privacy-policy/",
+     "evidence": "22765 Hamburg ... contact: privacy@addefend.com",
+     "supports": [
+      "email"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.addefend.com/en/privacy-policy/",
+     "evidence": "AdDefend GmbH’s Data Privacy Policy complies with the relevant statutory provisions of the German Federal Data Protection Act (BDSG), the German Telemedia Act (TMG) and the future provisions of the EU General Data Protection Regulation (GDPR).",
+     "supports": [
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    }
+   ],
+   "verifiedAt": "2026-12-09",
+   "verification": "verified"
+  },
+  {
    "id": "addresspoint-se",
    "name": "Svensk Adressändring · AddressPoint",
    "legalName": "AddressPoint AB",
@@ -2429,6 +2505,106 @@
     }
    ],
    "verifiedAt": "2026-12-06",
+   "verification": "verified"
+  },
+  {
+   "id": "affinity-answers",
+   "name": "Affinity Answers",
+   "legalName": "Affinity Answers Corporation",
+   "website": "https://www.affinityanswers.com",
+   "categories": [
+    "ad-tech",
+    "data-enrichment"
+   ],
+   "audience": "consumers",
+   "jurisdictions": [
+    "EU",
+    "GB",
+    "US-CA"
+   ],
+   "headquarters": "US",
+   "summary": {
+    "en": "Affinity Answers Corporation works on brand advertising effectiveness and measurement. It collects e-mail and postal addresses, IP addresses and the general location derived from them, and shares information with marketing partners such as Amazon Advertising.",
+    "de": "Die Affinity Answers Corporation arbeitet an Wirksamkeit und Messung von Markenwerbung. Sie erhebt E-Mail- und Postanschriften, IP-Adressen und den daraus abgeleiteten ungefähren Standort und gibt Informationen an Marketingpartner wie Amazon Advertising weiter."
+   },
+   "dataCategories": [
+    "email",
+    "address",
+    "deviceIds",
+    "location"
+   ],
+   "removal": {
+    "email": "dataprivacy@affinityanswers.com",
+    "emailLanguages": [
+     "en"
+    ],
+    "replyDomains": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+     "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": {
+     "en": "Requests go to dataprivacy@affinityanswers.com or through the Your Privacy Choices web form; the data protection officer is reachable at dpo@affinityanswers.com. The policy grants EEA and UK residents their GDPR rights and says data is processed in the United States.",
+     "de": "Anfragen gehen an dataprivacy@affinityanswers.com oder über das Webformular Your Privacy Choices; der Datenschutzbeauftragte ist unter dpo@affinityanswers.com erreichbar. Die Erklärung räumt Personen aus dem EWR und dem Vereinigten Königreich ihre Rechte nach der DSGVO ein und sagt, dass die Daten in den USA verarbeitet werden."
+    }
+   },
+   "automation": "email",
+   "status": "active",
+   "sources": [
+    {
+     "url": "https://www.affinityanswers.com/privacy-policy/",
+     "evidence": "At Affinity Answers Corporation (“ Affinity Answers ”, “ Us ”, “ We ”, “ Our ”), our mission is to improve marketing through brand advertising effectiveness, measurement, and improvement.",
+     "supports": [
+      "exists",
+      "summary"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.affinityanswers.com/privacy-policy/",
+     "evidence": "Email address ... Postal address ... IP addresses and general geographic locations derived from IP addresses. ... we partner with Amazon Advertising LLC.",
+     "supports": [
+      "dataCategories",
+      "identifiers"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.affinityanswers.com/privacy-policy/",
+     "evidence": "Deletion. You may request that we delete any personal information about you, unless we are required by contract or law to retain it. ... To exercise your rights, please visit our ‘ Your Privacy Choices ’ webform or email us at dataprivacy@affinityanswers.com .",
+     "supports": [
+      "email"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.affinityanswers.com/privacy-policy/",
+     "evidence": "Residents of the United Kingdom (“ UK ”) and European Economic Area (“ EEA ”) are afforded certain privacy rights and protections regarding their personal data ... Affinity Answers is operated in the United States",
+     "supports": [
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.affinityanswers.com/privacy-policy/",
+     "evidence": "If you are a resident of the EU, UK, or certain US states such as California",
+     "supports": [
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    }
+   ],
+   "verifiedAt": "2026-12-09",
    "verification": "verified"
   },
   {
@@ -26454,6 +26630,104 @@
    "verification": "verified"
   },
   {
+   "id": "gadsme-fr",
+   "name": "Gadsme",
+   "legalName": null,
+   "website": "https://www.gadsme.com",
+   "categories": [
+    "ad-tech"
+   ],
+   "audience": "consumers",
+   "jurisdictions": [
+    "EU",
+    "CH",
+    "US-CA"
+   ],
+   "headquarters": "FR",
+   "summary": {
+    "en": "Gadsme, based in Paris, places advertising in games, apps and websites of publisher partners. It collects IP addresses, mobile advertising IDs and other device identifiers, information on installed apps and devices, and identifies browsers with cookies.",
+    "de": "Gadsme mit Sitz in Paris platziert Werbung in Spielen, Apps und auf Websites von Partnern. Gadsme erhebt IP-Adressen, mobile Werbe-IDs und andere Gerätekennungen, Angaben zu installierten Apps und Geräten und erkennt Browser über Cookies wieder."
+   },
+   "dataCategories": [
+    "deviceIds",
+    "location"
+   ],
+   "removal": {
+    "email": "dpo@gadsme.com",
+    "emailLanguages": [
+     "en",
+     "fr"
+    ],
+    "replyDomains": [],
+    "formUrl": null,
+    "postal": null,
+    "identifiers": [
+     "advertisingId"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": {
+     "en": "Gadsme recognizes people by cookie, device identifiers and IP address, so a request needs the mobile advertising ID to find a record. Deletion requests go by e-mail to its data protection officer.",
+     "de": "Gadsme erkennt Personen über Cookies, Gerätekennungen und die IP-Adresse; eine Anfrage braucht daher die mobile Werbe-ID, um einen Datensatz zu finden. Löschanfragen gehen per E-Mail an den Datenschutzbeauftragten."
+    }
+   },
+   "automation": "email",
+   "status": "active",
+   "sources": [
+    {
+     "url": "https://www.gadsme.com/privacy-policy/",
+     "evidence": "Advertisers or their intermediaries (e.g. media agencies) display their advertising campaigns through Gadsme advertising solutions on the websites or apps or games of our publisher partners.",
+     "supports": [
+      "exists",
+      "summary"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.gadsme.com/privacy-policy/",
+     "evidence": "IP address, IDFA, Google Advertising ID, UDID and other unique identifiers ... Geo-location: We may transmit the IP address of the user to companies such as digital elements which provide geo-location services.",
+     "supports": [
+      "dataCategories",
+      "identifiers"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.gadsme.com/privacy-policy/",
+     "evidence": "How to Request Deletion of Personal Information: You may request that Gadsme delete the personal information it has collected and/or maintained about you. To do so, please email us at dpo@gadsme.com .",
+     "supports": [
+      "email"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.gadsme.com/privacy-policy/",
+     "evidence": "If you are located in the European Economic Area or Switzerland, you have certain rights and protections under the law regarding the processing of your personal data. ... Gadsme is based in Paris, France",
+     "supports": [
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.gadsme.com/privacy-policy/",
+     "evidence": "If you are a California resident, you have the right to know what personal information we collect, disclose, and “sell” about you (as that term is used in the CCPA).",
+     "supports": [
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    }
+   ],
+   "verifiedAt": "2026-12-09",
+   "verification": "verified"
+  },
+  {
    "id": "gbg-uk",
    "name": "GBG",
    "legalName": "GB Group Plc",
@@ -35370,6 +35644,115 @@
     }
    ],
    "verifiedAt": "2026-12-06",
+   "verification": "verified"
+  },
+  {
+   "id": "maxmind",
+   "name": "MaxMind",
+   "legalName": "MaxMind, Inc.",
+   "website": "https://www.maxmind.com",
+   "categories": [
+    "data-enrichment"
+   ],
+   "audience": "consumers",
+   "jurisdictions": [
+    "EU",
+    "GB",
+    "CH",
+    "US-CA"
+   ],
+   "headquarters": "US",
+   "summary": {
+    "en": "MaxMind, Inc. provides IP geolocation and IP intelligence (GeoIP) and processes device identifiers such as IP addresses and the location derived from them.",
+    "de": "Die MaxMind, Inc. bietet IP-Geolokalisierung und IP-Analysen (GeoIP) an und verarbeitet Gerätekennungen wie IP-Adressen und den daraus abgeleiteten Standort."
+   },
+   "dataCategories": [
+    "deviceIds",
+    "location"
+   ],
+   "removal": {
+    "email": "dpo@maxmind.com",
+    "emailLanguages": [
+     "en"
+    ],
+    "replyDomains": [],
+    "formUrl": "https://www.maxmind.com/en/data-deletion-and-verification",
+    "postal": "MaxMind, Inc., Privacy Agent, Legal Department, 51 Pleasant Street #1020, Malden, MA 02148, USA",
+    "identifiers": [
+     "email"
+    ],
+    "optionalIdentifiers": [],
+    "agents": "accepted",
+    "identityCheck": "may-request-id",
+    "suppressionList": null,
+    "notes": {
+     "en": "Residents of the EU, Switzerland and the UK reach the data protection officer at dpo@maxmind.com. Other requests go through online forms for access, correction and deletion; MaxMind may ask for information to confirm the requester's identity, and people can name an authorized agent.",
+     "de": "Wer in der EU, der Schweiz oder im Vereinigten Königreich wohnt, erreicht den Datenschutzbeauftragten unter dpo@maxmind.com. Andere Anfragen laufen über Onlineformulare für Auskunft, Berichtigung und Löschung; MaxMind kann Angaben zur Bestätigung der Identität verlangen, und man kann einen Bevollmächtigten benennen."
+    }
+   },
+   "automation": "email",
+   "status": "active",
+   "sources": [
+    {
+     "url": "https://www.maxmind.com/en/privacy-policy",
+     "evidence": "GeoIP: IP geolocation & intelligence ... This Privacy Policy describes the privacy practices of MaxMind, Inc. ... Device identifiers , including IP ... location derived from an IP address",
+     "supports": [
+      "exists",
+      "summary",
+      "dataCategories"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.maxmind.com/en/privacy-policy",
+     "evidence": "For residents of the EU, Switzerland and UK, Brazil-specific requests, and China-specific requests our Data Protection Officer may be reached at: By email: dpo@maxmind.com",
+     "supports": [
+      "email",
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.maxmind.com/en/privacy-policy",
+     "evidence": "By mail: Privacy Agent Legal Department MaxMind, Inc. 51 Pleasant Street #1020 Malden, MA 02148 U.S.A.",
+     "supports": [
+      "postal"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.maxmind.com/en/privacy-policy",
+     "evidence": "Right to Delete: /en/data-deletion-and-verification ... We may require specific information from you to help us confirm your identity and process your request.",
+     "supports": [
+      "formUrl",
+      "identityCheck"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.maxmind.com/en/privacy-policy",
+     "evidence": "You can designate an authorized agent to submit requests on your behalf",
+     "supports": [
+      "agents"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.maxmind.com/en/privacy-policy",
+     "evidence": "california-privacy@maxmind.com",
+     "supports": [
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    }
+   ],
+   "verifiedAt": "2026-12-09",
    "verification": "verified"
   },
   {
@@ -53838,6 +54221,94 @@
    ],
    "verifiedAt": "2026-12-06",
    "verification": "partial"
+  },
+  {
+   "id": "yasni-de",
+   "name": "Yasni",
+   "legalName": "yasni GmbH",
+   "website": "https://www.yasni.de",
+   "categories": [
+    "people-search"
+   ],
+   "audience": "consumers",
+   "jurisdictions": [
+    "DE"
+   ],
+   "headquarters": "DE",
+   "summary": {
+    "en": "yasni GmbH runs internet search engines that automatically collect publicly available information about people and traders, compile it and publish it on its websites.",
+    "de": "Die yasni GmbH betreibt Internetsuchmaschinen, die allgemein zugängliche Informationen zu Personen und Gewerbetreibenden automatisiert erfassen, zusammenstellen und auf ihren Websites veröffentlichen."
+   },
+   "dataCategories": [
+    "name"
+   ],
+   "removal": {
+    "email": "datenschutz@yasni.de",
+    "emailLanguages": [
+     "de"
+    ],
+    "replyDomains": [],
+    "formUrl": null,
+    "postal": "yasni GmbH, Lyoner Str. 15, 60528 Frankfurt a.M., Germany",
+    "identifiers": [
+     "name"
+    ],
+    "optionalIdentifiers": [
+     "profileUrl"
+    ],
+    "agents": "unclear",
+    "identityCheck": "unknown",
+    "suppressionList": null,
+    "notes": {
+     "en": "The privacy policy says that affected people can ask at any time for content to be deleted or blocked, and that such requests are checked without delay before content is deleted or blocked.",
+     "de": "Laut Datenschutzerklärung können Betroffene jederzeit die Löschung oder Sperrung von Inhalten verlangen; solche Eingaben werden unverzüglich geprüft, dann werden Inhalte gelöscht oder gesperrt."
+    }
+   },
+   "automation": "email",
+   "status": "active",
+   "sources": [
+    {
+     "url": "https://www.yasni.de/datenschutz",
+     "evidence": "Wir betreiben Internetsuchmaschinen, mit denen allgemein zugängliche Informationen zu Personen und/oder Gewerbetreibenden automatisiert erfasst, zusammengestellt und dann auf unseren Internetseiten veröffentlicht werden.",
+     "supports": [
+      "exists",
+      "summary",
+      "dataCategories"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.yasni.de/datenschutz",
+     "evidence": "Betroffene können jederzeit die Löschung bzw. Sperrung von Inhalten verlangen. Entsprechende Eingaben werden unverzüglich geprüft und dann Löschungen oder Sperrungen vorgenommen.",
+     "supports": [
+      "identifiers"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.yasni.de/datenschutz",
+     "evidence": "E-Mail: datenschutz@yasni.de",
+     "supports": [
+      "email"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.yasni.de/datenschutz",
+     "evidence": "Verantwortlicher für diese Internetseiten ist die yasni GmbH (Lyoner Str. 15, 60528 Frankfurt a.M.).",
+     "supports": [
+      "postal",
+      "jurisdictions"
+     ],
+     "checkedAt": "2026-12-09",
+     "robots": "allowed"
+    }
+   ],
+   "verifiedAt": "2026-12-09",
+   "verification": "verified"
   },
   {
    "id": "yellow-pages-malta",
