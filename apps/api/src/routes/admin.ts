@@ -136,10 +136,18 @@ export const adminRoutes = new Hono<ApiEnv>()
           .orderBy(caseEvents.caseId, desc(caseEvents.createdAt))
       : [];
     const eventByCase = new Map(latestEvents.map((event) => [event.caseId, event]));
+    // Mail no request fits: the rules read it on arrival and the hourly sweep keeps trying to assign it, so the list
+    // is for information; it empties as the retention period passes.
     const unmatched = await db
-      .select({ id: messages.id, senderDomain: messages.senderDomain, receivedAt: messages.receivedAt })
+      .select({
+        id: messages.id,
+        senderDomain: messages.senderDomain,
+        receivedAt: messages.receivedAt,
+        label: sql<string | null>`${messages.classification}->>'label'`,
+      })
       .from(messages)
-      .where(and(eq(messages.direction, 'inbound'), isNull(messages.userId), eq(messages.status, 'review')))
+      .where(and(eq(messages.direction, 'inbound'), isNull(messages.userId), isNotNull(messages.contentEnc)))
+      .orderBy(desc(messages.receivedAt))
       .limit(100);
     // A case whose broker answers the person, past its deadline, waits for the person's report, not for the team.
     const forTeam = waiting.filter((row) => eventByCase.get(row.id)?.type !== 'request.outcome-asked');

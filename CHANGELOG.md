@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   or in the settings, since they hold nothing about a private person; switching it off ends those cases, as for
   credit bureaus. A round that ended without the person's result for a broker that left their plan ends quietly at
   its next round instead of waiting. Broker pages say when a broker is only about people at work.
+- Replies without our reply address, thread or reference are matched by the sender's broker domain together with the
+  person's full name or verified e-mail address in the text; a domain alone never assigns a reply, so a late answer
+  about somebody else cannot show up in another account. Mail that still fits nobody is read by the rules on arrival
+  instead of waiting for review, and an hourly sweep assigns it once it fits, for example after the request went out.
 - An optional form robot (Compose profile `robot`, `TB_ROBOT_URL`, `TB_ROBOT_TOKEN`) files a request through a
   broker's web form when the person allows it for that case on the case page.
   - It works from a catalog recipe, the first one being for Media Information Systems.

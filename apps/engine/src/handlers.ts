@@ -11,7 +11,14 @@ import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
 import { fileByRobot } from './form.ts';
-import { rotateKeys, scheduleCycles, sweepRetention, sweepStalled, sweepWaitingCases } from './maintenance.ts';
+import {
+  rotateKeys,
+  scheduleCycles,
+  sweepRetention,
+  sweepStalled,
+  sweepUnmatched,
+  sweepWaitingCases,
+} from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
@@ -111,8 +118,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
         const { purged, deleted } = await sweepRetention(ctx);
         const stalled = await sweepStalled(ctx);
         const resumed = await sweepWaitingCases(ctx);
+        const assigned = await sweepUnmatched(ctx);
         const digests = await sendDigests(ctx);
-        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, resumed, digests });
+        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, resumed, assigned, digests });
       }
       if (now - lastRotation > 6 * 3600_000) {
         lastRotation = now;
