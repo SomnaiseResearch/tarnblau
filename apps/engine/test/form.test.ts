@@ -84,7 +84,20 @@ const phoneRecipe: FormRecipe = {
   hosts: ['phonebroker.example'],
   steps: [{ action: 'fill', selector: '#tel', value: 'phone' }, ...recipe.steps],
 };
-const catalog = [broker('formbroker', recipe), { ...broker('phonebroker', phoneRecipe) }];
+const workRecipe: FormRecipe = {
+  url: 'https://workbroker.example/opt-out',
+  hosts: ['workbroker.example'],
+  replies: 'person',
+  steps: [
+    { action: 'fill', selector: '#email', value: 'workEmail' },
+    { action: 'submit', selector: 'button' },
+  ],
+  success: { text: ['You are removed'] },
+  checkedAt: '2026-12-09',
+};
+const workBroker = broker('workbroker', workRecipe);
+workBroker.removal.identifiers = ['workEmail'];
+const catalog = [broker('formbroker', recipe), { ...broker('phonebroker', phoneRecipe) }, workBroker];
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
 const clock = new Date('2026-12-08T12:00:00Z');
@@ -130,7 +143,7 @@ async function drain(ctx: EngineContext) {
 }
 
 /** A person with a verified address, and their case with the broker, waiting for them. */
-async function personWithCase(tag: string, brokerId: string) {
+async function personWithCase(tag: string, brokerId: string, workEmail?: string) {
   const user = await createUser(t.db, t.vault, {
     email: `${tag}@example.org`,
     password: 'lange sichere passphrase',
@@ -154,6 +167,7 @@ async function personWithCase(tag: string, brokerId: string) {
     { kind: 'address', value: { street: 'Robotergasse 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' } },
     true,
   );
+  if (workEmail) await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'workEmail', value: workEmail }, true);
   await signAuthorization(t.db, t.vault, t.config, user.id, { signedName: 'Rita Robo', locale: 'de' });
   const ctx = engine();
   await engineHandlers(ctx)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
@@ -235,6 +249,22 @@ describe('filing through a broker form with the robot', () => {
 
     // A second job for the same message changes nothing.
     expect(await submitForm(engine(), messageId)).toBe('skipped');
+  });
+
+  it('types only the work address a B2B form asks for, and lets the broker answer the person', async () => {
+    const { user, row, request } = await personWithCase('robot-work', 'workbroker', 'rita.robo@firma.example');
+    const messageId = await approve(user.id, row.id, request.id);
+    answer = {
+      status: 'submitted',
+      confirmation: 'You are removed.',
+      responseStatus: 200,
+      filled: ['workEmail'],
+      blockedHosts: 0,
+    };
+    expect(await submitForm(engine(), messageId)).toBe('submitted');
+    expect(submissions.at(-1)!.values).toEqual({ workEmail: 'rita.robo@firma.example' });
+    const [filed] = await t.db.select().from(requests).where(eq(requests.id, request.id));
+    expect(filed).toMatchObject({ status: 'sent', submittedBy: 'robot', repliesTo: 'person' });
   });
 
   it('leaves the case with the person when the robot stops, and says why', async () => {

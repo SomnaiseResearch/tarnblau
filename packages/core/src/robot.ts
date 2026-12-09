@@ -7,6 +7,7 @@ export const VALUE_KINDS: Partial<Record<RecipeValue, string>> = {
   'name.family': 'name',
   'name.full': 'name',
   email: 'email',
+  workEmail: 'workEmail',
   phone: 'phone',
   birthDate: 'birthDate',
   'address.street': 'address',

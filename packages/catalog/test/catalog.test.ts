@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { brokerById, brokerSchema, brokers, brokersFor, coversResident, jurisdictionsFor } from '../src/index.ts';
+import {
+  brokerById,
+  brokerSchema,
+  brokers,
+  brokersFor,
+  coversResident,
+  formRecipeSchema,
+  jurisdictionsFor,
+} from '../src/index.ts';
 
 describe('catalog', () => {
   it('loads valid brokers with unique ids', () => {
@@ -30,5 +38,25 @@ describe('catalog', () => {
     expect(brokerSchema.safeParse(dash).success).toBe(false);
     const unsourced = { ...base, sources: base.sources.map((s) => ({ ...s, supports: ['exists' as const] })) };
     expect(brokerSchema.safeParse(unsourced).success).toBe(false);
+  });
+
+  it('lets a recipe answer to the person at their work address', () => {
+    const recipe = {
+      url: 'https://b2b.example/opt-out',
+      hosts: ['b2b.example'],
+      replies: 'person',
+      steps: [
+        { action: 'fill', selector: '#email', value: 'workEmail' },
+        { action: 'submit', selector: 'button' },
+      ],
+      success: { text: ['Thank you'] },
+      checkedAt: '2026-12-09',
+    };
+    expect(formRecipeSchema.safeParse(recipe).success).toBe(true);
+    const noAddress = {
+      ...recipe,
+      steps: [{ action: 'fill', selector: '#name', value: 'name.full' }, recipe.steps[1]],
+    };
+    expect(formRecipeSchema.safeParse(noAddress).success).toBe(false);
   });
 });

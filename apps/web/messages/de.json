@@ -620,6 +620,7 @@
     "robotField": {
       "name": "Name",
       "email": "E-Mail-Adresse",
+      "workEmail": "Berufliche E-Mail-Adresse",
       "phone": "Telefonnummer",
       "address": "Anschrift",
       "birthDate": "Geburtsdatum"
