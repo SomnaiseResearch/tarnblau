@@ -44,6 +44,31 @@
     "notes": {
       "en": "The opt-out form takes an email address, a LinkedIn profile URL or both, needs no account and removes the profile from search, lookups and the API within 24 hours. Full deletion of every record, or access, is requested by email to privacy@deeplead.io. Deeplead keeps the submitted email or LinkedIn URL so the person stays removed. Authorized agents are mentioned only in the California section.",
       "de": "Das Opt-out-Formular nimmt eine E-Mail-Adresse, eine LinkedIn-Profiladresse oder beides an, braucht kein Konto und entfernt das Profil innerhalb von 24 Stunden aus Suche, Abfragen und API. Die vollständige Löschung aller Einträge oder eine Auskunft beantragt man per E-Mail an privacy@deeplead.io. Deeplead behält die angegebene E-Mail-Adresse oder LinkedIn-Adresse, damit die Person entfernt bleibt. Bevollmächtigte werden nur im kalifornischen Abschnitt erwähnt."
+    },
+    "formRecipe": {
+      "url": "https://www.deeplead.io/opt-out",
+      "hosts": [
+        "deeplead.io"
+      ],
+      "replies": "person",
+      "steps": [
+        {
+          "action": "fill",
+          "selector": "form:has(input[name=\"linkedin\"]) input[name=\"email\"]",
+          "value": "workEmail"
+        },
+        {
+          "action": "submit",
+          "selector": "form:has(input[name=\"linkedin\"]) button[type=\"submit\"]"
+        }
+      ],
+      "success": {
+        "response": "/opt-out",
+        "text": [
+          "You are removed"
+        ]
+      },
+      "checkedAt": "2026-12-09"
     }
   },
   "automation": "email",

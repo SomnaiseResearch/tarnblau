@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
   - It runs in a fresh headless browser that blocks every host the recipe does not name.
   - What it entered and the website's answer are kept, encrypted, as evidence.
   - The privacy notice and the terms describe it only on instances that run it.
+- Form robot recipes for Acxiom Deutschland, CACI (UK) and Deeplead, each checked against the live form with made-up
+  details and without submitting. A recipe may now type the person's verified work e-mail address, for B2B brokers
+  that find people by it, and then lets the broker answer the person.
 - Operators can confirm a reply's sender domain as the broker's own, for example its external data protection
   officer, from the review card. This works only for a reply that passed DMARC and never for a public mailbox
   provider. Replies from that domain then count like the broker's own for every person. The step is logged, waiting
@@ -88,6 +91,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The form robot treats a page that asks a captcha or bot challenge service for anything as showing a captcha, even
+  though it blocks that service. Until now a reCAPTCHA it had blocked never appeared on the page, so the robot would
+  have filled in the form and failed at the end.
+- The form robot reads robots.txt a second time before treating it as unreachable, so a dropped connection no longer
+  hands a case back to the person.
+- The case page shows the request text only when the broker's form has a field for it.
 - A reply that held its case in review and that reprocessing now reads as an auto-reply hands the case back to waiting,
   also when it failed DMARC. Until now such a case stayed on "action needed" with nothing left to review.
 - A label an operator sets by hand is recorded in the audit log (`operator.labeled-message`), like every other

@@ -1049,6 +1049,75 @@
     "notes": {
      "en": "Acxiom routes German requests to its online form, which only appears after consenting to Adobe Marketo cookies. Objections may also be sent informally by post. The current notice names Dr. Sachiko Scheuing as data protection officer but shows her email only in obfuscated form; Acxiom's German policy of May 2018 gave datenschutz@acxiom.com for her, and Acxiom still lists that address for Austria and Switzerland. After an objection Acxiom records a blocking note (Sperrvermerk) and informs recipients. Client mailings already under way can still arrive for a while.",
      "de": "Acxiom leitet deutsche Anfragen auf sein Online-Formular, das erst nach Einwilligung in Cookies von Adobe Marketo erscheint. Widersprüche sind auch formlos per Post möglich. Die aktuellen Hinweise nennen Dr. Sachiko Scheuing als Datenschutzbeauftragte, zeigen ihre E-Mail-Adresse aber nur verschleiert an. Die deutsche Richtlinie von Mai 2018 nannte für sie datenschutz@acxiom.com, und Acxiom führt diese Adresse weiterhin für Österreich und die Schweiz. Nach einem Widerspruch setzt Acxiom einen Sperrvermerk und informiert die Empfänger. Bereits laufende Werbesendungen von Kunden können noch einige Zeit eintreffen."
+    },
+    "formRecipe": {
+     "url": "https://www.acxiom.de/datenschutzanfragen/",
+     "hosts": [
+      "acxiom.de"
+     ],
+     "replies": "us",
+     "steps": [
+      {
+       "action": "select",
+       "selector": "#mktoForm_1503 select[name=\"mKTODEBusinessInquiry\"]",
+       "option": "Nein"
+      },
+      {
+       "action": "select",
+       "selector": "#mktoForm_1503 select[name=\"mKTODEPersonalInquiry\"]",
+       "option": "Ja"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 input[name=\"FirstName\"]",
+       "value": "name.given"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 input[name=\"LastName\"]",
+       "value": "name.family"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 input[name=\"Email\"]",
+       "value": "agent.email"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 input[name=\"mKTOConsumerStreetAddress\"]",
+       "value": "address.street"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 input[name=\"mKTOConsumerCity\"]",
+       "value": "address.city"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 input[name=\"mKTOConsumerZipCode\"]",
+       "value": "address.postalCode"
+      },
+      {
+       "action": "fill",
+       "selector": "#mktoForm_1503 textarea[name=\"Contact_Form_Product_Interests__c\"]",
+       "value": "request.text"
+      },
+      {
+       "action": "choose",
+       "selector": "#mktoForm_1503 input[name=\"mKTODEThirdPartyOptIn\"]"
+      },
+      {
+       "action": "submit",
+       "selector": "#mktoForm_1503 button[type=\"submit\"]"
+      }
+     ],
+     "success": {
+      "response": "leadCapture/save",
+      "text": [
+       "hiermit bestätigen wir Ihnen den Eingang Ihrer Datenschutzanfrage"
+      ]
+     },
+     "checkedAt": "2026-12-09"
     }
    },
    "automation": "email",
@@ -8917,6 +8986,56 @@
     "notes": {
      "en": "CACI adds people who opt out to a suppression file so their data is not used again. Full deletion is possible on request. CACI says the opt-out is usually effective within 7 days but may take up to three months to reach all clients. A DPO is also reachable at dpo@caci.co.uk.",
      "de": "CACI nimmt Personen nach einem Widerspruch in eine Sperrdatei auf, damit ihre Daten nicht erneut genutzt werden. Eine vollständige Löschung ist auf Antrag möglich. Laut CACI wirkt der Widerspruch meist innerhalb von 7 Tagen, kann aber bis zu drei Monate brauchen, bis er bei allen Kunden ankommt. Der Datenschutzbeauftragte ist zusätzlich unter dpo@caci.co.uk erreichbar."
+    },
+    "formRecipe": {
+     "url": "https://www.caci.co.uk/data-privacy/privacy-policy/gdpr-suppression-form/",
+     "hosts": [
+      "caci.co.uk"
+     ],
+     "replies": "us",
+     "steps": [
+      {
+       "action": "fill",
+       "selector": "form.caci-contact-form__form input[name=\"firstname\"]",
+       "value": "name.given"
+      },
+      {
+       "action": "fill",
+       "selector": "form.caci-contact-form__form input[name=\"lastname\"]",
+       "value": "name.family"
+      },
+      {
+       "action": "fill",
+       "selector": "form.caci-contact-form__form input[name=\"address\"]",
+       "value": "address.street"
+      },
+      {
+       "action": "fill",
+       "selector": "form.caci-contact-form__form input[name=\"city\"]",
+       "value": "address.city"
+      },
+      {
+       "action": "fill",
+       "selector": "form.caci-contact-form__form input[name=\"zip\"]",
+       "value": "address.postalCode"
+      },
+      {
+       "action": "fill",
+       "selector": "form.caci-contact-form__form input[name=\"email\"]",
+       "value": "agent.email"
+      },
+      {
+       "action": "submit",
+       "selector": "form.caci-contact-form__form button.caci-contact-form__submit"
+      }
+     ],
+     "success": {
+      "response": "contact-form/submit",
+      "text": [
+       "Thanks for submitting the form"
+      ]
+     },
+     "checkedAt": "2026-12-09"
     }
    },
    "automation": "email",
@@ -16960,6 +17079,31 @@
     "notes": {
      "en": "The opt-out form takes an email address, a LinkedIn profile URL or both, needs no account and removes the profile from search, lookups and the API within 24 hours. Full deletion of every record, or access, is requested by email to privacy@deeplead.io. Deeplead keeps the submitted email or LinkedIn URL so the person stays removed. Authorized agents are mentioned only in the California section.",
      "de": "Das Opt-out-Formular nimmt eine E-Mail-Adresse, eine LinkedIn-Profiladresse oder beides an, braucht kein Konto und entfernt das Profil innerhalb von 24 Stunden aus Suche, Abfragen und API. Die vollständige Löschung aller Einträge oder eine Auskunft beantragt man per E-Mail an privacy@deeplead.io. Deeplead behält die angegebene E-Mail-Adresse oder LinkedIn-Adresse, damit die Person entfernt bleibt. Bevollmächtigte werden nur im kalifornischen Abschnitt erwähnt."
+    },
+    "formRecipe": {
+     "url": "https://www.deeplead.io/opt-out",
+     "hosts": [
+      "deeplead.io"
+     ],
+     "replies": "person",
+     "steps": [
+      {
+       "action": "fill",
+       "selector": "form:has(input[name=\"linkedin\"]) input[name=\"email\"]",
+       "value": "workEmail"
+      },
+      {
+       "action": "submit",
+       "selector": "form:has(input[name=\"linkedin\"]) button[type=\"submit\"]"
+      }
+     ],
+     "success": {
+      "response": "/opt-out",
+      "text": [
+       "You are removed"
+      ]
+     },
+     "checkedAt": "2026-12-09"
     }
    },
    "automation": "email",
