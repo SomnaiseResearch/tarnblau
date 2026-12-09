@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Five brokers from the lists other removal services work through, each with its own privacy policy as the source:
+  Yasni (a German people search engine), AdDefend and Gadsme (online advertising), MaxMind (IP geolocation) and
+  Affinity Answers (advertising measurement).
 - Every catalog entry says whom its data is about (`audience`): private persons, or people only in their working
   role (sales contact databases, company information, company register portals, professional directories, business
   credit bureaus). Requests to the latter go out only when the person switches on professional listings during setup
@@ -152,6 +155,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Infobel's catalog entry pointed at a privacy page that no longer exists (the catalog monitor failed on it 29 times
+  in a row). Its current privacy policy names the DPO form at dpo.infobel.com and a postal address, but no e-mail
+  address, so the entry now uses the form and stops relying on the old address.
 - The app's pages line up: the top bar shares the page's frame, the settings and admin cards sit in rows of equal
   height, the progress chart fills its card, and signed-in devices show browser and system instead of the raw user
   agent. The admin page is called Admin and has a cog icon.
