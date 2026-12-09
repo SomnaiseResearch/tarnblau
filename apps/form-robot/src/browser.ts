@@ -13,6 +13,18 @@ const CAPTCHA = [
   '.frc-captcha',
 ].join(', ');
 
+/**
+ * Requests that mean a page wants a captcha or a bot challenge. The robot blocks the hosts that serve them, so the
+ * widget itself never appears: the request is the sign.
+ */
+const CAPTCHA_REQUEST =
+  /recaptcha|hcaptcha|turnstile|captcha|challenges\.cloudflare\.com|arkoselabs|funcaptcha|geetest|prosopo/i;
+
+/** Whether a request URL belongs to a captcha or bot challenge service. */
+export function captchaRequest(url: URL): boolean {
+  return CAPTCHA_REQUEST.test(`${url.hostname}${url.pathname}`);
+}
+
 export interface BrowserRun {
   driver: FormDriver;
   /** Hosts the page tried to load from but the recipe does not allow, such as analytics and session recorders. */
@@ -50,8 +62,10 @@ export async function withBrowser<T>(
       acceptDownloads: false,
     });
     const blocked = new Set<string>();
+    const challenge = { seen: false };
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
+      if (captchaRequest(url)) challenge.seen = true;
       if ((url.protocol === 'https:' || url.protocol === 'http:') && !hostAllowed(url.hostname, hosts)) {
         blocked.add(url.hostname);
         await route.abort('blockedbyclient');
@@ -62,13 +76,14 @@ export async function withBrowser<T>(
     const page = await context.newPage();
     page.setDefaultTimeout(Math.min(15_000, timeoutMs));
     page.setDefaultNavigationTimeout(Math.min(30_000, timeoutMs));
-    return await run({ driver: playwrightDriver(page), blocked });
+    return await run({ driver: playwrightDriver(page, challenge), blocked });
   } finally {
     await browser.close();
   }
 }
 
-function playwrightDriver(page: Page): FormDriver {
+/** The robot's driver for one page; exported for recipe checks that want to look at the page as well. */
+export function playwrightDriver(page: Page, challenge: { seen: boolean } = { seen: false }): FormDriver {
   const one = (selector: string): Locator => page.locator(selector).first();
   return {
     async open(url) {
@@ -76,7 +91,7 @@ function playwrightDriver(page: Page): FormDriver {
       await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
     },
     async hasCaptcha() {
-      return (await page.locator(CAPTCHA).count()) > 0;
+      return challenge.seen || (await page.locator(CAPTCHA).count()) > 0;
     },
     async fill(selector, value) {
       const field = one(selector);
