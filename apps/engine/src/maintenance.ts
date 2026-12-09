@@ -194,57 +194,71 @@ export async function sweepWaitingCases(ctx: EngineContext, limit = 50): Promise
     }
     const request = await latestRequest(db, row.id);
     const broker = ctx.brokerById.get(row.brokerId);
-    await db.transaction(async (tx) => {
+    const robot =
+      request?.status === 'draft' || request?.status === 'replied' || request?.status === 'overdue'
+        ? await robotCanFile(ctx, row.userId, broker)
+        : false;
+    const interval = await intervalMonths(db, row.userId);
+    const claimed = await db.transaction(async (tx) => {
       const t = tx as unknown as Db;
-      const resume = async (changes: Partial<typeof cases.$inferInsert>) => {
-        await t
+      /** Moves the case on, unless another engine already did; then nothing else happens here. */
+      const take = async (changes: Partial<typeof cases.$inferInsert>, event: string, data = {}) => {
+        const taken = await t
           .update(cases)
           .set({ ...changes, lastEventAt: now, updatedAt: now })
-          .where(eq(cases.id, row.id));
-        await recordEvent(t, row, 'case.resumed', {}, now);
+          .where(and(eq(cases.id, row.id), eq(cases.status, 'action-needed')))
+          .returning({ id: cases.id });
+        if (taken.length) await recordEvent(t, row, event, data, now);
+        return taken.length > 0;
       };
       if (!request || request.status === 'draft') {
         // A broker that takes requests only through its form or by post.
-        if (request && (await robotCanFile(ctx, row.userId, broker))) {
+        if (request && robot) {
+          if (!(await take({ status: 'queued', nextActionAt: null }, 'case.resumed'))) return false;
           await t.update(requests).set({ status: 'queued' }).where(eq(requests.id, request.id));
-          await resume({ status: 'queued', nextActionAt: null });
           await enqueue(t, QUEUES.formSubmit, { requestId: request.id }, { uniqueKey: `form:${request.id}` });
-        } else {
-          if (request) {
-            await t.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, request.id));
-          }
-          await t
-            .update(cases)
-            .set({ status: 'cancelled', nextActionAt: null, lastEventAt: now, updatedAt: now })
-            .where(eq(cases.id, row.id));
-          await recordEvent(t, row, 'case.cancelled', { reason: 'manual-only' }, now);
+          return true;
         }
-      } else if (request.status === 'failed') {
-        await resume({ status: 'awaiting-reply', nextActionAt: now });
+        if (!(await take({ status: 'cancelled', nextActionAt: null }, 'case.cancelled', { reason: 'manual-only' }))) {
+          return false;
+        }
+        if (request) {
+          await t.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, request.id));
+        }
+        return true;
+      }
+      if (request.status === 'failed') {
+        if (!(await take({ status: 'awaiting-reply', nextActionAt: now }, 'case.resumed'))) return false;
         await enqueue(t, QUEUES.caseRound, { caseId: row.id }, { uniqueKey: `round:${row.id}:${row.round + 1}` });
-      } else if (request.status === 'closed') {
-        const next = addMonths(now, await intervalMonths(t, row.userId));
-        await resume({ status: 'completed', outcome: request.outcome ?? 'unresponsive', nextActionAt: next });
+        return true;
+      }
+      if (request.status === 'closed') {
+        const next = addMonths(now, interval);
+        const outcome = request.outcome ?? 'unresponsive';
+        if (!(await take({ status: 'completed', outcome, nextActionAt: next }, 'case.resumed'))) return false;
         await enqueue(
           t,
           QUEUES.caseRound,
           { caseId: row.id },
           { runAt: next, uniqueKey: `round:${row.id}:${row.round + 1}` },
         );
-      } else {
-        const due = request.dueAt ?? responseDeadline(request.sentAt ?? now, request.jurisdiction);
-        await resume({ status: 'awaiting-reply', nextActionAt: due });
-        if (request.status === 'queued') {
-          await enqueue(t, QUEUES.composeRequest, { requestId: request.id }, { uniqueKey: `compose:${request.id}` });
-        } else {
-          await enqueue(
-            t,
-            QUEUES.requestDeadline,
-            { requestId: request.id },
-            { runAt: due, uniqueKey: `deadline:${request.id}:${due.getTime()}` },
-          );
-        }
-        // A broker that insisted on its form while nobody could file there: our robot may be able to now.
+        return true;
+      }
+      if (request.status === 'queued') {
+        if (!(await take({ status: 'queued', nextActionAt: null }, 'case.resumed'))) return false;
+        await enqueue(t, QUEUES.composeRequest, { requestId: request.id }, { uniqueKey: `compose:${request.id}` });
+        return true;
+      }
+      const due = request.dueAt ?? responseDeadline(request.sentAt ?? now, request.jurisdiction);
+      if (!(await take({ status: 'awaiting-reply', nextActionAt: due }, 'case.resumed'))) return false;
+      await enqueue(
+        t,
+        QUEUES.requestDeadline,
+        { requestId: request.id },
+        { runAt: due, uniqueKey: `deadline:${request.id}:${due.getTime()}` },
+      );
+      // A broker that insisted on its form while nobody could file there: our robot may be able to now.
+      if (robot) {
         const insisted = await t
           .select({ id: messages.id })
           .from(messages)
@@ -256,11 +270,13 @@ export async function sweepWaitingCases(ctx: EngineContext, limit = 50): Promise
             ),
           )
           .limit(1);
-        if (insisted.length && request.status !== 'queued' && (await robotCanFile(ctx, row.userId, broker))) {
+        if (insisted.length) {
           await enqueue(t, QUEUES.formSubmit, { requestId: request.id }, { uniqueKey: `form:${request.id}` });
         }
       }
+      return true;
     });
+    if (!claimed) continue;
     moved += 1;
   }
   return moved;

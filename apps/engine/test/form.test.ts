@@ -1,4 +1,5 @@
 import type { Broker, FormRecipe } from '@tarnblau/catalog';
+import { uuidv7 } from '@tarnblau/core';
 import { authorizations, caseEvents, cases, claim, complete, messages, requests } from '@tarnblau/db';
 import {
   addIdentifier,
@@ -16,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EngineContext } from '../src/context.ts';
 import { fileByRobot } from '../src/form.ts';
 import { engineHandlers } from '../src/handlers.ts';
+import { sweepWaitingCases } from '../src/maintenance.ts';
 import { type RobotResult, type RobotSubmission, RobotTransientError } from '../src/robot-client.ts';
 
 const recipe: FormRecipe = {
@@ -154,7 +156,7 @@ async function drain(ctx: EngineContext) {
 }
 
 /** A person with a verified address and their plan: cases open and the robot runs as the engine would run it. */
-async function personWithPlan(tag: string, options: { workEmail?: string; version?: string } = {}) {
+async function personWithPlan(tag: string, options: { workEmail?: string; version?: string; plan?: boolean } = {}) {
   const user = await createUser(t.db, t.vault, {
     email: `${tag}@example.org`,
     password: 'lange sichere passphrase',
@@ -186,8 +188,10 @@ async function personWithPlan(tag: string, options: { workEmail?: string; versio
     await t.db.update(authorizations).set({ version: options.version }).where(eq(authorizations.userId, user.id));
   }
   const ctx = engine();
-  await engineHandlers(ctx)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
-  await drain(ctx);
+  if (options.plan !== false) {
+    await engineHandlers(ctx)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+    await drain(ctx);
+  }
   const found = async (brokerId: string) => {
     const [row] = await t.db
       .select()
@@ -294,6 +298,37 @@ describe('filing through a broker form with the robot', () => {
     ).toEqual([]);
     answer = { status: 'submitted', confirmation: 'Danke.', responseStatus: 200, filled: [], blockedHosts: 0 };
     expect(await fileByRobot(engine(), waiting.request.id)).toBe('submitted');
+  });
+
+  it('moves form-only cases left waiting for the person onto the robot, or ends them quietly', async () => {
+    answer = { status: 'submitted', confirmation: 'Danke.', responseStatus: 200, filled: [], blockedHosts: 0 };
+    const { user, found } = await personWithPlan('robot-legacy', { plan: false });
+    // Cases as they were opened before every step ran automatically: waiting for the person, request in draft.
+    for (const brokerId of ['formbroker', 'declaringbroker']) {
+      const caseId = uuidv7(clock.getTime());
+      await t.db.insert(cases).values({ id: caseId, userId: user.id, brokerId, status: 'action-needed' });
+      await t.db.insert(requests).values({
+        id: uuidv7(clock.getTime()),
+        caseId,
+        round: 1,
+        channel: 'assisted',
+        status: 'draft',
+        language: 'de',
+        jurisdiction: 'gdpr',
+        identifierIds: [],
+      });
+    }
+    expect(await sweepWaitingCases(engine())).toBe(2);
+    await drain(engine());
+    const filed = (await found('formbroker'))!;
+    expect(filed.row.status).toBe('awaiting-reply');
+    expect(filed.request).toMatchObject({ status: 'sent', submittedBy: 'robot' });
+    const ended = (await found('declaringbroker'))!;
+    expect(ended.row.status).toBe('cancelled');
+    expect(ended.request.status).toBe('closed');
+    const events = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, ended.row.id));
+    expect(events.find((event) => event.type === 'case.cancelled')?.data).toEqual({ reason: 'manual-only' });
+    expect(await sweepWaitingCases(engine())).toBe(0);
   });
 
   it('does not file through forms under an authorisation that limits forms to approved filings', async () => {
