@@ -7,6 +7,7 @@
   "categories": [
     "people-search"
   ],
+  "audience": "consumers",
   "jurisdictions": [
     "DE",
     "AT",
@@ -28,7 +29,7 @@
     "emailLanguages": [
       "de"
     ],
-    "formUrl": "https://www.personensuche.de/hilfe/support",
+    "formUrl": "https://www.personensuche.de/support",
     "postal": "Kraut Assets Ltd, 11-13 Georgiou Karaiskaki, 7560 Pervolia, Larnaka, Zypern",
     "identifiers": [
       "name"
@@ -97,6 +98,16 @@
         "summary"
       ],
       "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://www.personensuche.de/support",
+      "evidence": "Am besten erreichen Sie uns entweder per E-Mail unter support@personensuche.de oder über dieses Kontakt-Formular.",
+      "supports": [
+        "formUrl",
+        "email"
+      ],
+      "checkedAt": "2026-12-09",
       "robots": "allowed"
     }
   ],

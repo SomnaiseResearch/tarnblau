@@ -53,6 +53,7 @@ function broker(id: string, withRecipe: FormRecipe): Broker {
     legalName: null,
     website: `https://${id}.example`,
     categories: ['address-trading'],
+    audience: 'consumers',
     jurisdictions: ['EU'],
     headquarters: 'DE',
     summary: { en: 'Test broker.', de: 'Testanbieter.' },

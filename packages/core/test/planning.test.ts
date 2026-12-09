@@ -127,6 +127,14 @@ describe('planRequests', () => {
     ]);
   });
 
+  it('writes to brokers about people at work only when the person has a professional presence', () => {
+    const listing = broker({ id: 'listing', audience: 'professionals', categories: ['b2b-contacts'] });
+    expect(planRequests(subject, [listing]).skipped).toEqual([{ brokerId: 'listing', reason: 'professional' }]);
+    expect(planRequests(subject, [listing], { professionals: true }).planned.map((p) => p.broker.id)).toEqual([
+      'listing',
+    ]);
+  });
+
   it('picks jurisdiction and letter language', () => {
     expect(jurisdictionFor('AT', false)).toBe('gdpr');
     expect(jurisdictionFor('NO', false)).toBe('gdpr');

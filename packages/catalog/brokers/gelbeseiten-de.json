@@ -8,6 +8,7 @@
     "company-directory",
     "phone-directory"
   ],
+  "audience": "professionals",
   "jurisdictions": [
     "DE"
   ],

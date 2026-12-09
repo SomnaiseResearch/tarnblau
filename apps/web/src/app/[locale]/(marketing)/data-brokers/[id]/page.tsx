@@ -72,6 +72,8 @@ export default async function BrokerPage({ params }: Props) {
   const help = waiting
     ? t('automationHelp_unverified', { brand: site.brand })
     : t(`automationHelp_${broker.automation}`, { brand: site.brand });
+  // Brokers whose data is only about people at work: requests go out only to people who switch them on.
+  const audienceNote = broker.audience === 'professionals' ? t('audienceProfessionals', { brand: site.brand }) : null;
   // Outside the EEA without an adequacy decision: requests go out only with the person's explicit consent.
   const consentNote =
     broker.automation === 'email' && !waiting && transferBasis(broker) === 'consent'
@@ -242,6 +244,7 @@ export default async function BrokerPage({ params }: Props) {
             <div className="rounded-2xl bg-ink-900 p-6 text-white shadow-xl shadow-ink-900/20 dark:border dark:border-border">
               <p className="eyebrow text-petal-300">{t('handleTitle', { brand: site.brand })}</p>
               <p className="mt-3 leading-relaxed text-white/80">{help}</p>
+              {audienceNote ? <p className="mt-3 leading-relaxed text-white/80">{audienceNote}</p> : null}
               {consentNote ? <p className="mt-3 text-sm leading-relaxed text-white/70">{consentNote}</p> : null}
               <Button asChild variant="light" className="mt-6 w-full">
                 <Link href="/signup">

@@ -53,6 +53,13 @@
         ]
       }
     },
+    "audience": {
+      "type": "string",
+      "enum": [
+        "consumers",
+        "professionals"
+      ]
+    },
     "jurisdictions": {
       "minItems": 1,
       "type": "array",
@@ -730,6 +737,7 @@
     "name",
     "website",
     "categories",
+    "audience",
     "jurisdictions",
     "summary",
     "removal",

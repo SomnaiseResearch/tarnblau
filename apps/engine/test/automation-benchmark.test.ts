@@ -29,6 +29,7 @@ function makeBroker(id: string, lang: 'de' | 'en' | 'fr' | 'es' | 'it' | 'nl' | 
     legalName: null,
     website: `https://${id}.example`,
     categories: ['address-trading'],
+    audience: 'consumers',
     jurisdictions: ['EU'],
     headquarters: 'DE',
     summary: { en: 'Benchmark broker.', de: 'Benchmark-Broker.' },

@@ -8,6 +8,7 @@ export function broker(overrides: Partial<Broker> & { id: string }): Broker {
     legalName: null,
     website: `https://${overrides.id}.example`,
     categories: ['people-search'],
+    audience: 'consumers',
     jurisdictions: ['EU'],
     headquarters: 'DE',
     summary: { en: 'A test broker.', de: 'Ein Testanbieter.' },

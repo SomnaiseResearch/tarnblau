@@ -14,7 +14,7 @@ import {
   signAuthorization,
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
 import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
@@ -31,6 +31,7 @@ function broker(id: string, overrides: Partial<Broker> = {}): Broker {
     legalName: null,
     website: `https://${id}.example`,
     categories: ['address-trading'],
+    audience: 'consumers',
     jurisdictions: ['EU'],
     headquarters: 'DE',
     summary: { en: 'Test broker.', de: 'Testanbieter.' },
@@ -69,6 +70,7 @@ const catalog = [
   broker('epsilon'),
   broker('zeta', { headquarters: 'US' }),
   broker('eta', { categories: ['credit-bureau'] }),
+  broker('theta', { categories: ['b2b-contacts'], audience: 'professionals' }),
 ];
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
@@ -877,5 +879,66 @@ describe('zero-touch automation', () => {
     await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: fourth.id } } as never);
     await drain();
     expect(transport.sent.slice(beforeFourth).some((m) => m.to[0] === 'privacy@epsilon.example')).toBe(false);
+  });
+});
+
+describe('professional listings', () => {
+  it('writes to brokers about people at work only when switched on, and ends those cases when switched off', async () => {
+    clock = new Date('2027-05-01T09:00:00Z');
+    const user = await createUser(t.db, t.vault, {
+      email: 'pia@example.org',
+      password: 'lange sichere passphrase',
+      locale: 'de',
+    });
+    await saveProfile(t.db, t.vault, user.id, {
+      country: 'DE',
+      california: false,
+      name: { given: 'Pia', family: 'Beruf', alternates: [] },
+      birthDate: null,
+      intervalMonths: 3,
+      includeNewBrokers: true,
+    });
+    await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'email', value: 'pia@example.org' }, true);
+    await signAuthorization(t.db, t.vault, t.config, user.id, { signedName: 'Pia Beruf', locale: 'de' });
+    const plan = async () => {
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+      await drain();
+    };
+    const listing = async () =>
+      (
+        await t.db
+          .select()
+          .from(cases)
+          .where(and(eq(cases.userId, user.id), eq(cases.brokerId, 'theta')))
+      )[0];
+    const professionals = (on: boolean) =>
+      t.db
+        .update(profiles)
+        .set({ professionalListingsAt: on ? clock : null })
+        .where(eq(profiles.userId, user.id));
+
+    await plan();
+    expect(await listing()).toBeUndefined();
+    await professionals(true);
+    await plan();
+    expect((await listing())?.status).toBe('awaiting-reply');
+    await professionals(false);
+    await plan();
+    expect(await listing()).toMatchObject({ status: 'cancelled' });
+    const events = await t.db
+      .select()
+      .from(caseEvents)
+      .where(eq(caseEvents.caseId, (await listing())!.id));
+    expect(events.find((event) => event.type === 'case.cancelled')?.data).toEqual({ reason: 'professional' });
+
+    // A round that ended without the person's result while the broker left their plan ends at its next round too.
+    await professionals(true);
+    await plan();
+    const reopened = await listing();
+    expect(reopened?.status).toBe('awaiting-reply');
+    await t.db.update(cases).set({ status: 'completed', outcome: 'unresponsive' }).where(eq(cases.id, reopened!.id));
+    await professionals(false);
+    await engineHandlers(engine)[QUEUES.caseRound]!({ payload: { caseId: reopened!.id } } as never);
+    expect(await listing()).toMatchObject({ status: 'cancelled' });
   });
 });

@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { categories, dataCategories, identifierKinds, jurisdictions, residenceCountries } from './taxonomy.ts';
+import {
+  audiences,
+  categories,
+  dataCategories,
+  identifierKinds,
+  jurisdictions,
+  residenceCountries,
+} from './taxonomy.ts';
 
 /**
  * One data broker. Every factual field must be backed by a source with a short verbatim quote, so that anybody can
@@ -179,6 +186,8 @@ export const brokerSchema = z
     legalName: text.nullable().default(null),
     website: https,
     categories: z.array(z.enum(categories)).min(1).max(3),
+    /** Whom the broker's data is about: private persons, or people only in their working role. */
+    audience: z.enum(audiences),
     jurisdictions: z.array(z.enum(jurisdictions)).min(1),
     headquarters: z
       .enum([...residenceCountries, 'other'])

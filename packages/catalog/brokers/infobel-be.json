@@ -9,6 +9,7 @@
     "company-directory",
     "b2b-contacts"
   ],
+  "audience": "consumers",
   "jurisdictions": [
     "BE",
     "FR"

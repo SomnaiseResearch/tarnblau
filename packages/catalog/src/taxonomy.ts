@@ -122,6 +122,21 @@ export const residenceCountries = [...euCountries, ...eeaCountries, ...otherCoun
 export type Country = (typeof residenceCountries)[number];
 
 /** Jurisdiction tags used in broker records: `EU` covers the EU and EEA, `US-CA` California only. */
+/**
+ * Whom a broker's data is about. "consumers": private persons, as customers, residents or device users (people search,
+ * address trading, advertising profiles, consumer credit, phone books). "professionals": people only in their working
+ * role, as employees, managers, owners or members of a profession (sales contact databases, company information,
+ * company registers, professional directories). Such a broker holds nothing about a person as a private individual,
+ * so it gets a request only when the person says they have a professional presence.
+ */
+export const audiences = ['consumers', 'professionals'] as const;
+export type Audience = (typeof audiences)[number];
+
+export const audienceLabels: Record<Audience, Localized> = {
+  consumers: { en: 'Private persons', de: 'Privatpersonen' },
+  professionals: { en: 'People at work', de: 'Berufliche Angaben' },
+};
+
 export const jurisdictions = ['EU', ...euCountries, ...eeaCountries, ...otherCountries, 'US-CA'] as const;
 export type Jurisdiction = (typeof jurisdictions)[number];
 

@@ -9,6 +9,7 @@
     "phone-directory",
     "b2b-contacts"
   ],
+  "audience": "consumers",
   "jurisdictions": [
     "AT"
   ],

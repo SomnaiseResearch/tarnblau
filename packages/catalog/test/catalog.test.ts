@@ -40,6 +40,19 @@ describe('catalog', () => {
     expect(brokerSchema.safeParse(unsourced).success).toBe(false);
   });
 
+  it('tells brokers about private persons from those about people at work', () => {
+    const audience = (id: string) => brokers.find((broker) => broker.id === id)?.audience;
+    // A phone book and an address trader hold data about private persons ...
+    expect(audience('dastelefonbuch')).toBe('consumers');
+    expect(audience('schober')).toBe('consumers');
+    expect(audience('schufa-de')).toBe('consumers');
+    // ... a business directory, a sales contact database and a directory of doctors only about people at work.
+    expect(audience('gelbeseiten-de')).toBe('professionals');
+    expect(audience('cognism')).toBe('professionals');
+    expect(audience('arzt-auskunft-de')).toBe('professionals');
+    expect(audience('creditreform-de')).toBe('professionals');
+  });
+
   it('lets a recipe answer to the person at their work address when its page confirms the removal', () => {
     const recipe = {
       url: 'https://b2b.example/opt-out',

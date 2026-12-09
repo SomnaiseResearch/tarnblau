@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Every catalog entry says whom its data is about (`audience`): private persons, or people only in their working
+  role (sales contact databases, company information, company register portals, professional directories, business
+  credit bureaus). Requests to the latter go out only when the person switches on professional listings during setup
+  or in the settings, since they hold nothing about a private person; switching it off ends those cases, as for
+  credit bureaus. A round that ended without the person's result for a broker that left their plan ends quietly at
+  its next round instead of waiting. Broker pages say when a broker is only about people at work.
 - An optional form robot (Compose profile `robot`, `TB_ROBOT_URL`, `TB_ROBOT_TOKEN`) files a request through a
   broker's web form when the person allows it for that case on the case page.
   - It works from a catalog recipe, the first one being for Media Information Systems.

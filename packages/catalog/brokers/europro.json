@@ -8,6 +8,7 @@
     "credit-bureau",
     "data-enrichment"
   ],
+  "audience": "consumers",
   "jurisdictions": [
     "DE"
   ],

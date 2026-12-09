@@ -581,6 +581,28 @@ describe('what the person sees of their cases', () => {
   });
 });
 
+describe('professional listings', () => {
+  it('keeps brokers about people at work apart and writes to them only once switched on', async () => {
+    const client = await signedIn('beruf@example.org');
+    await client.call('PUT', '/api/profile', { country: 'DE', name: { given: 'Bea', family: 'Beruf' } });
+    const coverage = async () =>
+      (await client.call('GET', '/api/profile/coverage')).body.brokers as Array<{
+        id: string;
+        audience: string;
+        skipped: string | null;
+      }>;
+    expect((await coverage()).find((broker) => broker.id === 'cognism')).toMatchObject({
+      audience: 'professionals',
+      skipped: 'professional',
+    });
+    expect((await coverage()).find((broker) => broker.id === 'dastelefonbuch')?.audience).toBe('consumers');
+    const toggled = await client.call('PUT', '/api/profile/professional-listings', { include: true });
+    expect(toggled.body).toEqual({ include: true });
+    expect((await client.call('GET', '/api/profile')).body.profile.professionalListingsAt).not.toBeNull();
+    expect((await coverage()).find((broker) => broker.id === 'cognism')?.skipped).not.toBe('professional');
+  });
+});
+
 describe('reply domains an operator confirms', () => {
   it('confirms a domain only from a reply that passed DMARC, logs it, rechecks waiting replies and can undo it', async () => {
     const person = await signedIn('dpo-case@example.org');

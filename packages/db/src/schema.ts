@@ -184,6 +184,11 @@ export const profiles = pgTable(
      * may need a case by case assessment, so they are left out unless the person asks for them.
      */
     creditBureausAt: at('credit_bureaus_at'),
+    /**
+     * When the person chose to include brokers whose data is only about people at work (sales contact databases,
+     * company information, professional directories); null if not. They hold nothing about a private person.
+     */
+    professionalListingsAt: at('professional_listings_at'),
     activatedAt: at('activated_at'),
     nextCycleAt: at('next_cycle_at'),
     createdAt: createdAt(),

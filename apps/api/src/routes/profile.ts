@@ -138,6 +138,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         optionalKinds: profile.optionalKinds,
         thirdCountryConsentAt: profile.thirdCountryConsentAt,
         creditBureausAt: profile.creditBureausAt,
+        professionalListingsAt: profile.professionalListingsAt,
         activatedAt: profile.activatedAt,
         nextCycleAt: profile.nextCycleAt,
       },
@@ -203,6 +204,29 @@ export const profileRoutes = new Hono<ApiEnv>()
       actorId: user.id,
       action: 'profile.updated',
       meta: { creditBureaus: input.include },
+    });
+    if (profile.status === 'active') {
+      await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
+    }
+    return c.json({ include: input.include });
+  })
+  // Brokers whose data is only about people at work, only on request: they hold nothing about a private person.
+  // Switching it off ends open cases with them.
+  .put('/professional-listings', async (c) => {
+    const input = await body(c, z.object({ include: z.boolean() }));
+    const profile = await requireProfile(c);
+    const { db, now } = c.get('deps');
+    const user = c.get('user');
+    await db
+      .update(profiles)
+      .set({ professionalListingsAt: input.include ? now() : null, updatedAt: now() })
+      .where(eq(profiles.userId, user.id));
+    await audit(db, {
+      userId: user.id,
+      actor: 'user',
+      actorId: user.id,
+      action: 'profile.updated',
+      meta: { professionalListings: input.include },
     });
     if (profile.status === 'active') {
       await enqueue(db, QUEUES.planUser, { userId: user.id }, { uniqueKey: `plan:${user.id}` });
@@ -319,6 +343,7 @@ export const profileRoutes = new Hono<ApiEnv>()
       allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
       thirdCountryConsent: !!profile.thirdCountryConsentAt,
       creditBureaus: !!profile.creditBureausAt,
+      professionals: !!profile.professionalListingsAt,
       // As with the current authorisation, which covers filing through forms: the robot files where its recipe runs
       // unattended for this person.
       formRobot: (broker) =>
@@ -342,6 +367,7 @@ export const profileRoutes = new Hono<ApiEnv>()
         country: broker.headquarters,
         transfer: transferBasis(broker),
         creditBureau: isCreditBureau(broker),
+        audience: broker.audience,
       })),
     });
   })
