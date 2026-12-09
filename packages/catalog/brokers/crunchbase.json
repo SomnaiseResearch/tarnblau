@@ -8,6 +8,7 @@
     "business-information",
     "professional-directory"
   ],
+  "audience": "professionals",
   "jurisdictions": [
     "EU",
     "GB",

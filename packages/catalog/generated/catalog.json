@@ -10,6 +10,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -103,6 +104,7 @@
     "phone-directory",
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -212,6 +214,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IS"
    ],
@@ -309,6 +312,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -389,6 +393,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -508,6 +513,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -618,6 +624,7 @@
    "categories": [
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -754,6 +761,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -910,6 +918,7 @@
     "marketing-lists",
     "b2b-contacts"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -1013,6 +1022,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -1224,6 +1234,7 @@
     "marketing-lists",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -1341,6 +1352,7 @@
     "marketing-lists",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -1480,6 +1492,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -1596,6 +1609,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -1706,6 +1720,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -1812,6 +1827,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -1944,6 +1960,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE",
     "AT",
@@ -2088,6 +2105,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "RO"
    ],
@@ -2169,6 +2187,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -2289,6 +2308,7 @@
     "b2b-contacts",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -2420,6 +2440,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -2512,6 +2533,7 @@
     "b2b-contacts",
     "ad-tech"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -2621,6 +2643,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -2688,6 +2711,7 @@
     "business-information",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SE"
    ],
@@ -2775,6 +2799,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FI"
    ],
@@ -2887,6 +2912,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BE"
    ],
@@ -3029,6 +3055,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -3163,6 +3190,7 @@
     "business-information",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "EU",
@@ -3338,6 +3366,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -3439,6 +3468,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -3537,6 +3567,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -3676,6 +3707,7 @@
     "marketing-lists",
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -3762,6 +3794,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "EU"
@@ -3907,6 +3940,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BG"
    ],
@@ -4001,6 +4035,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -4136,6 +4171,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -4290,6 +4326,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -4408,6 +4445,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CY"
    ],
@@ -4504,6 +4542,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -4607,6 +4646,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FI"
    ],
@@ -4736,6 +4776,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -4850,6 +4891,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IT"
    ],
@@ -4962,6 +5004,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -5058,6 +5101,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -5166,6 +5210,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CH"
    ],
@@ -5282,6 +5327,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -5405,6 +5451,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -5513,6 +5560,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE",
     "AT",
@@ -5639,6 +5687,7 @@
     "b2b-contacts",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -5751,6 +5800,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SI"
    ],
@@ -5870,6 +5920,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -6004,6 +6055,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "IE",
@@ -6165,6 +6217,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE",
     "AT",
@@ -6329,6 +6382,7 @@
     "company-directory",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -6437,6 +6491,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -6544,6 +6599,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -6642,6 +6698,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -6758,6 +6815,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "PL"
    ],
@@ -6830,6 +6888,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "PL"
    ],
@@ -6929,6 +6988,7 @@
     "business-information",
     "phone-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DK"
    ],
@@ -7067,6 +7127,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "RO"
    ],
@@ -7134,6 +7195,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -7246,6 +7308,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "HU"
    ],
@@ -7365,6 +7428,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SI"
    ],
@@ -7493,6 +7557,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BE",
     "NL"
@@ -7610,6 +7675,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -7702,6 +7768,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -7801,6 +7868,7 @@
     "ad-tech",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -7946,6 +8014,7 @@
     "credit-bureau",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -8041,6 +8110,7 @@
     "marketing-lists",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "BE"
    ],
@@ -8170,6 +8240,7 @@
     "b2b-contacts",
     "address-trading"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -8300,6 +8371,7 @@
     "data-enrichment",
     "professional-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -8439,6 +8511,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CZ"
    ],
@@ -8595,6 +8668,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -8712,6 +8786,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -8848,6 +8923,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CY"
    ],
@@ -8950,6 +9026,7 @@
     "marketing-lists",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -9112,6 +9189,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -9213,6 +9291,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CA"
    ],
@@ -9337,6 +9416,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CA"
    ],
@@ -9456,6 +9536,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB",
     "EU"
@@ -9582,6 +9663,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -9712,6 +9794,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HU"
    ],
@@ -9859,6 +9942,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IT"
    ],
@@ -9968,6 +10052,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -10071,6 +10156,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PT"
    ],
@@ -10156,6 +10242,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -10285,6 +10372,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -10427,6 +10515,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -10526,6 +10615,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -10641,6 +10731,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -10783,6 +10874,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -10882,6 +10974,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "NL"
    ],
@@ -10983,6 +11076,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "NL"
    ],
@@ -11064,6 +11158,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HR"
    ],
@@ -11172,6 +11267,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HU"
    ],
@@ -11308,6 +11404,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "RO"
    ],
@@ -11465,6 +11562,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SI"
    ],
@@ -11574,6 +11672,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BE"
    ],
@@ -11674,6 +11773,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT"
    ],
@@ -11776,6 +11876,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -11892,6 +11993,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -12009,6 +12111,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -12118,6 +12221,7 @@
     "b2b-contacts",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -12238,6 +12342,7 @@
     "b2b-contacts",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -12327,6 +12432,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EE"
    ],
@@ -12457,6 +12563,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IS"
    ],
@@ -12555,6 +12662,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "LT"
    ],
@@ -12660,6 +12768,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "MT"
    ],
@@ -12747,6 +12856,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT"
    ],
@@ -12832,6 +12942,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -12923,6 +13034,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LU"
    ],
@@ -12986,6 +13098,7 @@
     "business-information",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -13121,6 +13234,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -13228,6 +13342,7 @@
     "business-information",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DK"
    ],
@@ -13336,6 +13451,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -13453,6 +13569,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE"
    ],
@@ -13562,6 +13679,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IT"
    ],
@@ -13651,6 +13769,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -13762,6 +13881,7 @@
     "credit-bureau",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SE"
    ],
@@ -13874,6 +13994,7 @@
     "credit-bureau",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -13993,6 +14114,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "LV"
    ],
@@ -14088,6 +14210,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -14165,6 +14288,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IT"
    ],
@@ -14261,6 +14385,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SK"
    ],
@@ -14398,6 +14523,7 @@
     "address-trading",
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -14524,6 +14650,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CH"
    ],
@@ -14625,6 +14752,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -14741,6 +14869,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE"
    ],
@@ -14863,6 +14992,7 @@
     "data-enrichment",
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -14999,6 +15129,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -15125,6 +15256,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE"
    ],
@@ -15213,6 +15345,7 @@
     "business-information",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -15349,6 +15482,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -15466,6 +15600,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -15564,6 +15699,7 @@
     "ad-tech",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -15709,6 +15845,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CY"
    ],
@@ -15809,6 +15946,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -15891,6 +16029,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -16030,6 +16169,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -16174,6 +16314,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -16308,6 +16449,7 @@
     "marketing-lists",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -16434,6 +16576,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -16554,6 +16697,7 @@
     "b2b-contacts",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -16676,6 +16820,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -16807,6 +16952,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DK"
    ],
@@ -16914,6 +17060,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -17041,6 +17188,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -17183,6 +17331,7 @@
     "ad-tech",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -17312,6 +17461,7 @@
     "b2b-contacts",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -17460,6 +17610,7 @@
    "categories": [
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -17585,6 +17736,7 @@
     "data-enrichment",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -17714,6 +17866,7 @@
     "credit-bureau",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT"
    ],
@@ -17809,6 +17962,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CH"
    ],
@@ -17916,6 +18070,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -18043,6 +18198,7 @@
     "phone-directory",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DK"
    ],
@@ -18155,6 +18311,7 @@
     "phone-directory",
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FI"
    ],
@@ -18294,6 +18451,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HR"
    ],
@@ -18450,6 +18608,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HU"
    ],
@@ -18558,6 +18717,7 @@
     "address-trading",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -18660,6 +18820,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -18751,6 +18912,7 @@
     "marketing-lists",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -18859,6 +19021,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SI"
    ],
@@ -19052,6 +19215,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SK"
    ],
@@ -19211,6 +19375,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "IE"
@@ -19344,6 +19509,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT"
    ],
@@ -19445,6 +19611,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -19520,6 +19687,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CH"
    ],
@@ -19628,6 +19796,7 @@
    "categories": [
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -19774,6 +19943,7 @@
     "credit-bureau",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -19923,6 +20093,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -20044,6 +20215,7 @@
     "phone-directory",
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -20171,6 +20343,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -20272,6 +20445,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "LU"
    ],
@@ -20348,6 +20522,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -20444,6 +20619,7 @@
     "b2b-contacts",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -20575,6 +20751,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -20690,6 +20867,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -20847,6 +21025,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -20944,6 +21123,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -21059,6 +21239,7 @@
     "people-search",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -21165,6 +21346,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -21286,6 +21468,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EE"
    ],
@@ -21429,6 +21612,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT",
     "CZ",
@@ -21568,6 +21752,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -21683,6 +21868,7 @@
     "marketing-lists",
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US",
     "CA"
@@ -21822,6 +22008,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -21946,6 +22133,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -22109,6 +22297,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PT"
    ],
@@ -22213,6 +22402,7 @@
     "credit-bureau",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -22331,6 +22521,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "PL"
    ],
@@ -22435,6 +22626,7 @@
     "credit-bureau",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -22566,6 +22758,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -22719,6 +22912,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE"
    ],
@@ -22830,6 +23024,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -22940,6 +23135,7 @@
     "marketing-lists",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -23061,6 +23257,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -23162,6 +23359,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DK"
    ],
@@ -23300,6 +23498,7 @@
     "marketing-lists",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -23419,6 +23618,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -23566,6 +23766,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -23705,6 +23906,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -23814,6 +24016,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -23942,6 +24145,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -24018,6 +24222,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -24136,6 +24341,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -24266,6 +24472,7 @@
     "professional-directory",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -24428,6 +24635,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "BE"
    ],
@@ -24549,6 +24757,7 @@
     "b2b-contacts",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -24630,6 +24839,7 @@
     "professional-directory",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -24748,6 +24958,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -24867,6 +25078,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -24970,6 +25182,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HR"
    ],
@@ -25075,6 +25288,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SK"
    ],
@@ -25210,6 +25424,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LV"
    ],
@@ -25319,6 +25534,7 @@
     "address-trading",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT"
    ],
@@ -25406,6 +25622,7 @@
     "company-directory",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -25532,6 +25749,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "AT"
    ],
@@ -25610,6 +25828,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SK"
    ],
@@ -25748,6 +25967,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -25840,6 +26060,7 @@
     "b2b-contacts",
     "phone-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FI"
    ],
@@ -25981,6 +26202,7 @@
     "data-enrichment",
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -26134,6 +26356,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -26249,6 +26472,7 @@
     "data-enrichment",
     "background-check"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -26372,6 +26596,7 @@
     "company-directory",
     "phone-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -26463,6 +26688,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -26580,6 +26806,7 @@
     "marketing-lists",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DK"
    ],
@@ -26690,6 +26917,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -26781,6 +27009,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -26894,6 +27123,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -26991,6 +27221,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "EU"
@@ -27095,6 +27326,7 @@
     "address-trading",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -27248,6 +27480,7 @@
     "professional-directory",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GR"
    ],
@@ -27306,6 +27539,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE"
    ],
@@ -27419,6 +27653,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BE"
    ],
@@ -27547,6 +27782,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LU"
    ],
@@ -27657,6 +27893,7 @@
     "business-information",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "NL"
    ],
@@ -27747,6 +27984,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -27858,6 +28096,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -27954,6 +28193,7 @@
     "phone-directory",
     "b2b-contacts"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -28067,6 +28307,7 @@
     "professional-directory",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -28192,6 +28433,7 @@
     "people-search",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -28304,6 +28546,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -28403,6 +28646,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "HR"
    ],
@@ -28514,6 +28758,7 @@
     "professional-directory",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "IE"
@@ -28662,6 +28907,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -28785,6 +29031,7 @@
     "business-information",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -28919,6 +29166,7 @@
     "business-information",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PT"
    ],
@@ -29026,6 +29274,7 @@
     "business-information",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BG"
    ],
@@ -29127,6 +29376,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GR"
    ],
@@ -29254,6 +29504,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -29401,6 +29652,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -29530,6 +29782,7 @@
     "business-information",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -29676,6 +29929,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -29784,6 +30038,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -29916,6 +30171,7 @@
     "company-directory",
     "b2b-contacts"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "BE",
     "FR"
@@ -30013,6 +30269,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CY"
    ],
@@ -30109,6 +30366,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -30229,6 +30487,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -30335,6 +30594,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EE"
    ],
@@ -30510,6 +30770,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -30642,6 +30903,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PT"
    ],
@@ -30724,6 +30986,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -30836,6 +31099,7 @@
     "b2b-contacts",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -31004,6 +31268,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CH"
    ],
@@ -31097,6 +31362,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -31229,6 +31495,7 @@
     "marketing-lists",
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -31340,6 +31607,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BE"
    ],
@@ -31420,6 +31688,7 @@
     "professional-directory",
     "people-search"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -31549,6 +31818,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -31662,6 +31932,7 @@
     "people-search",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -31790,6 +32061,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -31968,6 +32240,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "LV"
    ],
@@ -32045,6 +32318,7 @@
     "professional-directory",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -32175,6 +32449,7 @@
     "b2b-contacts",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -32284,6 +32559,7 @@
     "people-search",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DK"
    ],
@@ -32402,6 +32678,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "PL"
    ],
@@ -32496,6 +32773,7 @@
     "business-information",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -32590,6 +32868,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LU"
    ],
@@ -32687,6 +32966,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -32807,6 +33087,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -32907,6 +33188,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "EU"
@@ -33029,6 +33311,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -33162,6 +33445,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -33270,6 +33554,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US"
@@ -33372,6 +33657,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -33500,6 +33786,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -33619,6 +33906,7 @@
     "background-check",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -33731,6 +34019,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -33886,6 +34175,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CH"
    ],
@@ -34018,6 +34308,7 @@
     "ad-tech",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -34147,6 +34438,7 @@
     "marketing-lists",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -34275,6 +34567,7 @@
    "categories": [
     "background-check"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -34429,6 +34722,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -34559,6 +34853,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "MT"
    ],
@@ -34656,6 +34951,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -34792,6 +35088,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "MT"
    ],
@@ -34861,6 +35158,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "MT"
    ],
@@ -34955,6 +35253,7 @@
     "b2b-contacts",
     "marketing-lists"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -35091,6 +35390,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -35227,6 +35527,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -35477,6 +35778,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -35614,6 +35916,7 @@
     "professional-directory",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -35812,6 +36115,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -35950,6 +36254,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ",
     "SK"
@@ -36059,6 +36364,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -36156,6 +36462,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -36291,6 +36598,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -36423,6 +36731,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -36527,6 +36836,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -36629,6 +36939,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HU"
    ],
@@ -36763,6 +37074,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -36864,6 +37176,7 @@
     "company-directory",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -36963,6 +37276,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -37089,6 +37403,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -37232,6 +37547,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -37348,6 +37664,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CZ"
    ],
@@ -37513,6 +37830,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SK"
    ],
@@ -37646,6 +37964,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -37762,6 +38081,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -37894,6 +38214,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -38018,6 +38339,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LT",
     "LV",
@@ -38133,6 +38455,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -38334,6 +38657,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -38433,6 +38757,7 @@
     "business-information",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB",
     "EU"
@@ -38534,6 +38859,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -38659,6 +38985,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "HU"
    ],
@@ -38790,6 +39117,7 @@
     "people-search",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GR"
    ],
@@ -38891,6 +39219,7 @@
     "data-enrichment",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -39020,6 +39349,7 @@
     "professional-directory",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PT"
    ],
@@ -39101,6 +39431,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -39192,6 +39523,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "RO"
    ],
@@ -39321,6 +39653,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -39440,6 +39773,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -39549,6 +39883,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LU"
    ],
@@ -39695,6 +40030,7 @@
     "company-directory",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -39793,6 +40129,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -39927,6 +40264,7 @@
     "people-search",
     "background-check"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -40042,6 +40380,7 @@
     "people-search",
     "background-check"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -40191,6 +40530,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -40297,6 +40637,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE",
     "AT",
@@ -40403,6 +40744,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -40549,6 +40891,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -40648,6 +40991,7 @@
     "people-search",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -40761,6 +41105,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "SI"
    ],
@@ -40866,6 +41211,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -40965,6 +41311,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE",
     "GB"
@@ -41076,6 +41423,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -41196,6 +41544,7 @@
     "address-trading",
     "b2b-contacts"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -41325,6 +41674,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NO"
    ],
@@ -41430,6 +41780,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FI"
    ],
@@ -41536,6 +41887,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -41692,6 +42044,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -41798,6 +42151,7 @@
     "business-information",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DK"
    ],
@@ -41890,6 +42244,7 @@
     "business-information",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "NO"
    ],
@@ -41993,6 +42348,7 @@
     "address-trading",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -42119,6 +42475,7 @@
     "b2b-contacts",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FI"
    ],
@@ -42231,6 +42588,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -42364,6 +42722,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "ES"
    ],
@@ -42459,6 +42818,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -42594,6 +42954,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -42694,6 +43055,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -42835,6 +43197,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PT"
    ],
@@ -42913,6 +43276,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE",
     "AT",
@@ -43020,6 +43384,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -43101,6 +43466,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -43251,6 +43617,7 @@
     "b2b-contacts",
     "address-trading"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -43378,6 +43745,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "US"
@@ -43479,6 +43847,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -43590,6 +43959,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -43708,6 +44078,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BG"
    ],
@@ -43794,6 +44165,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "PL"
    ],
@@ -43873,6 +44245,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -43988,6 +44361,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "LT"
    ],
@@ -44070,6 +44444,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -44199,6 +44574,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IT"
    ],
@@ -44295,6 +44671,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -44432,6 +44809,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -44549,6 +44927,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -44703,6 +45082,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -44840,6 +45220,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -44988,6 +45369,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -45129,6 +45511,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -45280,6 +45663,7 @@
    "categories": [
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE",
     "AT",
@@ -45404,6 +45788,7 @@
     "b2b-contacts",
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -45567,6 +45952,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -45660,6 +46046,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB"
@@ -45790,6 +46177,7 @@
     "professional-directory",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -45939,6 +46327,7 @@
     "marketing-lists",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GB"
    ],
@@ -46071,6 +46460,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -46169,6 +46559,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -46287,6 +46678,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -46465,6 +46857,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -46589,6 +46982,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -46717,6 +47111,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -46853,6 +47248,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -46989,6 +47385,7 @@
     "business-information",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -47098,6 +47495,7 @@
     "b2b-contacts",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -47166,6 +47564,7 @@
     "people-search",
     "professional-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -47286,6 +47685,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CZ"
    ],
@@ -47407,6 +47807,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -47554,6 +47955,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SK"
    ],
@@ -47687,6 +48089,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -47796,6 +48199,7 @@
     "business-information",
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IE",
     "GB"
@@ -47897,6 +48301,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FI"
    ],
@@ -48006,6 +48411,7 @@
     "data-enrichment",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -48158,6 +48564,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "US-CA"
@@ -48335,6 +48742,7 @@
     "credit-bureau",
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -48432,6 +48840,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -48539,6 +48948,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -48676,6 +49086,7 @@
     "marketing-lists",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -48807,6 +49218,7 @@
     "b2b-contacts",
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE",
     "AT",
@@ -48919,6 +49331,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -49043,6 +49456,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -49193,6 +49607,7 @@
     "b2b-contacts",
     "ad-tech"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -49344,6 +49759,7 @@
     "phone-directory",
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "AT"
    ],
@@ -49444,6 +49860,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "RO"
    ],
@@ -49523,6 +49940,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -49633,6 +50051,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GR"
    ],
@@ -49792,6 +50211,7 @@
     "marketing-lists",
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -49875,6 +50295,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -49982,6 +50403,7 @@
     "business-information",
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "BE"
    ],
@@ -50105,6 +50527,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -50253,6 +50676,7 @@
    "categories": [
     "professional-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FR"
    ],
@@ -50387,6 +50811,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -50465,6 +50890,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -50583,6 +51009,7 @@
    "categories": [
     "business-information"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -50710,6 +51137,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SI"
    ],
@@ -50827,6 +51255,7 @@
     "marketing-lists",
     "address-trading"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -50968,6 +51397,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -51074,6 +51504,7 @@
     "phone-directory",
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "GB"
    ],
@@ -51201,6 +51632,7 @@
     "ad-tech",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB",
@@ -51334,6 +51766,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "IT"
    ],
@@ -51445,6 +51878,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -51614,6 +52048,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU"
    ],
@@ -51726,6 +52161,7 @@
     "b2b-contacts",
     "business-information"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "FI",
     "SE",
@@ -51877,6 +52313,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FI"
    ],
@@ -51977,6 +52414,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -52132,6 +52570,7 @@
     "professional-directory",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -52293,6 +52732,7 @@
     "background-check",
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SE"
    ],
@@ -52383,6 +52823,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "DE"
    ],
@@ -52474,6 +52915,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -52602,6 +53044,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "GR"
    ],
@@ -52712,6 +53155,7 @@
    "categories": [
     "ad-tech"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -52816,6 +53260,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -52952,6 +53397,7 @@
    "categories": [
     "people-search"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "US"
    ],
@@ -53073,6 +53519,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "IE"
    ],
@@ -53177,6 +53624,7 @@
     "b2b-contacts",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "DE"
    ],
@@ -53292,6 +53740,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -53399,6 +53848,7 @@
     "professional-directory",
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "MT"
    ],
@@ -53480,6 +53930,7 @@
     "phone-directory",
     "company-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "NL"
    ],
@@ -53580,6 +54031,7 @@
    "categories": [
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "ES"
    ],
@@ -53699,6 +54151,7 @@
     "address-trading",
     "marketing-lists"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "FR"
    ],
@@ -53826,6 +54279,7 @@
    "categories": [
     "credit-bureau"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "CH"
    ],
@@ -53921,6 +54375,7 @@
     "b2b-contacts",
     "data-enrichment"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU"
    ],
@@ -54079,6 +54534,7 @@
     "ad-tech",
     "data-enrichment"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "EU",
     "GB"
@@ -54182,6 +54638,7 @@
    "categories": [
     "company-directory"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "CZ"
    ],
@@ -54328,6 +54785,7 @@
     "company-directory",
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SK"
    ],
@@ -54430,6 +54888,7 @@
    "categories": [
     "b2b-contacts"
    ],
+   "audience": "professionals",
    "jurisdictions": [
     "EU",
     "GB",
@@ -54576,6 +55035,7 @@
    "categories": [
     "phone-directory"
    ],
+   "audience": "consumers",
    "jurisdictions": [
     "SK"
    ],

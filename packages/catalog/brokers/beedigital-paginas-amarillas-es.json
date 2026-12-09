@@ -8,6 +8,7 @@
     "company-directory",
     "professional-directory"
   ],
+  "audience": "professionals",
   "jurisdictions": [
     "ES"
   ],
