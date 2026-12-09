@@ -751,7 +751,11 @@
     "deleteHint": "Deletes your account and your data right away and destroys your encryption key. Copies in our backups follow within the period stated in the privacy notice. Replies that arrive after deletion cannot be assigned to you and are deleted after 30 days, so export your data first if you want to keep the history.",
     "deleteConfirm": "Type DELETE to confirm",
     "confirmPassword": "Confirm with your password",
-    "saved": "Saved"
+    "saved": "Saved",
+    "brokerChoice": "More brokers",
+    "brokerChoiceLead": "We write to these brokers only if you switch it on here.",
+    "device": "{browser} on {system}",
+    "deviceUnknown": "Unknown device"
   },
   "admin": {
     "invitesTitle": "Invitations",

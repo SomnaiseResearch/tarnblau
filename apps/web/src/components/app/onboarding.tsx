@@ -491,7 +491,7 @@ function countryLabel(code: string | null, locale: string, unknown: string): str
  * Brokers outside the EEA without an adequacy decision: requests go to them only with the person's explicit consent
  * (Art. 49(1)(a) GDPR), given here after the countries and risks are named. The box starts unticked.
  */
-export function ThirdCountryConsent({ brand }: { brand: string }) {
+export function ThirdCountryConsent({ brand, bare = false }: { brand: string; bare?: boolean }) {
   const t = useTranslations('onboarding');
   const locale = useLocale();
   const { data: profile, mutate } = useProfile();
@@ -509,8 +509,12 @@ export function ThirdCountryConsent({ brand }: { brand: string }) {
   const countries = [...new Set(affected.map((broker) => countryLabel(broker.country, locale, unknown)))].sort();
   const consent = !!profile.profile.thirdCountryConsentAt;
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
-      <h2 className="font-semibold">{t('thirdCountryTitle', { count: affected.length })}</h2>
+    <section className={bare ? 'space-y-3 border-t pt-5' : 'space-y-3 rounded-xl border bg-card p-4 sm:p-5'}>
+      {bare ? (
+        <h3 className="text-sm font-semibold">{t('thirdCountryTitle', { count: affected.length })}</h3>
+      ) : (
+        <h2 className="font-semibold">{t('thirdCountryTitle', { count: affected.length })}</h2>
+      )}
       <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">
         {t('thirdCountryRisk', { countries: countries.join(', ') })}
       </p>
@@ -548,7 +552,7 @@ export function ThirdCountryConsent({ brand }: { brand: string }) {
  * Credit bureaus are written to only if the person switches them on: they may keep data they have a legal basis for,
  * and a deletion can affect credit reports. Switching it off later ends their open cases.
  */
-export function CreditBureaus() {
+export function CreditBureaus({ bare = false }: { bare?: boolean }) {
   const t = useTranslations('onboarding');
   const { data: profile, mutate } = useProfile();
   const { data: coverage, mutate: refreshCoverage } = useSWR<{ brokers: CoverageBroker[] }>(
@@ -563,8 +567,12 @@ export function CreditBureaus() {
   if (!bureaus.length) return null;
   const included = !!profile.profile.creditBureausAt;
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
-      <h2 className="font-semibold">{t('creditBureausTitle', { count: bureaus.length })}</h2>
+    <section className={bare ? 'space-y-3 border-t pt-5' : 'space-y-3 rounded-xl border bg-card p-4 sm:p-5'}>
+      {bare ? (
+        <h3 className="text-sm font-semibold">{t('creditBureausTitle', { count: bureaus.length })}</h3>
+      ) : (
+        <h2 className="font-semibold">{t('creditBureausTitle', { count: bureaus.length })}</h2>
+      )}
       <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{t('creditBureausText')}</p>
       <label className="flex max-w-[75ch] items-start gap-3 text-sm">
         <Checkbox
@@ -594,7 +602,7 @@ export function CreditBureaus() {
  * directories. Off by default, since they hold nothing about a private person; on for people with a professional
  * presence.
  */
-export function ProfessionalListings() {
+export function ProfessionalListings({ bare = false }: { bare?: boolean }) {
   const t = useTranslations('onboarding');
   const { data: profile, mutate } = useProfile();
   const { data: coverage, mutate: refreshCoverage } = useSWR<{ brokers: CoverageBroker[] }>(
@@ -609,8 +617,12 @@ export function ProfessionalListings() {
   if (!listings.length) return null;
   const included = !!profile.profile.professionalListingsAt;
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
-      <h2 className="font-semibold">{t('professionalTitle', { count: listings.length })}</h2>
+    <section className={bare ? 'space-y-3 border-t pt-5' : 'space-y-3 rounded-xl border bg-card p-4 sm:p-5'}>
+      {bare ? (
+        <h3 className="text-sm font-semibold">{t('professionalTitle', { count: listings.length })}</h3>
+      ) : (
+        <h2 className="font-semibold">{t('professionalTitle', { count: listings.length })}</h2>
+      )}
       <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{t('professionalText')}</p>
       <label className="flex max-w-[75ch] items-start gap-3 text-sm">
         <Checkbox

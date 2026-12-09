@@ -751,7 +751,11 @@
     "deleteHint": "Löscht dein Konto und deine Daten sofort und vernichtet deinen Schlüssel. Kopien in unseren Sicherungen folgen innerhalb der Frist aus den Datenschutzhinweisen. Antworten, die nach der Löschung eingehen, können wir dir nicht mehr zuordnen und löschen sie nach 30 Tagen; exportiere deshalb vorher deine Daten, wenn du den Verlauf behalten willst.",
     "deleteConfirm": "Tippe LÖSCHEN zur Bestätigung",
     "confirmPassword": "Mit deinem Passwort bestätigen",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "brokerChoice": "Weitere Broker",
+    "brokerChoiceLead": "Diese Broker schreiben wir nur an, wenn du es hier einschaltest.",
+    "device": "{browser} auf {system}",
+    "deviceUnknown": "Unbekanntes Gerät"
   },
   "admin": {
     "invitesTitle": "Einladungen",

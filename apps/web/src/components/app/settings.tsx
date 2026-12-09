@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useRouter } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
+import { deviceOf } from '@/lib/device';
 import { clearAccountCache, formatDateTime, useProfile, useSession } from './hooks';
 import { Authorize, CreditBureaus, ProfessionalListings, ThirdCountryConsent } from './onboarding';
 
@@ -33,9 +34,19 @@ interface Account {
   sessions: Array<{ id: string; current: boolean; userAgent: string | null; lastSeenAt: string }>;
 }
 
-function Card({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
+function Card({
+  title,
+  id,
+  className = '',
+  children,
+}: {
+  title: string;
+  id?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-xl border bg-card p-6">
+    <section id={id} className={`scroll-mt-24 rounded-xl border bg-card p-6 ${className}`}>
       <h2 className="mb-5 text-lg font-semibold">{title}</h2>
       <div className="space-y-5">{children}</div>
     </section>
@@ -187,212 +198,216 @@ export function Settings({ brand }: { brand: string }) {
     <div className="space-y-6">
       {dialog}
       <h1 className="text-2xl font-semibold">{app('settings')}</h1>
-      <div className="grid items-start gap-6 xl:grid-cols-2 xl:gap-8 2xl:grid-cols-[repeat(2,minmax(0,40rem))]">
-        <div className="space-y-6 xl:space-y-8">
-          <Card title={s('account')}>
-            <p className="text-sm text-muted-foreground">{account.email}</p>
+      {/* Cards in rows, so neighbours share their height and every row lines up across the page. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:gap-8">
+        <Card title={s('account')}>
+          <p className="text-sm text-muted-foreground">{account.email}</p>
+          <label className="flex items-start gap-3">
+            <Switch
+              checked={account.notifyDigest}
+              onCheckedChange={(checked) =>
+                void act(
+                  () => api('/api/account', { method: 'PATCH', body: { notifyDigest: checked } }).then(() => mutate()),
+                  s('saved'),
+                )
+              }
+            />
+            <span>
+              <span className="block text-sm font-medium">{s('digest')}</span>
+              <span className="block text-xs text-muted-foreground">{s('digestHint')}</span>
+            </span>
+          </label>
+          {account.aiAvailable ? (
             <label className="flex items-start gap-3">
               <Switch
-                checked={account.notifyDigest}
+                checked={account.aiClassification}
                 onCheckedChange={(checked) =>
                   void act(
                     () =>
-                      api('/api/account', { method: 'PATCH', body: { notifyDigest: checked } }).then(() => mutate()),
+                      api('/api/account', { method: 'PATCH', body: { aiClassification: checked } }).then(() =>
+                        mutate(),
+                      ),
                     s('saved'),
                   )
                 }
               />
               <span>
-                <span className="block text-sm font-medium">{s('digest')}</span>
-                <span className="block text-xs text-muted-foreground">{s('digestHint')}</span>
+                <span className="block text-sm font-medium">{s('aiClassification')}</span>
+                <span className="block text-xs text-muted-foreground">{s('aiClassificationHint')}</span>
               </span>
             </label>
-            {account.aiAvailable ? (
-              <label className="flex items-start gap-3">
-                <Switch
-                  checked={account.aiClassification}
-                  onCheckedChange={(checked) =>
-                    void act(
-                      () =>
-                        api('/api/account', { method: 'PATCH', body: { aiClassification: checked } }).then(() =>
-                          mutate(),
-                        ),
-                      s('saved'),
-                    )
-                  }
-                />
-                <span>
-                  <span className="block text-sm font-medium">{s('aiClassification')}</span>
-                  <span className="block text-xs text-muted-foreground">{s('aiClassificationHint')}</span>
-                </span>
-              </label>
-            ) : null}
-          </Card>
+          ) : null}
+        </Card>
 
-          <Card title={s('security')}>
-            <form
-              className="grid max-w-md gap-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void act(
-                  () =>
-                    api('/api/account/password', { body: passwords }).then(() =>
-                      setPasswords({ current: '', next: '' }),
-                    ),
-                  s('saved'),
-                );
-              }}
-            >
-              <p className="text-sm font-medium">{s('changePassword')}</p>
-              <Label htmlFor="current">{s('currentPassword')}</Label>
-              <Input
-                id="current"
-                type="password"
-                autoComplete="current-password"
-                value={passwords.current}
-                onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
-              />
-              <Label htmlFor="next">{s('newPassword')}</Label>
-              <Input
-                id="next"
-                type="password"
-                autoComplete="new-password"
-                minLength={10}
-                value={passwords.next}
-                onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
-              />
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={busy || !passwords.current || passwords.next.length < 10}
-                className="justify-self-start"
-              >
-                {s('changePassword')}
-              </Button>
-            </form>
-            <div className="border-t pt-5">
-              <p className="mb-3 text-sm font-medium">
-                {s('mfa')}:{' '}
-                <span className={account.mfa ? 'text-success' : 'text-muted-foreground'}>
-                  {account.mfa ? s('mfaOn') : s('mfaOff')}
-                </span>
-              </p>
-              {account.mfa ? (
-                <Button
-                  variant="outline"
-                  onClick={() => confirm(() => api('/api/account/mfa/disable', { body: {} }).then(() => void mutate()))}
-                >
-                  {s('mfaDisable')}
-                </Button>
-              ) : (
-                <MfaSetup onDone={() => void mutate()} />
-              )}
-            </div>
-            <div className="border-t pt-5">
-              <p className="mb-3 text-sm font-medium">{s('sessions')}</p>
-              <ul className="space-y-2">
-                {account.sessions.map((session) => (
-                  <li
-                    key={session.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate">{session.userAgent ?? 'Unknown'}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDateTime(session.lastSeenAt, locale, true)}
-                      </span>
-                    </span>
-                    {session.current ? (
-                      <span className="text-xs text-success">{s('thisDevice')}</span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          void act(() =>
-                            api(`/api/account/sessions/${session.id}`, { method: 'DELETE' }).then(() => mutate()),
-                          )
-                        }
-                      >
-                        {s('signOutDevice')}
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Card>
-        </div>
-        <div className="space-y-6 xl:space-y-8">
-          {profile?.authorization ? (
-            <Card title={s('authorization')} id="authorization">
-              <p className="text-sm text-muted-foreground">
-                {s('authorizationSigned', { date: formatDateTime(profile.authorization.signedAt, locale) })}
-              </p>
-              {profile.authorization.version !== profile.authorizationVersion ? (
-                <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm">
-                  <p>{s('authorizationOutdated', { version: profile.authorizationVersion })}</p>
-                  {renewing ? (
-                    <Authorize
-                      onBack={() => setRenewing(false)}
-                      onDone={() => {
-                        setRenewing(false);
-                        void refreshProfile();
-                      }}
-                    />
-                  ) : (
-                    <Button variant="outline" onClick={() => setRenewing(true)}>
-                      {s('authorizationRenew')}
-                    </Button>
-                  )}
-                </div>
-              ) : null}
-              <div className="flex flex-wrap gap-3">
-                <Button asChild variant="outline">
-                  <a href="/api/profile/authorization/pdf">
-                    <DownloadIcon /> {s('downloadPdf')}
-                  </a>
-                </Button>
-                {profile.profile?.status === 'paused' ? (
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      void act(() => api('/api/profile/resume', { body: {} }).then(() => refreshProfile()))
-                    }
-                  >
-                    {s('resume')}
-                  </Button>
+        {profile?.authorization ? (
+          <Card title={s('authorization')} id="authorization">
+            <p className="text-sm text-muted-foreground">
+              {s('authorizationSigned', { date: formatDateTime(profile.authorization.signedAt, locale) })}
+            </p>
+            {profile.authorization.version !== profile.authorizationVersion ? (
+              <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm">
+                <p>{s('authorizationOutdated', { version: profile.authorizationVersion })}</p>
+                {renewing ? (
+                  <Authorize
+                    onBack={() => setRenewing(false)}
+                    onDone={() => {
+                      setRenewing(false);
+                      void refreshProfile();
+                    }}
+                  />
                 ) : (
-                  <Button
-                    variant="outline"
-                    onClick={() => void act(() => api('/api/profile/pause', { body: {} }).then(() => refreshProfile()))}
-                  >
-                    {s('pause')}
+                  <Button variant="outline" onClick={() => setRenewing(true)}>
+                    {s('authorizationRenew')}
                   </Button>
                 )}
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    if (window.confirm(s('revokeConfirm')))
-                      void act(() =>
-                        api('/api/profile/revoke', { body: {} }).then(() =>
-                          Promise.all([refreshProfile(), refreshSession()]),
-                        ),
-                      );
-                  }}
-                >
-                  {s('revoke')}
-                </Button>
               </div>
-            </Card>
-          ) : null}
+            ) : null}
+            <div className="flex flex-wrap gap-3">
+              <Button asChild variant="outline">
+                <a href="/api/profile/authorization/pdf">
+                  <DownloadIcon /> {s('downloadPdf')}
+                </a>
+              </Button>
+              {profile.profile?.status === 'paused' ? (
+                <Button
+                  variant="outline"
+                  onClick={() => void act(() => api('/api/profile/resume', { body: {} }).then(() => refreshProfile()))}
+                >
+                  {s('resume')}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => void act(() => api('/api/profile/pause', { body: {} }).then(() => refreshProfile()))}
+                >
+                  {s('pause')}
+                </Button>
+              )}
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  if (window.confirm(s('revokeConfirm')))
+                    void act(() =>
+                      api('/api/profile/revoke', { body: {} }).then(() =>
+                        Promise.all([refreshProfile(), refreshSession()]),
+                      ),
+                    );
+                }}
+              >
+                {s('revoke')}
+              </Button>
+            </div>
+          </Card>
+        ) : null}
 
-          {/* Consent to requests to brokers outside the EEA without an adequacy decision: withdrawn here at any time. */}
-          {profile?.profile ? <ThirdCountryConsent brand={brand} /> : null}
-          {profile?.profile ? <CreditBureaus /> : null}
-          {profile?.profile ? <ProfessionalListings /> : null}
-
-          <Card title={s('privacy')}>
+        <Card title={s('security')}>
+          <form
+            className="grid max-w-md gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void act(
+                () =>
+                  api('/api/account/password', { body: passwords }).then(() => setPasswords({ current: '', next: '' })),
+                s('saved'),
+              );
+            }}
+          >
+            <p className="text-sm font-medium">{s('changePassword')}</p>
+            <Label htmlFor="current">{s('currentPassword')}</Label>
+            <Input
+              id="current"
+              type="password"
+              autoComplete="current-password"
+              value={passwords.current}
+              onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+            />
+            <Label htmlFor="next">{s('newPassword')}</Label>
+            <Input
+              id="next"
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              value={passwords.next}
+              onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={busy || !passwords.current || passwords.next.length < 10}
+              className="justify-self-start"
+            >
+              {s('changePassword')}
+            </Button>
+          </form>
+          <div className="border-t pt-5">
+            <p className="mb-3 text-sm font-medium">
+              {s('mfa')}:{' '}
+              <span className={account.mfa ? 'text-success' : 'text-muted-foreground'}>
+                {account.mfa ? s('mfaOn') : s('mfaOff')}
+              </span>
+            </p>
+            {account.mfa ? (
+              <Button
+                variant="outline"
+                onClick={() => confirm(() => api('/api/account/mfa/disable', { body: {} }).then(() => void mutate()))}
+              >
+                {s('mfaDisable')}
+              </Button>
+            ) : (
+              <MfaSetup onDone={() => void mutate()} />
+            )}
+          </div>
+          <div className="border-t pt-5">
+            <p className="mb-3 text-sm font-medium">{s('sessions')}</p>
+            <ul className="space-y-2">
+              {account.sessions.map((session) => (
+                <li
+                  key={session.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate" title={session.userAgent ?? undefined}>
+                      {(() => {
+                        const { browser, system } = deviceOf(session.userAgent);
+                        if (browser && system) return s('device', { browser, system });
+                        return browser ?? system ?? s('deviceUnknown');
+                      })()}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDateTime(session.lastSeenAt, locale, true)}
+                    </span>
+                  </span>
+                  {session.current ? (
+                    <span className="text-xs text-success">{s('thisDevice')}</span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void act(() =>
+                          api(`/api/account/sessions/${session.id}`, { method: 'DELETE' }).then(() => mutate()),
+                        )
+                      }
+                    >
+                      {s('signOutDevice')}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+        {profile?.profile ? (
+          <Card title={s('brokerChoice')}>
+            <p className="text-sm text-muted-foreground">{s('brokerChoiceLead')}</p>
+            {/* Consent to requests to brokers outside the EEA without an adequacy decision: withdrawn here any time. */}
+            <ThirdCountryConsent brand={brand} bare />
+            <CreditBureaus bare />
+            <ProfessionalListings bare />
+          </Card>
+        ) : null}
+        <Card title={s('privacy')} className="xl:col-span-2">
+          <div className="grid gap-5 xl:grid-cols-2 xl:gap-8">
             <div>
               <Button
                 variant="outline"
@@ -413,10 +428,10 @@ export function Settings({ brand }: { brand: string }) {
               </Button>
               <p className="mt-2 text-xs text-muted-foreground">{s('exportHint')}</p>
             </div>
-            <div className="space-y-3 border-t pt-5">
+            <div className="space-y-3 border-t pt-5 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
               <p className="text-sm font-medium text-destructive">{s('delete')}</p>
               <p className="text-xs text-muted-foreground">{s('deleteHint')}</p>
-              <div className="flex max-w-md gap-2">
+              <div className="flex max-w-md flex-wrap gap-2 sm:flex-nowrap">
                 <Input
                   value={deleteText}
                   onChange={(e) => setDeleteText(e.target.value)}
@@ -438,8 +453,8 @@ export function Settings({ brand }: { brand: string }) {
                 </Button>
               </div>
             </div>
-          </Card>
-        </div>
+          </div>
+        </Card>
       </div>
     </div>
   );
