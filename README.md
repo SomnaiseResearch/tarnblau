@@ -54,7 +54,7 @@
 | **Two languages** | Website, app and e-mails in English and German; letters in English, German, French, Spanish, Italian, Dutch and Polish, plus UK GDPR, Swiss FADP and CCPA variants. |
 
 <p align="center">
-  <img src="docs/assets/dashboard.png" width="860" alt="The dashboard with progress, counts and activity">
+  <img src="docs/assets/dashboard.png" width="860" alt="The overview: progress, the counts of brokers contacted, done and in progress, the history that ends on those counts, and the latest activity">
 </p>
 
 ## How it works

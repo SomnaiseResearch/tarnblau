@@ -1,12 +1,12 @@
 'use client';
 
 import { type DateTimeFormatOptions, useFormatter, useTranslations } from 'next-intl';
-import { type KeyboardEvent, type PointerEvent, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useCallback, useRef, useState } from 'react';
 import type { Summary } from './hooks';
 
 type Point = Summary['history'][number];
 
-/** Height of the plot in pixels: end labels closer than this apart would collide, see `endLabels`. */
+/** The plot's height in pixels until it is measured; it grows with its card, never below this. */
 const PLOT_HEIGHT = 224;
 
 /**
@@ -43,6 +43,17 @@ export function ProgressChart({ history, totals }: { history: Point[]; totals: S
   const t = useTranslations('app');
   const format = useFormatter();
   const [active, setActive] = useState<number | null>(null);
+  // The plot fills its card, so its height is measured: end labels closer than 18 pixels would collide.
+  const [plotHeight, setPlotHeight] = useState(PLOT_HEIGHT);
+  const observer = useRef<ResizeObserver | null>(null);
+  const plotRef = useCallback((element: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    if (!element) return;
+    observer.current = new ResizeObserver(([entry]) => {
+      if (entry) setPlotHeight(entry.contentRect.height);
+    });
+    observer.current.observe(element);
+  }, []);
   if (history.length < 2) {
     return (
       <section className="flex flex-col rounded-xl border bg-card p-5 xl:p-6">
@@ -87,7 +98,7 @@ export function ProgressChart({ history, totals }: { history: Point[]; totals: S
     setActive(Math.min(days - 1, Math.max(0, (active ?? days - 1) + move)));
   };
   // End labels sit beside the last values; two that would overlap give way to the legend, which has both.
-  const endGap = (Math.abs(y(last.total) - y(last.done)) / 100) * PLOT_HEIGHT;
+  const endGap = (Math.abs(y(last.total) - y(last.done)) / 100) * plotHeight;
   const endLabels = endGap >= 18 ? [last.total, last.done] : last.total === last.done ? [last.total] : [];
   const legend = [
     { key: 'line', tone: 'bg-chart-1', label: t('statBrokers'), value: totals.brokers },
@@ -122,145 +133,142 @@ export function ProgressChart({ history, totals }: { history: Point[]; totals: S
           ))}
         </ul>
       </div>
-      <div className="mt-6 flex gap-3">
-        <div
-          className="relative w-8 shrink-0 text-right text-[11px] leading-none text-muted-foreground tabular-nums"
-          style={{ height: PLOT_HEIGHT }}
-          aria-hidden="true"
-        >
+      <div className="mt-6 flex min-h-56 flex-1 flex-col pr-9 pl-11">
+        <div ref={plotRef} className="relative min-h-0 flex-1">
           {ticks.map((tick) => (
-            <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(tick)}%` }}>
+            <span
+              key={`label-${tick}`}
+              className="absolute right-full mr-3 -translate-y-1/2 text-right text-[11px] leading-none text-muted-foreground tabular-nums"
+              style={{ top: `${y(tick)}%` }}
+              aria-hidden="true"
+            >
               {tick}
             </span>
           ))}
-        </div>
-        <div className="relative min-w-0 flex-1 pr-9">
-          <div className="relative" style={{ height: PLOT_HEIGHT }}>
-            {ticks.map((tick) => (
-              <span
-                key={tick}
-                className="absolute inset-x-0 border-t border-border"
-                style={{ top: `${y(tick)}%` }}
-                aria-hidden="true"
-              />
-            ))}
-            <svg
-              className="absolute inset-0 size-full overflow-visible"
-              viewBox={`0 0 ${days} 100`}
-              preserveAspectRatio="none"
+          {ticks.map((tick) => (
+            <span
+              key={tick}
+              className="absolute inset-x-0 border-t border-border"
+              style={{ top: `${y(tick)}%` }}
+              aria-hidden="true"
+            />
+          ))}
+          <svg
+            className="absolute inset-0 size-full overflow-visible"
+            viewBox={`0 0 ${days} 100`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d={band} className="fill-chart-1/10" />
+            <path d={doneArea} className="fill-chart-2/15" />
+            <path
+              d={totalLine}
+              className="fill-none stroke-chart-1"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={doneLine}
+              className="fill-none stroke-chart-2"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {[
+            { value: last.total, tone: 'bg-chart-1' },
+            { value: last.done, tone: 'bg-chart-2' },
+          ].map((dot) => (
+            <span
+              key={dot.tone}
+              className={`absolute right-0 size-2.5 translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card ${dot.tone}`}
+              style={{ top: `${y(dot.value)}%` }}
+              aria-hidden="true"
+            />
+          ))}
+          {endLabels.map((value, index) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: at most two labels, total first
+              key={index}
+              className="absolute left-full ml-3 -translate-y-1/2 text-xs font-semibold text-foreground tabular-nums"
+              style={{ top: `${y(value)}%` }}
               aria-hidden="true"
             >
-              <path d={band} className="fill-chart-1/10" />
-              <path d={doneArea} className="fill-chart-2/15" />
-              <path
-                d={totalLine}
-                className="fill-none stroke-chart-1"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
-              <path
-                d={doneLine}
-                className="fill-none stroke-chart-2"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            {[
-              { value: last.total, tone: 'bg-chart-1' },
-              { value: last.done, tone: 'bg-chart-2' },
-            ].map((dot) => (
+              {value}
+            </span>
+          ))}
+          {shown ? (
+            <>
               <span
-                key={dot.tone}
-                className={`absolute right-0 size-2.5 translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card ${dot.tone}`}
-                style={{ top: `${y(dot.value)}%` }}
+                className="pointer-events-none absolute inset-y-0 w-px bg-foreground/25"
+                style={{ left: `${((active! + 0.5) / days) * 100}%` }}
                 aria-hidden="true"
               />
-            ))}
-            {endLabels.map((value, index) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: at most two labels, total first
-                key={index}
-                className="absolute left-full ml-3 -translate-y-1/2 text-xs font-semibold text-foreground tabular-nums"
-                style={{ top: `${y(value)}%` }}
-                aria-hidden="true"
-              >
-                {value}
-              </span>
-            ))}
-            {shown ? (
-              <>
+              {[
+                { value: shown.total, tone: 'bg-chart-1' },
+                { value: shown.done, tone: 'bg-chart-2' },
+              ].map((dot) => (
                 <span
-                  className="pointer-events-none absolute inset-y-0 w-px bg-foreground/25"
-                  style={{ left: `${((active! + 0.5) / days) * 100}%` }}
+                  key={dot.tone}
+                  className={`pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card ${dot.tone}`}
+                  style={{ left: `${((active! + 0.5) / days) * 100}%`, top: `${y(dot.value)}%` }}
                   aria-hidden="true"
                 />
+              ))}
+              <div
+                className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-lg border bg-popover px-3 py-2.5 text-xs shadow-md"
+                style={
+                  active! / days < 0.55
+                    ? { left: `calc(${((active! + 0.5) / days) * 100}% + 12px)` }
+                    : { right: `calc(${100 - ((active! + 0.5) / days) * 100}% + 12px)` }
+                }
+                role="status"
+              >
+                <p className="mb-1.5 text-muted-foreground">
+                  {day(shown, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+                </p>
                 {[
-                  { value: shown.total, tone: 'bg-chart-1' },
-                  { value: shown.done, tone: 'bg-chart-2' },
-                ].map((dot) => (
-                  <span
-                    key={dot.tone}
-                    className={`pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card ${dot.tone}`}
-                    style={{ left: `${((active! + 0.5) / days) * 100}%`, top: `${y(dot.value)}%` }}
-                    aria-hidden="true"
-                  />
-                ))}
-                <div
-                  className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-lg border bg-popover px-3 py-2.5 text-xs shadow-md"
-                  style={
-                    active! / days < 0.55
-                      ? { left: `calc(${((active! + 0.5) / days) * 100}% + 12px)` }
-                      : { right: `calc(${100 - ((active! + 0.5) / days) * 100}% + 12px)` }
-                  }
-                  role="status"
-                >
-                  <p className="mb-1.5 text-muted-foreground">
-                    {day(shown, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+                  { tone: 'bg-chart-1', value: shown.total, label: t('statBrokers') },
+                  { tone: 'bg-chart-1/40', value: shown.total - shown.done, label: t('statInProgress') },
+                  { tone: 'bg-chart-2', value: shown.done, label: t('statResolved') },
+                ].map((row) => (
+                  <p key={row.label} className="flex items-center gap-2 py-0.5">
+                    <span className={`h-0.5 w-3 rounded-full ${row.tone}`} aria-hidden="true" />
+                    <span className="font-semibold text-foreground tabular-nums">{row.value}</span>
+                    <span className="text-muted-foreground">{row.label}</span>
                   </p>
-                  {[
-                    { tone: 'bg-chart-1', value: shown.total, label: t('statBrokers') },
-                    { tone: 'bg-chart-1/40', value: shown.total - shown.done, label: t('statInProgress') },
-                    { tone: 'bg-chart-2', value: shown.done, label: t('statResolved') },
-                  ].map((row) => (
-                    <p key={row.label} className="flex items-center gap-2 py-0.5">
-                      <span className={`h-0.5 w-3 rounded-full ${row.tone}`} aria-hidden="true" />
-                      <span className="font-semibold text-foreground tabular-nums">{row.value}</span>
-                      <span className="text-muted-foreground">{row.label}</span>
-                    </p>
-                  ))}
-                </div>
-              </>
-            ) : null}
-            <div
-              className="absolute inset-0 cursor-crosshair touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
-              role="slider"
-              tabIndex={0}
-              aria-label={t('historyChart', {
-                brokers: totals.brokers,
-                inProgress: totals.inProgress,
-                resolved: totals.resolved,
-              })}
-              aria-valuemin={1}
-              aria-valuemax={days}
-              aria-valuenow={(active ?? days - 1) + 1}
-              aria-valuetext={day(shown ?? last, { day: 'numeric', month: 'long', year: 'numeric' })}
-              onPointerMove={pick}
-              onPointerDown={pick}
-              onPointerLeave={() => setActive(null)}
-              onFocus={() => setActive((current) => current ?? days - 1)}
-              onBlur={() => setActive(null)}
-              onKeyDown={keys}
-            />
-          </div>
-          <div className="mt-2 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
-            <span>{day(history[0]!)}</span>
-            {days > 6 ? <span>{day(history[Math.floor((days - 1) / 2)]!)}</span> : null}
-            <span>{t('historyToday')}</span>
-          </div>
+                ))}
+              </div>
+            </>
+          ) : null}
+          <div
+            className="absolute inset-0 cursor-crosshair touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+            role="slider"
+            tabIndex={0}
+            aria-label={t('historyChart', {
+              brokers: totals.brokers,
+              inProgress: totals.inProgress,
+              resolved: totals.resolved,
+            })}
+            aria-valuemin={1}
+            aria-valuemax={days}
+            aria-valuenow={(active ?? days - 1) + 1}
+            aria-valuetext={day(shown ?? last, { day: 'numeric', month: 'long', year: 'numeric' })}
+            onPointerMove={pick}
+            onPointerDown={pick}
+            onPointerLeave={() => setActive(null)}
+            onFocus={() => setActive((current) => current ?? days - 1)}
+            onBlur={() => setActive(null)}
+            onKeyDown={keys}
+          />
+        </div>
+        <div className="mt-2 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
+          <span>{day(history[0]!)}</span>
+          {days > 6 ? <span>{day(history[Math.floor((days - 1) / 2)]!)}</span> : null}
+          <span>{t('historyToday')}</span>
         </div>
       </div>
       {/* A table holds every change for screen readers; a table ignores the sr-only size, its wrapper does not. */}

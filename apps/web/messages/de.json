@@ -512,7 +512,7 @@
     "requests": "Anfragen",
     "data": "Meine Daten",
     "settings": "Einstellungen",
-    "admin": "Betrieb",
+    "admin": "Admin",
     "signOut": "Abmelden",
     "greeting": "Hallo",
     "progressTitle": "Dein Fortschritt",
@@ -751,7 +751,11 @@
     "deleteHint": "Löscht dein Konto und deine Daten sofort und vernichtet deinen Schlüssel. Kopien in unseren Sicherungen folgen innerhalb der Frist aus den Datenschutzhinweisen. Antworten, die nach der Löschung eingehen, können wir dir nicht mehr zuordnen und löschen sie nach 30 Tagen; exportiere deshalb vorher deine Daten, wenn du den Verlauf behalten willst.",
     "deleteConfirm": "Tippe LÖSCHEN zur Bestätigung",
     "confirmPassword": "Mit deinem Passwort bestätigen",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "brokerChoice": "Weitere Broker",
+    "brokerChoiceLead": "Diese Broker schreiben wir nur an, wenn du es hier einschaltest.",
+    "device": "{browser} auf {system}",
+    "deviceUnknown": "Unbekanntes Gerät"
   },
   "admin": {
     "invitesTitle": "Einladungen",
@@ -765,7 +769,7 @@
     "inviteRevoke": "Zurückziehen",
     "inviteUntil": "gültig bis {date}",
     "invitesEmpty": "Keine offenen Einladungen.",
-    "title": "Betrieb",
+    "title": "Admin",
     "lead": "So läuft der Dienst. Jeder Fall läuft von selbst; hier wartet nichts auf dich. Kennzahlen der letzten 7 Tage, der Zustand des Katalogs, nicht zugeordnete E-Mails zur Information, Einladungen und Missbrauchsmeldungen.",
     "unmatched": "Nicht zugeordnete E-Mails",
     "unmatchedHint": "Die Regeln lesen jede solche E-Mail beim Eingang, und stündlich versuchen wir sie erneut einer Person zuzuordnen. Eine Eingangsbestätigung ohne Namen ändert nichts; bei einer Antwort führt die Erinnerung mit Referenz den Broker zum richtigen Antrag. Nach 30 Tagen werden sie gelöscht.",
