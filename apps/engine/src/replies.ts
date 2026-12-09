@@ -336,9 +336,31 @@ export async function classifyInbound(
   const foreignSender = !senderMatchesDomains(content.from, allowedDomains);
   const tokens = new Set(sent.flatMap((row) => (row.replyToken ? [row.replyToken] : [])));
   const replyToken = replyTokenFrom([...content.to, ...content.cc], ctx.config.TB_INBOUND_DOMAIN);
+  const ourMessageIds = new Set(sent.flatMap((row) => (row.messageIdHeader ? [row.messageIdHeader] : [])));
+  // Helpdesks often answer their own receipt rather than our letter: an earlier reply from the same domain that itself
+  // answered our letter carries the thread on. Its Message-ID is as unknown to outsiders as ours.
+  const relayedIds = new Set(
+    (
+      await db
+        .select({ id: messages.messageIdHeader, inReplyTo: messages.inReplyTo, domain: messages.senderDomain })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.requestId, message.requestId),
+            eq(messages.direction, 'inbound'),
+            sql`${messages.id} <> ${messageId}`,
+          ),
+        )
+    ).flatMap((row) =>
+      row.id && row.inReplyTo && ourMessageIds.has(row.inReplyTo) && row.domain && row.domain === message.senderDomain
+        ? [row.id]
+        : [],
+    ),
+  );
+  const inReplyTo = message.inReplyTo;
   const ownThread =
     (replyToken !== null && tokens.has(replyToken)) ||
-    (Boolean(message.inReplyTo) && sent.some((row) => row.messageIdHeader === message.inReplyTo));
+    (inReplyTo !== null && (ourMessageIds.has(inReplyTo) || relayedIds.has(inReplyTo)));
   const trustedPlatform =
     foreignSender && !authProblem && dmarcPassed(content) && ownThread && isTrustedPrivacyPlatform(content.from);
   const untrusted = !override && (authProblem || (foreignSender && !trustedPlatform));
