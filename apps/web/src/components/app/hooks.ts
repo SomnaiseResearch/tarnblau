@@ -48,7 +48,8 @@ export interface Summary {
     brokerName: string;
     data: Record<string, unknown> | null;
   }>;
-  history: Array<{ day: string; type: string; n: number }>;
+  /** Per day since the first case: cases there are and how many of them were done; the last day equals the totals. */
+  history: Array<{ day: string; total: number; done: number }>;
 }
 
 /** What the person sees of a case: done (deleted, no data held, blocked) or in progress. */

@@ -563,9 +563,11 @@ describe('what the person sees of their cases', () => {
     ]);
     expect(list.some((item) => item.id === cancelled)).toBe(false);
     expect(list.every((item) => item.selfService === undefined)).toBe(true);
-    const { totals, progress } = (await client.call('GET', '/api/dashboard/summary')).body;
+    const { totals, progress, history } = (await client.call('GET', '/api/dashboard/summary')).body;
     expect(totals).toEqual({ brokers: 7, resolved: 3, inProgress: 4, deleted: 1, noData: 1, suppressed: 1 });
     expect(progress).toBe(43);
+    // The chart ends on the tiles' numbers.
+    expect(history.at(-1)).toMatchObject({ total: totals.brokers, done: totals.resolved });
     expect((await client.call('GET', `/api/dashboard/cases/${refused}`)).body.case).toMatchObject({
       state: 'active',
       outcome: 'rejected',

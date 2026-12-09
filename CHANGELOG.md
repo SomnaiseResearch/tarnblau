@@ -96,6 +96,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The overview's history is now cumulative progress since the first request: brokers contacted, still in progress and
+  done, per day, with a readout for any day by pointer, touch or arrow keys. It counts the same cases as the tiles
+  above it, so it ends on their numbers; the 30 day bars before counted sent letters and every closed round, cancelled
+  cases included, and disagreed with the tiles.
 - The app's sections moved from the sidebar into a top bar that stays in view; the address and sign-out sit behind the
   initial at its right, the legal links close every page. Below the lg breakpoint the sections open from the menu
   button as before.

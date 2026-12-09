@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRightIcon } from 'lucide-react';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import useSWR from 'swr';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import { api, fetcher } from '@/lib/api';
 import { eventKey, formatDateTime, type Summary, useSession } from './hooks';
+import { ProgressChart } from './progress-chart';
 
 function Stat({
   label,
@@ -42,76 +43,6 @@ function Stat({
  */
 const rows =
   'grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]';
-
-/** Bars for the last 30 days: requests sent and confirmations received, at a fixed height and a wide aspect. */
-function History({ history }: { history: Summary['history'] }) {
-  const t = useTranslations('app');
-  const format = useFormatter();
-  const days = Array.from({ length: 30 }, (_, index) => {
-    const date = new Date(Date.now() - (29 - index) * 86_400_000).toISOString().slice(0, 10);
-    const sent = history.find((row) => row.day === date && row.type === 'request.sent')?.n ?? 0;
-    const done = history.find((row) => row.day === date && row.type === 'case.completed')?.n ?? 0;
-    return { date, sent, done };
-  });
-  const max = Math.max(1, ...days.map((day) => Math.max(day.sent, day.done)));
-  const sent = days.reduce((sum, day) => sum + day.sent, 0);
-  const done = days.reduce((sum, day) => sum + day.done, 0);
-  const label = (date: string) => format.dateTime(new Date(date), { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return (
-    <section className="flex flex-col rounded-xl border bg-card p-5 xl:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 className="font-semibold">{t('history')}</h2>
-        <div className="flex gap-5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <span className="size-2.5 bg-petal-300" /> {t('historySent')}
-            <span className="font-medium text-foreground tabular-nums">{sent}</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="size-2.5 bg-leaf-400" /> {t('historyResolved')}
-            <span className="font-medium text-foreground tabular-nums">{done}</span>
-          </span>
-        </div>
-      </div>
-      <div
-        className="relative mt-6 h-48 xl:h-56"
-        role="img"
-        aria-label={`${t('history')}: ${t('historySent')} ${sent}, ${t('historyResolved')} ${done}`}
-      >
-        <div
-          className="absolute inset-y-0 left-0 flex w-8 flex-col justify-between text-[11px] leading-none text-muted-foreground tabular-nums"
-          aria-hidden="true"
-        >
-          <span className="-translate-y-1/2">{max}</span>
-          <span className="translate-y-1/2">0</span>
-        </div>
-        <div className="absolute inset-y-0 right-0 left-8 border-b">
-          <div className="absolute inset-0 flex flex-col justify-between" aria-hidden="true">
-            {[0, 1, 2].map((line) => (
-              <span key={line} className="border-t border-dashed" />
-            ))}
-            <span />
-          </div>
-          <div className="absolute inset-0 flex items-end gap-1">
-            {days.map((day) => (
-              <div
-                key={day.date}
-                className="flex h-full flex-1 items-end gap-px"
-                title={`${day.date}: ${day.sent} / ${day.done}`}
-              >
-                <span className="w-1/2 bg-petal-300" style={{ height: `${(day.sent / max) * 100}%` }} />
-                <span className="w-1/2 bg-leaf-400" style={{ height: `${(day.done / max) * 100}%` }} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="mt-2 ml-8 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
-        <span>{label(days[0]!.date)}</span>
-        <span>{label(days[days.length - 1]!.date)}</span>
-      </div>
-    </section>
-  );
-}
 
 export function Overview() {
   const t = useTranslations('app');
@@ -183,7 +114,7 @@ export function Overview() {
       </div>
 
       <div className={rows}>
-        <History history={data.history} />
+        <ProgressChart history={data.history} totals={totals} />
         <section className="rounded-xl border bg-card p-5 xl:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">{t('activity')}</h2>
