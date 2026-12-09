@@ -765,6 +765,14 @@ describe('the form robot on the case page', () => {
         declarations: ['privacy-notice-read'],
         questions: [{ question: 'salutation' }],
       });
+      // This form has no message field: no request text goes to the broker, so the page shows none.
+      expect((await offer()).text).toBeNull();
+      const broker = brokerById.get('robo-form')!;
+      const withText = {
+        ...recipe,
+        steps: [{ action: 'fill', selector: '#text', value: 'request.text' }, ...recipe.steps],
+      };
+      brokerById.set('robo-form', { ...broker, removal: { ...broker.removal, formRecipe: withText } } as Broker);
       expect((await offer()).text).toContain('Art. 17 DSGVO');
 
       expect((await approve({ ...valid, declarations: [] })).body.error).toBe('declarations');
