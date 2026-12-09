@@ -524,8 +524,6 @@
     "activity": "Letzte Aktivität",
     "activityEmpty": "Noch nichts. Die ersten Anträge per E-Mail gehen meist wenige Minuten nach deiner Unterschrift raus.",
     "history": "Verlauf",
-    "historySent": "Gesendete Anträge",
-    "historyResolved": "Bestätigungen",
     "viewAll": "Alle ansehen",
     "pausedBanner": "Deine Anträge sind pausiert. Es werden keine neuen Anträge verschickt.",
     "resume": "Fortsetzen",
@@ -556,7 +554,13 @@
     "termsAccept": "Zustimmen",
     "robotMessage": "Über das Formular des Brokers",
     "robotMessageQueued": "Wird über das Formular eingereicht.",
-    "robotMessageFailed": "Der Roboter konnte das Formular nicht absenden. Wir versuchen es automatisch erneut."
+    "robotMessageFailed": "Der Roboter konnte das Formular nicht absenden. Wir versuchen es automatisch erneut.",
+    "accountMenu": "Konto",
+    "historySince": "Seit {date}",
+    "historyToday": "Heute",
+    "historyDay": "Tag",
+    "historyEmpty": "Sobald die ersten Anträge unterwegs sind, siehst du hier, wie es vorangeht.",
+    "historyChart": "Verlauf: {brokers} Broker angeschrieben, davon {resolved} erledigt und {inProgress} in Bearbeitung. Mit den Pfeiltasten wählst du einen Tag."
   },
   "status": {
     "active": "In Bearbeitung"

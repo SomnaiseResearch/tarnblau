@@ -27,20 +27,107 @@ function stateOf(row: { status: string; outcome: string | null }): 'done' | 'act
     : 'active';
 }
 
+/** Days the progress chart covers at most; what came before is part of its first day. */
+export const HISTORY_DAYS = 365;
+
+const DAY_MS = 86_400_000;
+
+interface HistoryCase {
+  id: string;
+  status: string;
+  outcome: string | null;
+  createdAt: Date;
+  lastEventAt: Date;
+}
+
+interface HistoryEvent {
+  caseId: string;
+  type: string;
+  outcome: string | null;
+  createdAt: Date;
+}
+
+/**
+ * Progress per day for the chart, counted the way the tiles count: every case that is not cancelled, and how many of
+ * them were done at the end of each day. A case turns done when a round ends with a done outcome and in progress again
+ * when a later round is queued. The last day is the current state, so the chart ends exactly on the tiles' numbers.
+ */
+export function progressHistory(
+  rows: HistoryCase[],
+  events: HistoryEvent[],
+  now: Date,
+): Array<{ day: string; total: number; done: number }> {
+  if (!rows.length) return [];
+  const changes: Array<{ at: number; total: number; done: number }> = [];
+  const byCase = new Map<string, HistoryEvent[]>();
+  for (const event of events) {
+    const list = byCase.get(event.caseId);
+    if (list) list.push(event);
+    else byCase.set(event.caseId, [event]);
+  }
+  for (const row of rows) {
+    changes.push({ at: row.createdAt.getTime(), total: 1, done: 0 });
+    let done = false;
+    let last = row.createdAt.getTime();
+    for (const event of (byCase.get(row.id) ?? []).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+      const at = Math.max(event.createdAt.getTime(), last);
+      const finished =
+        event.type === 'case.completed' && stateOf({ status: 'completed', outcome: event.outcome }) === 'done';
+      if (!done && finished) {
+        changes.push({ at, total: 0, done: 1 });
+        done = true;
+        last = at;
+      } else if (done && event.type === 'request.queued') {
+        changes.push({ at, total: 0, done: -1 });
+        done = false;
+        last = at;
+      }
+    }
+    // The case's state now has the last word: a step the events do not show lands on its last change.
+    const doneNow = stateOf(row) === 'done';
+    if (doneNow !== done) {
+      changes.push({ at: Math.max(row.lastEventAt.getTime(), last), total: 0, done: doneNow ? 1 : -1 });
+    }
+  }
+  changes.sort((a, b) => a.at - b.at);
+  const today = Math.floor(now.getTime() / DAY_MS);
+  // One empty day before the first case, so the chart starts from zero; the last day takes every change there is.
+  const first = Math.min(today - 1, Math.max(Math.floor(changes[0]!.at / DAY_MS) - 1, today - HISTORY_DAYS));
+  const series: Array<{ day: string; total: number; done: number }> = [];
+  let total = 0;
+  let done = 0;
+  let next = 0;
+  for (let day = first; day <= today; day++) {
+    const end = day === today ? Number.POSITIVE_INFINITY : (day + 1) * DAY_MS;
+    while (next < changes.length && changes[next]!.at < end) {
+      total += changes[next]!.total;
+      done += changes[next]!.done;
+      next += 1;
+    }
+    series.push({ day: new Date(day * DAY_MS).toISOString().slice(0, 10), total, done });
+  }
+  return series;
+}
+
 /** Read models for the dashboard: progress, the case list and a case with its full timeline. */
 export const dashboardRoutes = new Hono<ApiEnv>()
   .use('*', requireSession())
   .get('/summary', async (c) => {
     const { db } = c.get('deps');
     const user = c.get('user');
-    const counts = await db
-      .select({ status: cases.status, outcome: cases.outcome, n: sql<number>`count(*)::int` })
+    // The tiles and the chart count the same rows, so they cannot disagree: every case that is not cancelled.
+    const counted = await db
+      .select({
+        id: cases.id,
+        status: cases.status,
+        outcome: cases.outcome,
+        createdAt: cases.createdAt,
+        lastEventAt: cases.lastEventAt,
+      })
       .from(cases)
-      .where(eq(cases.userId, user.id))
-      .groupBy(cases.status, cases.outcome);
-    const total = counts.filter((row) => row.status !== 'cancelled').reduce((sum, row) => sum + row.n, 0);
-    const by = (predicate: (row: (typeof counts)[number]) => boolean) =>
-      counts.filter(predicate).reduce((sum, row) => sum + row.n, 0);
+      .where(and(eq(cases.userId, user.id), ne(cases.status, 'cancelled')));
+    const total = counted.length;
+    const by = (predicate: (row: (typeof counted)[number]) => boolean) => counted.filter(predicate).length;
     const resolved = by((row) => stateOf(row) === 'done');
     const [profile] = await db
       .select({
@@ -65,17 +152,23 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       .where(and(eq(caseEvents.userId, user.id), ne(cases.status, 'cancelled')))
       .orderBy(desc(caseEvents.createdAt))
       .limit(20);
-    const history = await db
+    const steps = await db
       .select({
-        day: sql<string>`to_char(date_trunc('day', ${caseEvents.createdAt}), 'YYYY-MM-DD')`,
+        caseId: caseEvents.caseId,
         type: caseEvents.type,
-        n: sql<number>`count(*)::int`,
+        outcome: sql<string | null>`${caseEvents.data}->>'outcome'`,
+        createdAt: caseEvents.createdAt,
       })
       .from(caseEvents)
-      .where(and(eq(caseEvents.userId, user.id), inArray(caseEvents.type, ['request.sent', 'case.completed'])))
-      .groupBy(sql`1`, caseEvents.type)
-      .orderBy(asc(sql`1`));
-    const { brokerById } = c.get('deps');
+      .innerJoin(cases, eq(cases.id, caseEvents.caseId))
+      .where(
+        and(
+          eq(caseEvents.userId, user.id),
+          ne(cases.status, 'cancelled'),
+          inArray(caseEvents.type, ['case.completed', 'request.queued']),
+        ),
+      );
+    const { brokerById, now } = c.get('deps');
     return c.json({
       profile: profile ?? null,
       totals: {
@@ -88,7 +181,7 @@ export const dashboardRoutes = new Hono<ApiEnv>()
       },
       progress: total ? Math.round((resolved / total) * 100) : 0,
       recent: recent.map((event) => ({ ...event, brokerName: brokerById.get(event.brokerId)?.name ?? event.brokerId })),
-      history,
+      history: progressHistory(counted, steps, now()),
     });
   })
   .get('/cases', async (c) => {

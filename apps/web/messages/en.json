@@ -523,9 +523,7 @@
     "nextRound": "Next round on {date}",
     "activity": "Latest activity",
     "activityEmpty": "Nothing yet. The first e-mail requests usually go out within minutes after you sign.",
-    "history": "History",
-    "historySent": "Requests sent",
-    "historyResolved": "Confirmations",
+    "history": "Progress over time",
     "viewAll": "View all",
     "pausedBanner": "Your requests are paused. No new requests are sent.",
     "resume": "Resume",
@@ -556,7 +554,13 @@
     "termsAccept": "Agree",
     "robotMessage": "Through the broker's form",
     "robotMessageQueued": "Being filed through the form.",
-    "robotMessageFailed": "The robot could not submit the form. We will try again automatically."
+    "robotMessageFailed": "The robot could not submit the form. We will try again automatically.",
+    "accountMenu": "Account",
+    "historySince": "Since {date}",
+    "historyToday": "Today",
+    "historyDay": "Day",
+    "historyEmpty": "Once the first requests are on their way, you will see here how things are going.",
+    "historyChart": "Progress: {brokers} brokers contacted, {resolved} of them resolved and {inProgress} in progress. Use the arrow keys to pick a day."
   },
   "status": {
     "active": "In progress"
