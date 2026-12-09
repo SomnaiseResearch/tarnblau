@@ -155,6 +155,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The settings no longer stretch a card to its neighbour's height: security, more brokers and your data each take a
+  full row with their parts side by side, so no card shows a large empty area. The third-country note names the
+  countries after a colon instead of a sentence that needed an article ("in den Vereinigten Staaten").
 - Infobel's catalog entry pointed at a privacy page that no longer exists (the catalog monitor failed on it 29 times
   in a row). Its current privacy policy names the DPO form at dpo.infobel.com and a postal address, but no e-mail
   address, so the entry now uses the form and stops relying on the old address.

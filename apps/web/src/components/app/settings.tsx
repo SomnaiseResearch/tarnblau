@@ -300,115 +300,130 @@ export function Settings({ brand }: { brand: string }) {
           </Card>
         ) : null}
 
-        <Card title={s('security')}>
-          <form
-            className="grid max-w-md gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void act(
-                () =>
-                  api('/api/account/password', { body: passwords }).then(() => setPasswords({ current: '', next: '' })),
-                s('saved'),
-              );
-            }}
-          >
-            <p className="text-sm font-medium">{s('changePassword')}</p>
-            <Label htmlFor="current">{s('currentPassword')}</Label>
-            <Input
-              id="current"
-              type="password"
-              autoComplete="current-password"
-              value={passwords.current}
-              onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
-            />
-            <Label htmlFor="next">{s('newPassword')}</Label>
-            <Input
-              id="next"
-              type="password"
-              autoComplete="new-password"
-              minLength={10}
-              value={passwords.next}
-              onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
-            />
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={busy || !passwords.current || passwords.next.length < 10}
-              className="justify-self-start"
+        <Card title={s('security')} className="xl:col-span-2">
+          {/* Full width with its three parts side by side, so no neighbour has to stretch to its height. */}
+          <div className="grid gap-5 lg:grid-cols-3 lg:gap-0">
+            <form
+              className="grid content-start gap-3 lg:pr-6"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void act(
+                  () =>
+                    api('/api/account/password', { body: passwords }).then(() =>
+                      setPasswords({ current: '', next: '' }),
+                    ),
+                  s('saved'),
+                );
+              }}
             >
-              {s('changePassword')}
-            </Button>
-          </form>
-          <div className="border-t pt-5">
-            <p className="mb-3 text-sm font-medium">
-              {s('mfa')}:{' '}
-              <span className={account.mfa ? 'text-success' : 'text-muted-foreground'}>
-                {account.mfa ? s('mfaOn') : s('mfaOff')}
-              </span>
-            </p>
-            {account.mfa ? (
+              <p className="text-sm font-medium">{s('changePassword')}</p>
+              <div className="grid gap-3">
+                <div className="grid gap-2">
+                  <Label htmlFor="current">{s('currentPassword')}</Label>
+                  <Input
+                    id="current"
+                    type="password"
+                    autoComplete="current-password"
+                    value={passwords.current}
+                    onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="next">{s('newPassword')}</Label>
+                  <Input
+                    id="next"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={10}
+                    value={passwords.next}
+                    onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
+                  />
+                </div>
+              </div>
               <Button
+                type="submit"
                 variant="outline"
-                onClick={() => confirm(() => api('/api/account/mfa/disable', { body: {} }).then(() => void mutate()))}
+                disabled={busy || !passwords.current || passwords.next.length < 10}
+                className="justify-self-start"
               >
-                {s('mfaDisable')}
+                {s('changePassword')}
               </Button>
-            ) : (
-              <MfaSetup onDone={() => void mutate()} />
-            )}
-          </div>
-          <div className="border-t pt-5">
-            <p className="mb-3 text-sm font-medium">{s('sessions')}</p>
-            <ul className="space-y-2">
-              {account.sessions.map((session) => (
-                <li
-                  key={session.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
+            </form>
+            <div className="border-t pt-5 lg:border-t-0 lg:border-l lg:px-6 lg:pt-0">
+              <p className="mb-3 text-sm font-medium">
+                {s('mfa')}:{' '}
+                <span className={account.mfa ? 'text-success' : 'text-muted-foreground'}>
+                  {account.mfa ? s('mfaOn') : s('mfaOff')}
+                </span>
+              </p>
+              {account.mfa ? (
+                <Button
+                  variant="outline"
+                  onClick={() => confirm(() => api('/api/account/mfa/disable', { body: {} }).then(() => void mutate()))}
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate" title={session.userAgent ?? undefined}>
-                      {(() => {
-                        const { browser, system } = deviceOf(session.userAgent);
-                        if (browser && system) return s('device', { browser, system });
-                        return browser ?? system ?? s('deviceUnknown');
-                      })()}
+                  {s('mfaDisable')}
+                </Button>
+              ) : (
+                <MfaSetup onDone={() => void mutate()} />
+              )}
+            </div>
+            <div className="border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+              <p className="mb-3 text-sm font-medium">{s('sessions')}</p>
+              <ul className="space-y-2">
+                {account.sessions.map((session) => (
+                  <li
+                    key={session.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate" title={session.userAgent ?? undefined}>
+                        {(() => {
+                          const { browser, system } = deviceOf(session.userAgent);
+                          if (browser && system) return s('device', { browser, system });
+                          return browser ?? system ?? s('deviceUnknown');
+                        })()}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDateTime(session.lastSeenAt, locale, true)}
+                      </span>
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDateTime(session.lastSeenAt, locale, true)}
-                    </span>
-                  </span>
-                  {session.current ? (
-                    <span className="text-xs text-success">{s('thisDevice')}</span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        void act(() =>
-                          api(`/api/account/sessions/${session.id}`, { method: 'DELETE' }).then(() => mutate()),
-                        )
-                      }
-                    >
-                      {s('signOutDevice')}
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    {session.current ? (
+                      <span className="text-xs text-success">{s('thisDevice')}</span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          void act(() =>
+                            api(`/api/account/sessions/${session.id}`, { method: 'DELETE' }).then(() => mutate()),
+                          )
+                        }
+                      >
+                        {s('signOutDevice')}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </Card>
         {profile?.profile ? (
-          <Card title={s('brokerChoice')}>
+          <Card title={s('brokerChoice')} className="xl:col-span-2">
             <p className="text-sm text-muted-foreground">{s('brokerChoiceLead')}</p>
-            {/* Consent to requests to brokers outside the EEA without an adequacy decision: withdrawn here any time. */}
-            <ThirdCountryConsent brand={brand} bare />
-            <CreditBureaus bare />
-            <ProfessionalListings bare />
+            {/* The blocks sit side by side across the full width instead of stretching a column. */}
+            <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2 xl:grid-cols-3">
+              {/* Consent to requests to brokers outside the EEA without an adequacy decision: withdrawn here any time. */}
+              <ThirdCountryConsent brand={brand} bare />
+              <CreditBureaus bare />
+              <ProfessionalListings bare />
+            </div>
           </Card>
         ) : null}
         <Card title={s('privacy')} className="xl:col-span-2">
-          <div className="grid gap-5 xl:grid-cols-2 xl:gap-8">
-            <div>
+          {/* Export and deletion side by side across the full width. */}
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-0">
+            <div className="lg:pr-6">
               <Button
                 variant="outline"
                 onClick={() =>
@@ -428,7 +443,7 @@ export function Settings({ brand }: { brand: string }) {
               </Button>
               <p className="mt-2 text-xs text-muted-foreground">{s('exportHint')}</p>
             </div>
-            <div className="space-y-3 border-t pt-5 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
+            <div className="space-y-3 border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
               <p className="text-sm font-medium text-destructive">{s('delete')}</p>
               <p className="text-xs text-muted-foreground">{s('deleteHint')}</p>
               <div className="flex max-w-md flex-wrap gap-2 sm:flex-nowrap">
