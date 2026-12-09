@@ -63,6 +63,7 @@ export const recipeValues = [
   'name.family',
   'name.full',
   'email',
+  'workEmail',
   'phone',
   'birthDate',
   'address.street',
@@ -133,7 +134,9 @@ export const formRecipeSchema = z
     }
     const fills = new Set(recipe.steps.flatMap((step) => (step.action === 'fill' ? [step.value] : [])));
     if (recipe.replies === 'us' && !fills.has('agent.email')) issue('replies', 'fill agent.email for replies to us');
-    if (recipe.replies === 'person' && !fills.has('email')) issue('replies', 'fill email for replies to the person');
+    if (recipe.replies === 'person' && !fills.has('email') && !fills.has('workEmail')) {
+      issue('replies', 'fill email or workEmail for replies to the person');
+    }
     const questions = recipe.steps.flatMap((step) => (step.action === 'ask' ? [step.question] : []));
     if (new Set(questions).size !== questions.length) issue('steps', 'each question only once');
   });

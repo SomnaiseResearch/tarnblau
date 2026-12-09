@@ -83,11 +83,22 @@ describe('robot server', () => {
     const submit = await start(robotsFetch('User-agent: *\nDisallow: /\n'), browse);
     expect(await (await submit(request)).json()).toMatchObject({ status: 'needs-person', reason: 'robots' });
     expect(browsed).toBe(false);
-    expect(await formAllowed(recipe.url, robotsFetch(null, 503))).toBe(false);
-    expect(await formAllowed(recipe.url, robotsFetch(null, 404))).toBe(true);
+    expect(await formAllowed(recipe.url, robotsFetch(null, 503), 0)).toBe(false);
+    expect(await formAllowed(recipe.url, robotsFetch(null, 404), 0)).toBe(true);
     expect(
-      await formAllowed(recipe.url, (async () => Promise.reject(new Error('offline'))) as unknown as typeof fetch),
+      await formAllowed(recipe.url, (async () => Promise.reject(new Error('offline'))) as unknown as typeof fetch, 0),
     ).toBe(false);
+  });
+
+  it('asks for robots.txt a second time before giving up on it', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls++;
+      if (calls === 1) throw new Error('connection reset');
+      return new Response('User-agent: *\nAllow: /\n', { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await formAllowed(recipe.url, flaky, 0)).toBe(true);
+    expect(calls).toBe(2);
   });
 
   it('takes one submission at a time', async () => {

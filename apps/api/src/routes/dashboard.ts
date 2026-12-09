@@ -101,12 +101,14 @@ async function robotOffer(
     questions: recipe.steps.flatMap((step) =>
       step.action === 'ask' ? [{ question: step.question, options: step.options }] : [],
     ),
-    text: latest
-      ? formRequestText(latest.jurisdiction, latest.language as LetterLanguage, {
-          brand: deps.config.TB_BRAND_NAME,
-          reference: requestReference(latest.id),
-        })
-      : null,
+    // Some forms have no message field: then no text goes to the broker, and none is shown.
+    text:
+      latest && recipe.steps.some((step) => step.action === 'fill' && step.value === 'request.text')
+        ? formRequestText(latest.jurisdiction, latest.language as LetterLanguage, {
+            brand: deps.config.TB_BRAND_NAME,
+            reference: requestReference(latest.id),
+          })
+        : null,
   };
 }
 

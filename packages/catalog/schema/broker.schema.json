@@ -381,6 +381,7 @@
                           "name.family",
                           "name.full",
                           "email",
+                          "workEmail",
                           "phone",
                           "birthDate",
                           "address.street",

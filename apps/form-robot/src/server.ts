@@ -65,20 +65,24 @@ function tokenMatches(given: string, expected: string): boolean {
  * Whether robots.txt lets us fetch the form (RFC 9309, section 2.3.1): a missing file (4xx) allows everything, an
  * unreachable one (5xx, network error) allows nothing.
  */
-export async function formAllowed(url: string, fetchFn: typeof fetch): Promise<boolean> {
+export async function formAllowed(url: string, fetchFn: typeof fetch, retryMs = 2_000): Promise<boolean> {
   const { origin } = new URL(url);
-  try {
-    const response = await fetchFn(`${origin}/robots.txt`, {
-      headers: { 'user-agent': PRODUCT_TOKEN },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status >= 400 && response.status < 500) return true;
-    if (!response.ok) return false;
-    return robotsAllows(await response.text(), url, PRODUCT_TOKEN);
-  } catch {
-    return false;
+  // A server error or a dropped connection may pass: ask twice before treating the file as unreachable.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, retryMs));
+    try {
+      const response = await fetchFn(`${origin}/robots.txt`, {
+        headers: { 'user-agent': PRODUCT_TOKEN },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (response.status >= 400 && response.status < 500) return true;
+      if (response.ok) return robotsAllows(await response.text(), url, PRODUCT_TOKEN);
+    } catch {
+      // Unreachable this time.
+    }
   }
+  return false;
 }
 
 /**

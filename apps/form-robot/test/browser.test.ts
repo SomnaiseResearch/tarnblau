@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { FormRecipe } from '@tarnblau/catalog';
 import { chromium } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withBrowser } from '../src/browser.ts';
+import { captchaRequest, withBrowser } from '../src/browser.ts';
 import { runRecipe } from '../src/run.ts';
 
 // The browser is installed in CI and in the image; elsewhere this suite runs once `npx playwright-core install
@@ -47,6 +47,13 @@ const server = createServer(async (req: IncomingMessage, res) => {
   if (req.url === '/tracker.js') {
     trackerHits++;
     res.writeHead(200, { 'content-type': 'text/javascript' }).end('window.tracked = true;');
+  } else if (req.url === '/guarded') {
+    res
+      .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      .end(
+        '<!doctype html><html><head><script src="https://www.google.com/recaptcha/api.js" async></script></head>' +
+          '<body><form><input id="email" type="email"><button type="submit">Send</button></form></body></html>',
+      );
   } else if (req.url === '/privacy') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page(port));
   } else if (req.url === '/api/submit' && req.method === 'POST') {
@@ -120,4 +127,39 @@ describe.skipIf(!available)('the robot in a real browser', () => {
     expect(trackerHits).toBe(0);
     expect(blocked).toContain('localhost');
   }, 90_000);
+
+  it('treats a blocked captcha script as a captcha and leaves the form to the person', async () => {
+    const recipe = {
+      url: `http://127.0.0.1:${port}/guarded`,
+      hosts: ['127.0.0.1'],
+      replies: 'us',
+      steps: [
+        { action: 'fill', selector: '#email', value: 'agent.email' },
+        { action: 'submit', selector: 'button[type=submit]' },
+      ],
+      success: { text: ['Thanks'] },
+      checkedAt: '2026-12-09',
+    } as FormRecipe;
+    const { result, blocked } = await withBrowser(recipe.hosts, 'en-GB', 60_000, async (session) => ({
+      result: await runRecipe(session.driver, {
+        recipe,
+        values: { 'agent.email': 'r-abcdefghijklmnopqrst@letters.tarnblau.example' },
+        declarations: [],
+        answers: {},
+      }),
+      blocked: [...session.blocked],
+    }));
+    expect(result).toEqual({ status: 'needs-person', reason: 'captcha' });
+    expect(blocked).toContain('www.google.com');
+  }, 60_000);
+});
+
+describe('captcha requests', () => {
+  it('recognises captcha and challenge services by their requests', () => {
+    expect(captchaRequest(new URL('https://www.google.com/recaptcha/api.js'))).toBe(true);
+    expect(captchaRequest(new URL('https://challenges.cloudflare.com/turnstile/v0/api.js'))).toBe(true);
+    expect(captchaRequest(new URL('https://js.hcaptcha.com/1/api.js'))).toBe(true);
+    expect(captchaRequest(new URL('https://www.google.com/maps/embed'))).toBe(false);
+    expect(captchaRequest(new URL('https://broker.example/privacy'))).toBe(false);
+  });
 });
