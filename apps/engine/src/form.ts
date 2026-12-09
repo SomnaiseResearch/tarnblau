@@ -1,5 +1,6 @@
-import type { FormRecipe, RecipeDeclaration, RecipeValue } from '@tarnblau/catalog';
+import type { Broker, FormRecipe, RecipeValue } from '@tarnblau/catalog';
 import {
+  addMonths,
   formatAddress,
   formRequestText,
   type LetterLanguage,
@@ -8,26 +9,53 @@ import {
   requestReference,
   robotBlocker,
   type Subject,
+  uuidv7,
 } from '@tarnblau/core';
-import { cases, type Db, messages } from '@tarnblau/db';
+import { cases, type Db, enqueue, messages, profiles, requests } from '@tarnblau/db';
 import { replyAddress } from '@tarnblau/mail';
-import { fullName, loadSubject, messageContent, type OutboundContent } from '@tarnblau/platform';
-import { encryptJson } from '@tarnblau/security';
-import { eq } from 'drizzle-orm';
+import {
+  type AuthorizationRow,
+  currentAuthorization,
+  fullName,
+  loadSubject,
+  type OutboundContent,
+  QUEUES,
+  unattendedFormsAuthorized,
+} from '@tarnblau/platform';
+import { encryptJson, randomMailToken } from '@tarnblau/security';
+import { and, eq } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { RobotTransientError } from './robot-client.ts';
-import { applyTransition, latestRequest, recordEvent } from './state.ts';
+import { applyTransition, loadRequest, recordEvent } from './state.ts';
 
-/** The person's approval of one robot filing, stored encrypted with the evidence message. */
-export interface FormApproval {
-  declarations: RecipeDeclaration[];
-  answers: Record<string, string>;
-}
-
+/** What the robot typed in and what the page answered, stored encrypted as the evidence of the filing. */
 export type FormSubmissionContent = OutboundContent & {
-  approval: FormApproval;
   form?: { url: string; filled: string[]; confirmation: string; responseStatus: number | null };
 };
+
+/**
+ * Whether our robot files with this broker for this person, unattended: a robot on this instance, a recipe that needs
+ * nobody at hand and only details the person shares with this broker anyway, a reply address where the broker answers
+ * us, and an authorisation that covers filing through forms without approving each filing.
+ */
+export function robotReady(
+  ctx: Pick<EngineContext, 'robot' | 'config'>,
+  broker: Broker | undefined,
+  subject: Subject | null,
+  authorization: Pick<AuthorizationRow, 'version'> | null,
+): boolean {
+  const recipe = broker?.removal.formRecipe;
+  if (!ctx.robot || !recipe || !subject || robotBlocker(broker, subject)) return false;
+  if (recipe.replies === 'us' && ctx.config.TB_MAIL_MODE === 'mailbox') return false;
+  return unattendedFormsAuthorized(authorization, fullName(subject), ctx.config);
+}
+
+/** `robotReady` for one person, loading their profile and authorisation. */
+export async function robotCanFile(ctx: EngineContext, userId: string, broker: Broker | undefined): Promise<boolean> {
+  if (!ctx.robot || !broker?.removal.formRecipe) return false;
+  const subject = await loadSubject(ctx.db, ctx.vault, userId);
+  return robotReady(ctx, broker, subject, await currentAuthorization(ctx.db, userId));
+}
 
 const LABELS: Record<'de' | 'en', Record<RecipeValue, string>> = {
   de: {
@@ -133,45 +161,94 @@ function evidenceText(
 }
 
 /**
- * Files a request through the broker's form with the robot, as the person approved it for this case. Values come from
- * their profile and only as far as e-mail letters would reveal them. On success the message becomes the evidence (what
- * was filled in and the page's answer) and the deadline starts; otherwise the case stays with the person, with the
- * reason in the timeline. A submission that may have gone through unconfirmed is never repeated on its own.
+ * Files a request through the broker's form with the robot, unattended. Values come from the person's profile and
+ * only as far as e-mail letters would reveal them. The attempt is recorded before the robot runs and is never
+ * repeated for the same request, because a submission may have gone through unconfirmed. On success the message
+ * becomes the evidence (what was filled in and the page's answer) and the deadline starts. If the robot cannot file,
+ * an e-mail request keeps running towards its deadline, and a request that never reached the broker goes out again
+ * with the next round.
  */
-export async function submitForm(
-  ctx: EngineContext,
-  messageId: string,
-): Promise<'submitted' | 'needs-person' | 'skipped'> {
+export async function fileByRobot(ctx: EngineContext, requestId: string): Promise<'submitted' | 'failed' | 'skipped'> {
   const { db, vault, config } = ctx;
   const now = ctx.now();
-  const [message] = await db.select().from(messages).where(eq(messages.id, messageId));
-  if (!message?.caseId || !message.userId || message.kind !== 'form-submission' || message.status !== 'queued') {
-    return 'skipped';
-  }
-  const [row] = await db.select().from(cases).where(eq(cases.id, message.caseId));
-  const request = row ? await latestRequest(db, row.id) : null;
-  const content = await messageContent<FormSubmissionContent>(vault, message);
-  if (!row || !request || !content) return 'skipped';
-  const fail = async (reason: string) => {
-    await db.update(messages).set({ status: 'failed', lastError: reason }).where(eq(messages.id, message.id));
-    await recordEvent(db, row, 'request.robot-needs-you', { reason }, now);
-    return 'needs-person' as const;
-  };
-  if (row.status !== 'action-needed' || request.submittedBy) return fail('case-moved');
+  const loaded = await loadRequest(db, requestId);
+  if (!loaded) return 'skipped';
+  const { request, case: row } = loaded;
+  if (row.status === 'cancelled' || row.status === 'completed' || request.submittedBy) return 'skipped';
+  if (!['draft', 'queued', 'sent', 'delivered', 'replied', 'overdue'].includes(request.status)) return 'skipped';
+  const [earlier] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.requestId, request.id), eq(messages.kind, 'form-submission')))
+    .limit(1);
+  if (earlier) return 'skipped';
+  const [profile] = await db
+    .select({ intervalMonths: profiles.intervalMonths })
+    .from(profiles)
+    .where(eq(profiles.userId, row.userId));
+  const intervalMonths = profile?.intervalMonths ?? 3;
   const broker = ctx.brokerById.get(row.brokerId);
+  const recipe = broker?.removal.formRecipe;
   const subject = await loadSubject(db, vault, row.userId);
-  const blocker = robotBlocker(broker, subject);
-  if (blocker) return fail(blocker);
-  const recipe = broker!.removal.formRecipe!;
-  if (!ctx.robot) return fail('robot-off');
-  const agentEmail =
-    message.replyToken && config.TB_MAIL_MODE !== 'mailbox'
-      ? replyAddress(message.replyToken, config.TB_INBOUND_DOMAIN)
-      : null;
-  if (recipe.replies === 'us' && !agentEmail) return fail('no-reply-address');
+  const ready =
+    Boolean(recipe) && robotReady(ctx, broker, subject, await currentAuthorization(db, row.userId)) && Boolean(subject);
+
+  const id = uuidv7(now.getTime());
+  const token = recipe?.replies === 'us' ? randomMailToken() : null;
+  const key = await vault.get(row.userId);
+  const agentEmail = token && config.TB_MAIL_MODE !== 'mailbox' ? replyAddress(token, config.TB_INBOUND_DOMAIN) : null;
   const reference = requestReference(request.id);
   const language = (request.language === 'de' ? 'de' : 'en') as 'de' | 'en';
-  const values = valuesFor(recipe, subject!, {
+  const content: FormSubmissionContent = {
+    from: { name: config.TB_BRAND_NAME, address: config.TB_REQUESTS_FROM },
+    to: [],
+    replyTo: agentEmail,
+    subject: language === 'de' ? `Antrag über das Formular · ${reference}` : `Request through the form · ${reference}`,
+    text: '',
+    inReplyTo: null,
+    references: [],
+    attachAuthorization: null,
+  };
+  await db.insert(messages).values({
+    id,
+    userId: row.userId,
+    caseId: row.id,
+    requestId: request.id,
+    direction: 'outbound',
+    kind: 'form-submission',
+    status: 'queued',
+    replyToken: token,
+    recipientDomain: recipe ? new URL(recipe.url).hostname : null,
+    contentEnc: encryptJson(key, `messages.content:${id}`, content),
+  });
+
+  const fail = async (reason: string) => {
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      await t.update(messages).set({ status: 'failed', lastError: reason }).where(eq(messages.id, id));
+      await recordEvent(t, row, 'request.robot-failed', { reason }, now);
+      if (!request.sentAt) {
+        // Nothing reached the broker in this round: the request goes out again with the next one.
+        const next = addMonths(now, intervalMonths);
+        await t.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
+        await t
+          .update(cases)
+          .set({ status: 'awaiting-reply', nextActionAt: next, lastEventAt: now, updatedAt: now })
+          .where(eq(cases.id, row.id));
+        await enqueue(
+          t,
+          QUEUES.caseRound,
+          { caseId: row.id },
+          { runAt: next, uniqueKey: `round:${row.id}:${row.round + 1}` },
+        );
+      }
+    });
+    return 'failed' as const;
+  };
+  if (!ready || !recipe || !subject || !ctx.robot) return fail('not-ready');
+  if (recipe.replies === 'us' && !agentEmail) return fail('no-reply-address');
+
+  const values = valuesFor(recipe, subject, {
     brand: config.TB_BRAND_NAME,
     agentEmail,
     reference,
@@ -182,24 +259,19 @@ export async function submitForm(
   });
   let result: Awaited<ReturnType<NonNullable<EngineContext['robot']>['submit']>>;
   try {
-    result = await ctx.robot.submit({
-      recipe,
-      values,
-      declarations: content.approval.declarations,
-      answers: content.approval.answers,
-      locale: request.language,
-    });
+    result = await ctx.robot.submit({ recipe, values, declarations: [], answers: {}, locale: request.language });
   } catch (error) {
-    if (error instanceof RobotTransientError) throw error;
+    if (error instanceof RobotTransientError) {
+      // The queue retries the job; the attempt row goes, so the retry does not count as a second filing.
+      await db.delete(messages).where(and(eq(messages.id, id), eq(messages.status, 'queued')));
+      throw error;
+    }
     return fail('robot-error');
   }
   if (result.status !== 'submitted') return fail(result.reason);
 
-  const key = await vault.get(message.userId);
   const evidence: FormSubmissionContent = {
     ...content,
-    replyTo: agentEmail,
-    subject: language === 'de' ? `Antrag über das Formular · ${reference}` : `Request through the form · ${reference}`,
     text: evidenceText(language, recipe, values, result),
     form: {
       url: recipe.url,
@@ -221,19 +293,19 @@ export async function submitForm(
       repliesTo: request.repliesTo ?? null,
     },
   };
+  const transition = onRobotFiled(snapshot, now, {
+    repliesTo: recipe.replies,
+    outcome: recipe.outcome ?? null,
+    intervalMonths,
+  });
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
     await t
       .update(messages)
-      .set({
-        status: 'sent',
-        sentAt: now,
-        requestId: request.id,
-        contentEnc: encryptJson(key, `messages.content:${message.id}`, evidence),
-      })
-      .where(eq(messages.id, message.id));
-    await applyTransition(t, { case: row, request }, onRobotFiled(snapshot, now, recipe.replies), now);
+      .set({ status: 'sent', sentAt: now, contentEnc: encryptJson(key, `messages.content:${id}`, evidence) })
+      .where(eq(messages.id, id));
+    await applyTransition(t, { case: row, request }, transition, now);
   });
-  ctx.logger.info('form filed by the robot', { messageId: message.id, broker: row.brokerId });
+  ctx.logger.info('form filed by the robot', { messageId: id, broker: row.brokerId });
   return 'submitted';
 }

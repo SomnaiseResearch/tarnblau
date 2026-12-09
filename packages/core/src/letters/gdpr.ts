@@ -87,7 +87,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to my request.
 
-The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Under Article 12(6) GDPR, a controller that has reasonable doubts concerning the identity of the natural person making the request may request the additional information necessary to confirm the identity of the data subject. If you have such a doubt, please tell me what it is and which information you need; I will then answer you myself. If my details match more than one record, please tell me which additional detail you need to find the right one.
+The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Under Article 12(6) GDPR, a controller that has reasonable doubts concerning the identity of the natural person making the request may request the additional information necessary to confirm the identity of the data subject. If you have such a doubt, please tell me what it is and which information you need. If my details match more than one record, please tell me which additional detail you need to find the right one.
 
 Please keep the reference {ref} in your reply.`,
     },
@@ -187,7 +187,7 @@ Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
 
 vielen Dank für Ihre Antwort auf meinen Antrag.
 
-Die beigefügte, von mir unterschriebene Bestätigung belegt, dass dieser Antrag von mir stammt und {brand} ihn in meinem Namen übermittelt. Nach Art. 12 Abs. 6 DSGVO kann der Verantwortliche bei begründeten Zweifeln an der Identität der natürlichen Person, die den Antrag stellt, zusätzliche Informationen anfordern, die zur Bestätigung der Identität der betroffenen Person erforderlich sind. Haben Sie einen solchen Zweifel, teilen Sie mir bitte mit, worin er besteht und welche Angaben Sie benötigen; ich antworte Ihnen dann selbst. Passen meine Angaben auf mehrere Datensätze, nennen Sie mir bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
+Die beigefügte, von mir unterschriebene Bestätigung belegt, dass dieser Antrag von mir stammt und {brand} ihn in meinem Namen übermittelt. Nach Art. 12 Abs. 6 DSGVO kann der Verantwortliche bei begründeten Zweifeln an der Identität der natürlichen Person, die den Antrag stellt, zusätzliche Informationen anfordern, die zur Bestätigung der Identität der betroffenen Person erforderlich sind. Haben Sie einen solchen Zweifel, teilen Sie mir bitte mit, worin er besteht und welche Angaben Sie benötigen. Passen meine Angaben auf mehrere Datensätze, nennen Sie mir bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
 
 Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
     },
@@ -287,7 +287,7 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 
 Je vous remercie de votre réponse à ma demande.
 
-La confirmation jointe, que j'ai signée, atteste que cette demande émane de moi et que {brand} la transmet en mon nom. Conformément à l'article 12, paragraphe 6, du RGPD, lorsque le responsable du traitement a des doutes raisonnables quant à l'identité de la personne physique présentant la demande, il peut demander que lui soient fournies des informations supplémentaires nécessaires pour confirmer l'identité de la personne concernée. Si vous avez un tel doute, merci de m'indiquer en quoi il consiste et de quelles informations vous avez besoin ; je vous répondrai alors moi-même. Si mes informations correspondent à plusieurs fiches, merci de m'indiquer quelle information supplémentaire vous permettrait d'identifier la bonne.
+La confirmation jointe, que j'ai signée, atteste que cette demande émane de moi et que {brand} la transmet en mon nom. Conformément à l'article 12, paragraphe 6, du RGPD, lorsque le responsable du traitement a des doutes raisonnables quant à l'identité de la personne physique présentant la demande, il peut demander que lui soient fournies des informations supplémentaires nécessaires pour confirmer l'identité de la personne concernée. Si vous avez un tel doute, merci de m'indiquer en quoi il consiste et de quelles informations vous avez besoin. Si mes informations correspondent à plusieurs fiches, merci de m'indiquer quelle information supplémentaire vous permettrait d'identifier la bonne.
 
 Merci de conserver la référence {ref} dans votre réponse.`,
     },
@@ -387,7 +387,7 @@ Mantengan la referencia {ref} en su respuesta.`,
 
 Les agradezco su respuesta a mi solicitud.
 
-La confirmación adjunta, firmada por mí, acredita que esta solicitud procede de mí y que {brand} la transmite en mi nombre. Según el artículo 12, apartado 6, del RGPD, cuando el responsable del tratamiento tenga dudas razonables en relación con la identidad de la persona física que cursa la solicitud, podrá solicitar que se facilite la información adicional necesaria para confirmar la identidad del interesado. Si tienen una duda de este tipo, indíquenme en qué consiste y qué información necesitan; les responderé directamente. Si mis datos coinciden con más de un registro, indíquenme qué dato adicional necesitan para identificar el correcto.
+La confirmación adjunta, firmada por mí, acredita que esta solicitud procede de mí y que {brand} la transmite en mi nombre. Según el artículo 12, apartado 6, del RGPD, cuando el responsable del tratamiento tenga dudas razonables en relación con la identidad de la persona física que cursa la solicitud, podrá solicitar que se facilite la información adicional necesaria para confirmar la identidad del interesado. Si tienen una duda de este tipo, indíquenme en qué consiste y qué información necesitan. Si mis datos coinciden con más de un registro, indíquenme qué dato adicional necesitan para identificar el correcto.
 
 Mantengan la referencia {ref} en su respuesta.`,
     },
@@ -487,7 +487,7 @@ Vi prego di mantenere il riferimento {ref} nella risposta.`,
 
 grazie per la risposta alla mia richiesta.
 
-La conferma allegata, da me firmata, attesta che la richiesta proviene da me e che {brand} la trasmette a mio nome. Ai sensi dell'articolo 12, paragrafo 6, del GDPR, qualora il titolare del trattamento nutra ragionevoli dubbi circa l'identità della persona fisica che presenta la richiesta, può richiedere ulteriori informazioni necessarie per confermare l'identità dell'interessato. Se avete un dubbio di questo tipo, vi prego di indicarmi in che cosa consiste e quali informazioni vi servono; vi risponderò direttamente. Se i miei dati corrispondono a più registrazioni, vi prego di indicarmi quale dato aggiuntivo vi serve per individuare quella corretta.
+La conferma allegata, da me firmata, attesta che la richiesta proviene da me e che {brand} la trasmette a mio nome. Ai sensi dell'articolo 12, paragrafo 6, del GDPR, qualora il titolare del trattamento nutra ragionevoli dubbi circa l'identità della persona fisica che presenta la richiesta, può richiedere ulteriori informazioni necessarie per confermare l'identità dell'interessato. Se avete un dubbio di questo tipo, vi prego di indicarmi in che cosa consiste e quali informazioni vi servono. Se i miei dati corrispondono a più registrazioni, vi prego di indicarmi quale dato aggiuntivo vi serve per individuare quella corretta.
 
 Vi prego di mantenere il riferimento {ref} nella risposta.`,
     },
@@ -587,7 +587,7 @@ Wilt u de referentie {ref} in uw antwoord laten staan?`,
 
 Hartelijk dank voor uw reactie op mijn verzoek.
 
-De bijgevoegde, door mij ondertekende bevestiging toont aan dat dit verzoek van mij afkomstig is en dat {brand} het in mijn naam doorstuurt. Op grond van artikel 12, lid 6, AVG kan de verwerkingsverantwoordelijke, wanneer hij redenen heeft om te twijfelen aan de identiteit van de natuurlijke persoon die het verzoek indient, om aanvullende informatie vragen die nodig is ter bevestiging van de identiteit van de betrokkene. Hebt u zo'n twijfel, laat mij dan weten waaruit die bestaat en welke informatie u nodig hebt; ik antwoord u dan zelf. Komen mijn gegevens overeen met meer dan één registratie, laat mij dan weten welk aanvullend gegeven u nodig hebt om de juiste te vinden.
+De bijgevoegde, door mij ondertekende bevestiging toont aan dat dit verzoek van mij afkomstig is en dat {brand} het in mijn naam doorstuurt. Op grond van artikel 12, lid 6, AVG kan de verwerkingsverantwoordelijke, wanneer hij redenen heeft om te twijfelen aan de identiteit van de natuurlijke persoon die het verzoek indient, om aanvullende informatie vragen die nodig is ter bevestiging van de identiteit van de betrokkene. Hebt u zo'n twijfel, laat mij dan weten waaruit die bestaat en welke informatie u nodig hebt. Komen mijn gegevens overeen met meer dan één registratie, laat mij dan weten welk aanvullend gegeven u nodig hebt om de juiste te vinden.
 
 Wilt u de referentie {ref} in uw antwoord laten staan?`,
     },
@@ -687,7 +687,7 @@ Proszę o zachowanie numeru referencyjnego {ref} w odpowiedzi.`,
 
 dziękuję za odpowiedź na moje żądanie.
 
-Załączony, podpisany przeze mnie dokument potwierdza, że żądanie pochodzi ode mnie i że {brand} przekazuje je w moim imieniu. Zgodnie z art. 12 ust. 6 RODO, jeżeli administrator ma uzasadnione wątpliwości co do tożsamości osoby fizycznej składającej żądanie, może zażądać dodatkowych informacji niezbędnych do potwierdzenia tożsamości osoby, której dane dotyczą. Jeśli mają Państwo takie wątpliwości, proszę o wskazanie, na czym one polegają i jakich informacji Państwo potrzebują; odpowiem wtedy bezpośrednio. Jeśli moje dane pasują do więcej niż jednego rekordu, proszę o wskazanie, jakiej dodatkowej informacji Państwo potrzebują, aby zidentyfikować właściwy.
+Załączony, podpisany przeze mnie dokument potwierdza, że żądanie pochodzi ode mnie i że {brand} przekazuje je w moim imieniu. Zgodnie z art. 12 ust. 6 RODO, jeżeli administrator ma uzasadnione wątpliwości co do tożsamości osoby fizycznej składającej żądanie, może zażądać dodatkowych informacji niezbędnych do potwierdzenia tożsamości osoby, której dane dotyczą. Jeśli mają Państwo takie wątpliwości, proszę o wskazanie, na czym one polegają i jakich informacji Państwo potrzebują. Jeśli moje dane pasują do więcej niż jednego rekordu, proszę o wskazanie, jakiej dodatkowej informacji Państwo potrzebują, aby zidentyfikować właściwy.
 
 Proszę o zachowanie numeru referencyjnego {ref} w odpowiedzi.`,
     },

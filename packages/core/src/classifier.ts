@@ -99,9 +99,14 @@ const rules: Rules = {
   'use-form': [
     /\b(please\s+)?(use|submit\s+(your\s+request\s+|it\s+)?(via|through)|complete|fill\s+(in|out))\s+(our|the)\s+(online\s+|web\s*|privacy\s+|opt[\s-]?out\s+|data\s+subject\s+)?(form|portal|privacy\s+(center|centre|portal))\b/,
     /\b(only\s+(accept|process|handle)|must\s+be\s+submitted|cannot\s+(accept|process)[^.!?\n]{0,40}e-?mail)[^.!?\n]{0,60}(via|through|using)\s+(our|the)\s+(online\s+|web\s*|privacy\s+|opt[\s-]?out\s+)?(form|portal|privacy\s+(center|centre))\b/,
-    /\b(nutzen|verwenden|benutzen)\s+sie\s+(bitte\s+)?(unser|das)\s+(online[\s-]?|datenschutz[\s-]?|lösch[\s-]?)?(formular|portal|datenschutzportal)\b/,
+    /\b(nutzen|verwenden|benutzen)\s+sie\s+(?:(?:bitte|zwingend|ausschließlich|nur|stattdessen)\s+)*(unser|das)\s+(online[\s-]?|datenschutz[\s-]?|lösch[\s-]?)?(formular|portal|datenschutzportal)\b/,
     /\b(anträge|anfragen|ihren\s+antrag|ihre\s+anfrage)[^.!?\n]{0,45}(nur|ausschließlich|bitte)[^.!?\n]{0,35}über\s+(unser|das)\s+(online[\s-]?|kontakt[\s-]?|datenschutz[\s-]?)?(formular|portal)\b/,
     /\b(stellen|richten|senden|übermitteln)\s+sie\s+(ihren\s+antrag|ihre\s+anfrage|diesen\s+antrag)\s+(bitte\s+)?über\s+(unser|das)\s+(online[\s-]?|kontakt[\s-]?|datenschutz[\s-]?)?(formular|portal)\b/,
+    // "Please visit our privacy center to submit your request" and "requests made through other channels cannot be
+    // processed": the broker accepts its portal only.
+    /\bplease\s+visit\s+[^.!?\n]{0,40}\b(privacy\s+(center|centre|portal)|(web|online|request)\s*form)\b[^.!?\n]{0,40}\bto\s+submit\b/,
+    /\brequests?\s+(made|submitted|sent|received)\s+(through|via|by)\s+(any\s+)?other\s+(channels?|means)\s+(cannot|can\s*not|will\s+not|won'?t)\s+be\s+(processed|handled|accepted)\b/,
+    /\bdemandes?\s+(effectuées|faites|envoyées|reçues)\s+par\s+d'autres\s+(moyens|canaux)\s+ne\s+(peuvent|pourront)\s+pas\s+être\s+(traitées|prises\s+en\s+compte)\b/,
     /\b(utiliser|remplir|compléter)\s+(notre|le)\s+formulaire\b/,
     /\b(utilice|rellene|cumplimente|use)\s+(nuestro|el)\s+formulario\b/,
     /\b(utilizzare|compilare|utilizzi|compili)\s+(il\s+nostro|il)\s+modulo\b/,
@@ -152,7 +157,7 @@ const rules: Rules = {
   // Action-bound suppression rules: merely mentioning a suppression list in passing or asking for more info before
   // adding the person must not close the case as suppressed.
   suppressed: [
-    /\b(added|placed|entered|included|put|registered|recorded)[^.!?\n]{0,45}\b(suppression|do[\s-]not[\s-](contact|mail|e-?mail|call)|opt[\s-]?out|block)\s*list\b/,
+    /\b(added|placed|entered|included|put|registered|recorded)[^.!?\n]{0,45}\b(suppression|do[\s-]not[\s-](contact|mail|e-?mail|call)|opt[\s-]?out|block|black|deny|exclusion)\s*list\b/,
     /\b(have|has|are|is|were|was)\s+(now\s+|been\s+)?(suppressed|opted\s+out|unsubscribed|blocked\s+from\s+(further\s+)?(contact|marketing|advertising))\b/,
     /\b(sperrliste|sperrdatei|robinsonliste)[^.!?\n]{0,40}(aufgenommen|eingetragen|hinterlegt|gesetzt|vermerkt)\b/,
     /\b(aufgenommen|eingetragen|hinterlegt|gesetzt|vermerkt)[^.!?\n]{0,40}(sperrliste|sperrdatei|robinsonliste)\b/,

@@ -25,10 +25,6 @@ export interface DigestCounts {
   sent: number;
   /** Deadlines that passed: a reminder went out, or the broker stayed silent after it. */
   late: number;
-  /** Cases our team looks at. */
-  team: number;
-  /** Cases only the person can take on: the broker asked for its form or for an authorisation on paper. */
-  you: number;
 }
 
 type Key = keyof DigestCounts;
@@ -41,9 +37,8 @@ interface DigestTexts {
   phrase: Record<Key, Plural>;
   tile: Record<Key, { label: Plural; detail: string; icon: IconName }>;
   lead: (counts: DigestCounts) => string;
+  /** Closes every summary: every step runs on its own. */
   calm: string;
-  /** Replaces `calm` when a case waits for the person. */
-  act: Plural;
   button: string;
   privacy: string;
   reason: string;
@@ -65,8 +60,6 @@ const texts: Record<SiteLocale, DigestTexts> = {
       noData: { one: '{n} Broker ohne Daten', other: '{n} Broker ohne Daten' },
       sent: { one: '{n} Antrag gesendet', other: '{n} Anträge gesendet' },
       late: { one: '{n} Broker hat die Frist verpasst', other: '{n} Broker haben die Frist verpasst' },
-      team: { one: '{n} Fall bei unserem Team', other: '{n} Fälle bei unserem Team' },
-      you: { one: '{n} Broker wartet auf dich', other: '{n} Broker warten auf dich' },
     },
     tile: {
       replies: {
@@ -94,17 +87,6 @@ const texts: Record<SiteLocale, DigestTexts> = {
         detail: 'Wir erinnern den Broker und versuchen es in der nächsten Runde erneut',
         icon: 'clock',
       },
-      team: {
-        label: { one: 'Bei unserem Team', other: 'Bei unserem Team' },
-        detail: 'Unser Team kümmert sich darum',
-        icon: 'team',
-      },
-      you: {
-        label: { one: 'Wartet auf dich', other: 'Warten auf dich' },
-        detail:
-          'Der Broker schickt einen Bestätigungslink oder verlangt sein Formular, einen Identitätsnachweis oder die Vollmacht im Original',
-        icon: 'form',
-      },
     },
     lead: ({ replies, deleted }) => {
       if (!replies) return 'Hallo, das ist diese Woche passiert.';
@@ -117,11 +99,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
       if (deleted >= replies) return `${came}, und alle bestätigen, dass deine Daten gelöscht oder gesperrt sind.`;
       return `${came}. Davon ${deleted === 1 ? 'bestätigt eine' : `bestätigen ${deleted}`}, dass deine Daten gelöscht oder gesperrt sind.`;
     },
-    calm: 'Du musst nichts tun.',
-    act: {
-      one: 'Ein Broker wartet auf dich. Was du tun kannst, steht im Dashboard.',
-      other: '{n} Broker warten auf dich. Was du tun kannst, steht im Dashboard.',
-    },
+    calm: 'Du musst nichts tun, alles Weitere läuft automatisch.',
     button: 'Zum Dashboard',
     privacy:
       'Zum Schutz deiner Daten zeigt diese E-Mail nur Zahlen. Die Namen der Broker und ihre Antworten findest du im Dashboard.',
@@ -140,8 +118,6 @@ const texts: Record<SiteLocale, DigestTexts> = {
       noData: { one: '{n} broker with no data', other: '{n} brokers with no data' },
       sent: { one: '{n} request sent', other: '{n} requests sent' },
       late: { one: '{n} broker missed the deadline', other: '{n} brokers missed the deadline' },
-      team: { one: '{n} case with our team', other: '{n} cases with our team' },
-      you: { one: '{n} broker is waiting for you', other: '{n} brokers are waiting for you' },
     },
     tile: {
       replies: { label: { one: 'Reply', other: 'Replies' }, detail: 'Read and sorted for you', icon: 'reply' },
@@ -165,17 +141,6 @@ const texts: Record<SiteLocale, DigestTexts> = {
         detail: 'We send a reminder, then try again next round',
         icon: 'clock',
       },
-      team: {
-        label: { one: 'With our team', other: 'With our team' },
-        detail: 'Our team takes it from here',
-        icon: 'team',
-      },
-      you: {
-        label: { one: 'Waiting for you', other: 'Waiting for you' },
-        detail:
-          'The broker sent a confirmation link or asks for its form, proof of identity or the original authorisation',
-        icon: 'form',
-      },
     },
     lead: ({ replies, deleted }) => {
       if (!replies) return 'Hello, here’s what happened this week.';
@@ -188,11 +153,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
       if (deleted >= replies) return `${came}, and all of them confirm that your data is deleted or blocked.`;
       return `${came}, and ${deleted} of them ${deleted === 1 ? 'confirms' : 'confirm'} that your data is deleted or blocked.`;
     },
-    calm: 'You don’t need to do anything.',
-    act: {
-      one: 'One broker is waiting for you. Your dashboard shows what you can do.',
-      other: '{n} brokers are waiting for you. Your dashboard shows what you can do.',
-    },
+    calm: 'You don’t need to do anything, everything else runs automatically.',
     button: 'Open your dashboard',
     privacy: 'For your privacy, this e-mail only shows counts. Broker names and their replies are in your dashboard.',
     reason: 'You’re getting this summary because it’s turned on in your settings.',
@@ -203,7 +164,7 @@ const texts: Record<SiteLocale, DigestTexts> = {
   },
 };
 
-const ORDER: Key[] = ['you', 'replies', 'deleted', 'noData', 'sent', 'late', 'team'];
+const ORDER: Key[] = ['replies', 'deleted', 'noData', 'sent', 'late'];
 
 /** "30 November to 7 December 2026", "1. bis 7. Dezember 2026": a range without dashes. */
 export function digestPeriod(from: Date, to: Date, locale: SiteLocale): string {
@@ -238,7 +199,7 @@ export function digestMail(
   const top = present[0];
   const phrase = top ? pick(t.phrase[top], counts[top]) : null;
   const rest = present.slice(1).map((key) => pick(t.phrase[key], counts[key]));
-  const closing = counts.you ? pick(t.act, counts.you) : t.calm;
+  const closing = t.calm;
   return renderNotice(
     {
       locale: lang,
@@ -289,6 +250,12 @@ export function digestCounts(rows: ReadonlyArray<{ type: string; outcome: string
       'reply.info-provided',
       'reply.clarification-provided',
       'reply.confirmation-link',
+      'reply.form-required',
+      'reply.form-robot',
+      'reply.authorization-original',
+      'reply.identity-insisted',
+      'reply.unclear',
+      'reply.noted',
       'request.redirected',
       'reply.review',
     ]),
@@ -296,13 +263,6 @@ export function digestCounts(rows: ReadonlyArray<{ type: string; outcome: string
     noData: count(['case.completed'], ['no-data']),
     sent: count(['request.sent']),
     late: count(['request.overdue', 'case.unresponsive']),
-    team: count(['request.held', 'reply.review', 'request.bounced', 'request.failed']),
-    you: count([
-      'reply.form-required',
-      'reply.authorization-original',
-      'reply.identity-insisted',
-      'reply.confirmation-link',
-    ]),
   };
 }
 

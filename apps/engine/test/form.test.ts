@@ -1,6 +1,5 @@
 import type { Broker, FormRecipe } from '@tarnblau/catalog';
-import { uuidv7 } from '@tarnblau/core';
-import { caseEvents, cases, claim, complete, messages, requests } from '@tarnblau/db';
+import { authorizations, caseEvents, cases, claim, complete, messages, requests } from '@tarnblau/db';
 import {
   addIdentifier,
   createUser,
@@ -12,11 +11,10 @@ import {
   signAuthorization,
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
-import { encryptJson, randomMailToken } from '@tarnblau/security';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EngineContext } from '../src/context.ts';
-import { submitForm } from '../src/form.ts';
+import { fileByRobot } from '../src/form.ts';
 import { engineHandlers } from '../src/handlers.ts';
 import { type RobotResult, type RobotSubmission, RobotTransientError } from '../src/robot-client.ts';
 
@@ -25,24 +23,25 @@ const recipe: FormRecipe = {
   hosts: ['formbroker.example'],
   replies: 'us',
   steps: [
-    {
-      action: 'ask',
-      selector: '#anrede',
-      question: 'salutation',
-      options: [
-        { value: 'Frau', label: { de: 'Frau', en: 'Ms' } },
-        { value: 'Herr', label: { de: 'Herr', en: 'Mr' } },
-      ],
-    },
     { action: 'fill', selector: '#name', value: 'name.full' },
     { action: 'fill', selector: '#adresse', value: 'address.full' },
     { action: 'fill', selector: '#mail', value: 'agent.email' },
     { action: 'fill', selector: '#text', value: 'request.text' },
-    { action: 'declare', selector: '#ds', declaration: 'privacy-notice-read' },
     { action: 'submit', selector: 'button' },
   ],
   success: { response: '/submit', text: [] },
   checkedAt: '2026-12-08',
+};
+/** A form that makes the sender tick a statement: it needs the person, so the robot does not run there. */
+const declaringRecipe: FormRecipe = {
+  ...recipe,
+  url: 'https://declaringbroker.example/datenschutz',
+  hosts: ['declaringbroker.example'],
+  steps: [
+    ...recipe.steps.slice(0, -1),
+    { action: 'declare', selector: '#ds', declaration: 'privacy-notice-read' },
+    recipe.steps.at(-1)!,
+  ],
 };
 
 function broker(id: string, withRecipe: FormRecipe): Broker {
@@ -88,6 +87,7 @@ const workRecipe: FormRecipe = {
   url: 'https://workbroker.example/opt-out',
   hosts: ['workbroker.example'],
   replies: 'person',
+  outcome: 'deleted',
   steps: [
     { action: 'fill', selector: '#email', value: 'workEmail' },
     { action: 'submit', selector: 'button' },
@@ -97,7 +97,12 @@ const workRecipe: FormRecipe = {
 };
 const workBroker = broker('workbroker', workRecipe);
 workBroker.removal.identifiers = ['workEmail'];
-const catalog = [broker('formbroker', recipe), { ...broker('phonebroker', phoneRecipe) }, workBroker];
+const catalog = [
+  broker('formbroker', recipe),
+  broker('phonebroker', phoneRecipe),
+  broker('declaringbroker', declaringRecipe),
+  workBroker,
+];
 
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
 const clock = new Date('2026-12-08T12:00:00Z');
@@ -129,21 +134,27 @@ function engine(): EngineContext {
   };
 }
 
+/** Runs due jobs; a job that throws (a busy robot) stays claimed, as a worker would leave it for its retry. */
 async function drain(ctx: EngineContext) {
   const handlers = engineHandlers(ctx);
   for (let i = 0; i < 30; i++) {
     const batch = await claim(t.db, Object.keys(handlers), 'test-worker', { limit: 20 });
     if (!batch.length) return;
     for (const job of batch) {
-      await handlers[job.queue]!(job);
+      try {
+        await handlers[job.queue]!(job);
+      } catch (error) {
+        if (error instanceof RobotTransientError) continue;
+        throw error;
+      }
       await complete(t.db, job);
     }
   }
   throw new Error('queue did not drain');
 }
 
-/** A person with a verified address, and their case with the broker, waiting for them. */
-async function personWithCase(tag: string, brokerId: string, workEmail?: string) {
+/** A person with a verified address and their plan: cases open and the robot runs as the engine would run it. */
+async function personWithPlan(tag: string, options: { workEmail?: string; version?: string } = {}) {
   const user = await createUser(t.db, t.vault, {
     email: `${tag}@example.org`,
     password: 'lange sichere passphrase',
@@ -167,45 +178,26 @@ async function personWithCase(tag: string, brokerId: string, workEmail?: string)
     { kind: 'address', value: { street: 'Robotergasse 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' } },
     true,
   );
-  if (workEmail) await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'workEmail', value: workEmail }, true);
+  if (options.workEmail) {
+    await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'workEmail', value: options.workEmail }, true);
+  }
   await signAuthorization(t.db, t.vault, t.config, user.id, { signedName: 'Rita Robo', locale: 'de' });
+  if (options.version) {
+    await t.db.update(authorizations).set({ version: options.version }).where(eq(authorizations.userId, user.id));
+  }
   const ctx = engine();
   await engineHandlers(ctx)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
   await drain(ctx);
-  const [row] = await t.db
-    .select()
-    .from(cases)
-    .where(and(eq(cases.userId, user.id), eq(cases.brokerId, brokerId)));
-  const [request] = await t.db.select().from(requests).where(eq(requests.caseId, row!.id));
-  return { user, row: row!, request: request! };
-}
-
-/** What POST /api/dashboard/cases/:id/robot stores: the approval, encrypted with the person's key. */
-async function approve(userId: string, caseId: string, requestId: string) {
-  const id = uuidv7(clock.getTime());
-  const content = {
-    from: { name: 'Tarnblau', address: 'antraege@letters.tarnblau.example' },
-    to: [],
-    replyTo: null,
-    subject: '',
-    text: '',
-    inReplyTo: null,
-    references: [],
-    attachAuthorization: null,
-    approval: { declarations: ['privacy-notice-read'], answers: { salutation: 'Frau' } },
+  const found = async (brokerId: string) => {
+    const [row] = await t.db
+      .select()
+      .from(cases)
+      .where(and(eq(cases.userId, user.id), eq(cases.brokerId, brokerId)));
+    if (!row) return null;
+    const [request] = await t.db.select().from(requests).where(eq(requests.caseId, row.id));
+    return { row, request: request! };
   };
-  await t.db.insert(messages).values({
-    id,
-    userId,
-    caseId,
-    requestId,
-    direction: 'outbound',
-    kind: 'form-submission',
-    status: 'queued',
-    replyToken: randomMailToken(),
-    contentEnc: encryptJson(await t.vault.get(userId), `messages.content:${id}`, content),
-  });
-  return id;
+  return { user, found };
 }
 
 beforeAll(async () => {
@@ -216,44 +208,45 @@ afterAll(async () => {
 });
 
 describe('filing through a broker form with the robot', () => {
-  it('sends only what the form needs, keeps the evidence and starts the deadline', async () => {
-    const { user, row, request } = await personWithCase('robot-ok', 'formbroker');
-    expect(row.status).toBe('action-needed');
-    const messageId = await approve(user.id, row.id, request.id);
+  it('files with a form-only broker on its own, sends only what the form needs and starts the deadline', async () => {
     answer = {
       status: 'submitted',
       confirmation: 'Vielen Dank, Ihre Anfrage ist eingegangen.',
       responseStatus: 200,
-      filled: ['name.full', 'address.full', 'agent.email', 'request.text', 'declaration:privacy-notice-read'],
+      filled: ['name.full', 'address.full', 'agent.email', 'request.text'],
       blockedHosts: 3,
     };
-    expect(await submitForm(engine(), messageId)).toBe('submitted');
-
+    const before = submissions.length;
+    const { found } = await personWithPlan('robot-ok');
+    const filed = (await found('formbroker'))!;
+    expect(submissions.length).toBe(before + 1);
     const sent = submissions.at(-1)!;
     expect(Object.keys(sent.values).sort()).toEqual(['address.full', 'agent.email', 'name.full', 'request.text']);
     expect(sent.values['address.full']).toBe('Robotergasse 1, 72762 Reutlingen, DE');
     expect(sent.values['agent.email']).toMatch(/^r-[a-z2-7]{20}@/);
     expect(sent.values['request.text']).toContain('Art. 17 DSGVO');
-    expect(sent.values['request.text']).toContain('sendet Ihnen meine unterschriebene Vollmacht auf Anfrage');
-    expect(sent).toMatchObject({ declarations: ['privacy-notice-read'], answers: { salutation: 'Frau' } });
+    expect(sent).toMatchObject({ declarations: [], answers: {} });
 
-    const [filed] = await t.db.select().from(requests).where(eq(requests.id, request.id));
-    expect(filed).toMatchObject({ status: 'sent', submittedBy: 'robot', repliesTo: null });
-    expect((await t.db.select().from(cases).where(eq(cases.id, row.id)))[0]?.status).toBe('awaiting-reply');
-    const [evidence] = await t.db.select().from(messages).where(eq(messages.id, messageId));
+    expect(filed.request).toMatchObject({ status: 'sent', submittedBy: 'robot', repliesTo: null });
+    expect(filed.row.status).toBe('awaiting-reply');
+    const [evidence] = await t.db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.requestId, filed.request.id), eq(messages.kind, 'form-submission')));
     expect(evidence?.status).toBe('sent');
     const content = await messageContent<OutboundContent>(t.vault, evidence!);
     expect(content?.text).toContain('Robotergasse 1');
     expect(content?.text).toContain('Vielen Dank, Ihre Anfrage ist eingegangen.');
     expect(content?.subject).toMatch(/^Antrag über das Formular · TB-/);
 
-    // A second job for the same message changes nothing.
-    expect(await submitForm(engine(), messageId)).toBe('skipped');
+    // A second job for the same request changes nothing.
+    expect(await fileByRobot(engine(), filed.request.id)).toBe('skipped');
+    // No case for brokers the robot cannot serve unattended: a statement to tick, or a detail the person keeps.
+    expect(await found('declaringbroker')).toBeNull();
+    expect(await found('phonebroker')).toBeNull();
   });
 
-  it('types only the work address a B2B form asks for, and lets the broker answer the person', async () => {
-    const { user, row, request } = await personWithCase('robot-work', 'workbroker', 'rita.robo@firma.example');
-    const messageId = await approve(user.id, row.id, request.id);
+  it('types only the work address a B2B form asks for and completes the round when the page confirms the removal', async () => {
     answer = {
       status: 'submitted',
       confirmation: 'You are removed.',
@@ -261,40 +254,52 @@ describe('filing through a broker form with the robot', () => {
       filled: ['workEmail'],
       blockedHosts: 0,
     };
-    expect(await submitForm(engine(), messageId)).toBe('submitted');
+    const { found } = await personWithPlan('robot-work', { workEmail: 'rita.robo@firma.example' });
+    const filed = (await found('workbroker'))!;
     expect(submissions.at(-1)!.values).toEqual({ workEmail: 'rita.robo@firma.example' });
-    const [filed] = await t.db.select().from(requests).where(eq(requests.id, request.id));
-    expect(filed).toMatchObject({ status: 'sent', submittedBy: 'robot', repliesTo: 'person' });
-  });
-
-  it('leaves the case with the person when the robot stops, and says why', async () => {
-    const { user, row, request } = await personWithCase('robot-captcha', 'formbroker');
-    const messageId = await approve(user.id, row.id, request.id);
-    answer = { status: 'needs-person', reason: 'captcha' };
-    expect(await submitForm(engine(), messageId)).toBe('needs-person');
-    expect((await t.db.select().from(messages).where(eq(messages.id, messageId)))[0]).toMatchObject({
-      status: 'failed',
-      lastError: 'captcha',
+    expect(filed.request).toMatchObject({
+      status: 'closed',
+      submittedBy: 'robot',
+      repliesTo: 'person',
+      outcome: 'deleted',
     });
-    expect((await t.db.select().from(cases).where(eq(cases.id, row.id)))[0]?.status).toBe('action-needed');
-    const events = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, row.id));
-    expect(events.find((event) => event.type === 'request.robot-needs-you')?.data).toEqual({ reason: 'captcha' });
+    expect(filed.row).toMatchObject({ status: 'completed', outcome: 'deleted' });
   });
 
-  it('never calls the robot for details the person has not shared, and retries a busy robot later', async () => {
-    const before = submissions.length;
-    const { user, row, request } = await personWithCase('robot-phone', 'phonebroker');
-    const messageId = await approve(user.id, row.id, request.id);
-    expect(await submitForm(engine(), messageId)).toBe('needs-person');
-    expect(submissions.length).toBe(before);
-    expect((await t.db.select().from(messages).where(eq(messages.id, messageId)))[0]?.lastError).toBe(
-      'detail-not-shared',
-    );
+  it('tries again with the next round when the robot stops, without anybody stepping in', async () => {
+    answer = { status: 'needs-person', reason: 'captcha' };
+    const { found } = await personWithPlan('robot-captcha');
+    const filed = (await found('formbroker'))!;
+    const [attempt] = await t.db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.requestId, filed.request.id), eq(messages.kind, 'form-submission')));
+    expect(attempt).toMatchObject({ status: 'failed', lastError: 'captcha' });
+    expect(filed.request.status).toBe('failed');
+    expect(filed.row).toMatchObject({ status: 'awaiting-reply', nextActionAt: new Date('2027-03-08T12:00:00Z') });
+    const events = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, filed.row.id));
+    expect(events.find((event) => event.type === 'request.robot-failed')?.data).toEqual({ reason: 'captcha' });
+  });
 
-    const busy = await personWithCase('robot-busy', 'formbroker');
-    const again = await approve(busy.user.id, busy.row.id, busy.request.id);
+  it('retries a busy robot later and leaves no attempt behind', async () => {
     answer = new RobotTransientError('http-429');
-    await expect(submitForm(engine(), again)).rejects.toThrow('http-429');
-    expect((await t.db.select().from(messages).where(eq(messages.id, again)))[0]?.status).toBe('queued');
+    const { found } = await personWithPlan('robot-busy');
+    const waiting = (await found('formbroker'))!;
+    expect(waiting.request.status).toBe('queued');
+    expect(
+      await t.db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.requestId, waiting.request.id), eq(messages.kind, 'form-submission'))),
+    ).toEqual([]);
+    answer = { status: 'submitted', confirmation: 'Danke.', responseStatus: 200, filled: [], blockedHosts: 0 };
+    expect(await fileByRobot(engine(), waiting.request.id)).toBe('submitted');
+  });
+
+  it('does not file through forms under an authorisation that limits forms to approved filings', async () => {
+    const before = submissions.length;
+    const { found } = await personWithPlan('robot-old', { version: '2026-12-5' });
+    expect(await found('formbroker')).toBeNull();
+    expect(submissions.length).toBe(before);
   });
 });

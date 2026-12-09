@@ -34,23 +34,12 @@ export interface RequestSnapshot {
 export type EngineAction =
   | { type: 'send-identity-reply' }
   | { type: 'send-form-pushback' }
+  | { type: 'send-clarification' }
+  | { type: 'file-form' }
   | { type: 'send-followup' }
-  | { type: 'review'; reason: ReviewReason }
-  | { type: 'notify'; event: 'completed' | 'action-needed' | 'unresponsive' }
+  | { type: 'notify'; event: 'completed' }
   | { type: 'schedule-next-round'; at: Date }
   | { type: 'schedule-deadline'; at: Date };
-
-export type ReviewReason =
-  | 'unknown-reply'
-  | 'low-confidence'
-  | 'identity-insisted'
-  | 'form-required'
-  | 'confirmation-link'
-  | 'bounced'
-  | 'rejected'
-  | 'unexpected-sender'
-  | 'extension'
-  | 'authorization-original';
 
 export interface Transition {
   case: Partial<CaseSnapshot> & { nextActionAt?: Date | null };
@@ -145,19 +134,30 @@ export const REMINDER_GRACE_DAYS = 14;
 
 const SUCCESS = { deleted: 'deleted', 'no-data': 'no-data', suppressed: 'suppressed' } as const;
 
+/** Days after a bounce before the request goes out again, once the broker's address may have been corrected. */
+export const BOUNCE_RETRY_DAYS = 14;
+
 export interface ReplyOptions {
   intervalMonths: number;
-  /** True when an operator explicitly classified the message, allowing recovery from review or closed states. */
+  /** True when an operator explicitly classified the message, allowing recovery from closed states. */
   fromOperator?: boolean;
-  /** True when automated autopilot reprocessing resolves a message previously waiting in `reply.review`. */
-  fromReprocess?: boolean;
-  /** Explicit review reason (for example "unexpected-sender" when a reply fails domain or DMARC checks). */
-  reviewReason?: ReviewReason;
-  /** Latest waiting event when the case is in `action-needed`, allowing confirmation-link completion recovery. */
-  waitingEvent?: string | null;
+  /**
+   * The reply could not be trusted: it failed DMARC, or it came from outside the broker's domains without passing
+   * DMARC on a reply address or thread only the broker knew. It is kept in the timeline but changes nothing.
+   */
+  untrusted?: boolean;
+  /** Our form robot can file this request on the broker's form right now. */
+  formRobot?: boolean;
+  /** A clarification letter already went out for this request. */
+  clarificationSent?: boolean;
 }
 
-/** Applies a classified reply to an open request (or an operator reclassification / late resolution). */
+/**
+ * Applies a classified reply to an open request (or an operator reclassification / late resolution). Every reply leads
+ * to an automatic next step: there is no state in which the case waits for the person or for our team. A reply we
+ * cannot read with confidence gets one clarification letter; anything else the broker asks for that we cannot do
+ * automatically keeps the case running until the deadline, the reminder and, if need be, the next round.
+ */
 export function onReply(
   current: { case: CaseSnapshot; request: RequestSnapshot },
   classification: Classification,
@@ -173,41 +173,53 @@ export function onReply(
     current.request.dueAt ?? responseDeadline(current.request.sentAt ?? now, current.request.jurisdiction);
   const reopenRequest = options.fromOperator ? { outcome: null, closedAt: null } : {};
   const reopenCase = options.fromOperator ? { outcome: null } : {};
-  const reviewResume = Boolean(options.fromReprocess) && options.waitingEvent === 'reply.review';
+  /** The case keeps waiting for the broker until the deadline, optionally with an automatic step first. */
+  const keepWaiting = (
+    type: string,
+    actions: EngineAction[] = [],
+    extra: Record<string, string | number | boolean | null> = {},
+  ): Transition => {
+    const due = dueOrDefault();
+    return {
+      case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
+      request: { ...reopenRequest, status: 'replied', dueAt: due },
+      actions: [...actions, { type: 'schedule-deadline', at: due }],
+      event: event(type, extra),
+    };
+  };
+  /** The round ends without the result the person wants; the request goes out again at their interval. */
+  const nextRoundLater = (type: string, outcome: CaseOutcome): Transition => {
+    const next = addMonths(now, options.intervalMonths);
+    return {
+      case: { status: 'completed', outcome, nextActionAt: next },
+      request: { status: 'closed', outcome, closedAt: now },
+      actions: [{ type: 'schedule-next-round', at: next }],
+      event: event(type),
+    };
+  };
 
+  if (options.untrusted && !options.fromOperator) {
+    return { case: {}, request: {}, actions: [], event: event('reply.unverified') };
+  }
   if (label === 'auto-reply') {
-    if (
-      (options.fromOperator && (current.case.status === 'action-needed' || current.request.status === 'closed')) ||
-      (reviewResume && current.case.status === 'action-needed')
-    ) {
-      const due = dueOrDefault();
-      const requestStatus: RequestStatus =
-        current.request.status === 'closed' || current.request.status === 'failed' ? 'sent' : current.request.status;
-      return {
-        case: { status: 'awaiting-reply', outcome: null, nextActionAt: due },
-        request: { status: requestStatus, outcome: null, closedAt: null, dueAt: due },
-        actions: [{ type: 'schedule-deadline', at: due }],
-        event: event('reply.ignored'),
-      };
-    }
     return { case: {}, request: {}, actions: [], event: event('reply.ignored') };
   }
   if (label === 'bounce') {
+    // The address did not take the letter. The catalog monitor and the bounce breaker take care of the address; the
+    // request goes out again after a while, or with the next planning cycle while the broker is paused.
+    const retry = addDays(now, BOUNCE_RETRY_DAYS);
     return {
-      case: { ...reopenCase, status: 'action-needed' },
+      case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: retry },
       request: { ...reopenRequest, status: 'failed' },
-      actions: [{ type: 'review', reason: 'bounced' }],
+      actions: [{ type: 'schedule-next-round', at: retry }],
       event: event('request.bounced'),
     };
   }
   if (label === 'unknown' || confidence < AUTOMATIC_CONFIDENCE) {
-    const reason: ReviewReason = options.reviewReason ?? (label === 'unknown' ? 'unknown-reply' : 'low-confidence');
-    return {
-      case: { ...reopenCase, status: 'action-needed' },
-      request: { ...reopenRequest, status: 'replied' },
-      actions: [{ type: 'review', reason }],
-      event: event('reply.review', { reason }),
-    };
+    // We cannot tell what the broker means: ask once for a clear answer, then wait for the deadline.
+    return options.clarificationSent
+      ? keepWaiting('reply.noted')
+      : keepWaiting('reply.unclear', [{ type: 'send-clarification' }]);
   }
   if (label === 'deleted' || label === 'no-data' || label === 'suppressed') {
     const outcome = SUCCESS[label];
@@ -224,33 +236,12 @@ export function onReply(
   }
   if (label === 'extension') {
     // The deadline moves to the end of the extension the law allows, counted from when the request went out; the
-    // reminder comes only after that. Other regimes need an operator to judge the announcement.
+    // reminder comes only after that. Where the law sets no extension, we wait 90 days at most.
     const sentAt = current.request.sentAt ?? now;
     const regime = current.request.jurisdiction;
     const extended =
-      regime === 'gdpr' || regime === 'uk-gdpr'
-        ? periodEnd(sentAt, { months: 3 })
-        : regime === 'ccpa'
-          ? periodEnd(sentAt, { days: 90 })
-          : null;
-    if (!extended) {
-      return {
-        case: { ...reopenCase, status: 'action-needed' },
-        request: { ...reopenRequest, status: 'replied' },
-        actions: [{ type: 'review', reason: 'extension' }],
-        event: event('reply.extension'),
-      };
-    }
+      regime === 'gdpr' || regime === 'uk-gdpr' ? periodEnd(sentAt, { months: 3 }) : periodEnd(sentAt, { days: 90 });
     const due = current.request.dueAt && current.request.dueAt > extended ? current.request.dueAt : extended;
-    const confirmedResume = options.waitingEvent === 'reply.confirmation-link' || reviewResume;
-    if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume) {
-      return {
-        case: {},
-        request: { status: 'replied', dueAt: due },
-        actions: [],
-        event: event('reply.extension'),
-      };
-    }
     return {
       case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
       request: { ...reopenRequest, status: 'replied', dueAt: due },
@@ -258,27 +249,7 @@ export function onReply(
       event: event('reply.extension'),
     };
   }
-  if (label === 'acknowledged') {
-    // A delayed receipt must not clear an existing action-needed state (such as a form demand or pending review),
-    // EXCEPT when the case was waiting on a confirmation link that the user has now clicked: the broker's
-    // confirmation/processing receipt restores full autopilot automatically.
-    const confirmedResume = options.waitingEvent === 'reply.confirmation-link';
-    if (current.case.status === 'action-needed' && !options.fromOperator && !confirmedResume && !reviewResume) {
-      return { case: {}, request: {}, actions: [], event: event('reply.acknowledged') };
-    }
-    const due = confirmedResume
-      ? (() => {
-          const restarted = responseDeadline(now, current.request.jurisdiction);
-          return current.request.dueAt && current.request.dueAt > restarted ? current.request.dueAt : restarted;
-        })()
-      : dueOrDefault();
-    return {
-      case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
-      request: { ...reopenRequest, status: 'replied', dueAt: due },
-      actions: [{ type: 'schedule-deadline', at: due }],
-      event: event('reply.acknowledged'),
-    };
-  }
+  if (label === 'acknowledged') return keepWaiting('reply.acknowledged');
   if (label === 'identity-required') {
     if (current.request.identityRepliesSent === 0) {
       // A controller that asks for identity information may wait for it (Art. 12(6) GDPR; in the UK the period starts
@@ -292,81 +263,37 @@ export function onReply(
         event: event('reply.identity-requested'),
       };
     }
-    return {
-      case: { ...reopenCase, status: 'action-needed' },
-      request: { ...reopenRequest, status: 'replied' },
-      actions: [
-        { type: 'review', reason: 'identity-insisted' },
-        { type: 'notify', event: 'action-needed' },
-      ],
-      event: event('reply.identity-insisted'),
-    };
+    // The broker still wants more than the signed confirmation, such as an identity document, which we never send. A
+    // reminder would not change that, so the round ends and the request goes out again at the person's interval.
+    return nextRoundLater('reply.identity-insisted', 'rejected');
   }
-  // Under the GDPR, UK GDPR and Swiss FADP, data protection law sets no form requirement (Art. 12(2) GDPR): answer
-  // once automatically citing the law and keep the statutory deadline running. If the broker insists (or under CCPA /
-  // generic requests where designated methods may apply), escalate so the case stays visible without bothering the user
-  // prematurely.
-  if (label === 'use-form') {
+  // Under the GDPR, UK GDPR and Swiss FADP, data protection law sets no form requirement (Art. 12(2) GDPR). Where our
+  // robot can use the broker's form, it files the request there; otherwise we answer once citing the law, and if the
+  // broker insists, the deadline and the reminder take their course.
+  if (label === 'use-form' || label === 'authorization-original') {
+    if (label === 'use-form' && options.formRobot) return keepWaiting('reply.form-robot', [{ type: 'file-form' }]);
     const canPushBack =
       (current.request.jurisdiction === 'gdpr' ||
         current.request.jurisdiction === 'uk-gdpr' ||
         current.request.jurisdiction === 'ch-fadp') &&
       (current.request.formRepliesSent ?? 0) === 0;
     if (canPushBack) {
-      const due = dueOrDefault();
       return {
-        case: { ...reopenCase, status: 'awaiting-reply', nextActionAt: due },
-        request: { ...reopenRequest, status: 'replied', formRepliesSent: 1, dueAt: due },
-        actions: [{ type: 'send-form-pushback' }, { type: 'schedule-deadline', at: due }],
-        event: event('reply.form-pushback'),
+        ...keepWaiting('reply.form-pushback', [{ type: 'send-form-pushback' }]),
+        request: { ...reopenRequest, status: 'replied', formRepliesSent: 1, dueAt: dueOrDefault() },
       };
     }
-    return {
-      case: { ...reopenCase, status: 'action-needed' },
-      request: { ...reopenRequest, status: 'replied' },
-      actions: [
-        { type: 'review', reason: 'form-required' },
-        { type: 'notify', event: 'action-needed' },
-      ],
-      event: event('reply.form-required'),
-    };
+    return keepWaiting(label === 'use-form' ? 'reply.form-required' : 'reply.authorization-original');
   }
-  if (label === 'confirmation-link') {
-    return {
-      case: { ...reopenCase, status: 'action-needed' },
-      request: { ...reopenRequest, status: 'replied' },
-      actions: [
-        { type: 'review', reason: 'confirmation-link' },
-        { type: 'notify', event: 'action-needed' },
-      ],
-      event: event('reply.confirmation-link'),
-    };
-  }
-  if (label === 'authorization-original') {
-    return {
-      case: { ...reopenCase, status: 'action-needed' },
-      request: { ...reopenRequest, status: 'replied' },
-      actions: [
-        { type: 'review', reason: 'authorization-original' },
-        { type: 'notify', event: 'action-needed' },
-      ],
-      event: event('reply.authorization-original'),
-    };
-  }
-  // Refused: shown to the person as it is and not repeated on our own; the person can start it again from the
-  // case page (a refusal may rest on a legal ground that a repeat would not change).
-  return {
-    case: { status: 'completed', outcome: 'rejected', nextActionAt: null },
-    request: { status: 'closed', outcome: 'rejected', closedAt: now },
-    actions: [
-      { type: 'review', reason: 'rejected' },
-      { type: 'notify', event: 'completed' },
-    ],
-    event: event('case.rejected'),
-  };
+  // A confirmation link: the broker carries on once it is opened. Until our robot can open such links, the deadline
+  // and the reminder take their course.
+  if (label === 'confirmation-link') return keepWaiting('reply.confirmation-link');
+  // Refused: the timeline shows the broker's answer, and the request goes out again at the person's interval, as every
+  // request does (brokers collect data again, and a refusal may not hold for the new data).
+  return nextRoundLater('case.rejected', 'rejected');
 }
 
-/** Handles a passed deadline: one reminder, then the broker counts as unresponsive. */
+/** Handles a passed deadline: one reminder, then the broker counts as unresponsive and the next round is scheduled. */
 export function onDeadline(
   current: { case: CaseSnapshot; request: RequestSnapshot },
   now: Date,
@@ -374,19 +301,9 @@ export function onDeadline(
 ): Transition | null {
   const open = ['sent', 'delivered', 'replied', 'overdue'].includes(current.request.status);
   if (!open || !current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
-  // While an operator looks at the case (an unclear reply, an identity question), no reminder goes out.
-  if (current.case.status === 'action-needed') return null;
-  // The broker answers the person, not us: they filed the request themselves (the broker's form, a letter, their own
-  // answer), or our robot filled in their address. Instead of reminding the broker we ask the person how it went.
-  if (answersGoToPerson(current.request)) {
-    return {
-      case: { status: 'action-needed', nextActionAt: null },
-      request: { status: 'overdue' },
-      actions: [{ type: 'notify', event: 'action-needed' }],
-      event: { type: 'request.outcome-asked', data: {} },
-    };
-  }
-  if (current.request.followupsSent === 0) {
+  // Where the broker answers the person rather than us (requests filed before every step was automatic), we cannot
+  // remind the broker in a thread of ours: the round ends and the request goes out again at the person's interval.
+  if (current.request.followupsSent === 0 && !answersGoToPerson(current.request)) {
     const grace = periodEnd(now, { days: REMINDER_GRACE_DAYS });
     return {
       case: { status: 'awaiting-reply', nextActionAt: grace },
@@ -399,146 +316,57 @@ export function onDeadline(
   return {
     case: { status: 'completed', outcome: 'unresponsive', nextActionAt: next },
     request: { status: 'closed', outcome: 'unresponsive', closedAt: now },
-    actions: [
-      { type: 'notify', event: 'unresponsive' },
-      { type: 'schedule-next-round', at: next },
-    ],
+    actions: [{ type: 'schedule-next-round', at: next }],
     event: { type: 'case.unresponsive', data: {} },
   };
 }
 
-/** Why a person filed a request themselves; the case page offers it for these waiting reasons. */
-export type PersonFiling = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation';
-
-/** What a person can report about a request they filed themselves. */
-export const personOutcomes = ['deleted', 'no-data', 'suppressed', 'rejected', 'unresponsive', 'extended'] as const;
-export type PersonOutcome = (typeof personOutcomes)[number];
-
-/**
- * The person did what only they could do. After a confirmation link the broker carries on with us, so the deadline
- * restarts and the usual reminder applies. In every other case they filed the request themselves (the broker's form,
- * a letter, their own answer to an identity question), the broker answers them, and the deadline runs from now.
- */
-export function onPersonFiled(
-  current: { case: CaseSnapshot; request: RequestSnapshot },
-  filing: PersonFiling,
-  now: Date,
-): Transition {
-  const due = responseDeadline(now, current.request.jurisdiction);
-  if (filing === 'confirmation') {
-    return {
-      case: { status: 'awaiting-reply', nextActionAt: due },
-      request: { status: 'replied', dueAt: due },
-      actions: [{ type: 'schedule-deadline', at: due }],
-      event: { type: 'request.confirmed-by-person', data: {} },
-    };
-  }
-  return {
-    case: { status: 'awaiting-reply', outcome: null, nextActionAt: due },
-    request: {
-      status: 'sent',
-      sentAt: now,
-      dueAt: due,
-      submittedBy: 'person',
-      followupsSent: 0,
-      outcome: null,
-      closedAt: null,
-    },
-    actions: [{ type: 'schedule-deadline', at: due }],
-    event: { type: 'request.filed-by-person', data: { reason: filing } },
-  };
-}
-
-/**
- * The longest response period the law allows once a controller extends it, counted from when the request went out:
- * three months under the GDPR and the UK GDPR (Art. 12(3)), 90 days under the CCPA. Other regimes: none.
- */
-export function extendedDeadline(request: Pick<RequestSnapshot, 'jurisdiction' | 'sentAt'>): Date | null {
-  if (!request.sentAt) return null;
-  if (request.jurisdiction === 'gdpr' || request.jurisdiction === 'uk-gdpr') {
-    return periodEnd(request.sentAt, { months: 3 });
-  }
-  if (request.jurisdiction === 'ccpa') return periodEnd(request.sentAt, { days: 90 });
-  return null;
-}
-
-/**
- * What the person reports about a request they filed themselves: the broker's answer reached them, not us. Returns
- * null when the report does not fit the request: not filed by the person, "no answer" before the deadline, or an
- * extension the law does not allow (or that is already in place).
- */
-export function onPersonOutcome(
-  current: { case: CaseSnapshot; request: RequestSnapshot },
-  outcome: PersonOutcome,
-  now: Date,
-  options: { intervalMonths: number },
-): Transition | null {
-  if (!answersGoToPerson(current.request)) return null;
-  if (current.case.status !== 'awaiting-reply' && current.case.status !== 'action-needed') return null;
-  if (outcome === 'extended') {
-    const extended = extendedDeadline(current.request);
-    if (!extended || (current.request.dueAt && extended.getTime() <= current.request.dueAt.getTime())) return null;
-    return {
-      case: { status: 'awaiting-reply', nextActionAt: extended },
-      request: { status: 'sent', dueAt: extended },
-      actions: [{ type: 'schedule-deadline', at: extended }],
-      event: { type: 'request.extended-by-person', data: {} },
-    };
-  }
-  if (outcome === 'unresponsive') {
-    if (!current.request.dueAt || current.request.dueAt.getTime() > now.getTime()) return null;
-    const next = addMonths(now, options.intervalMonths);
-    return {
-      case: { status: 'completed', outcome: 'unresponsive', nextActionAt: next },
-      request: { status: 'closed', outcome: 'unresponsive', closedAt: now },
-      actions: [
-        { type: 'notify', event: 'unresponsive' },
-        { type: 'schedule-next-round', at: next },
-      ],
-      event: { type: 'case.unresponsive', data: { by: 'person' } },
-    };
-  }
-  // A refusal is not repeated on its own; the person can start a new round from the case page.
-  const next = outcome === 'rejected' ? null : addMonths(now, options.intervalMonths);
-  return {
-    case: { status: 'completed', outcome, nextActionAt: next },
-    request: { status: 'closed', outcome, closedAt: now },
-    actions: [
-      { type: 'notify', event: 'completed' },
-      ...(next ? [{ type: 'schedule-next-round' as const, at: next }] : []),
-    ],
-    event: { type: 'case.completed', data: { outcome, by: 'person' } },
-  };
-}
-
-/** Whether the broker answers the person directly, so only they can tell us how the request went. */
+/** Whether the broker answers the person directly, so we see no reply of theirs. */
 export function answersGoToPerson(request: Pick<RequestSnapshot, 'submittedBy' | 'repliesTo'>): boolean {
   return request.submittedBy === 'person' || request.repliesTo === 'person';
 }
 
 /**
- * Our form robot filed the request on the broker's form, with the person's approval for this case. The deadline runs
- * from now; the broker answers our reply address, or the person when the form asked for their own.
+ * Our form robot filed the request on the broker's form. When the page's answer itself confirms the removal
+ * (`outcome`), the round is complete; otherwise the deadline runs from now and the broker answers our reply address.
  */
 export function onRobotFiled(
   current: { case: CaseSnapshot; request: RequestSnapshot },
   now: Date,
-  repliesTo: 'us' | 'person',
+  options: { repliesTo: 'us' | 'person'; outcome?: 'deleted' | 'suppressed' | null; intervalMonths: number },
 ): Transition {
+  const filed = { submittedBy: 'robot' as const, sentAt: now, followupsSent: 0 };
+  if (options.outcome) {
+    const next = addMonths(now, options.intervalMonths);
+    return {
+      case: { status: 'completed', outcome: options.outcome, nextActionAt: next },
+      request: {
+        ...filed,
+        status: 'closed',
+        dueAt: null,
+        repliesTo: options.repliesTo === 'person' ? 'person' : null,
+        outcome: options.outcome,
+        closedAt: now,
+      },
+      actions: [
+        { type: 'notify', event: 'completed' },
+        { type: 'schedule-next-round', at: next },
+      ],
+      event: { type: 'request.submitted-by-robot', data: { replies: options.repliesTo, outcome: options.outcome } },
+    };
+  }
   const due = responseDeadline(now, current.request.jurisdiction);
   return {
     case: { status: 'awaiting-reply', outcome: null, nextActionAt: due },
     request: {
+      ...filed,
       status: 'sent',
-      sentAt: now,
       dueAt: due,
-      submittedBy: 'robot',
-      repliesTo: repliesTo === 'person' ? 'person' : null,
-      followupsSent: 0,
+      repliesTo: options.repliesTo === 'person' ? 'person' : null,
       outcome: null,
       closedAt: null,
     },
     actions: [{ type: 'schedule-deadline', at: due }],
-    event: { type: 'request.submitted-by-robot', data: { replies: repliesTo } },
+    event: { type: 'request.submitted-by-robot', data: { replies: options.repliesTo } },
   };
 }

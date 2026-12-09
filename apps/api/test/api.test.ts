@@ -27,11 +27,10 @@ import {
   type OutboundContent,
   QUEUES,
   SYSTEM_SUBJECT,
-  saveProfile,
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { base32Decode, hotp } from '@tarnblau/security';
-import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
+import { desc, eq, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 
@@ -487,7 +486,7 @@ describe('onboarding', () => {
     const signed = await client.call('POST', '/api/profile/authorization', { ...sign, signature });
     expect(signed).toMatchObject({ status: 201, body: { status: 'active' } });
     const [stored] = await t.db.select().from(authorizations).where(eq(authorizations.id, signed.body.authorizationId));
-    expect(stored).toMatchObject({ signatureMethod: 'drawn', version: '2026-12-5' });
+    expect(stored).toMatchObject({ signatureMethod: 'drawn', version: '2026-12-9' });
     expect(stored!.signatureEnc).not.toBeNull();
     const queued = await t.db.select().from(jobs).where(eq(jobs.queue, 'plan.user'));
     expect(queued.length).toBeGreaterThan(0);
@@ -522,287 +521,62 @@ describe('changed terms', () => {
   });
 });
 
-describe('cases that wait for the person', () => {
-  it('tells form and post brokers and demands for a form or an original apart from cases with our team', async () => {
+describe('what the person sees of their cases', () => {
+  it('shows two states only, done and in progress, and leaves out cases that ended without a request', async () => {
     const client = await signedIn('waiting@example.org');
     const userId: string = (await client.call('GET', '/api/auth/session')).body.user.id;
-    brokerById.set('post-only', { id: 'post-only', name: 'Post Only', automation: 'assisted' } as Broker);
-    const open = async (brokerId: string, types: string[]) => {
+    const open = async (
+      brokerId: string,
+      status: 'awaiting-reply' | 'action-needed' | 'completed' | 'cancelled',
+      outcome: 'deleted' | 'no-data' | 'suppressed' | 'rejected' | 'unresponsive' | null = null,
+      events: string[] = [],
+    ) => {
       const id = uuidv7();
-      await t.db.insert(cases).values({ id, userId, brokerId, status: 'action-needed' });
-      for (const [index, type] of types.entries()) {
+      await t.db.insert(cases).values({ id, userId, brokerId, status, outcome });
+      for (const [index, type] of events.entries()) {
         const createdAt = new Date(clock.getTime() + index * 1000);
         await t.db.insert(caseEvents).values({ id: uuidv7(), caseId: id, userId, type, data: {}, createdAt });
       }
       return id;
     };
-    const form = await open('mail-a', ['request.sent', 'reply.form-required']);
-    const original = await open('mail-b', ['request.sent', 'reply.authorization-original', 'reply.ignored']);
-    // A later reply or delivery failure that needs our team takes over from an earlier demand for the form.
-    const team = await open('mail-c', ['reply.form-required', 'reply.review']);
-    const failed = await open('mail-e', ['reply.form-required', 'request.failed']);
-    const post = await open('post-only', ['case.created']);
-    const identity = await open('mail-d', ['request.sent', 'reply.identity-requested', 'reply.identity-insisted']);
-    // A cancelled case that used to have an outcome must not inflate completed outcome totals.
-    await t.db.insert(cases).values({
-      id: uuidv7(),
-      userId,
-      brokerId: 'cancelled-old',
-      status: 'cancelled',
-      outcome: 'deleted',
-    });
+    const waiting = await open('mail-a', 'awaiting-reply', null, ['request.sent']);
+    // A case from before every step ran automatically: in progress until the engine resumes it.
+    const legacy = await open('mail-b', 'action-needed', null, ['request.sent', 'reply.review']);
+    const deleted = await open('mail-c', 'completed', 'deleted');
+    const noData = await open('mail-d', 'completed', 'no-data');
+    const suppressed = await open('mail-e', 'completed', 'suppressed');
+    // A refusal or silence repeats at the next round: still in progress.
+    const refused = await open('mail-f', 'completed', 'rejected', ['case.rejected']);
+    const silent = await open('mail-g', 'completed', 'unresponsive');
+    const cancelled = await open('form-only', 'cancelled', 'deleted', ['case.cancelled']);
     const list = (await client.call('GET', '/api/dashboard/cases')).body.cases as Array<{
       id: string;
-      selfService: string;
+      state: string;
+      selfService?: unknown;
     }>;
-    const reason = (id: string) => list.find((item) => item.id === id)?.selfService;
-    expect([reason(form), reason(original), reason(team), reason(failed), reason(post), reason(identity)]).toEqual([
-      'form',
-      'original',
-      null,
-      null,
-      'assisted',
-      'identity',
+    const state = (id: string) => list.find((item) => item.id === id)?.state;
+    expect([waiting, legacy, deleted, noData, suppressed, refused, silent].map(state)).toEqual([
+      'active',
+      'active',
+      'done',
+      'done',
+      'done',
+      'active',
+      'active',
     ]);
-    const { totals } = (await client.call('GET', '/api/dashboard/summary')).body;
-    expect(totals).toMatchObject({ needsYou: 3, selfService: 1, handledByTeam: 2, brokers: 5, deleted: 0 });
-    expect((await client.call('GET', `/api/dashboard/cases/${original}`)).body.case.selfService).toBe('original');
-
-    // The operator review queue puts email cases needing review ahead of assisted form/post routes.
-    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, userId));
-    const review = await client.call('GET', '/api/admin/review');
-    const reviewIds = (review.body.cases as Array<{ id: string }>).map((item) => item.id);
-    expect(reviewIds.indexOf(team)).toBeLessThan(reviewIds.indexOf(post));
-    expect(reviewIds.indexOf(failed)).toBeLessThan(reviewIds.indexOf(post));
-    expect(
-      (review.body.cases as Array<{ id: string; reviewEvent: string }>).find((item) => item.id === failed),
-    ).toMatchObject({
-      reviewEvent: 'request.failed',
+    expect(list.some((item) => item.id === cancelled)).toBe(false);
+    expect(list.every((item) => item.selfService === undefined)).toBe(true);
+    const { totals, progress } = (await client.call('GET', '/api/dashboard/summary')).body;
+    expect(totals).toEqual({ brokers: 7, resolved: 3, inProgress: 4, deleted: 1, noData: 1, suppressed: 1 });
+    expect(progress).toBe(43);
+    expect((await client.call('GET', `/api/dashboard/cases/${refused}`)).body.case).toMatchObject({
+      state: 'active',
+      outcome: 'rejected',
     });
-  });
-});
 
-describe('requests the person files themselves', () => {
-  it('queues the step for the engine and accepts only reports that fit the request', async () => {
-    const client = await signedIn('selbst@example.org');
-    const userId: string = (await client.call('GET', '/api/auth/session')).body.user.id;
-    brokerById.set('self-form', { id: 'self-form', name: 'Self Form', automation: 'assisted' } as Broker);
-    const caseId = uuidv7();
-    const requestId = uuidv7();
-    await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'self-form', status: 'action-needed' });
-    await t.db
-      .insert(caseEvents)
-      .values({ id: uuidv7(), caseId, userId, type: 'case.created', data: {}, createdAt: clock });
-    await t.db.insert(requests).values({
-      id: requestId,
-      caseId,
-      round: 1,
-      channel: 'assisted',
-      status: 'draft',
-      language: 'de',
-      jurisdiction: 'gdpr',
-      identifierIds: [],
-    });
-    const queued = async () =>
-      (await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.personAction)).orderBy(asc(jobs.id))).map(
-        (job) => job.payload,
-      );
-
-    // Nothing filed yet: no report.
-    expect((await client.call('POST', `/api/dashboard/cases/${caseId}/outcome`, { outcome: 'deleted' })).status).toBe(
-      409,
-    );
-    expect((await client.call('POST', `/api/dashboard/cases/${caseId}/done`, {})).status).toBe(202);
-    expect(await queued()).toContainEqual({ caseId, userId, action: 'filed', filing: 'assisted' });
-    await t.db.delete(jobs).where(eq(jobs.queue, QUEUES.personAction));
-
-    // Filed by the person, deadline still open: answers yes, "no answer" not yet, an extension only once.
-    const sentAt = new Date(clock.getTime() - 5 * 86_400_000);
-    await t.db
-      .update(requests)
-      .set({ status: 'sent', submittedBy: 'person', sentAt, dueAt: new Date(clock.getTime() + 20 * 86_400_000) })
-      .where(eq(requests.id, requestId));
-    await t.db.update(cases).set({ status: 'awaiting-reply' }).where(eq(cases.id, caseId));
-    const report = (outcome: string) => client.call('POST', `/api/dashboard/cases/${caseId}/outcome`, { outcome });
-    expect((await report('unresponsive')).status).toBe(409);
-    expect((await report('whatever')).status).toBe(422);
-    expect((await report('extended')).status).toBe(202);
-    expect((await report('deleted')).status).toBe(202);
-    // Two reports, both queued in order for the engine.
-    expect(await queued()).toEqual([
-      { caseId, userId, action: 'outcome', outcome: 'extended' },
-      { caseId, userId, action: 'outcome', outcome: 'deleted' },
-    ]);
-    await t.db.delete(jobs).where(eq(jobs.queue, QUEUES.personAction));
-    await t.db
-      .update(requests)
-      .set({ dueAt: new Date(sentAt.getTime() + 100 * 86_400_000) })
-      .where(eq(requests.id, requestId));
-    expect((await report('extended')).status).toBe(409);
-
-    // Only the owner, and only for steps that are the person's.
-    const other = await signedIn('nachbar@example.org');
-    expect((await other.call('POST', `/api/dashboard/cases/${caseId}/done`, {})).status).toBe(404);
-    expect((await other.call('POST', `/api/dashboard/cases/${caseId}/outcome`, { outcome: 'deleted' })).status).toBe(
-      404,
-    );
-    const teamCase = uuidv7();
-    await t.db.insert(cases).values({ id: teamCase, userId, brokerId: 'mail-x', status: 'action-needed' });
-    await t.db
-      .insert(caseEvents)
-      .values({ id: uuidv7(), caseId: teamCase, userId, type: 'reply.review', data: {}, createdAt: clock });
-    expect((await client.call('POST', `/api/dashboard/cases/${teamCase}/done`, {})).status).toBe(409);
-
-    // Past the deadline the case waits for the person's report: it is not the team's to review.
-    await t.db.update(cases).set({ status: 'action-needed' }).where(eq(cases.id, caseId));
-    await t.db
-      .insert(caseEvents)
-      .values({ id: uuidv7(), caseId, userId, type: 'request.outcome-asked', data: {}, createdAt: clock });
-    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, userId));
-    const queue = (await client.call('GET', '/api/admin/review')).body.cases as Array<{ id: string }>;
-    expect(queue.map((item) => item.id)).toContain(teamCase);
-    expect(queue.map((item) => item.id)).not.toContain(caseId);
-  });
-});
-
-describe('the form robot on the case page', () => {
-  it('offers the robot only with a recipe, checks the approval and queues one filing', async () => {
-    const config = t.config as { TB_ROBOT_URL?: string };
-    const original = config.TB_ROBOT_URL;
-    try {
-      const client = await signedIn('robot-person@example.org');
-      const userId: string = (await client.call('GET', '/api/auth/session')).body.user.id;
-      await saveProfile(t.db, t.vault, userId, {
-        country: 'DE',
-        california: false,
-        name: { given: 'Rita', family: 'Robo', alternates: [] },
-        birthDate: null,
-        intervalMonths: 3,
-        includeNewBrokers: true,
-      });
-      await addIdentifier(
-        t.db,
-        t.vault,
-        userId,
-        'DE',
-        {
-          kind: 'address',
-          value: { street: 'Robotergasse 1', postalCode: '72762', city: 'Reutlingen', country: 'DE' },
-        },
-        true,
-      );
-      const recipe = {
-        url: 'https://robo-form.example/datenschutz',
-        hosts: ['robo-form.example'],
-        replies: 'us',
-        steps: [
-          {
-            action: 'ask',
-            selector: '#anrede',
-            question: 'salutation',
-            options: [
-              { value: 'Frau', label: { de: 'Frau', en: 'Ms' } },
-              { value: 'Herr', label: { de: 'Herr', en: 'Mr' } },
-            ],
-          },
-          { action: 'fill', selector: '#name', value: 'name.full' },
-          { action: 'fill', selector: '#adresse', value: 'address.full' },
-          { action: 'fill', selector: '#mail', value: 'agent.email' },
-          { action: 'declare', selector: '#ds', declaration: 'privacy-notice-read' },
-          { action: 'submit', selector: 'button' },
-        ],
-        success: { response: '/submit', text: [] },
-        checkedAt: '2026-12-08',
-      };
-      brokerById.set('robo-form', {
-        id: 'robo-form',
-        name: 'Robo Form GmbH',
-        website: 'https://robo-form.example',
-        automation: 'assisted',
-        status: 'active',
-        sources: [{ url: 'https://robo-form.example/datenschutz', supports: ['formUrl'], checkedAt: '2026-12-06' }],
-        removal: {
-          email: null,
-          formUrl: recipe.url,
-          postal: null,
-          identifiers: ['name', 'address'],
-          optionalIdentifiers: [],
-          replyDomains: [],
-          agents: 'unclear',
-          formRecipe: recipe,
-        },
-      } as unknown as Broker);
-      const caseId = uuidv7();
-      await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'robo-form', status: 'action-needed' });
-      await t.db
-        .insert(caseEvents)
-        .values({ id: uuidv7(), caseId, userId, type: 'case.created', data: {}, createdAt: clock });
-      await t.db.insert(requests).values({
-        id: uuidv7(),
-        caseId,
-        round: 1,
-        channel: 'assisted',
-        status: 'draft',
-        language: 'de',
-        jurisdiction: 'gdpr',
-        identifierIds: [],
-      });
-      const offer = async () => (await client.call('GET', `/api/dashboard/cases/${caseId}`)).body.case.robot;
-
-      // No robot on this instance: nothing is offered and nothing can be approved.
-      config.TB_ROBOT_URL = undefined;
-      expect(await offer()).toBeNull();
-      const approve = (body: unknown) => client.call('POST', `/api/dashboard/cases/${caseId}/robot`, body);
-      const valid = { declarations: ['privacy-notice-read'], answers: { salutation: 'Frau' } };
-      expect((await approve(valid)).body.error).toBe('no-robot');
-
-      config.TB_ROBOT_URL = 'http://form-robot:4006';
-      expect(await offer()).toMatchObject({
-        blocker: null,
-        pending: false,
-        replies: 'us',
-        fields: ['name', 'address'],
-        declarations: ['privacy-notice-read'],
-        questions: [{ question: 'salutation' }],
-      });
-      // This form has no message field: no request text goes to the broker, so the page shows none.
-      expect((await offer()).text).toBeNull();
-      const broker = brokerById.get('robo-form')!;
-      const withText = {
-        ...recipe,
-        steps: [{ action: 'fill', selector: '#text', value: 'request.text' }, ...recipe.steps],
-      };
-      brokerById.set('robo-form', { ...broker, removal: { ...broker.removal, formRecipe: withText } } as Broker);
-      expect((await offer()).text).toContain('Art. 17 DSGVO');
-
-      expect((await approve({ ...valid, declarations: [] })).body.error).toBe('declarations');
-      expect((await approve({ ...valid, answers: { salutation: 'Divers' } })).body.error).toBe('answers');
-      expect((await approve({ ...valid, answers: { salutation: 'Frau', extra: 'x' } })).body.error).toBe('answers');
-      const other = await signedIn('robot-neighbour@example.org');
-      expect((await other.call('POST', `/api/dashboard/cases/${caseId}/robot`, valid)).status).toBe(404);
-
-      expect((await approve(valid)).status).toBe(202);
-      const [stored] = await t.db
-        .select()
-        .from(messages)
-        .where(and(eq(messages.caseId, caseId), eq(messages.kind, 'form-submission')));
-      expect(stored).toMatchObject({ status: 'queued', direction: 'outbound', recipientDomain: 'robo-form.example' });
-      expect(stored?.replyToken).toBeTruthy();
-      const approval = await messageContent<OutboundContent & { approval: unknown }>(t.vault, stored!);
-      expect(approval?.approval).toEqual({ declarations: ['privacy-notice-read'], answers: { salutation: 'Frau' } });
-      const queuedJobs = await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.formSubmit));
-      expect(queuedJobs.map((job) => job.payload)).toContainEqual({ messageId: stored!.id });
-      const [logged] = await t.db
-        .select()
-        .from(auditEvents)
-        .where(and(eq(auditEvents.action, 'request.robot-approved'), eq(auditEvents.targetId, caseId)));
-      expect(logged?.meta).toMatchObject({ broker: 'robo-form', declarations: 1 });
-
-      // One filing at a time.
-      expect((await approve(valid)).body.error).toBe('robot-pending');
-      expect((await offer()).pending).toBe(true);
-    } finally {
-      config.TB_ROBOT_URL = original;
+    // Nothing is left for the person to do: the endpoints for filing, approving and reporting are gone.
+    for (const path of ['done', 'robot', 'outcome', 'repeat']) {
+      expect((await client.call('POST', `/api/dashboard/cases/${legacy}/${path}`, {})).status).toBe(404);
     }
   });
 });

@@ -1,9 +1,22 @@
-import { AUTOMATIC_CONFIDENCE, addMonths } from '@tarnblau/core';
-import { auditEvents, cases, enqueue, identifiers, jobs, messages, profiles, requests, users } from '@tarnblau/db';
+import { addMonths, responseDeadline } from '@tarnblau/core';
+import {
+  auditEvents,
+  cases,
+  type Db,
+  enqueue,
+  identifiers,
+  jobs,
+  messages,
+  profiles,
+  requests,
+  users,
+} from '@tarnblau/db';
 import { cleanupExpired, QUEUES } from '@tarnblau/platform';
-import { and, desc, eq, inArray, isNotNull, isNull, lt, lte, notExists } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, lte, notExists, sql } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
+import { robotCanFile } from './form.ts';
 import { dueProfiles } from './planning.ts';
+import { latestRequest, recordEvent } from './state.ts';
 
 /**
  * Retention periods in days, as the privacy notice states them (docs/privacy/retention.md). Metadata (dates, states,
@@ -144,56 +157,121 @@ export async function sweepStalled(
 }
 
 /**
- * Self-healing team-queue reprocessor: picks up open `action-needed` cases whose latest broker reply is sitting in
- * `status = 'review'` with an unresolved `unknown` or low-confidence classification (for example replies that arrived
- * before `TB_LLM_MODE` was turned on or during a transient outage) and queues them once for automatic autopilot
- * classification + cross-model verification.
+ * Moves cases still waiting in the old `action-needed` state (from before every step ran automatically) back onto the
+ * autopilot. Replies that were held for review are classified again: today every reading ends in an automatic step. A
+ * form-only broker gets the robot, or the case ends quietly when the robot cannot file there for the person. A request
+ * that did not go out gets the next round, and a running one waits for the broker's deadline.
  */
-export async function sweepReviewQueue(ctx: EngineContext, limit = 50): Promise<number> {
-  const mode = ctx.config.TB_LLM_MODE;
-  if (mode !== 'safe' && mode !== 'full') return 0;
-  if (!ctx.classifier) return 0;
+export async function sweepWaitingCases(ctx: EngineContext, limit = 50): Promise<number> {
   const { db } = ctx;
-  const candidates = await db
-    .select({
-      messageId: messages.id,
-      classification: messages.classification,
-    })
-    .from(messages)
-    .innerJoin(cases, eq(cases.id, messages.caseId))
-    .innerJoin(profiles, eq(profiles.userId, cases.userId))
-    .where(
-      and(
-        eq(profiles.status, 'active'),
-        eq(cases.status, 'action-needed'),
-        eq(messages.direction, 'inbound'),
-        eq(messages.kind, 'broker-reply'),
-        eq(messages.status, 'review'),
-        isNotNull(messages.userId),
-        isNotNull(messages.requestId),
-        isNotNull(messages.contentEnc),
-      ),
-    )
-    .orderBy(desc(messages.receivedAt))
-    .limit(limit * 3);
-
-  let queued = 0;
-  for (const row of candidates) {
-    if (queued >= limit) break;
-    const c = row.classification;
-    if (c?.method === 'operator') continue;
-    if (c?.reprocessedAt) continue;
-    const unresolved = !c || c.label === 'unknown' || c.confidence < AUTOMATIC_CONFIDENCE;
-    if (!unresolved) continue;
-    const inserted = await enqueue(
-      db,
-      QUEUES.classifyReply,
-      { messageId: row.messageId, reprocess: true },
-      { uniqueKey: `reprocess:${row.messageId}:${mode}` },
-    );
-    if (inserted) queued += 1;
+  const now = ctx.now();
+  const waiting = await db.select().from(cases).where(eq(cases.status, 'action-needed')).limit(limit);
+  let moved = 0;
+  for (const row of waiting) {
+    const held = await db
+      .select({ id: messages.id, classification: messages.classification })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.caseId, row.id),
+          eq(messages.direction, 'inbound'),
+          eq(messages.status, 'review'),
+          isNotNull(messages.requestId),
+          isNotNull(messages.contentEnc),
+        ),
+      );
+    const reclassify = held.filter((message) => message.classification?.method !== 'operator');
+    if (reclassify.length) {
+      for (const message of reclassify) {
+        await enqueue(
+          db,
+          QUEUES.classifyReply,
+          { messageId: message.id, reprocess: true },
+          { uniqueKey: `autopilot:${message.id}` },
+        );
+      }
+      continue;
+    }
+    const request = await latestRequest(db, row.id);
+    const broker = ctx.brokerById.get(row.brokerId);
+    await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      const resume = async (changes: Partial<typeof cases.$inferInsert>) => {
+        await t
+          .update(cases)
+          .set({ ...changes, lastEventAt: now, updatedAt: now })
+          .where(eq(cases.id, row.id));
+        await recordEvent(t, row, 'case.resumed', {}, now);
+      };
+      if (!request || request.status === 'draft') {
+        // A broker that takes requests only through its form or by post.
+        if (request && (await robotCanFile(ctx, row.userId, broker))) {
+          await t.update(requests).set({ status: 'queued' }).where(eq(requests.id, request.id));
+          await resume({ status: 'queued', nextActionAt: null });
+          await enqueue(t, QUEUES.formSubmit, { requestId: request.id }, { uniqueKey: `form:${request.id}` });
+        } else {
+          if (request) {
+            await t.update(requests).set({ status: 'closed', closedAt: now }).where(eq(requests.id, request.id));
+          }
+          await t
+            .update(cases)
+            .set({ status: 'cancelled', nextActionAt: null, lastEventAt: now, updatedAt: now })
+            .where(eq(cases.id, row.id));
+          await recordEvent(t, row, 'case.cancelled', { reason: 'manual-only' }, now);
+        }
+      } else if (request.status === 'failed') {
+        await resume({ status: 'awaiting-reply', nextActionAt: now });
+        await enqueue(t, QUEUES.caseRound, { caseId: row.id }, { uniqueKey: `round:${row.id}:${row.round + 1}` });
+      } else if (request.status === 'closed') {
+        const next = addMonths(now, await intervalMonths(t, row.userId));
+        await resume({ status: 'completed', outcome: request.outcome ?? 'unresponsive', nextActionAt: next });
+        await enqueue(
+          t,
+          QUEUES.caseRound,
+          { caseId: row.id },
+          { runAt: next, uniqueKey: `round:${row.id}:${row.round + 1}` },
+        );
+      } else {
+        const due = request.dueAt ?? responseDeadline(request.sentAt ?? now, request.jurisdiction);
+        await resume({ status: 'awaiting-reply', nextActionAt: due });
+        if (request.status === 'queued') {
+          await enqueue(t, QUEUES.composeRequest, { requestId: request.id }, { uniqueKey: `compose:${request.id}` });
+        } else {
+          await enqueue(
+            t,
+            QUEUES.requestDeadline,
+            { requestId: request.id },
+            { runAt: due, uniqueKey: `deadline:${request.id}:${due.getTime()}` },
+          );
+        }
+        // A broker that insisted on its form while nobody could file there: our robot may be able to now.
+        const insisted = await t
+          .select({ id: messages.id })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.requestId, request.id),
+              eq(messages.direction, 'inbound'),
+              sql`${messages.classification}->>'label' = 'use-form'`,
+            ),
+          )
+          .limit(1);
+        if (insisted.length && request.status !== 'queued' && (await robotCanFile(ctx, row.userId, broker))) {
+          await enqueue(t, QUEUES.formSubmit, { requestId: request.id }, { uniqueKey: `form:${request.id}` });
+        }
+      }
+    });
+    moved += 1;
   }
-  return queued;
+  return moved;
+}
+
+async function intervalMonths(db: Db, userId: string): Promise<number> {
+  const [profile] = await db
+    .select({ intervalMonths: profiles.intervalMonths })
+    .from(profiles)
+    .where(eq(profiles.userId, userId));
+  return profile?.intervalMonths ?? 3;
 }
 
 /**

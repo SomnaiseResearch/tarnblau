@@ -81,6 +81,23 @@ export async function applyTransition(
           inReplyTo: extra.inReplyTo ?? null,
         });
         break;
+      case 'send-clarification':
+        // One clarification per request, also when two replies arrive at once.
+        await enqueue(
+          db,
+          QUEUES.composeFollowup,
+          { requestId: current.request.id, kind: 'clarification-reply', inReplyTo: extra.inReplyTo ?? null },
+          { uniqueKey: `clarify:${current.request.id}` },
+        );
+        break;
+      case 'file-form':
+        await enqueue(
+          db,
+          QUEUES.formSubmit,
+          { requestId: current.request.id },
+          { uniqueKey: `form:${current.request.id}` },
+        );
+        break;
       case 'send-followup':
         await enqueue(db, QUEUES.composeFollowup, { requestId: current.request.id, kind: 'followup' });
         break;
@@ -100,10 +117,8 @@ export async function applyTransition(
           { runAt: action.at, uniqueKey: `round:${current.case.id}:${current.case.round + 1}` },
         );
         break;
-      case 'review':
       case 'notify':
-        // Review shows up through the case status in the operator queue; notifications through the timeline and
-        // the weekly digest.
+        // Notifications reach the person through the timeline and the weekly digest.
         break;
     }
   }

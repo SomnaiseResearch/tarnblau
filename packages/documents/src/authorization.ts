@@ -12,7 +12,26 @@ import PDFDocument from 'pdfkit';
  * The PDF names the person, the country of residence, the signing time and the drawn signature, but no e-mail address
  * or other contact data, because it goes to every broker and each broker should only receive the details it needs.
  */
-export const AUTHORIZATION_VERSION = '2026-12-5';
+export const AUTHORIZATION_VERSION = '2026-12-9';
+
+/**
+ * The first version under which the service files requests through a data broker's web form without the person
+ * approving each filing: older versions limit forms to filings approved case by case, which no longer exist.
+ */
+export const UNATTENDED_FORMS_SINCE = '2026-12-9';
+
+const versionParts = (version: string) => version.split('-').map((part) => Number.parseInt(part, 10));
+
+/** Whether an authorisation of this version lets the service file through web forms on its own. */
+export function allowsUnattendedForms(version: string): boolean {
+  const [a, b] = [versionParts(version), versionParts(UNATTENDED_FORMS_SINCE)];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const difference = (a[i] ?? 0) - (b[i] ?? 0);
+    if (Number.isNaN(difference)) return false;
+    if (difference) return difference > 0;
+  }
+  return true;
+}
 
 const FONT = fileURLToPath(new URL('../fonts/NotoSans-Regular.ttf', import.meta.url));
 const BOLD = fileURLToPath(new URL('../fonts/NotoSans-Bold.ttf', import.meta.url));
@@ -120,7 +139,7 @@ function germanText(input: AuthorizationInput): Omit<AuthorizationText, 'paragra
         'den Widerspruch gegen ihre Verarbeitung für Direktwerbung einschließlich Profiling (Art. 21 Abs. 2 und 3 DSGVO),',
         'das Verlangen, mir die Empfänger meiner Daten zu nennen (Art. 19 Satz 2 DSGVO),',
         'gegenüber Datenhändlern, für die anderes Recht gilt, die entsprechenden Rechte nach der UK GDPR, nach Art. 30 bis 32 des schweizerischen Datenschutzgesetzes, nach dem California Consumer Privacy Act oder nach anderem anwendbarem Recht,',
-        'Erinnerungen, wenn die gesetzliche Frist oder, wo das Gesetz keine vorsieht, die im Antrag erbetene Frist abgelaufen ist, Beschwerden beim Verantwortlichen selbst (etwa nach Section 164A des britischen Data Protection Act 2018) und gleichlautende Antworten auf Rückfragen zu meiner Identität.',
+        'Erinnerungen, wenn die gesetzliche Frist oder, wo das Gesetz keine vorsieht, die im Antrag erbetene Frist abgelaufen ist, Beschwerden beim Verantwortlichen selbst (etwa nach Section 164A des britischen Data Protection Act 2018) und gleichlautende Antworten auf Rückfragen, etwa zu meiner Identität, zu weiteren Angaben, zu einem Formular oder zu einer unklaren Antwort.',
       ],
     },
     self
@@ -141,8 +160,9 @@ function germanText(input: AuthorizationInput): Omit<AuthorizationText, 'paragra
               : 'meine Anträge in meinem Namen unverändert an die Datenhändler zu übermitteln, die bei der Unterzeichnung in meinem Konto aufgeführt sind, mit Ausnahme der von mir abgewählten,',
             'die Anträge in den Abständen zu wiederholen, die ich gewählt habe,',
             'Antworten der Datenhändler für mich entgegenzunehmen und mir in meinem Konto anzuzeigen,',
-            'den Datenhändlern dieses Dokument vorzulegen und',
-            'Anträge über Webformulare der Datenhändler zu übermitteln, soweit ich das im Einzelfall in meinem Konto freigebe.',
+            'den Datenhändlern dieses Dokument vorzulegen,',
+            `meine Anträge über das Webformular eines Datenhändlers zu übermitteln, wenn er sie nur so annimmt oder auf sein Formular verweist; dabei trägt ${agent.brand} nur die Angaben ein, die der Datenhändler auch per E-Mail erhielte, wählt nur aus, was mein Antrag verlangt, und bestätigt keine weiteren Erklärungen, und`,
+            `Bestätigungslinks aufzurufen, die ein Datenhändler zu meinem Antrag an die Antwortadresse von ${agent.brand} schickt.`,
           ],
         },
     ...(self
@@ -151,7 +171,7 @@ function germanText(input: AuthorizationInput): Omit<AuthorizationText, 'paragra
           {
             heading: 'Grenzen',
             paragraphs: [
-              `${agent.brand} übermittelt nur gleichlautende, vorbereitete Erklärungen und prüft weder meinen Fall noch die Antworten der Datenhändler rechtlich. ${agent.brand} berät mich nicht rechtlich, gibt in meinem Namen keine Erklärungen über Tatsachen ab, die ich nicht selbst bestätigt habe, schließt keine Verträge, nimmt keine Bedingungen von Datenhändlern an, legt keine Konten an, verzichtet auf keines meiner Rechte, übermittelt keine Ausweisdokumente und erhebt in meinem Namen weder Klagen noch Beschwerden bei Behörden. Über das weitere Vorgehen, etwa nach einer Ablehnung, entscheide ich selbst.`,
+              `${agent.brand} übermittelt nur gleichlautende, vorbereitete Erklärungen und prüft weder meinen Fall noch die Antworten der Datenhändler rechtlich. ${agent.brand} berät mich nicht rechtlich, gibt in meinem Namen keine Erklärungen über Tatsachen ab, die ich nicht selbst bestätigt habe, schließt keine Verträge, nimmt keine Bedingungen von Datenhändlern an, legt keine Konten an, verzichtet auf keines meiner Rechte, übermittelt keine Ausweisdokumente und erhebt in meinem Namen weder Klagen noch Beschwerden bei Behörden. Ob ich rechtlich weiter vorgehe, etwa nach einer Ablehnung, entscheide ich selbst; ${agent.brand} wiederholt meine Anträge auch dann nur in den Abständen, die ich gewählt habe.`,
             ],
           },
         ]),
@@ -237,7 +257,7 @@ function englishText(input: AuthorizationInput): Omit<AuthorizationText, 'paragr
         'my objection to its processing for direct marketing, including profiling (Article 21(2) and (3) GDPR);',
         'my request to be told the recipients of my data (Article 19, second sentence, GDPR);',
         'towards data brokers subject to other law, the corresponding rights under the UK GDPR, Articles 30 to 32 of the Swiss Federal Act on Data Protection, the California Consumer Privacy Act or other applicable law;',
-        'reminders once the statutory period or, where the law sets none, the period asked for in the request has passed, complaints to the controller itself (for example under section 164A of the UK Data Protection Act 2018) and identical standard answers to questions about my identity.',
+        'reminders once the statutory period or, where the law sets none, the period asked for in the request has passed, complaints to the controller itself (for example under section 164A of the UK Data Protection Act 2018) and identical standard answers to questions, for example about my identity, further details, a form or an unclear reply.',
       ],
     },
     self
@@ -256,8 +276,9 @@ function englishText(input: AuthorizationInput): Omit<AuthorizationText, 'paragr
               : 'to transmit my requests unchanged in my name to the data brokers listed in my account when I sign this, except those I exclude;',
             'to repeat the requests at the intervals I chose;',
             'to receive the data brokers’ replies for me and show them to me in my account;',
-            'to present this document to the data brokers; and',
-            'to submit requests through the data brokers’ web forms where I approve this for the individual case in my account.',
+            'to present this document to the data brokers;',
+            `to submit my requests through a data broker’s web form where it accepts them only that way or refers me to its form; ${agent.brand} then enters only the details the data broker would also receive by e-mail, selects only what my request asks for and confirms no further statements; and`,
+            `to open confirmation links that a data broker sends about my request to the reply address of ${agent.brand}.`,
           ],
         },
     ...(self
@@ -266,7 +287,7 @@ function englishText(input: AuthorizationInput): Omit<AuthorizationText, 'paragr
           {
             heading: 'Limits',
             paragraphs: [
-              `${agent.brand} only transmits identical, prepared declarations and does not legally assess my case or the data brokers’ replies. ${agent.brand} does not give me legal advice, does not make statements of fact in my name that I have not confirmed myself, does not conclude contracts, does not accept data brokers’ terms, does not open accounts, does not waive any of my rights, does not send identity documents and does not bring lawsuits or complaints to authorities in my name. I decide myself how to proceed, for example after a refusal.`,
+              `${agent.brand} only transmits identical, prepared declarations and does not legally assess my case or the data brokers’ replies. ${agent.brand} does not give me legal advice, does not make statements of fact in my name that I have not confirmed myself, does not conclude contracts, does not accept data brokers’ terms, does not open accounts, does not waive any of my rights, does not send identity documents and does not bring lawsuits or complaints to authorities in my name. I decide myself whether to take legal steps, for example after a refusal; even then, ${agent.brand} repeats my requests only at the intervals I chose.`,
             ],
           },
         ]),

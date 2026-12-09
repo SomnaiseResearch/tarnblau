@@ -51,6 +51,7 @@
         "deeplead.io"
       ],
       "replies": "person",
+      "outcome": "deleted",
       "steps": [
         {
           "action": "fill",

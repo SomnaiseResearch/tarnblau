@@ -78,8 +78,9 @@ export const recipeValues = [
 ] as const;
 
 /**
- * Statements a form may make the sender tick. A robot ticks one only after the person confirmed it for this request in
- * their account; accepting terms, creating accounts and uploading documents have no step at all.
+ * Statements a form may make the sender tick. The robot never ticks one on its own, so a recipe with such a step (or a
+ * question only the person can answer) does not run; accepting terms, creating accounts and uploading documents have
+ * no step at all.
  */
 export const recipeDeclarations = ['agent-authorized', 'data-accurate', 'privacy-notice-read'] as const;
 
@@ -89,7 +90,7 @@ const recipeStep = z.discriminatedUnion('action', [
   // A choice that is part of the request itself, such as "erasure" or "objection to marketing".
   z.strictObject({ action: z.literal('choose'), selector }),
   z.strictObject({ action: z.literal('select'), selector, option: z.string().trim().min(1).max(200) }),
-  // A field only the person can answer (a salutation, say): they pick one of the options when they approve.
+  // A field only the person can answer (a salutation, say): a recipe with one does not run unattended.
   z.strictObject({
     action: z.literal('ask'),
     selector,
@@ -105,7 +106,7 @@ const recipeStep = z.discriminatedUnion('action', [
 ]);
 
 /**
- * How a robot files the request through the broker's form, for the person's approval case by case. `hosts` are the
+ * How a robot files the request through the broker's form, unattended. `hosts` are the
  * only hosts the robot loads anything from; `replies` says whether the broker answers our reply address (filled in as
  * `agent.email`) or the person's own. A submission counts only if the form's answer (`success.response`, a part of
  * the URL it posts to, answering 2xx) or a confirmation text (`success.text`) shows it went through.
@@ -115,6 +116,11 @@ export const formRecipeSchema = z
     url: https,
     hosts: z.array(hostname).min(1).max(8),
     replies: z.enum(['us', 'person']),
+    /**
+     * Set when the page's own answer to a successful submission confirms the removal (for example "You are removed"):
+     * the round is then complete without a reply. Needed where the broker answers the person, since we see no reply.
+     */
+    outcome: z.enum(['deleted', 'suppressed']).optional(),
     steps: z.array(recipeStep).min(2).max(40),
     success: z
       .strictObject({
@@ -137,6 +143,10 @@ export const formRecipeSchema = z
     if (recipe.replies === 'person' && !fills.has('email') && !fills.has('workEmail')) {
       issue('replies', 'fill email or workEmail for replies to the person');
     }
+    if (recipe.replies === 'person' && !recipe.outcome) {
+      issue('outcome', 'a form that answers the person must confirm the removal on its own page');
+    }
+    if (recipe.outcome && !recipe.success.text.length) issue('outcome', 'name the confirmation text that shows it');
     const questions = recipe.steps.flatMap((step) => (step.action === 'ask' ? [step.question] : []));
     if (new Set(questions).size !== questions.length) issue('steps', 'each question only once');
   });

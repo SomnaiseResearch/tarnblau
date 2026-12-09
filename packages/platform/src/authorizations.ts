@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto';
 import { brokersFor, type Country } from '@tarnblau/catalog';
 import { uuidv7 } from '@tarnblau/core';
 import { authorizations, type Db, profiles } from '@tarnblau/db';
-import { AUTHORIZATION_VERSION, type DrawnSignature, renderAuthorizationPdf } from '@tarnblau/documents';
+import {
+  AUTHORIZATION_VERSION,
+  allowsUnattendedForms,
+  type DrawnSignature,
+  renderAuthorizationPdf,
+  selfOperated,
+} from '@tarnblau/documents';
 import { decryptField, decryptFieldBytes, encryptField } from '@tarnblau/security';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { AccountError } from './accounts.ts';
@@ -91,6 +97,21 @@ export async function currentAuthorization(db: Db, userId: string): Promise<Auth
     .orderBy(desc(authorizations.signedAt))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * Whether the authorisation lets our robot file through a broker's web form without the person approving the filing:
+ * always for someone who runs the service for themselves, otherwise from the version that says so.
+ */
+export function unattendedFormsAuthorized(
+  authorization: Pick<AuthorizationRow, 'version'> | null,
+  personName: string,
+  config: Config,
+): boolean {
+  if (!authorization) return false;
+  return (
+    selfOperated({ signedName: personName, agent: agentFrom(config) }) || allowsUnattendedForms(authorization.version)
+  );
 }
 
 export async function authorizationDocument(vault: Vault, row: AuthorizationRow): Promise<Buffer> {

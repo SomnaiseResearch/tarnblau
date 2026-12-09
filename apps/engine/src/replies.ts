@@ -1,5 +1,7 @@
 import {
   AUTOMATIC_CONFIDENCE,
+  addDays,
+  BOUNCE_RETRY_DAYS,
   type CaseSnapshot,
   type Classification,
   classifyReply,
@@ -17,7 +19,6 @@ import {
   type ReplyLabel,
   type RequestedDetailKind,
   type RequestSnapshot,
-  type ReviewReason,
   redactForClassifier,
   replyLabels,
   requestedDetailKinds,
@@ -41,10 +42,12 @@ import {
   requests,
   users,
 } from '@tarnblau/db';
+import { replyTokenFrom } from '@tarnblau/mail';
 import { type InboundContent, loadSubject, messageContent, type OutboundContent, QUEUES } from '@tarnblau/platform';
-import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { ClassifierTransientError } from './classifier-client.ts';
 import type { EngineContext } from './context.ts';
+import { robotCanFile } from './form.ts';
 import {
   applyTransition,
   brokerDomains,
@@ -124,46 +127,6 @@ async function intervalOf(db: Db, userId: string): Promise<number> {
   return profile?.intervalMonths ?? 3;
 }
 
-const WAITING_EVENT_TYPES = [
-  'reply.confirmation-link',
-  'reply.form-required',
-  'reply.authorization-original',
-  'reply.identity-insisted',
-  'reply.review',
-  'reply.extension',
-  'request.bounced',
-  'request.failed',
-  'request.held',
-  'request.assisted',
-] as const;
-
-async function latestWaitingEvent(db: Db, caseId: string): Promise<string | null> {
-  const [latest] = await db
-    .select({ type: caseEvents.type })
-    .from(caseEvents)
-    .where(and(eq(caseEvents.caseId, caseId), inArray(caseEvents.type, [...WAITING_EVENT_TYPES])))
-    .orderBy(desc(caseEvents.createdAt))
-    .limit(1);
-  return latest?.type ?? null;
-}
-
-/** Whether another inbound reply of the case still waits for review. */
-async function hasOtherReview(db: Db, caseId: string, messageId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: messages.id })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.caseId, caseId),
-        eq(messages.direction, 'inbound'),
-        eq(messages.status, 'review'),
-        ne(messages.id, messageId),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
 const BOUNCE_WINDOW_MS = 30 * 86_400_000;
 
 /**
@@ -201,8 +164,9 @@ async function maybePauseBouncingBroker(ctx: EngineContext, brokerId: string, no
 }
 
 /**
- * Delivery outcome of an outbound message. "sent" starts the statutory deadline of an initial request, failures
- * send the case to operator review.
+ * Delivery outcome of an outbound message. "sent" starts the statutory deadline of an initial request. After a failure
+ * the request goes out again after a while: the bounce breaker pauses a broker whose address keeps failing, and the
+ * catalog monitor reports it, so nobody has to look at the single case.
  */
 export async function onMessageEvent(
   ctx: EngineContext,
@@ -268,14 +232,21 @@ export async function onMessageEvent(
       ctx.logger.warn('delivery failure for a settled request ignored', { requestId: request.id, event });
       return;
     }
+    const retry = addDays(now, BOUNCE_RETRY_DAYS);
     await db.transaction(async (tx) => {
       const t = tx as unknown as Db;
       await t.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
       await t
         .update(cases)
-        .set({ status: 'action-needed', lastEventAt: now, updatedAt: now })
+        .set({ status: 'awaiting-reply', nextActionAt: retry, lastEventAt: now, updatedAt: now })
         .where(eq(cases.id, row.id));
       await recordEvent(t, row, event === 'bounced' ? 'request.bounced' : 'request.failed', {}, now);
+      await enqueue(
+        t,
+        QUEUES.caseRound,
+        { caseId: row.id },
+        { runAt: retry, uniqueKey: `round:${row.id}:${row.round + 1}` },
+      );
     });
     if (event === 'bounced') await maybePauseBouncingBroker(ctx, row.brokerId, now);
   }
@@ -352,9 +323,10 @@ export async function classifyInbound(
         sentText,
       );
   // A reply address can leak (forwarded letters, ticket systems), so state-changing actions require mail that passes
-  // DMARC and comes from one of the broker's own domains, OR from a curated privacy-portal / enterprise helpdesk
-  // domain with explicit `dmarc=pass` + per-message reply token / thread match (never allowed to trigger PII replies
-  // or redirects, and always cross-verified when LLM-classified).
+  // DMARC and comes from one of the broker's own domains (including domains the catalog or an operator confirmed), OR
+  // mail from a curated privacy-portal / enterprise helpdesk domain that passes DMARC and answers on our per-message
+  // reply address or in our own thread. Such mail may change the case's status, never triggers replies with details or
+  // redirects, and is cross-verified when the model reads it. Anything else is kept in the timeline and changes nothing.
   const authProblem = authenticationProblem(message, content, Boolean(options.reprocess));
   const allowedDomains = brokerDomains(
     ctx.brokerById.get(loaded.case.brokerId),
@@ -362,24 +334,14 @@ export async function classifyInbound(
     await trustedReplyDomains(db, loaded.case.brokerId),
   );
   const foreignSender = !senderMatchesDomains(content.from, allowedDomains);
-  const matchedByTokenOrThread =
-    Boolean(message.inReplyTo) || content.to.some((addr) => /^r-[a-z2-7]{20}@/i.test(addr));
+  const tokens = new Set(sent.flatMap((row) => (row.replyToken ? [row.replyToken] : [])));
+  const replyToken = replyTokenFrom([...content.to, ...content.cc], ctx.config.TB_INBOUND_DOMAIN);
+  const ownThread =
+    (replyToken !== null && tokens.has(replyToken)) ||
+    (Boolean(message.inReplyTo) && sent.some((row) => row.messageIdHeader === message.inReplyTo));
   const trustedPlatform =
-    foreignSender &&
-    !authProblem &&
-    dmarcPassed(content) &&
-    matchedByTokenOrThread &&
-    isTrustedPrivacyPlatform(content.from);
-
-  let reviewReason: ReviewReason | undefined;
-  if (
-    !override &&
-    classification.label !== 'auto-reply' &&
-    (authProblem || (foreignSender && !trustedPlatform && classification.label !== 'acknowledged'))
-  ) {
-    classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
-    reviewReason = 'unexpected-sender';
-  }
+    foreignSender && !authProblem && dmarcPassed(content) && ownThread && isTrustedPrivacyPlatform(content.from);
+  const untrusted = !override && (authProblem || (foreignSender && !trustedPlatform));
   let classificationMethod: 'rules' | 'model' | 'operator' = override ? 'operator' : 'rules';
   let modelSuggestion: ClassificationSuggestion = null;
   let verifierRecord: StoredVerifier = null;
@@ -678,18 +640,16 @@ export async function classifyInbound(
   const crossCheck =
     ctx.config.TB_LLM_SCOPE === 'all' &&
     !override &&
-    !reviewReason &&
+    !untrusted &&
     classification.label !== 'unknown' &&
     classification.label !== 'bounce' &&
     classification.confidence >= AUTOMATIC_CONFIDENCE;
   let crossCheckContest: { verified: boolean; verifierLabel: string | null } | null = null;
   const needsModelAnalysis =
     crossCheck || classification.label === 'unknown' || classification.confidence < AUTOMATIC_CONFIDENCE;
-  const suggestionOnlyForeign = !override && !authProblem && foreignSender && !trustedPlatform && caseOpenForAutomation;
 
-  if (needsModelAnalysis && (openForAutoAssist || openForTrustedStatus || suggestionOnlyForeign)) {
+  if (needsModelAnalysis && (openForAutoAssist || openForTrustedStatus)) {
     const hasConflictSignal =
-      !suggestionOnlyForeign &&
       classification.label !== 'unknown' &&
       classification.label !== 'auto-reply' &&
       classification.confidence < AUTOMATIC_CONFIDENCE;
@@ -776,7 +736,7 @@ export async function classifyInbound(
         }
 
         if (prediction) {
-          const effectiveMode: LlmMode = suggestionOnlyForeign ? 'shadow' : ctx.config.TB_LLM_MODE;
+          const effectiveMode: LlmMode = ctx.config.TB_LLM_MODE;
           // A confident rule the model reads differently is a conflict like a low-confidence rule.
           const conflict = hasConflictSignal || crossCheck;
           let verification = verifyModelPrediction(prediction, redacted, effectiveMode, {
@@ -915,7 +875,6 @@ export async function classifyInbound(
                 rule: prediction.model,
               };
               classificationMethod = 'model';
-              reviewReason = undefined;
               if (openForAutoAssist && cacheDomain && redacted.text.length >= MIN_TEMPLATE_CACHE_CHARS) {
                 await db
                   .insert(brokerTemplateCache)
@@ -963,7 +922,8 @@ export async function classifyInbound(
   }
 
   // A confident rule the model contested stands only if the model's reading did not hold up on its own or the second
-  // model read the reply like the rule; otherwise a person decides. Shadow mode only observes.
+  // model read the reply like the rule; otherwise the reply counts as unclear and gets the clarification letter.
+  // Shadow mode only observes.
   if (
     crossCheckContest?.verified &&
     classificationMethod === 'rules' &&
@@ -972,7 +932,6 @@ export async function classifyInbound(
   ) {
     ctx.logger.info('reply cross-check contested', { messageId, label: classification.label });
     classification = { ...classification, confidence: Math.min(classification.confidence, 0.5) };
-    reviewReason = 'low-confidence';
   }
 
   // A slow broker that confirms deletion after the unresponsive deadline resolves the case instead of staying stuck.
@@ -1006,32 +965,25 @@ export async function classifyInbound(
     return classification;
   }
 
-  // A reprocessed reply that held its case in review and now reads as an auto-reply hands the case back to waiting, even
-  // if it failed DMARC: it caused the review itself, and an auto-reply changes nothing. Another reply of the case that
-  // still waits for review keeps the case where it is.
-  const resumesOwnReview =
-    Boolean(options.reprocess) &&
-    authProblem &&
-    !override &&
-    classification.label === 'auto-reply' &&
-    !(await hasOtherReview(db, loaded.case.id, messageId));
-  const waitingEvent =
-    loaded.case.status === 'action-needed' && !override && (!authProblem || resumesOwnReview)
-      ? await latestWaitingEvent(db, loaded.case.id)
-      : null;
+  // Our robot takes over when the broker insists on its form and the robot can file there for this person.
+  const formRobot =
+    !untrusted &&
+    classification.label === 'use-form' &&
+    !sent.some((row) => row.kind === 'form-submission') &&
+    (await robotCanFile(ctx, loaded.case.userId, broker));
   const transition = onReply(snapshot(loaded, { formRepliesSent }), classification, now, {
     intervalMonths: await intervalOf(db, loaded.case.userId),
     fromOperator: Boolean(override),
-    fromReprocess: Boolean(options.reprocess),
-    reviewReason,
-    waitingEvent,
+    untrusted,
+    formRobot,
+    clarificationSent: clarificationRepliesSent > 0,
   });
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
     await t
       .update(messages)
       .set({
-        status: transition.actions.some((a) => a.type === 'review') ? 'review' : 'classified',
+        status: 'classified',
         classification: {
           ...classification,
           method: classificationMethod,

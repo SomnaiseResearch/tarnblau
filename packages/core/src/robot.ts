@@ -24,14 +24,23 @@ export function recipeKinds(recipe: FormRecipe): string[] {
 }
 
 /**
- * Whether the robot may file with this broker for this person: a recipe, agents not refused, and every detail the
- * form asks for is one the broker documents as needed or the person switched on (as for e-mail letters). Returns the
- * reason it may not, or null.
+ * Whether the robot files without anybody at hand: a form that makes the sender tick a statement (such as having read
+ * the privacy notice) or answer a question only the person can answer needs the person, and the robot never asks.
+ */
+export function unattended(recipe: FormRecipe): boolean {
+  return !recipe.steps.some((step) => step.action === 'declare' || step.action === 'ask');
+}
+
+/**
+ * Whether the robot may file with this broker for this person: a recipe that runs unattended, agents not refused, and
+ * every detail the form asks for is one the broker documents as needed or the person switched on (as for e-mail
+ * letters). Returns the reason it may not, or null.
  */
 export function robotBlocker(broker: Broker | undefined, subject: Subject | null): string | null {
   const recipe = broker?.removal.formRecipe;
   if (!broker || !recipe) return 'no-recipe';
   if (broker.removal.agents === 'not-accepted' || broker.status !== 'active') return 'agents-refused';
+  if (!unattended(recipe)) return 'needs-person';
   if (!subject) return 'no-profile';
   const shared = new Set<string>(['name', ...detailKindsFor(broker, subject.optionalKinds ?? []).sent]);
   for (const kind of recipeKinds(recipe)) {

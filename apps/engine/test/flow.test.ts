@@ -199,10 +199,10 @@ describe('automatic removal flow', () => {
     await drain();
 
     const rows = await t.db.select().from(cases).where(eq(cases.userId, userId));
+    // gamma takes requests only by form or post and has no robot recipe: it gets no case that would wait for Mika.
     expect(Object.fromEntries(rows.map((r) => [r.brokerId, r.status]))).toEqual({
       alpha: 'awaiting-reply',
       beta: 'awaiting-reply',
-      gamma: 'action-needed',
       delta: 'awaiting-reply',
       epsilon: 'awaiting-reply',
     });
@@ -246,7 +246,7 @@ describe('automatic removal flow', () => {
     expect(stored[0]!.contentEnc!.toString('utf8')).not.toContain('gelöscht');
   });
 
-  it('keeps ticketing-system acknowledgments awaiting reply, while sending foreign deletion claims to review', async () => {
+  it('keeps ticketing-system acknowledgments awaiting reply, and lets foreign deletion claims change nothing', async () => {
     const original = transport.sent.find((m) => m.to[0] === 'privacy@delta.example')!;
     const ackRaw = [
       'From: Support <support@delta-helpdesk.zendesk.example>',
@@ -276,12 +276,14 @@ describe('automatic removal flow', () => {
     expect((await ingestMail(inbound, await parseRawMail(raw))).status).toBe('matched');
     await drain();
     const [row] = await t.db.select().from(cases).where(eq(cases.brokerId, 'delta'));
-    expect(row).toMatchObject({ status: 'action-needed', outcome: null });
+    expect(row).toMatchObject({ status: 'awaiting-reply', outcome: null });
     const [reply] = await t.db
       .select()
       .from(messages)
       .where(eq(messages.messageIdHeader, '<foreign-1@evil-delta.example>'));
-    expect(reply).toMatchObject({ status: 'review' });
+    expect(reply).toMatchObject({ status: 'classified' });
+    const timeline = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, row!.id));
+    expect(timeline.map((event) => event.type)).toContain('reply.unverified');
   });
 
   it('marks a letter failed when a delivery status notification reports it as undeliverable', async () => {
@@ -290,9 +292,12 @@ describe('automatic removal flow', () => {
     expect(result.status).toBe('bounce');
     await drain();
     const [row] = await t.db.select().from(cases).where(eq(cases.brokerId, 'epsilon'));
-    expect(row).toMatchObject({ status: 'action-needed' });
+    // The request goes out again in 14 days, by when the bounce breaker or the catalog may have fixed the address.
+    expect(row).toMatchObject({ status: 'awaiting-reply', nextActionAt: new Date('2026-12-20T09:00:00Z') });
     const [request] = await t.db.select().from(requests).where(eq(requests.caseId, row!.id));
     expect(request).toMatchObject({ status: 'failed' });
+    const retries = await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.caseRound));
+    expect(retries.some((job) => job.payload.caseId === row!.id)).toBe(true);
     const [letter] = await t.db.select().from(messages).where(eq(messages.messageIdHeader, original.messageId!));
     expect(letter).toMatchObject({ status: 'bounced' });
     const [report] = await t.db.select().from(messages).where(eq(messages.id, result.messageId!));
@@ -379,21 +384,22 @@ describe('automatic removal flow', () => {
     expect(stillResolved).toMatchObject({ status: 'completed', outcome: 'deleted' });
   });
 
-  it('lets an operator recover an action-needed case by marking a reply as auto-reply, and does not repeat refused outcomes', async () => {
+  it('lets an operator correct a case by hand, and repeats a refusal at the next round', async () => {
     const [deltaCase] = await t.db.select().from(cases).where(eq(cases.brokerId, 'delta'));
     const [foreignMsg] = await t.db
       .select()
       .from(messages)
       .where(eq(messages.messageIdHeader, '<foreign-1@evil-delta.example>'));
-    expect(deltaCase?.status).toBe('action-needed');
+    expect(deltaCase?.status).toBe('awaiting-reply');
     await classifyInbound(engine, foreignMsg!.id, { label: 'auto-reply', operatorId: userId });
-    const [recovered] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
-    expect(recovered).toMatchObject({ status: 'awaiting-reply', outcome: null });
+    const [unchanged] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
+    expect(unchanged).toMatchObject({ status: 'awaiting-reply', outcome: null });
 
-    // Operator resolving as rejected must not schedule an automatic next round.
+    // A refusal recorded by an operator repeats at the person's interval, as an automatic one does.
     await applyOperatorAction(engine, deltaCase!.id, 'resolve', 'rejected');
     const [rejected] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
-    expect(rejected).toMatchObject({ status: 'completed', outcome: 'rejected', nextActionAt: null });
+    expect(rejected).toMatchObject({ status: 'completed', outcome: 'rejected' });
+    expect(rejected!.nextActionAt).not.toBeNull();
   });
 
   it('keeps unknown replies and mail without a reference for operator review', async () => {
@@ -592,7 +598,8 @@ describe('zero-touch automation', () => {
     await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: autoUser.id } } as never);
     await drain();
 
-    // 1. GDPR form demand triggers an automatic Art. 12(2) form-pushback; a second insistence escalates to review.
+    // 1. GDPR form demand triggers an automatic Art. 12(2) form-pushback; after a second insistence the deadline and
+    // the reminder take their course.
     const alphaIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@alpha.example');
     expect(alphaIdx).toBeGreaterThanOrEqual(beforePlan);
     const beforePushback = transport.sent.length;
@@ -618,7 +625,7 @@ describe('zero-touch automation', () => {
       .from(cases)
       .where(eq(cases.userId, autoUser.id))
       .then((rows) => rows.filter((r) => r.brokerId === 'alpha'));
-    expect(alphaCaseAfterSecond).toMatchObject({ status: 'action-needed' });
+    expect(alphaCaseAfterSecond).toMatchObject({ status: 'awaiting-reply' });
 
     // 2. Broker asks for postal address and date of birth (not sent initially under data minimisation): Tarnblau
     // automatically supplies in-thread ONLY the requested details Alex agreed to share (the birth date, not the
@@ -683,8 +690,8 @@ describe('zero-touch automation', () => {
       .then((rows) => rows.filter((r) => r.brokerId === 'delta'));
     expect(deltaClosed).toMatchObject({ status: 'completed', outcome: 'deleted' });
 
-    // 4. HTML-only confirmation-link reply routes to action-needed (preserving the https link), and a subsequent
-    // broker acknowledgment after the user clicks the link automatically restores awaiting-reply.
+    // 4. An HTML-only confirmation-link reply is recorded (preserving the https link) and the case keeps waiting for
+    // the deadline; a later acknowledgment keeps it waiting as well.
     const epsIdx = transport.sent.findIndex((m, idx) => idx >= beforePlan && m.to[0] === 'privacy@epsilon.example');
     expect(epsIdx).toBeGreaterThanOrEqual(beforePlan);
     const beforeConfirm = transport.sent.length;
@@ -707,11 +714,11 @@ describe('zero-touch automation', () => {
       .from(cases)
       .where(eq(cases.userId, autoUser.id))
       .then((rows) => rows.filter((r) => r.brokerId === 'epsilon'));
-    expect(epsCase).toMatchObject({ status: 'action-needed' });
+    expect(epsCase).toMatchObject({ status: 'awaiting-reply' });
     const epsEvents = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, epsCase!.id));
     expect(epsEvents.some((event) => event.type === 'reply.confirmation-link')).toBe(true);
 
-    // Once the user clicks the link, the broker confirms processing -> case returns to awaiting-reply automatically.
+    // The broker confirms processing: the case keeps waiting.
     await brokerReply(epsIdx, 'Vielen Dank, Ihr Antrag ist eingegangen und wird derzeit bearbeitet.');
     await drain();
     const [epsResumed] = await t.db

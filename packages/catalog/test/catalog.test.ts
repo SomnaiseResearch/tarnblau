@@ -40,16 +40,17 @@ describe('catalog', () => {
     expect(brokerSchema.safeParse(unsourced).success).toBe(false);
   });
 
-  it('lets a recipe answer to the person at their work address', () => {
+  it('lets a recipe answer to the person at their work address when its page confirms the removal', () => {
     const recipe = {
       url: 'https://b2b.example/opt-out',
       hosts: ['b2b.example'],
       replies: 'person',
+      outcome: 'deleted',
       steps: [
         { action: 'fill', selector: '#email', value: 'workEmail' },
         { action: 'submit', selector: 'button' },
       ],
-      success: { text: ['Thank you'] },
+      success: { text: ['You are removed'] },
       checkedAt: '2026-12-09',
     };
     expect(formRecipeSchema.safeParse(recipe).success).toBe(true);
@@ -58,5 +59,9 @@ describe('catalog', () => {
       steps: [{ action: 'fill', selector: '#name', value: 'name.full' }, recipe.steps[1]],
     };
     expect(formRecipeSchema.safeParse(noAddress).success).toBe(false);
+    // Replies to the person are never seen by us: the page itself has to confirm the removal.
+    const { outcome: _outcome, ...unconfirmed } = recipe;
+    expect(formRecipeSchema.safeParse(unconfirmed).success).toBe(false);
+    expect(formRecipeSchema.safeParse({ ...recipe, success: { response: '/opt-out' } }).success).toBe(false);
   });
 });

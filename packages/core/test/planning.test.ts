@@ -83,7 +83,8 @@ describe('planRequests', () => {
       excluded: new Set(['excluded']),
       paused: new Set(['paused']),
     });
-    expect(planned.map((p) => [p.broker.id, p.channel])).toEqual([['form', 'assisted']]);
+    // A form-only broker gets no case that would wait for the person; it is planned only when our robot files there.
+    expect(planned).toEqual([]);
     expect(Object.fromEntries(skipped.map((s) => [s.brokerId, s.reason]))).toEqual({
       'uk-only': 'not-covered',
       'needs-work-mail': 'missing-identifiers',
@@ -91,7 +92,14 @@ describe('planRequests', () => {
       unverified: 'unverified',
       excluded: 'excluded',
       paused: 'paused',
+      form: 'manual-only',
     });
+    const withRobot = planRequests(subject, catalog, {
+      excluded: new Set(['excluded']),
+      paused: new Set(['paused']),
+      formRobot: (candidate) => candidate.id === 'form',
+    });
+    expect(withRobot.planned.map((p) => [p.broker.id, p.channel])).toEqual([['form', 'assisted']]);
   });
 
   it('writes to brokers in the EU, the EEA, the UK and Switzerland under the law of their seat', () => {

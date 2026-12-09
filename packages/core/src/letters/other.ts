@@ -57,7 +57,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to my request.
 
-The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Under Article 12(6) UK GDPR, a controller that has reasonable doubts concerning the identity of the natural person making the request may request the additional information necessary to confirm the identity of the data subject and may delay dealing with the request until the identity is confirmed. If you have such a doubt, please tell me what it is and which information you need; I will then answer you myself. If my details match more than one record, please tell me which additional detail you need to find the right one.
+The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Under Article 12(6) UK GDPR, a controller that has reasonable doubts concerning the identity of the natural person making the request may request the additional information necessary to confirm the identity of the data subject and may delay dealing with the request until the identity is confirmed. If you have such a doubt, please tell me what it is and which information you need. If my details match more than one record, please tell me which additional detail you need to find the right one.
 
 Please keep the reference {ref} in your reply.`,
   },
@@ -127,7 +127,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to my request.
 
-The attached permission is signed by me (Cal. Code Regs. tit. 11, § 7063). My request to opt out of sale and sharing does not require verification (§§ 7026(d) and 7060(b)); please process it now. For my deletion request, if you need me to verify my identity or to confirm my permission directly with you (§ 7063(a)), please tell me how; I will then answer you myself.
+The attached permission is signed by me (Cal. Code Regs. tit. 11, § 7063). My request to opt out of sale and sharing does not require verification (§§ 7026(d) and 7060(b)); please process it now. For my deletion request, if you need me to verify my identity or to confirm my permission directly with you (§ 7063(a)), please tell me how.
 
 Please keep the reference {ref} in your reply.`,
   },
@@ -210,7 +210,7 @@ Please complete my request and confirm it to me within 14 days, keeping the refe
 
 Thank you for your reply to my request.
 
-The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Please go ahead with the deletion if you can match the details in my request to your records. If you need anything specific to verify the request, please tell me exactly what and why; I will then answer you myself.
+The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. Please go ahead with the deletion if you can match the details in my request to your records. If you need anything specific to verify the request, please tell me exactly what and why.
 
 Please keep the reference {ref} in your reply.`,
   },
@@ -296,7 +296,7 @@ Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
 
 Vielen Dank für Ihre Antwort auf mein Begehren.
 
-Die beigefügte, von mir unterzeichnete Bestätigung belegt, dass dieses Begehren von mir stammt und {brand} es in meinem Namen übermittelt. Haben Sie Zweifel an meiner Identität, teilen Sie mir bitte mit, worin sie bestehen und welche Angaben Sie benötigen; ich antworte Ihnen dann selbst. Passen meine Angaben auf mehrere Datensätze, nennen Sie mir bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
+Die beigefügte, von mir unterzeichnete Bestätigung belegt, dass dieses Begehren von mir stammt und {brand} es in meinem Namen übermittelt. Haben Sie Zweifel an meiner Identität, teilen Sie mir bitte mit, worin sie bestehen und welche Angaben Sie benötigen. Passen meine Angaben auf mehrere Datensätze, nennen Sie mir bitte die zusätzliche Angabe, die Sie zur richtigen Zuordnung benötigen.
 
 Bitte behalten Sie die Referenz {ref} in Ihrer Antwort bei.`,
   },
@@ -386,7 +386,7 @@ Merci de conserver la référence {ref} dans votre réponse.`,
 
 Je vous remercie de votre réponse à ma demande.
 
-La confirmation jointe, que j'ai signée, atteste que cette demande émane de moi et que {brand} la transmet en mon nom. Si vous avez des doutes quant à mon identité, merci de m'indiquer en quoi ils consistent et de quelles informations vous avez besoin ; je vous répondrai alors moi-même. Si mes informations correspondent à plusieurs fiches, merci de m'indiquer quelle information supplémentaire vous permettrait d'identifier la bonne.
+La confirmation jointe, que j'ai signée, atteste que cette demande émane de moi et que {brand} la transmet en mon nom. Si vous avez des doutes quant à mon identité, merci de m'indiquer en quoi ils consistent et de quelles informations vous avez besoin. Si mes informations correspondent à plusieurs fiches, merci de m'indiquer quelle information supplémentaire vous permettrait d'identifier la bonne.
 
 Merci de conserver la référence {ref} dans votre réponse.`,
   },
@@ -464,7 +464,7 @@ Vi prego di mantenere il riferimento {ref} nella risposta.`,
 
 grazie per la risposta alla mia richiesta.
 
-La conferma allegata, da me firmata, attesta che la richiesta proviene da me e che {brand} la trasmette a mio nome. Se avete dubbi sulla mia identità, vi prego di indicarmi in che cosa consistono e quali informazioni vi servono; vi risponderò direttamente. Se i miei dati corrispondono a più registrazioni, vi prego di indicarmi quale dato aggiuntivo vi serve per individuare quella corretta.
+La conferma allegata, da me firmata, attesta che la richiesta proviene da me e che {brand} la trasmette a mio nome. Se avete dubbi sulla mia identità, vi prego di indicarmi in che cosa consistono e quali informazioni vi servono. Se i miei dati corrispondono a più registrazioni, vi prego di indicarmi quale dato aggiuntivo vi serve per individuare quella corretta.
 
 Vi prego di mantenere il riferimento {ref} nella risposta.`,
   },
@@ -541,7 +541,7 @@ Please keep the reference {ref} in your reply.`,
 
 Thank you for your reply to my request.
 
-The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. If you have doubts about my identity, please tell me what they are and which information you need; I will then answer you myself. If my details match more than one record, please tell me which additional detail you need to find the right one.
+The attached confirmation, signed by me, shows that this request comes from me and that {brand} transmits it in my name. If you have doubts about my identity, please tell me what they are and which information you need. If my details match more than one record, please tell me which additional detail you need to find the right one.
 
 Please keep the reference {ref} in your reply.`,
   },

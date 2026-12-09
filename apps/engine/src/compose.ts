@@ -68,12 +68,15 @@ function letterHtml(
   );
 }
 
-/** Marks a request that can no longer be sent and moves the case to operator review. */
+/**
+ * Marks a request that can no longer be sent. The person's next planning cycle opens a new round once the broker is
+ * eligible again, or ends the case quietly when it no longer can be reached automatically.
+ */
 async function hold(db: Db, request: { id: string; caseId: string }, userId: string, reason: string, now: Date) {
   await db.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
   await db
     .update(cases)
-    .set({ status: 'action-needed', updatedAt: now, lastEventAt: now })
+    .set({ status: 'awaiting-reply', nextActionAt: null, updatedAt: now, lastEventAt: now })
     .where(eq(cases.id, request.caseId));
   await recordEvent(db, { id: request.caseId, userId }, 'request.held', { reason }, now);
 }
