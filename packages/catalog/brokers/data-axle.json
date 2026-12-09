@@ -128,16 +128,6 @@
       ],
       "checkedAt": "2026-12-06",
       "robots": "unknown"
-    },
-    {
-      "url": "https://data-axle.com/our-data/consumer-data/transactional",
-      "evidence": "Consumer Purchase Data: Transaction Insights",
-      "supports": [
-        "summary",
-        "dataCategories"
-      ],
-      "checkedAt": "2026-12-06",
-      "robots": "disallowed"
     }
   ],
   "verifiedAt": "2026-12-06",

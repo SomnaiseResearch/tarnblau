@@ -29,7 +29,7 @@
       "fr",
       "en"
     ],
-    "formUrl": "https://www.wearepaperjam.lu/contact",
+    "formUrl": "https://paperjam.lu/contact",
     "postal": "Paperjam SA, 10 rue des Gaulois, L-1618 Luxembourg",
     "identifiers": [
       "name"
@@ -115,15 +115,6 @@
     },
     {
       "url": "https://paperjam.lu/privacy",
-      "evidence": "En visitant la page de contact de notre site Web: https://www.wearepaperjam.lu/contact",
-      "supports": [
-        "formUrl"
-      ],
-      "checkedAt": "2026-12-06",
-      "robots": "allowed"
-    },
-    {
-      "url": "https://paperjam.lu/privacy",
       "evidence": "Veuillez noter que nous vous demanderons de vérifier votre identité avant de répondre à ces demandes.",
       "supports": [
         "identityCheck"
@@ -138,6 +129,15 @@
         "identityCheck"
       ],
       "checkedAt": "2026-12-06",
+      "robots": "allowed"
+    },
+    {
+      "url": "https://paperjam.lu/contact",
+      "evidence": "Contact | Paperjam News",
+      "supports": [
+        "formUrl"
+      ],
+      "checkedAt": "2026-12-09",
       "robots": "allowed"
     }
   ],

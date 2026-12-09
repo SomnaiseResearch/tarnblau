@@ -16290,16 +16290,6 @@
      ],
      "checkedAt": "2026-12-06",
      "robots": "unknown"
-    },
-    {
-     "url": "https://data-axle.com/our-data/consumer-data/transactional",
-     "evidence": "Consumer Purchase Data: Transaction Insights",
-     "supports": [
-      "summary",
-      "dataCategories"
-     ],
-     "checkedAt": "2026-12-06",
-     "robots": "disallowed"
     }
    ],
    "verifiedAt": "2026-12-06",
@@ -16948,7 +16938,7 @@
    "id": "debitor-registret-dk",
    "name": "Debitor Registret",
    "legalName": "Dun & Bradstreet Denmark A/S",
-   "website": "https://www.dnb.com/da-dk/debitorregistret",
+   "website": "https://www.dnb.com/da-dk/produkter/debitorregistret/debitorregistret-privatpersoner.html",
    "categories": [
     "credit-bureau"
    ],
@@ -39906,7 +39896,7 @@
      "en"
     ],
     "replyDomains": [],
-    "formUrl": "https://www.wearepaperjam.lu/contact",
+    "formUrl": "https://paperjam.lu/contact",
     "postal": "Paperjam SA, 10 rue des Gaulois, L-1618 Luxembourg",
     "identifiers": [
      "name"
@@ -39992,15 +39982,6 @@
     },
     {
      "url": "https://paperjam.lu/privacy",
-     "evidence": "En visitant la page de contact de notre site Web: https://www.wearepaperjam.lu/contact",
-     "supports": [
-      "formUrl"
-     ],
-     "checkedAt": "2026-12-06",
-     "robots": "allowed"
-    },
-    {
-     "url": "https://paperjam.lu/privacy",
      "evidence": "Veuillez noter que nous vous demanderons de vérifier votre identité avant de répondre à ces demandes.",
      "supports": [
       "identityCheck"
@@ -40015,6 +39996,15 @@
       "identityCheck"
      ],
      "checkedAt": "2026-12-06",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://paperjam.lu/contact",
+     "evidence": "Contact | Paperjam News",
+     "supports": [
+      "formUrl"
+     ],
+     "checkedAt": "2026-12-09",
      "robots": "allowed"
     }
    ],
@@ -40660,7 +40650,7 @@
      "de"
     ],
     "replyDomains": [],
-    "formUrl": "https://www.personensuche.de/hilfe/support",
+    "formUrl": "https://www.personensuche.de/support",
     "postal": "Kraut Assets Ltd, 11-13 Georgiou Karaiskaki, 7560 Pervolia, Larnaka, Zypern",
     "identifiers": [
      "name"
@@ -40729,6 +40719,16 @@
       "summary"
      ],
      "checkedAt": "2026-12-06",
+     "robots": "allowed"
+    },
+    {
+     "url": "https://www.personensuche.de/support",
+     "evidence": "Am besten erreichen Sie uns entweder per E-Mail unter support@personensuche.de oder über dieses Kontakt-Formular.",
+     "supports": [
+      "formUrl",
+      "email"
+     ],
+     "checkedAt": "2026-12-09",
      "robots": "allowed"
     }
    ],
