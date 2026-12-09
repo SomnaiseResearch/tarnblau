@@ -3,6 +3,7 @@ import { requestReference, TERMS_VERSION, uuidv7 } from '@tarnblau/core';
 import {
   auditEvents,
   authorizations,
+  brokerOverrides,
   caseEvents,
   cases,
   dataKeys,
@@ -18,15 +19,11 @@ import {
   createInvitation,
   createUser,
   digestUnsubscribeUrl,
-  encryptContent,
   findUserByEmail,
-  type InboundContent,
   isInvited,
   memoryLogger,
   messageContent,
   type OutboundContent,
-  QUEUES,
-  SYSTEM_SUBJECT,
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { base32Decode, hotp } from '@tarnblau/security';
@@ -499,7 +496,7 @@ describe('onboarding', () => {
     ).toBe('%PDF-');
     const summary = await client.call('GET', '/api/dashboard/summary');
     expect(summary.body.profile.status).toBe('active');
-    expect((await client.call('GET', '/api/admin/review')).status).toBe(403);
+    expect((await client.call('GET', '/api/admin/overview')).status).toBe(403);
     const missing = await client.call('POST', '/api/dashboard/cases/01938a00-0000-7000-8000-00000000abcd/repeat', {});
     expect(missing.status).toBe(404);
   });
@@ -603,168 +600,42 @@ describe('professional listings', () => {
   });
 });
 
-describe('reply domains an operator confirms', () => {
-  it('confirms a domain only from a reply that passed DMARC, logs it, rechecks waiting replies and can undo it', async () => {
-    const person = await signedIn('dpo-case@example.org');
-    const userId: string = (await person.call('GET', '/api/auth/session')).body.user.id;
-    brokerById.set('trusty', {
-      id: 'trusty',
-      name: 'Trusty Data',
-      website: 'https://trusty.example',
-      automation: 'email',
-      removal: { email: 'privacy@trusty.example', replyDomains: [] },
-    } as unknown as Broker);
-    const caseId = uuidv7();
-    await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'trusty', status: 'action-needed' });
-    const key = await t.vault.ensure(userId);
-    const reply = async (from: string, dmarc: string | null) => {
-      const id = uuidv7();
-      const content = {
-        from,
-        to: ['r-abcdefghijklmnopqrst@letters.tarnblau.example'],
-        cc: [],
-        subject: 'Re: Erasure request',
-        text: 'We have deleted your data.',
-        headers: dmarc ? { 'authentication-results': `dmarc=${dmarc}` } : {},
-        attachments: [],
-      } as InboundContent;
-      await t.db.insert(messages).values({
-        id,
-        userId,
-        caseId,
-        direction: 'inbound',
-        kind: 'broker-reply',
-        status: 'review',
-        senderDomain: from.split('@')[1],
-        receivedAt: clock,
-        ...encryptContent(t.vault, key, id, content),
-      } as never);
-      return id;
-    };
-    const fromDpo = await reply('privacy@dpo-service.example', 'pass');
-    const unchecked = await reply('privacy@other-dpo.example', 'fail');
-    const freemail = await reply('trusty.privacy@gmail.com', 'pass');
-    const own = await reply('privacy@trusty.example', 'pass');
-
-    const operator = await signedIn('operator-domains@example.org');
+describe('operations page', () => {
+  it('shows figures and unmatched mail to operators only, with nothing waiting for them', async () => {
+    const person = await signedIn('ops-person@example.org');
+    expect((await person.call('GET', '/api/admin/overview')).status).toBe(403);
+    const operator = await signedIn('ops-operator@example.org');
     const operatorId: string = (await operator.call('GET', '/api/auth/session')).body.user.id;
-    const confirm = (messageId: string, brokerId = 'trusty') =>
-      operator.call('POST', `/api/admin/brokers/${brokerId}/reply-domains`, { messageId });
-    expect((await confirm(fromDpo)).status).toBe(403);
     await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, operatorId));
-
-    const panel = (await operator.call('GET', `/api/admin/cases/${caseId}`)).body;
-    const shown = (id: string) => panel.replies.find((item: { id: string }) => item.id === id);
-    expect(shown(fromDpo)).toMatchObject({ dmarc: 'pass', ownDomain: false });
-    expect(shown(unchecked)).toMatchObject({ dmarc: 'fail', ownDomain: false });
-    expect(shown(own)).toMatchObject({ ownDomain: true });
-
-    expect((await confirm(unchecked)).body.error).toBe('dmarc-not-passed');
-    expect((await confirm(freemail)).body.error).toBe('shared-mail-domain');
-    expect((await confirm(own)).body.error).toBe('already-own');
-    expect((await confirm(fromDpo, 'someone-else')).status).toBe(404);
-
-    const confirmed = await confirm(fromDpo);
-    expect(confirmed.status).toBe(200);
-    expect(confirmed.body).toEqual({ domains: ['dpo-service.example'], requeued: 1 });
-    expect((await confirm(fromDpo)).body.error).toBe('already-own');
-    const [logged] = await t.db
-      .select()
-      .from(auditEvents)
-      .where(eq(auditEvents.action, 'operator.trusted-reply-domain'));
-    expect(logged).toMatchObject({ actorId: operatorId, targetId: 'trusty' });
-    expect(logged?.meta).toMatchObject({ domain: 'dpo-service.example' });
-    const rechecks = (await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.classifyReply))).map(
-      (job) => job.payload,
-    );
-    expect(rechecks).toContainEqual({ messageId: fromDpo, reprocess: true });
-    expect(rechecks).not.toContainEqual({ messageId: unchecked, reprocess: true });
-    expect(
-      (await operator.call('GET', `/api/admin/cases/${caseId}`)).body.replies.find(
-        (item: { id: string }) => item.id === fromDpo,
-      ),
-    ).toMatchObject({ ownDomain: true });
-    expect((await operator.call('GET', '/api/admin/catalog-health')).body.replyDomains).toContainEqual({
-      brokerId: 'trusty',
-      brokerName: 'Trusty Data',
-      domains: ['dpo-service.example'],
-    });
-
-    const removed = await operator.call('DELETE', '/api/admin/brokers/trusty/reply-domains/dpo-service.example');
-    expect(removed.body).toEqual({ domains: [] });
-    expect((await operator.call('DELETE', '/api/admin/brokers/trusty/reply-domains/dpo-service.example')).status).toBe(
-      404,
-    );
-    const [unlogged] = await t.db
-      .select()
-      .from(auditEvents)
-      .where(eq(auditEvents.action, 'operator.removed-reply-domain'));
-    expect(unlogged?.meta).toMatchObject({ domain: 'dpo-service.example' });
-  });
-});
-
-describe('mail that matched no request', () => {
-  it('lets an operator read it, logged, and assign it by the reference it names', async () => {
-    const person = await signedIn('unmatched-owner@example.org');
-    const userId: string = (await person.call('GET', '/api/auth/session')).body.user.id;
-    const caseId = uuidv7();
-    const requestId = uuidv7();
-    await t.db.insert(cases).values({ id: caseId, userId, brokerId: 'mail-x', status: 'awaiting-reply' });
-    await t.db.insert(requests).values({
-      id: requestId,
-      caseId,
-      userId,
-      round: 1,
-      channel: 'email',
-      status: 'sent',
-      language: 'en',
-      jurisdiction: 'gdpr',
-      identifierIds: [],
-    } as never);
-    const reference = requestReference(requestId);
     const mailId = uuidv7();
-    const content: InboundContent = {
-      from: 'privacy@other-domain.example',
-      to: ['support@tarnblau.example'],
-      cc: [],
-      subject: `Your request ${reference}`,
-      text: 'We have deleted the data.',
-      headers: {},
-      attachments: [],
-    } as InboundContent;
     await t.db.insert(messages).values({
       id: mailId,
       direction: 'inbound',
       kind: 'unmatched',
-      status: 'review',
-      senderDomain: 'other-domain.example',
+      status: 'classified',
+      senderDomain: 'broker.example',
       receivedAt: clock,
-      ...encryptContent(t.vault, await t.vault.ensure(SYSTEM_SUBJECT), mailId, content),
-    } as never);
-
-    const operator = await signedIn('operator-unmatched@example.org');
-    const operatorId: string = (await operator.call('GET', '/api/auth/session')).body.user.id;
-    expect((await person.call('GET', `/api/admin/messages/${mailId}`)).status).toBe(403);
-    await t.db.update(users).set({ role: 'operator' }).where(eq(users.id, operatorId));
-    const shown = await operator.call('GET', `/api/admin/messages/${mailId}`);
-    expect(shown.body).toMatchObject({ subject: `Your request ${reference}`, reference });
-    expect(
-      (await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference: 'TB-0000-0000' })).status,
-    ).toBe(422);
-    const assigned = await operator.call('POST', `/api/admin/messages/${mailId}/assign`, { reference });
-    expect(assigned).toMatchObject({ status: 202, body: { status: 'assigned', caseId } });
-    const [row] = await t.db.select().from(messages).where(eq(messages.id, mailId));
-    expect(row).toMatchObject({ userId, caseId, requestId, kind: 'broker-reply', status: 'received' });
-    // Now readable with the person's key only, and queued for classification.
-    expect((await messageContent<InboundContent>(t.vault, row!))?.text).toBe('We have deleted the data.');
-    const queued = await t.db.select().from(jobs).where(eq(jobs.queue, QUEUES.classifyReply));
-    expect(queued.some((job) => (job.payload as { messageId?: string }).messageId === mailId)).toBe(true);
-    const logged = await t.db.select().from(auditEvents).where(eq(auditEvents.actorId, operatorId));
-    expect(logged.map((event) => event.action)).toEqual(
-      expect.arrayContaining(['operator.viewed-message', 'operator.assigned-message']),
+      classification: { label: 'acknowledged', confidence: 0.75, rule: 'acknowledged#0', method: 'rules' },
+      contentEnc: Buffer.from('ciphertext'),
+    });
+    const overview = await operator.call('GET', '/api/admin/overview');
+    expect(overview.status).toBe(200);
+    expect(overview.body).toMatchObject({
+      cases: { done: expect.any(Number), active: expect.any(Number) },
+      week: { sent: expect.any(Number), replies: expect.any(Number), robotFiled: expect.any(Number) },
+      queues: { waiting: expect.any(Number), dead: expect.any(Number) },
+    });
+    expect(overview.body.unmatched).toContainEqual(
+      expect.objectContaining({ id: mailId, senderDomain: 'broker.example', label: 'acknowledged' }),
     );
-    // Assigned mail is no longer unmatched.
-    expect((await operator.call('GET', `/api/admin/messages/${mailId}`)).status).toBe(404);
+    // The review queue and the case tools are gone.
+    for (const path of ['/api/admin/review', `/api/admin/messages/${mailId}`]) {
+      expect((await operator.call('GET', path)).status).toBe(404);
+    }
+    // A reply domain confirmed earlier can still be removed.
+    brokerById.set('ops-broker', { id: 'ops-broker', name: 'Ops Broker' } as Broker);
+    await t.db.insert(brokerOverrides).values({ brokerId: 'ops-broker', replyDomains: ['dpo.example'] });
+    expect((await operator.call('DELETE', '/api/admin/brokers/ops-broker/reply-domains/dpo.example')).status).toBe(200);
   });
 });
 

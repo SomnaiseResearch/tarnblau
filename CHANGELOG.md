@@ -130,6 +130,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Removed
 
+- The operator review queue, its case tools (labelling a reply, resolving, cancelling, retrying, marking a form as
+  submitted, confirming a reply domain from a reply), the "check again" button and assigning unmatched mail by hand:
+  nothing waits for an operator any more. The admin page is now the operations page ("Betrieb"): figures of the last
+  seven days, the catalog's health, unmatched mail for information, invitations and abuse reports.
 - Filing a waiting case oneself, reporting its outcome, approving the robot case by case, the complaint draft panel
   and the "repeat after refusal" button on the case page, with their API routes.
 

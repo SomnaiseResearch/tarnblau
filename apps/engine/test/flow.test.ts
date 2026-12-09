@@ -22,8 +22,7 @@ import type { EngineContext } from '../src/context.ts';
 import { sendDigests } from '../src/digest.ts';
 import { engineHandlers } from '../src/handlers.ts';
 import { sweepUnmatched } from '../src/maintenance.ts';
-import { applyOperatorAction } from '../src/operator.ts';
-import { checkDeadline, classifyInbound, onMessageEvent } from '../src/replies.ts';
+import { checkDeadline, onMessageEvent } from '../src/replies.ts';
 
 function broker(id: string, overrides: Partial<Broker> = {}): Broker {
   return {
@@ -392,24 +391,6 @@ describe('automatic removal flow', () => {
     await onMessageEvent(engine, origLetter!.id, 'sent');
     const [stillResolved] = await t.db.select().from(cases).where(eq(cases.id, betaCase!.id));
     expect(stillResolved).toMatchObject({ status: 'completed', outcome: 'deleted' });
-  });
-
-  it('lets an operator correct a case by hand, and repeats a refusal at the next round', async () => {
-    const [deltaCase] = await t.db.select().from(cases).where(eq(cases.brokerId, 'delta'));
-    const [foreignMsg] = await t.db
-      .select()
-      .from(messages)
-      .where(eq(messages.messageIdHeader, '<foreign-1@evil-delta.example>'));
-    expect(deltaCase?.status).toBe('awaiting-reply');
-    await classifyInbound(engine, foreignMsg!.id, { label: 'auto-reply', operatorId: userId });
-    const [unchanged] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
-    expect(unchanged).toMatchObject({ status: 'awaiting-reply', outcome: null });
-
-    // A refusal recorded by an operator repeats at the person's interval, as an automatic one does.
-    await applyOperatorAction(engine, deltaCase!.id, 'resolve', 'rejected');
-    const [rejected] = await t.db.select().from(cases).where(eq(cases.id, deltaCase!.id));
-    expect(rejected).toMatchObject({ status: 'completed', outcome: 'rejected' });
-    expect(rejected!.nextActionAt).not.toBeNull();
   });
 
   it('reads mail that fits no request right away, without anybody reviewing it', async () => {
