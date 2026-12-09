@@ -10,10 +10,9 @@ import { QUEUES } from '@tarnblau/platform';
 import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
 import type { EngineContext } from './context.ts';
 import { sendDigests } from './digest.ts';
-import { submitForm } from './form.ts';
-import { rotateKeys, scheduleCycles, sweepRetention, sweepReviewQueue, sweepStalled } from './maintenance.ts';
+import { fileByRobot } from './form.ts';
+import { rotateKeys, scheduleCycles, sweepRetention, sweepStalled, sweepWaitingCases } from './maintenance.ts';
 import { applyOperatorAction, type OperatorAction } from './operator.ts';
-import { applyPersonAction, parsePersonAction } from './person.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
 
@@ -91,10 +90,12 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       await applyOperatorAction(ctx, field(job, 'caseId'), action as OperatorAction, outcome);
     },
     [QUEUES.formSubmit]: async (job) => {
-      await submitForm(ctx, field(job, 'messageId'));
+      // Filings approved case by case (payload messageId) no longer exist; the robot files per request.
+      if (typeof job.payload.requestId !== 'string') return;
+      await fileByRobot(ctx, field(job, 'requestId'));
     },
-    [QUEUES.personAction]: async (job) => {
-      await applyPersonAction(ctx, field(job, 'caseId'), field(job, 'userId'), parsePersonAction(job.payload));
+    [QUEUES.personAction]: async () => {
+      // People no longer file or report anything themselves; jobs queued before that changed are dropped.
     },
     [QUEUES.requestDeadline]: async (job) => {
       await checkDeadline(ctx, field(job, 'requestId'));
@@ -109,9 +110,9 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
         lastSweep = now;
         const { purged, deleted } = await sweepRetention(ctx);
         const stalled = await sweepStalled(ctx);
-        const reprocessed = await sweepReviewQueue(ctx);
+        const resumed = await sweepWaitingCases(ctx);
         const digests = await sendDigests(ctx);
-        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, reprocessed, digests });
+        ctx.logger.info('hourly maintenance', { purged, deleted, stalled, resumed, digests });
       }
       if (now - lastRotation > 6 * 3600_000) {
         lastRotation = now;

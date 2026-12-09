@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMonths,
-  extendedDeadline,
   isNonWorkingDay,
   onDeadline,
-  onPersonFiled,
-  onPersonOutcome,
   onReply,
+  onRobotFiled,
   periodEnd,
   responseDeadline,
 } from '../src/index.ts';
@@ -68,6 +66,9 @@ describe('deadlines', () => {
 });
 
 describe('onReply', () => {
+  const due = base.request.dueAt;
+  const waitsFor = (at: Date) => ({ type: 'schedule-deadline', at });
+
   it('completes the case on a confirmed deletion and plans the next round', () => {
     const t = onReply(base, { label: 'deleted', confidence: 0.85, rule: 'x' }, now, { intervalMonths: 3 });
     expect(t.case).toMatchObject({ status: 'completed', outcome: 'deleted' });
@@ -75,32 +76,32 @@ describe('onReply', () => {
     expect(t.actions).toContainEqual({ type: 'schedule-next-round', at: new Date('2027-03-06T12:00:00Z') });
   });
 
-  it('shows a refusal and does not repeat it on its own', () => {
+  it('records a refusal and repeats the request at the next round on its own', () => {
     const t = onReply(base, { label: 'rejected', confidence: 0.85, rule: 'x' }, now, { intervalMonths: 3 });
-    expect(t.case).toMatchObject({ status: 'completed', outcome: 'rejected', nextActionAt: null });
-    expect(t.actions.some((action) => action.type === 'schedule-next-round')).toBe(false);
+    const next = new Date('2027-03-06T12:00:00Z');
+    expect(t.case).toMatchObject({ status: 'completed', outcome: 'rejected', nextActionAt: next });
+    expect(t.actions).toEqual([{ type: 'schedule-next-round', at: next }]);
+    expect(t.event.type).toBe('case.rejected');
   });
 
-  it('moves the deadline to the end of an announced extension', () => {
+  it('moves the deadline to the end of an announced extension, at most 90 days where the law sets none', () => {
     const t = onReply(base, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     // Three months from Sunday 1 November 2026 end with Monday 1 February 2027, at most with Tuesday the 2nd.
     expect(t.request).toMatchObject({ status: 'replied', dueAt: new Date('2027-02-03T12:00:00Z') });
-    expect(t.actions).toEqual([{ type: 'schedule-deadline', at: new Date('2027-02-03T12:00:00Z') }]);
+    expect(t.actions).toEqual([waitsFor(new Date('2027-02-03T12:00:00Z'))]);
     const swiss = { ...base, request: { ...base.request, jurisdiction: 'ch-fadp' as const } };
-    const review = onReply(swiss, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
-    expect(review.actions).toEqual([{ type: 'review', reason: 'extension' }]);
+    const capped = onReply(swiss, { label: 'extension', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+    // 90 days from 1 November 2026 end with Saturday 30 January 2027: Monday 1 February, at most Tuesday the 2nd.
+    expect(capped.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: new Date('2027-02-03T12:00:00Z') });
   });
 
-  it('pushes back once on GDPR/UK/Swiss form demands under Art. 12(2) and escalates if the broker insists', () => {
+  it('pushes back once on form demands, lets the robot file where it can, and then waits for the deadline', () => {
     for (const jurisdiction of ['gdpr', 'uk-gdpr', 'ch-fadp'] as const) {
       const current = { ...base, request: { ...base.request, jurisdiction } };
       const first = onReply(current, { label: 'use-form', confidence: 0.75, rule: 'x' }, now, { intervalMonths: 3 });
       expect(first.case.status).toBe('awaiting-reply');
-      expect(first.request).toMatchObject({ status: 'replied', formRepliesSent: 1, dueAt: base.request.dueAt });
-      expect(first.actions).toEqual([
-        { type: 'send-form-pushback' },
-        { type: 'schedule-deadline', at: base.request.dueAt },
-      ]);
+      expect(first.request).toMatchObject({ status: 'replied', formRepliesSent: 1, dueAt: due });
+      expect(first.actions).toEqual([{ type: 'send-form-pushback' }, waitsFor(due)]);
       expect(first.event.type).toBe('reply.form-pushback');
 
       const second = onReply(
@@ -109,52 +110,53 @@ describe('onReply', () => {
         now,
         { intervalMonths: 3 },
       );
-      expect(second.case.status).toBe('action-needed');
-      expect(second.actions).toEqual([
-        { type: 'review', reason: 'form-required' },
-        { type: 'notify', event: 'action-needed' },
-      ]);
+      expect(second.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: due });
+      expect(second.actions).toEqual([waitsFor(due)]);
       expect(second.event.type).toBe('reply.form-required');
     }
-    // Under CCPA and generic requests, escalate directly.
+    // Under the CCPA and for other requests there is no pushback: the deadline takes its course.
     const ccpa = onReply(
       { ...base, request: { ...base.request, jurisdiction: 'ccpa' as const } },
       { label: 'use-form', confidence: 0.75, rule: 'x' },
       now,
       { intervalMonths: 3 },
     );
-    expect(ccpa.case.status).toBe('action-needed');
-    expect(ccpa.actions).toEqual([
-      { type: 'review', reason: 'form-required' },
-      { type: 'notify', event: 'action-needed' },
-    ]);
+    expect(ccpa.case.status).toBe('awaiting-reply');
+    expect(ccpa.actions).toEqual([waitsFor(due)]);
+    // Where our robot can use the broker's form, it files there right away.
+    const robot = onReply(base, { label: 'use-form', confidence: 0.75, rule: 'x' }, now, {
+      intervalMonths: 3,
+      formRobot: true,
+    });
+    expect(robot.actions).toEqual([{ type: 'file-form' }, waitsFor(due)]);
+    expect(robot.event.type).toBe('reply.form-robot');
   });
 
-  it('hands a demand for an original authorisation or a confirmation link to the person', () => {
-    for (const [label, reason, eventType] of [
-      ['authorization-original', 'authorization-original', 'reply.authorization-original'],
-      ['confirmation-link', 'confirmation-link', 'reply.confirmation-link'],
-    ] as const) {
-      const t = onReply(base, { label, confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
-      expect(t.case.status).toBe('action-needed');
-      expect(t.event.type).toBe(eventType);
-      expect(t.actions).toEqual([
-        { type: 'review', reason },
-        { type: 'notify', event: 'action-needed' },
-      ]);
-    }
-    // No reminder while the person decides.
-    expect(onDeadline({ ...base, case: { ...base.case, status: 'action-needed' } }, now, { intervalMonths: 3 })).toBe(
-      null,
+  it('answers a demand for an original authorisation once and waits for a confirmation link to take its course', () => {
+    const original = onReply(base, { label: 'authorization-original', confidence: 0.8, rule: 'x' }, now, {
+      intervalMonths: 3,
+    });
+    expect(original.case.status).toBe('awaiting-reply');
+    expect(original.actions).toEqual([{ type: 'send-form-pushback' }, waitsFor(due)]);
+    const again = onReply(
+      { ...base, request: { ...base.request, formRepliesSent: 1 } },
+      { label: 'authorization-original', confidence: 0.8, rule: 'x' },
+      now,
+      { intervalMonths: 3 },
     );
+    expect(again.actions).toEqual([waitsFor(due)]);
+    expect(again.event.type).toBe('reply.authorization-original');
+    const link = onReply(base, { label: 'confirmation-link', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(link.case.status).toBe('awaiting-reply');
+    expect(link.actions).toEqual([waitsFor(due)]);
   });
 
-  it('answers the first identity request itself and escalates the second', () => {
+  it('answers the first identity request itself and ends the round when the broker insists', () => {
     const first = onReply(base, { label: 'identity-required', confidence: 0.8, rule: 'x' }, now, { intervalMonths: 3 });
     // The period runs again from our answer on Sunday 6 December: one month ends with Wednesday 6 January, at most
     // with Thursday the 7th.
     const restarted = new Date('2027-01-08T12:00:00Z');
-    expect(first.actions).toEqual([{ type: 'send-identity-reply' }, { type: 'schedule-deadline', at: restarted }]);
+    expect(first.actions).toEqual([{ type: 'send-identity-reply' }, waitsFor(restarted)]);
     expect(first.request).toMatchObject({ identityRepliesSent: 1, dueAt: restarted });
     const second = onReply(
       { ...base, request: { ...base.request, identityRepliesSent: 1 } },
@@ -162,66 +164,44 @@ describe('onReply', () => {
       now,
       { intervalMonths: 3 },
     );
-    expect(second.case.status).toBe('action-needed');
-    expect(second.actions).toContainEqual({ type: 'review', reason: 'identity-insisted' });
+    expect(second.case).toMatchObject({ status: 'completed', outcome: 'rejected' });
+    expect(second.actions).toEqual([{ type: 'schedule-next-round', at: new Date('2027-03-06T12:00:00Z') }]);
+    expect(second.event.type).toBe('reply.identity-insisted');
   });
 
-  it('sends unknown and low-confidence replies to review and ignores auto-replies', () => {
-    expect(onReply(base, { label: 'unknown', confidence: 0, rule: null }, now, { intervalMonths: 3 }).actions).toEqual([
-      { type: 'review', reason: 'unknown-reply' },
-    ]);
-    expect(onReply(base, { label: 'deleted', confidence: 0.4, rule: 'x' }, now, { intervalMonths: 3 }).actions).toEqual(
-      [{ type: 'review', reason: 'low-confidence' }],
-    );
-    expect(
-      onReply(base, { label: 'deleted', confidence: 0.5, rule: 'x' }, now, {
-        intervalMonths: 3,
-        reviewReason: 'unexpected-sender',
-      }),
-    ).toMatchObject({
-      actions: [{ type: 'review', reason: 'unexpected-sender' }],
-      event: { type: 'reply.review', data: { reason: 'unexpected-sender' } },
+  it('asks once for a clear answer to an unclear reply, ignores auto-replies and untrusted mail', () => {
+    const unclear = onReply(base, { label: 'unknown', confidence: 0, rule: null }, now, { intervalMonths: 3 });
+    expect(unclear.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: due });
+    expect(unclear.actions).toEqual([{ type: 'send-clarification' }, waitsFor(due)]);
+    expect(unclear.event.type).toBe('reply.unclear');
+    const weak = onReply(base, { label: 'deleted', confidence: 0.4, rule: 'x' }, now, { intervalMonths: 3 });
+    expect(weak.case.status).toBe('awaiting-reply');
+    expect(weak.actions).toEqual([{ type: 'send-clarification' }, waitsFor(due)]);
+    const again = onReply(base, { label: 'unknown', confidence: 0, rule: null }, now, {
+      intervalMonths: 3,
+      clarificationSent: true,
     });
+    expect(again.actions).toEqual([waitsFor(due)]);
+    expect(again.event.type).toBe('reply.noted');
+    const untrusted = onReply(base, { label: 'deleted', confidence: 0.9, rule: 'x' }, now, {
+      intervalMonths: 3,
+      untrusted: true,
+    });
+    expect(untrusted).toMatchObject({ case: {}, request: {}, actions: [], event: { type: 'reply.unverified' } });
     expect(
       onReply(base, { label: 'auto-reply', confidence: 0.9, rule: 'x' }, now, { intervalMonths: 3 }).actions,
     ).toEqual([]);
   });
 
-  it('does not let a delayed acknowledgment or extension overwrite an action-needed case, except after confirmation-link', () => {
-    const waiting = { ...base, case: { ...base.case, status: 'action-needed' as const } };
-    const ack = onReply(waiting, { label: 'acknowledged', confidence: 0.75, rule: 'x' }, now, {
-      intervalMonths: 3,
-      waitingEvent: 'reply.form-required',
-    });
-    expect(ack.case).toEqual({});
-    expect(ack.actions).toEqual([]);
-    const ext = onReply(waiting, { label: 'extension', confidence: 0.8, rule: 'x' }, now, {
-      intervalMonths: 3,
-      waitingEvent: 'reply.review',
-    });
-    expect(ext.case).toEqual({});
-    expect(ext.request.dueAt?.toISOString()).toBe('2027-02-03T12:00:00.000Z');
-
-    // After the user clicks a confirmation link, the broker's processing receipt restores awaiting-reply automatically.
-    const resumed = onReply(waiting, { label: 'acknowledged', confidence: 0.75, rule: 'x' }, now, {
-      intervalMonths: 3,
-      waitingEvent: 'reply.confirmation-link',
-    });
-    const restarted = new Date('2027-01-08T12:00:00Z');
-    expect(resumed.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: restarted });
-    expect(resumed.request).toMatchObject({ status: 'replied', dueAt: restarted });
-    expect(resumed.actions).toEqual([{ type: 'schedule-deadline', at: restarted }]);
+  it('retries a bounced request after a while instead of waiting for anybody', () => {
+    const t = onReply(base, { label: 'bounce', confidence: 0.95, rule: 'bounce' }, now, { intervalMonths: 3 });
+    const retry = new Date('2026-12-20T12:00:00Z');
+    expect(t.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: retry });
+    expect(t.request).toMatchObject({ status: 'failed' });
+    expect(t.actions).toEqual([{ type: 'schedule-next-round', at: retry }]);
   });
 
-  it('lets an operator recover an action-needed or wrongly closed case via auto-reply or acknowledged', () => {
-    const waiting = { ...base, case: { ...base.case, status: 'action-needed' as const } };
-    const recovered = onReply(waiting, { label: 'auto-reply', confidence: 1, rule: 'operator' }, now, {
-      intervalMonths: 3,
-      fromOperator: true,
-    });
-    expect(recovered.case).toMatchObject({ status: 'awaiting-reply', outcome: null });
-    expect(recovered.actions).toEqual([{ type: 'schedule-deadline', at: base.request.dueAt }]);
-
+  it('lets an operator reopen a wrongly closed case', () => {
     const wronglyClosed = {
       case: { status: 'completed' as const, outcome: 'rejected' as const, round: 1 },
       request: { ...base.request, status: 'closed' as const },
@@ -236,7 +216,7 @@ describe('onReply', () => {
 });
 
 describe('onDeadline', () => {
-  it('sends one reminder, then marks the broker unresponsive', () => {
+  it('sends one reminder, then marks the broker unresponsive and plans the next round', () => {
     const first = onDeadline(base, now, { intervalMonths: 3 })!;
     expect(first.actions[0]).toEqual({ type: 'send-followup' });
     expect(first.request.followupsSent).toBe(1);
@@ -254,30 +234,19 @@ describe('onDeadline', () => {
       { intervalMonths: 3 },
     )!;
     expect(later.case).toMatchObject({ status: 'completed', outcome: 'unresponsive' });
+    expect(later.actions).toEqual([{ type: 'schedule-next-round', at: new Date('2027-03-06T12:00:00Z') }]);
     expect(
       onDeadline({ ...base, request: { ...base.request, status: 'closed' as const, followupsSent: 1 } }, now, {
         intervalMonths: 3,
       }),
     ).toBeNull();
-    const replied = onDeadline(
-      {
-        ...base,
-        request: {
-          ...base.request,
-          status: 'replied' as const,
-          followupsSent: 1,
-          dueAt: new Date('2026-12-05T00:00:00Z'),
-        },
-      },
-      now,
-      { intervalMonths: 3 },
-    )!;
-    expect(replied.case).toMatchObject({ status: 'completed', outcome: 'unresponsive' });
   });
 
-  it('sends no reminder while an operator looks at the case', () => {
-    const inReview = { ...base, case: { ...base.case, status: 'action-needed' as const } };
-    expect(onDeadline(inReview, now, { intervalMonths: 3 })).toBeNull();
+  it('ends the round without a reminder where the broker answers the person, not us', () => {
+    const filed = { ...base, request: { ...base.request, repliesTo: 'person' as const } };
+    const t = onDeadline(filed, now, { intervalMonths: 3 })!;
+    expect(t.case).toMatchObject({ status: 'completed', outcome: 'unresponsive' });
+    expect(t.actions.some((action) => action.type === 'send-followup')).toBe(false);
   });
 
   it('does nothing before the deadline', () => {
@@ -289,90 +258,15 @@ describe('onDeadline', () => {
   });
 });
 
-describe('requests the person files themselves', () => {
-  const waiting = {
-    case: { status: 'action-needed' as const, outcome: null, round: 1 },
-    request: { ...base.request, status: 'draft' as const, sentAt: null, dueAt: null, submittedBy: null },
-  };
-
-  it('starts the deadline when the person files a form or letter, and lets the broker answer them', () => {
-    const filed = onPersonFiled(waiting, 'assisted', now);
-    const due = responseDeadline(now, 'gdpr');
-    expect(filed.case).toMatchObject({ status: 'awaiting-reply', outcome: null, nextActionAt: due });
-    expect(filed.request).toMatchObject({ status: 'sent', sentAt: now, dueAt: due, submittedBy: 'person' });
-    expect(filed.actions).toEqual([{ type: 'schedule-deadline', at: due }]);
-    expect(filed.event).toEqual({ type: 'request.filed-by-person', data: { reason: 'assisted' } });
-  });
-
-  it('carries on with the broker after a confirmed link, without taking the request over', () => {
-    const confirmed = onPersonFiled({ ...waiting, request: { ...base.request } }, 'confirmation', now);
-    expect(confirmed.request).toEqual({ status: 'replied', dueAt: responseDeadline(now, 'gdpr') });
-    expect(confirmed.event.type).toBe('request.confirmed-by-person');
-  });
-
-  it('asks the person at the deadline instead of reminding the broker', () => {
-    const filedRequest = { ...base.request, status: 'sent' as const, submittedBy: 'person' as const };
-    const asked = onDeadline({ case: { ...base.case, status: 'awaiting-reply' }, request: filedRequest }, now, {
-      intervalMonths: 3,
-    });
-    expect(asked?.actions).toEqual([{ type: 'notify', event: 'action-needed' }]);
-    expect(asked?.case.status).toBe('action-needed');
-    expect(asked?.event.type).toBe('request.outcome-asked');
-    // Our team's filings keep the reminder.
-    const team = onDeadline(
-      { case: { ...base.case, status: 'awaiting-reply' }, request: { ...filedRequest, submittedBy: 'team' } },
-      now,
-      { intervalMonths: 3 },
-    );
-    expect(team?.actions[0]).toEqual({ type: 'send-followup' });
-  });
-
-  it('records what the person reports, and refuses reports that do not fit', () => {
-    const filed = {
-      case: { status: 'awaiting-reply' as const, outcome: null, round: 1 },
-      request: {
-        ...base.request,
-        status: 'sent' as const,
-        sentAt: new Date('2026-11-20T10:00:00Z'),
-        dueAt: new Date('2026-12-22T12:00:00Z'),
-        submittedBy: 'person' as const,
-      },
-    };
-    const options = { intervalMonths: 3 };
-    const deleted = onPersonOutcome(filed, 'deleted', now, options);
-    expect(deleted?.case).toEqual({ status: 'completed', outcome: 'deleted', nextActionAt: addMonths(now, 3) });
-    expect(deleted?.actions).toContainEqual({ type: 'schedule-next-round', at: addMonths(now, 3) });
-    expect(deleted?.event).toEqual({ type: 'case.completed', data: { outcome: 'deleted', by: 'person' } });
-    // A refusal is not repeated on its own.
-    const refused = onPersonOutcome(filed, 'rejected', now, options);
-    expect(refused?.case).toMatchObject({ status: 'completed', outcome: 'rejected', nextActionAt: null });
-    expect(refused?.actions.some((action) => action.type === 'schedule-next-round')).toBe(false);
-    // "No answer" only once the deadline has passed.
-    expect(onPersonOutcome(filed, 'unresponsive', now, options)).toBeNull();
-    const late = new Date('2026-12-23T09:00:00Z');
-    expect(onPersonOutcome(filed, 'unresponsive', late, options)?.case).toMatchObject({
-      status: 'completed',
-      outcome: 'unresponsive',
-    });
-    // An extension moves the deadline to three months after the request went out, once.
-    const extended = onPersonOutcome(filed, 'extended', now, options);
-    expect(extended?.request.dueAt).toEqual(extendedDeadline(filed.request));
-    expect(extended?.request.dueAt).toEqual(periodEnd(filed.request.sentAt, { months: 3 }));
-    expect(
-      onPersonOutcome(
-        { ...filed, request: { ...filed.request, dueAt: extended!.request.dueAt! } },
-        'extended',
-        now,
-        options,
-      ),
-    ).toBeNull();
-    expect(extendedDeadline({ jurisdiction: 'ch-fadp', sentAt: filed.request.sentAt })).toBeNull();
-    // Only for requests the person filed, and only while the case is open.
-    expect(
-      onPersonOutcome({ ...filed, request: { ...filed.request, submittedBy: null } }, 'deleted', now, options),
-    ).toBeNull();
-    expect(
-      onPersonOutcome({ ...filed, case: { ...filed.case, status: 'completed' } }, 'deleted', now, options),
-    ).toBeNull();
+describe('onRobotFiled', () => {
+  it('starts the deadline, or completes the round when the page itself confirms the removal', () => {
+    const queued = { ...base, request: { ...base.request, status: 'queued' as const, sentAt: null, dueAt: null } };
+    const waiting = onRobotFiled(queued, now, { repliesTo: 'us', intervalMonths: 3 });
+    expect(waiting.case).toMatchObject({ status: 'awaiting-reply', nextActionAt: responseDeadline(now, 'gdpr') });
+    expect(waiting.request).toMatchObject({ status: 'sent', submittedBy: 'robot', sentAt: now, repliesTo: null });
+    const confirmed = onRobotFiled(queued, now, { repliesTo: 'person', outcome: 'deleted', intervalMonths: 3 });
+    expect(confirmed.case).toMatchObject({ status: 'completed', outcome: 'deleted' });
+    expect(confirmed.request).toMatchObject({ status: 'closed', outcome: 'deleted', repliesTo: 'person' });
+    expect(confirmed.actions).toContainEqual({ type: 'schedule-next-round', at: new Date('2027-03-06T12:00:00Z') });
   });
 });

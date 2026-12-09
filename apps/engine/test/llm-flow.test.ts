@@ -20,6 +20,7 @@ import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import type { ClassifyModelRequest } from '../src/classifier-client.ts';
 import type { EngineContext } from '../src/context.ts';
 import { engineHandlers } from '../src/handlers.ts';
+import { sweepWaitingCases } from '../src/maintenance.ts';
 import { classifyInbound } from '../src/replies.ts';
 
 function testBroker(id: string): Broker {
@@ -147,7 +148,8 @@ describe('redacted LLM fallback and anonymized template cache', () => {
       },
     });
 
-    // 1. Shadow mode: classifies redacted text, never leaks PII, holds suggestion for operator without closing case.
+    // 1. Shadow mode: classifies redacted text, never leaks PII, keeps the suggestion without closing the case, which
+    //    gets the clarification letter like any unclear reply.
     const u1 = await setupUser('erika.shadow@example.org', 'Erika', 'Schatten');
     const shadowEngine = makeEngine('shadow');
     const before1 = transport.sent.length;
@@ -187,7 +189,8 @@ describe('redacted LLM fallback and anonymized template cache', () => {
       .select()
       .from(cases)
       .where(and(eq(cases.userId, u1.id), eq(cases.brokerId, 'alpha')));
-    expect(case1?.status).toBe('action-needed');
+    expect(case1?.status).toBe('awaiting-reply');
+    expect(case1?.outcome).toBeNull();
     const [reply1] = await t.db
       .select()
       .from(messages)
@@ -254,7 +257,7 @@ describe('redacted LLM fallback and anonymized template cache', () => {
       .select()
       .from(cases)
       .where(and(eq(cases.userId, u2.id), eq(cases.brokerId, 'beta')));
-    expect(betaCase2?.status).toBe('action-needed');
+    expect(betaCase2?.status).toBe('awaiting-reply');
 
     // 5. Full mode auto-applies verified high-confidence model prediction (>= 0.92 + verbatim evidenceQuote).
     const u3 = await setupUser('clara.full@example.org', 'Clara', 'Vollauto', true);
@@ -292,7 +295,7 @@ describe('redacted LLM fallback and anonymized template cache', () => {
 });
 
 describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
-  it('keeps agreed rule results, applies a contested reading only with the second model and otherwise asks a person', async () => {
+  it('keeps agreed rule results, applies a contested reading only with the second model and otherwise asks the broker', async () => {
     const calls: ClassifyModelRequest[] = [];
     let verifications = 0;
     let nextPrediction: ModelPrediction | null = null;
@@ -399,19 +402,24 @@ describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
     const sidedWithRules = await replyFromAlpha(makeEngine('all'), 'sided');
     expect(sidedWithRules.row).toMatchObject({ status: 'completed', outcome: 'deleted' });
 
-    // 6. The model contests and the second model is unavailable: nothing closes, a person decides.
+    // 6. The model contests and the second model is unavailable: nothing closes, the reply counts as unclear and the
+    // broker gets the clarification letter.
     nextPrediction = prediction('acknowledged');
     nextDecision = null;
+    const sentBefore = transport.sent.length;
     const contested = await replyFromAlpha(makeEngine('all'), 'contested');
-    expect(contested.row.status).toBe('action-needed');
+    expect(contested.row.status).toBe('awaiting-reply');
     expect(contested.row.outcome).toBeNull();
-    expect(contested.reply.status).toBe('review');
-    expect(contested.reply.classification).toMatchObject({ label: 'deleted', method: 'rules' });
-  });
+    expect(contested.reply.status).toBe('classified');
+    expect(contested.reply.classification).toMatchObject({ label: 'deleted', method: 'rules', confidence: 0.5 });
+    const clarification = transport.sent.slice(sentBefore).at(-1)!;
+    expect(clarification.to).toEqual(['privacy@alpha.example']);
+    expect(clarification.subject).toMatch(/^AW: Löschantrag · TB-/);
+  }, 20_000);
 });
 
-describe('reprocessing a reply that held its case in review', () => {
-  it('hands the case back to waiting when the reply now reads as an auto-reply, even after a DMARC failure', async () => {
+describe('cases left waiting for review before every step ran automatically', () => {
+  it('go back to waiting for the broker, also after a reply that failed DMARC', async () => {
     const engine: EngineContext = {
       db: t.db,
       vault: t.vault,
@@ -467,12 +475,20 @@ describe('reprocessing a reply that held its case in review', () => {
       createdAt: clock,
     });
 
-    await classifyInbound(engine, reply!.id, undefined, { reprocess: true });
+    // The sweep reads the held reply again, then hands the case back to the deadline.
+    expect(await sweepWaitingCases(engine)).toBe(0);
+    await drain(engine);
+    expect(await sweepWaitingCases(engine)).toBe(1);
+    await drain(engine);
 
     const [after] = await t.db.select().from(cases).where(eq(cases.id, row!.id));
     expect(after!.status).toBe('awaiting-reply');
+    expect(after!.nextActionAt).not.toBeNull();
     const [replyAfter] = await t.db.select().from(messages).where(eq(messages.id, reply!.id));
+    expect(replyAfter!.status).toBe('classified');
     expect(replyAfter!.classification).toMatchObject({ label: 'auto-reply' });
+    const timeline = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, row!.id));
+    expect(timeline.map((event) => event.type)).toContain('case.resumed');
   });
 });
 
@@ -513,8 +529,11 @@ describe('reply domains an operator confirmed', () => {
       return row!;
     };
 
-    // Before: a deletion confirmed from another domain waits for a person.
-    expect((await replyFrom('dpo-before', 'datenschutz@dpo-beta.example')).status).toBe('action-needed');
+    // Before: a deletion confirmed from another domain changes nothing; the case keeps waiting for the broker.
+    expect(await replyFrom('dpo-before', 'datenschutz@dpo-beta.example')).toMatchObject({
+      status: 'awaiting-reply',
+      outcome: null,
+    });
     // After an operator confirmed the domain for this broker: it counts like the broker's own reply.
     await t.db.insert(brokerOverrides).values({ brokerId: 'beta', replyDomains: ['dpo-beta.example'] });
     expect(await replyFrom('dpo-after', 'datenschutz@dpo-beta.example')).toMatchObject({

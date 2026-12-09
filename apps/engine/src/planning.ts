@@ -1,18 +1,10 @@
 import { transferBasis } from '@tarnblau/catalog';
-import { addMonths, isCreditBureau, type PlannedRequest, planRequests, uuidv7 } from '@tarnblau/core';
-import {
-  brokerExclusions,
-  brokerOverrides,
-  caseEvents,
-  cases,
-  type Db,
-  enqueue,
-  profiles,
-  requests,
-} from '@tarnblau/db';
+import { addMonths, isCreditBureau, type PlannedRequest, planRequests, type SkipReason, uuidv7 } from '@tarnblau/core';
+import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
 import { currentAuthorization, loadSubject, QUEUES } from '@tarnblau/platform';
-import { and, asc, desc, eq, inArray, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte, ne } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
+import { robotReady } from './form.ts';
 import { latestRequest, recordEvent } from './state.ts';
 
 export async function pausedBrokers(db: Db): Promise<Set<string>> {
@@ -25,7 +17,7 @@ export async function excludedBrokers(db: Db, userId: string): Promise<Set<strin
   return new Set(rows.map((row) => row.brokerId));
 }
 
-/** Creates a request round for a case and queues the letter (or the operator task for assisted routes). */
+/** Creates a request round for a case and queues the letter, or the robot's filing on the broker's form. */
 async function openRound(
   db: Db,
   caseId: string,
@@ -40,7 +32,7 @@ async function openRound(
     caseId,
     round,
     channel: plan.channel,
-    status: plan.channel === 'email' ? 'queued' : 'draft',
+    status: 'queued',
     language: plan.language,
     jurisdiction: plan.jurisdiction,
     identifierIds: plan.identifierIds,
@@ -48,16 +40,17 @@ async function openRound(
   });
   if (plan.channel === 'email') {
     await enqueue(db, QUEUES.composeRequest, { requestId }, { uniqueKey: `compose:${requestId}` });
+  } else {
+    await enqueue(db, QUEUES.formSubmit, { requestId }, { uniqueKey: `form:${requestId}` });
   }
-  await recordEvent(
-    db,
-    { id: caseId, userId },
-    plan.channel === 'email' ? 'request.queued' : 'request.assisted',
-    { round },
-    now,
-  );
+  await recordEvent(db, { id: caseId, userId }, 'request.queued', { round, channel: plan.channel }, now);
   return requestId;
 }
+
+/** The person's own choices: a case of such a broker stops even while a request is running. */
+const STOP_RUNNING: ReadonlySet<SkipReason> = new Set(['excluded', 'third-country', 'credit-bureau']);
+/** Brokers we cannot reach automatically for this person: their cases end unless a request is still running. */
+const STOP_IDLE: ReadonlySet<SkipReason> = new Set(['manual-only', 'unsupported', 'missing-identifiers']);
 
 /**
  * Plans the cases of one person: opens a case for every eligible broker without one, cancels open cases of brokers
@@ -79,17 +72,18 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const catalog = allowed ? ctx.catalog.filter((broker) => allowed.has(broker.id)) : ctx.catalog;
   const thirdCountryConsent = !!profile.thirdCountryConsentAt;
   const creditBureaus = !!profile.creditBureausAt;
-  const { planned } = planRequests(subject, catalog, {
+  const { planned, skipped } = planRequests(subject, catalog, {
     excluded,
     paused,
     allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent,
     creditBureaus,
+    formRobot: (broker) => robotReady(ctx, broker, subject, authorization),
   });
   // Without consent (never given or withdrawn), no further letters go to brokers outside the EEA without an
   // adequacy decision, and without the person's choice none go to credit bureaus: their open cases end like
   // excluded ones.
-  const stopped = new Map<string, string>([...excluded].map((id) => [id, 'excluded']));
+  const stopped = new Map<string, SkipReason>([...excluded].map((id) => [id, 'excluded']));
   for (const broker of ctx.catalog) {
     if (stopped.has(broker.id)) continue;
     if (!thirdCountryConsent && broker.automation === 'email' && transferBasis(broker) === 'consent') {
@@ -97,6 +91,9 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
     } else if (!creditBureaus && isCreditBureau(broker)) {
       stopped.set(broker.id, 'credit-bureau');
     }
+  }
+  for (const { brokerId, reason } of skipped) {
+    if (!stopped.has(brokerId) && STOP_IDLE.has(reason)) stopped.set(brokerId, reason);
   }
 
   let opened = 0;
@@ -113,7 +110,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           id: caseId,
           userId,
           brokerId: plan.broker.id,
-          status: plan.channel === 'email' ? 'queued' : 'action-needed',
+          status: 'queued',
           round: 1,
           createdAt: now,
           lastEventAt: now,
@@ -126,7 +123,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
         await t
           .update(cases)
           .set({
-            status: plan.channel === 'email' ? 'queued' : 'action-needed',
+            status: 'queued',
             outcome: null,
             round,
             nextActionAt: null,
@@ -136,40 +133,24 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           .where(eq(cases.id, current.id));
         await openRound(t, current.id, userId, round, plan, now);
         opened++;
-      } else if (current.status === 'action-needed' && plan.channel === 'email') {
-        // Self-heal cases that composeRequest previously held (for example because a required identifier was
-        // temporarily removed or the broker temporarily changed): once the broker is eligible again, open the next
-        // round automatically without requiring manual operator intervention.
+      } else if (current.status !== 'completed') {
+        // A request that could not go out (held, bounced, or a form the robot could not file) gets the next round as
+        // soon as the broker is eligible again, without anybody looking at the case.
         const previous = await latestRequest(t, current.id);
-        if (previous?.status === 'failed') {
-          const [lastEvent] = await t
-            .select({ type: caseEvents.type })
-            .from(caseEvents)
-            .where(eq(caseEvents.caseId, current.id))
-            .orderBy(desc(caseEvents.createdAt))
-            .limit(1);
-          if (lastEvent?.type === 'request.held') {
-            const round = current.round + 1;
-            await t
-              .update(cases)
-              .set({
-                status: 'queued',
-                outcome: null,
-                round,
-                nextActionAt: null,
-                lastEventAt: now,
-                updatedAt: now,
-              })
-              .where(eq(cases.id, current.id));
-            await openRound(t, current.id, userId, round, plan, now);
-            opened++;
-          }
+        if (previous?.status === 'failed' && previous.round === current.round) {
+          const round = current.round + 1;
+          await t
+            .update(cases)
+            .set({ status: 'queued', outcome: null, round, nextActionAt: null, lastEventAt: now, updatedAt: now })
+            .where(eq(cases.id, current.id));
+          await openRound(t, current.id, userId, round, plan, now);
+          opened++;
         }
       }
     }
     const openStatuses = ['queued', 'sent', 'awaiting-reply', 'action-needed'] as const;
     if (stopped.size) {
-      const toCancel = await t
+      const candidates = await t
         .select({ id: cases.id, brokerId: cases.brokerId })
         .from(cases)
         .where(
@@ -180,6 +161,16 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           ),
         );
       const openRequestStatuses = ['draft', 'queued', 'sent', 'delivered', 'replied', 'overdue'] as const;
+      const toCancel: typeof candidates = [];
+      for (const row of candidates) {
+        if (STOP_RUNNING.has(stopped.get(row.brokerId)!)) {
+          toCancel.push(row);
+          continue;
+        }
+        // Nothing to wait for: no request out, or the last one never reached the broker.
+        const latest = await latestRequest(t, row.id);
+        if (!latest || ['draft', 'queued', 'failed'].includes(latest.status)) toCancel.push(row);
+      }
       for (const row of toCancel) {
         await t
           .update(requests)
@@ -218,25 +209,33 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
 }
 
 /**
- * Starts the next round of a completed case: brokers re-import data, so requests repeat at the chosen interval.
+ * Starts the next round of a completed case, or of one whose request did not reach the broker: brokers re-import data,
+ * so requests repeat at the chosen interval.
  * The broker and the identifiers are re-checked, because both may have changed since the last round.
  */
 export async function nextRound(ctx: EngineContext, caseId: string): Promise<boolean> {
   const { db, vault, config } = ctx;
   const now = ctx.now();
   const [row] = await db.select().from(cases).where(eq(cases.id, caseId));
-  if (row?.status !== 'completed') return false;
+  if (!row || row.status === 'cancelled') return false;
+  if (row.status !== 'completed') {
+    // A request that did not reach the broker (a bounce, a form the robot could not file) is tried again.
+    const latest = await latestRequest(db, caseId);
+    if (latest?.status !== 'failed' || latest.round !== row.round) return false;
+  }
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, row.userId));
   if (profile?.status !== 'active' || !(await currentAuthorization(db, row.userId))) return false;
   const broker = ctx.brokerById.get(row.brokerId);
   const subject = await loadSubject(db, vault, row.userId);
   if (!broker || !subject) return false;
+  const authorization = await currentAuthorization(db, row.userId);
   const { planned } = planRequests(subject, [broker], {
     excluded: await excludedBrokers(db, row.userId),
     paused: await pausedBrokers(db),
     allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent: !!profile.thirdCountryConsentAt,
     creditBureaus: !!profile.creditBureausAt,
+    formRobot: (candidate) => robotReady(ctx, candidate, subject, authorization),
   });
   const plan = planned[0];
   const previous = await latestRequest(db, caseId);
@@ -247,7 +246,7 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
     await t
       .update(cases)
       .set({
-        status: plan.channel === 'email' ? 'queued' : 'action-needed',
+        status: 'queued',
         outcome: null,
         round,
         nextActionAt: null,

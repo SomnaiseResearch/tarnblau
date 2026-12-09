@@ -19,7 +19,7 @@ import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import type { ReplyModelClassifier } from '../src/classifier-client.ts';
 import type { EngineContext } from '../src/context.ts';
 import { engineHandlers } from '../src/handlers.ts';
-import { sweepReviewQueue } from '../src/maintenance.ts';
+import { sweepWaitingCases } from '../src/maintenance.ts';
 import { AUTOMATION_BENCHMARK_CASES, BENCHMARK_SUBJECT } from './benchmark-cases.ts';
 
 function makeBroker(id: string, lang: 'de' | 'en' | 'fr' | 'es' | 'it' | 'nl' | 'pl' = 'de'): Broker {
@@ -370,10 +370,19 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
     );
     await drain(engine);
     expect(verifierCalls).toBe(3);
-    expect(transport.sent.slice(beforeT3)).toHaveLength(0);
+    // The invented ask goes nowhere: the reply counts as unclear and gets the clarification letter, which repeats only
+    // what the broker already has.
+    const reply3 = transport.sent.slice(beforeT3);
+    expect(reply3).toHaveLength(1);
+    expect(reply3[0]!.text).not.toContain('+4915112345678');
+    const [kind3] = await t.db
+      .select({ kind: messages.kind })
+      .from(messages)
+      .where(eq(messages.messageIdHeader, reply3[0]!.messageId!));
+    expect(kind3?.kind).toBe('clarification-reply');
   });
 
-  it('resolves same-domain LLM redirect via [BROKER_EMAIL_1] and self-heals stuck team-queue cases via sweepReviewQueue', async () => {
+  it('resolves same-domain LLM redirect via [BROKER_EMAIL_1] and moves cases left in review back onto the autopilot', async () => {
     const brokerA = makeBroker('redirllm', 'de');
     const brokerB = makeBroker('stuckteam', 'de');
     let nextPrediction: ModelPrediction | null = null;
@@ -425,9 +434,17 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       .select()
       .from(cases)
       .where(and(eq(cases.userId, user.id), eq(cases.brokerId, brokerB.id)));
-    expect(stuckBefore?.status).toBe('action-needed');
+    // Without the model the rules cannot read it: the broker gets the clarification letter and the case waits.
+    expect(stuckBefore?.status).toBe('awaiting-reply');
 
-    // Phase 2: Turn on TB_LLM_MODE=full + Verifier -> sweepReviewQueue automatically resolves the stuck Team case!
+    // The same reply as it was stored before every step ran automatically: held for review, its case waiting on it.
+    await t.db.update(cases).set({ status: 'action-needed' }).where(eq(cases.id, stuckBefore!.id));
+    await t.db
+      .update(messages)
+      .set({ status: 'review', classification: { label: 'unknown', confidence: 0, rule: null, method: 'rules' } })
+      .where(and(eq(messages.caseId, stuckBefore!.id), eq(messages.direction, 'inbound')));
+
+    // Phase 2: with TB_LLM_MODE=full and the verifier, the sweep reads the held reply again and resolves the case.
     const fullEngine: EngineContext = {
       ...offEngine,
       config: { ...t.config, TB_LLM_MODE: 'full', TB_LLM_VERIFIER_MODE: 'auto' },
@@ -448,7 +465,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       rationale: 'Unambiguous deletion confirmation.',
       model: 'zai-org/GLM-5.3-Flash',
     };
-    expect(await sweepReviewQueue(fullEngine)).toBeGreaterThanOrEqual(1);
+    await sweepWaitingCases(fullEngine);
     await drain(fullEngine);
     const [resolvedAfter] = await t.db
       .select()

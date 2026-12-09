@@ -68,12 +68,15 @@ function letterHtml(
   );
 }
 
-/** Marks a request that can no longer be sent and moves the case to operator review. */
+/**
+ * Marks a request that can no longer be sent. The person's next planning cycle opens a new round once the broker is
+ * eligible again, or ends the case quietly when it no longer can be reached automatically.
+ */
 async function hold(db: Db, request: { id: string; caseId: string }, userId: string, reason: string, now: Date) {
   await db.update(requests).set({ status: 'failed' }).where(eq(requests.id, request.id));
   await db
     .update(cases)
-    .set({ status: 'action-needed', updatedAt: now, lastEventAt: now })
+    .set({ status: 'awaiting-reply', nextActionAt: null, updatedAt: now, lastEventAt: now })
     .where(eq(cases.id, request.caseId));
   await recordEvent(db, { id: request.caseId, userId }, 'request.held', { reason }, now);
 }
@@ -221,6 +224,10 @@ export async function composeFollowup(
     .orderBy(asc(messages.createdAt));
   const original = thread.find((message) => message.kind === 'request');
   if (!original?.messageIdHeader) return 'skipped';
+  // One clarification and one Art. 12(2) answer per request, also when two replies arrive at once.
+  if ((kind === 'clarification-reply' || kind === 'form-pushback') && thread.some((message) => message.kind === kind)) {
+    return 'skipped';
+  }
   // If the request was redirected to another verified privacy mailbox on the broker's own domain, follow-ups go there.
   const redirected = [...thread].reverse().find((message) => message.kind === 'redirect');
   const redirectedContent = redirected ? await messageContent<OutboundContent>(vault, redirected) : null;

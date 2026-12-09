@@ -51,7 +51,8 @@ export type SkipReason =
   | 'unverified'
   | 'not-covered'
   | 'third-country'
-  | 'credit-bureau';
+  | 'credit-bureau'
+  | 'manual-only';
 
 export interface PlanOptions {
   /** Brokers the person deselected. */
@@ -70,6 +71,11 @@ export interface PlanOptions {
    * affect credit reports, and objections there need reasons of the person's own situation, so they are opt-in.
    */
   creditBureaus?: boolean;
+  /**
+   * Whether our form robot files the request with this broker for this person, unattended. A broker that takes
+   * requests only through its form or by post gets one only then: we open no case that would need the person.
+   */
+  formRobot?: (broker: Broker) => boolean;
 }
 
 /** Brokers that are credit bureaus, among other things or only. */
@@ -206,6 +212,10 @@ export function planRequests(
     }
     if (broker.automation === 'email' && transferBasis(broker) === 'consent' && !options.thirdCountryConsent) {
       skip('third-country');
+      continue;
+    }
+    if (broker.automation === 'assisted' && !options.formRobot?.(broker)) {
+      skip('manual-only');
       continue;
     }
     const { required, sent: wanted } = detailKindsFor(broker, subject.optionalKinds);

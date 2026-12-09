@@ -5,7 +5,7 @@ import {
   residenceCountries,
   transferBasis,
 } from '@tarnblau/catalog';
-import { isCreditBureau, planRequests } from '@tarnblau/core';
+import { isCreditBureau, planRequests, robotBlocker } from '@tarnblau/core';
 import { brokerExclusions, brokerOverrides, enqueue, identifiers, profiles } from '@tarnblau/db';
 import { AUTHORIZATION_VERSION, authorizationText } from '@tarnblau/documents';
 import {
@@ -319,6 +319,12 @@ export const profileRoutes = new Hono<ApiEnv>()
       allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
       thirdCountryConsent: !!profile.thirdCountryConsentAt,
       creditBureaus: !!profile.creditBureausAt,
+      // As with the current authorisation, which covers filing through forms: the robot files where its recipe runs
+      // unattended for this person.
+      formRobot: (broker) =>
+        Boolean(config.TB_ROBOT_URL) &&
+        robotBlocker(broker, subject) === null &&
+        (broker.removal.formRecipe?.replies === 'person' || config.TB_MAIL_MODE !== 'mailbox'),
     });
     const plannedIds = new Map(planned.map((p) => [p.broker.id, p.channel]));
     const skippedIds = new Map(skipped.map((s) => [s.brokerId, s.reason]));

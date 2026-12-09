@@ -9,7 +9,7 @@ const settings: MailSettings = {
   operator: { name: 'Example Operator GmbH', address: 'Example Street 1, 10115 Berlin', legal: ['HRB 1'] },
 };
 const period = { from: new Date('2026-11-30T07:00:00Z'), to: new Date('2026-12-07T07:00:00Z') };
-const none: DigestCounts = { replies: 0, deleted: 0, noData: 0, sent: 0, late: 0, team: 0, you: 0 };
+const none: DigestCounts = { replies: 0, deleted: 0, noData: 0, sent: 0, late: 0 };
 const flat = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 describe('weekly digest', () => {
@@ -34,8 +34,12 @@ describe('weekly digest', () => {
         { type: 'reply.confirmation-link', outcome: null, n: 1 },
         { type: 'reply.form-required', outcome: null, n: 1 },
         { type: 'reply.authorization-original', outcome: null, n: 1 },
+        { type: 'reply.unclear', outcome: null, n: 1 },
+        { type: 'reply.form-robot', outcome: null, n: 1 },
+        // A message from an unconfirmed address is no reply of the broker's.
+        { type: 'reply.unverified', outcome: null, n: 1 },
       ]),
-    ).toEqual({ replies: 16, deleted: 3, noData: 3, sent: 20, late: 3, team: 3, you: 3 });
+    ).toEqual({ replies: 20, deleted: 3, noData: 3, sent: 20, late: 3 });
   });
 
   for (const locale of ['de', 'en'] as const) {
@@ -43,7 +47,7 @@ describe('weekly digest', () => {
       ['one tile', { ...none, sent: 14 }, 1],
       ['two tiles', { ...none, replies: 3, deleted: 2 }, 2],
       ['three tiles', { ...none, replies: 3, deleted: 1, late: 1 }, 3],
-      ['every tile', { replies: 9, deleted: 4, noData: 3, sent: 38, late: 2, team: 1, you: 1 }, 7],
+      ['every tile', { replies: 9, deleted: 4, noData: 3, sent: 38, late: 2 }, 5],
     ] as const) {
       it(`renders ${name} in ${locale}`, () => {
         const mail = digestMail(counts, locale, settings, period);
@@ -76,17 +80,20 @@ describe('weekly digest', () => {
     expect(de.text).toContain('Sie bestätigt, dass deine Daten gelöscht oder gesperrt sind.');
     const quiet = digestMail({ ...none, sent: 14 }, 'en', settings, period);
     expect(quiet.subject).toBe('Your week with Tarnblau: 14 requests sent');
-    expect(quiet.text).toContain('Hello, here’s what happened this week. You don’t need to do anything.');
+    expect(quiet.text).toContain(
+      'Hello, here’s what happened this week. You don’t need to do anything, everything else runs automatically.',
+    );
   });
 
-  it('leads with brokers that wait for the person and never says there is nothing to do then', () => {
-    const de = digestMail({ ...none, you: 2, replies: 2 }, 'de', settings, period);
-    expect(de.subject).toBe('Deine Woche bei Tarnblau: 2 Broker warten auf dich');
-    expect(de.text).toContain('2 Broker warten auf dich. Was du tun kannst, steht im Dashboard.');
-    expect(de.text).not.toContain('Du musst nichts tun.');
-    const en = digestMail({ ...none, you: 1 }, 'en', settings, period);
-    expect(en.text).toContain('One broker is waiting for you. Your dashboard shows what you can do.');
-    expect(en.text).not.toContain('You don’t need to do anything.');
+  it('never asks the person to act: every summary ends saying everything runs on its own', () => {
+    for (const counts of [
+      { ...none, replies: 2 },
+      { ...none, late: 1 },
+    ]) {
+      expect(digestMail(counts, 'de', settings, period).text).toContain(
+        'Du musst nichts tun, alles Weitere läuft automatisch.',
+      );
+    }
   });
 
   it('separates headline parts for screen readers and keeps the period on its own line', () => {

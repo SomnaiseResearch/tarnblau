@@ -356,6 +356,13 @@
                 "person"
               ]
             },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "deleted",
+                "suppressed"
+              ]
+            },
             "steps": {
               "minItems": 2,
               "maxItems": 40,

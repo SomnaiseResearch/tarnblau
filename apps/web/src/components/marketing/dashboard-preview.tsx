@@ -11,13 +11,12 @@ export async function DashboardPreview() {
     { name: 'Personensuche Nord', state: 'deleted' as const },
     { name: 'Adressdienst Süd', state: 'noData' as const },
     { name: 'Lead Data Europe', state: 'waiting' as const },
-    { name: 'Werbelisten GmbH', state: 'team' as const },
+    { name: 'Werbelisten GmbH', state: 'waiting' as const },
   ];
   const tone = {
     deleted: 'bg-success-soft text-success',
     noData: 'bg-success-soft text-success',
     waiting: 'bg-info-soft text-primary',
-    team: 'bg-warning-soft text-warning',
   };
   return (
     <div className="overflow-hidden rounded-2xl border bg-card shadow-xl shadow-ink-900/10">

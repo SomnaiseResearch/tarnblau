@@ -22,7 +22,7 @@
     "interests"
   ],
   "removal": {
-    "email": "mismail.de@extdsb.org",
+    "email": "datenschutz@mismail.de",
     "emailLanguages": [
       "de"
     ],
@@ -133,7 +133,10 @@
         "text": []
       },
       "checkedAt": "2026-12-08"
-    }
+    },
+    "replyDomains": [
+      "extdsb.org"
+    ]
   },
   "automation": "email",
   "status": "active",
@@ -142,9 +145,9 @@
       "url": "https://www.mediainformationsystems.de/datenschutzerklaerung/",
       "evidence": "Name und Anschrift des Datenschutzbeauftragten ... E-Mail: mismail.de@extdsb.org",
       "supports": [
-        "email"
+        "replyDomains"
       ],
-      "checkedAt": "2026-12-06",
+      "checkedAt": "2026-12-09",
       "robots": "allowed"
     },
     {
@@ -166,7 +169,7 @@
         "summary",
         "email"
       ],
-      "checkedAt": "2026-12-06",
+      "checkedAt": "2026-12-09",
       "robots": "allowed"
     },
     {
@@ -243,6 +246,6 @@
       "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-06",
+  "verifiedAt": "2026-12-09",
   "verification": "verified"
 }
