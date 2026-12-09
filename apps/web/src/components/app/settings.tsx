@@ -21,7 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { useRouter } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
 import { clearAccountCache, formatDateTime, useProfile, useSession } from './hooks';
-import { Authorize, CreditBureaus, ThirdCountryConsent } from './onboarding';
+import { Authorize, CreditBureaus, ProfessionalListings, ThirdCountryConsent } from './onboarding';
 
 interface Account {
   email: string;
@@ -390,6 +390,7 @@ export function Settings({ brand }: { brand: string }) {
           {/* Consent to requests to brokers outside the EEA without an adequacy decision: withdrawn here at any time. */}
           {profile?.profile ? <ThirdCountryConsent brand={brand} /> : null}
           {profile?.profile ? <CreditBureaus /> : null}
+          {profile?.profile ? <ProfessionalListings /> : null}
 
           <Card title={s('privacy')}>
             <div>

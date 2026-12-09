@@ -478,6 +478,8 @@ interface CoverageBroker {
   country: string | null;
   transfer: 'eea' | 'adequacy' | 'consent';
   creditBureau: boolean;
+  /** Whom the broker's data is about: private persons, or people only in their working role. */
+  audience: 'consumers' | 'professionals';
 }
 
 function countryLabel(code: string | null, locale: string, unknown: string): string {
@@ -587,6 +589,52 @@ export function CreditBureaus() {
   );
 }
 
+/**
+ * Brokers whose data is only about people at work: sales contact databases, company information and professional
+ * directories. Off by default, since they hold nothing about a private person; on for people with a professional
+ * presence.
+ */
+export function ProfessionalListings() {
+  const t = useTranslations('onboarding');
+  const { data: profile, mutate } = useProfile();
+  const { data: coverage, mutate: refreshCoverage } = useSWR<{ brokers: CoverageBroker[] }>(
+    profile?.profile ? '/api/profile/coverage' : null,
+    fetcher,
+  );
+  const { busy, error, run } = useAction();
+  if (!profile?.profile || !coverage) return null;
+  const listings = coverage.brokers.filter(
+    (broker) => broker.audience === 'professionals' && (broker.route !== null || broker.skipped === 'professional'),
+  );
+  if (!listings.length) return null;
+  const included = !!profile.profile.professionalListingsAt;
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
+      <h2 className="font-semibold">{t('professionalTitle', { count: listings.length })}</h2>
+      <p className="max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{t('professionalText')}</p>
+      <label className="flex max-w-[75ch] items-start gap-3 text-sm">
+        <Checkbox
+          className="mt-0.5"
+          checked={included}
+          disabled={busy}
+          onCheckedChange={(checked) =>
+            void run(async () => {
+              await api('/api/profile/professional-listings', { method: 'PUT', body: { include: checked === true } });
+              await Promise.all([mutate(), refreshCoverage()]);
+            })
+          }
+        />
+        <span>{t('professionalSwitch')}</span>
+      </label>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">{t('professionalList')}</summary>
+        <p className="mt-2 text-muted-foreground">{listings.map((broker) => broker.name).join(', ')}</p>
+      </details>
+      <ErrorLine error={error} />
+    </section>
+  );
+}
+
 /** Details the person can enter, in the order the switches show them. The name is always in a request. */
 const OPTIONAL_KINDS = ['email', 'workEmail', 'phone', 'address', 'birthDate', 'profileUrl', 'advertisingId'] as const;
 
@@ -672,6 +720,7 @@ function Coverage({
   }, [data]);
   const brokers = data?.brokers ?? [];
   // Brokers we write to by e-mail or whose form our robot fills in, and those the person can switch back on.
+  // Professional listings and credit bureaus join them once their switch below is on.
   const automatic = brokers.filter((b) => b.route || b.skipped === 'excluded');
   const groups: Array<[string, CoverageBroker[]]> = [[t('coverageAutomatic'), automatic]];
   const missing = brokers.filter((b) => b.skipped === 'missing-identifiers');
@@ -742,6 +791,7 @@ function Coverage({
       )}
       <ThirdCountryConsent brand={brand} />
       <CreditBureaus />
+      <ProfessionalListings />
       {missing.length ? (
         <details className="rounded-lg border bg-muted/40 p-4 text-sm">
           <summary className="cursor-pointer font-medium">

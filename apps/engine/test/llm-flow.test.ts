@@ -30,6 +30,7 @@ function testBroker(id: string): Broker {
     legalName: null,
     website: `https://${id}.example`,
     categories: ['address-trading'],
+    audience: 'consumers',
     jurisdictions: ['EU'],
     headquarters: 'DE',
     summary: { en: 'Test broker.', de: 'Testanbieter.' },

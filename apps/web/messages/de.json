@@ -145,7 +145,7 @@
       },
       {
         "q": "Welche Datenbroker schreibt ihr an?",
-        "a": "Alle Broker aus unserem Katalog, die für dein Wohnsitzland relevant sind und für die du die nötigen Angaben gemacht hast. Du siehst die Liste und kannst Broker vor und nach der Unterschrift ausschließen."
+        "a": "Alle Broker aus unserem Katalog, die für dein Wohnsitzland relevant sind, Daten über Privatpersonen führen und für die du die nötigen Angaben gemacht hast. Vertriebsdatenbanken, Firmenauskünfte und Berufsverzeichnisse, die nur berufliche Angaben führen, und Auskunfteien schreiben wir nur an, wenn du das einschaltest. Du siehst die Liste und kannst Broker vor und nach der Unterschrift ausschließen."
       },
       {
         "q": "Ist es erlaubt, Anträge über einen Dienst zu stellen?",
@@ -196,6 +196,7 @@
     "automationHelp_email": "{brand} schickt den Antrag per E-Mail und hakt automatisch nach.",
     "automationHelp_assisted": "Dieser Broker nimmt Anträge nur über sein eigenes Formular oder per Post an. {brand} reicht sie dort ein, sobald unser Formular-Roboter das bei diesem Broker kann; bis dahin schreiben wir ihn nicht an. Unten steht, was du selbst wohin schicken kannst.",
     "automationHelp_unsupported": "Ein Löschantrag passt hier nicht, etwa bei einem amtlichen Register. Auf dieser Seite findest du allgemeine Hinweise zu deinen Möglichkeiten.",
+    "audienceProfessionals": "Dieser Broker führt Daten über Menschen nur in ihrer beruflichen Rolle. {brand} schreibt ihn deshalb nur an, wenn du in deinem Konto berufliche Verzeichnisse einschaltest.",
     "verified": "Geprüft am {date}",
     "partial": "Teilweise geprüft am {date}",
     "unverified": "Prüfung ausstehend, Stand {date}",
@@ -699,7 +700,11 @@
     "creditBureausTitle": "{count, plural, one {# Auskunftei} other {# Auskunfteien}} für dein Land",
     "creditBureausText": "Auskunfteien speichern Daten über Verträge und Zahlungsverhalten, um Unternehmen Auskunft über deine Kreditwürdigkeit zu geben. Sie dürfen Daten behalten, für die sie eine Rechtsgrundlage haben, und eine Löschung kann sich auf deine Bonitätsauskunft auswirken, etwa weil danach weniger positive Einträge vorhanden sind. Deshalb schreiben wir Auskunfteien nur an, wenn du das hier einschaltest.",
     "creditBureausSwitch": "Auskunfteien auch anschreiben",
-    "creditBureausList": "Welche Auskunfteien?"
+    "creditBureausList": "Welche Auskunfteien?",
+    "professionalTitle": "{count, plural, one {# berufliches Verzeichnis} other {# berufliche Verzeichnisse}} für dein Land",
+    "professionalText": "Vertriebsdatenbanken, Firmenauskünfte, Handelsregister-Portale und Berufsverzeichnisse führen Daten über Menschen nur in ihrer beruflichen Rolle, etwa als Angestellte mit Firmenadresse, Geschäftsführer, Selbstständige, Ärztin oder Anwalt. Über dich als Privatperson haben sie nichts. Deshalb schreiben wir sie nur an, wenn du das hier einschaltest. Gib dann am besten auch deine berufliche E-Mail-Adresse an.",
+    "professionalSwitch": "Auch berufliche Verzeichnisse anschreiben",
+    "professionalList": "Welche Verzeichnisse?"
   },
   "settings": {
     "account": "Konto",

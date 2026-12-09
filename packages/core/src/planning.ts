@@ -52,6 +52,7 @@ export type SkipReason =
   | 'not-covered'
   | 'third-country'
   | 'credit-bureau'
+  | 'professional'
   | 'manual-only';
 
 export interface PlanOptions {
@@ -71,6 +72,11 @@ export interface PlanOptions {
    * affect credit reports, and objections there need reasons of the person's own situation, so they are opt-in.
    */
   creditBureaus?: boolean;
+  /**
+   * The person has a professional presence (employee, manager, owner, member of a profession) and wants requests to
+   * brokers whose data is only about people at work. Off by default: those brokers hold nothing about a private person.
+   */
+  professionals?: boolean;
   /**
    * Whether our form robot files the request with this broker for this person, unattended. A broker that takes
    * requests only through its form or by post gets one only then: we open no case that would need the person.
@@ -204,6 +210,10 @@ export function planRequests(
     }
     if (isCreditBureau(broker) && !options.creditBureaus) {
       skip('credit-bureau');
+      continue;
+    }
+    if (broker.audience === 'professionals' && !options.professionals) {
+      skip('professional');
       continue;
     }
     if (broker.automation === 'email' && broker.verification === 'unverified' && !options.allowUnverified) {

@@ -145,7 +145,7 @@
       },
       {
         "q": "Which data brokers do you contact?",
-        "a": "Every broker in our catalog that concerns your country of residence and for which you gave the details it needs to find you. You can see the list and exclude brokers before and after signing."
+        "a": "Every broker in our catalog that concerns your country of residence, holds data about private persons and for which you gave the details it needs to find you. Sales contact databases, company information services and professional directories that only hold data about people at work, and credit bureaus, get a request only if you switch them on. You can see the list and exclude brokers before and after signing."
       },
       {
         "q": "Is it allowed to send requests through a service?",
@@ -196,6 +196,7 @@
     "automationHelp_email": "{brand} sends the request by e-mail and follows up automatically.",
     "automationHelp_assisted": "This broker accepts requests only through its own form or by post. {brand} files them there once our form robot can do so for this broker; until then we do not contact it. Below you will find what you can send yourself and where.",
     "automationHelp_unsupported": "An erasure request does not apply here, for example an official register. This page gives general information about your options.",
+    "audienceProfessionals": "This broker holds data about people only in their working role. {brand} therefore writes to it only if you switch on professional listings in your account.",
     "verified": "Verified {date}",
     "partial": "Partly verified {date}",
     "unverified": "Re-check pending, data from {date}",
@@ -699,7 +700,11 @@
     "creditBureausTitle": "{count, plural, one {# credit bureau} other {# credit bureaus}} for your country",
     "creditBureausText": "Credit bureaus store data about contracts and payment behaviour to tell companies how creditworthy you are. They may keep data they have a legal basis for, and a deletion can affect your credit report, for example because fewer positive entries remain afterwards. We therefore write to credit bureaus only if you switch this on.",
     "creditBureausSwitch": "Also write to credit bureaus",
-    "creditBureausList": "Which credit bureaus?"
+    "creditBureausList": "Which credit bureaus?",
+    "professionalTitle": "{count, plural, one {# professional listing} other {# professional listings}} for your country",
+    "professionalText": "Sales contact databases, company information services, company register portals and professional directories hold data about people only in their working role, for example as employees with a work address, managers, self-employed people, doctors or lawyers. They hold nothing about you as a private person. We therefore write to them only if you switch this on. If you do, it helps to add your work e-mail address too.",
+    "professionalSwitch": "Also write to professional listings",
+    "professionalList": "Which listings?"
   },
   "settings": {
     "account": "Account",

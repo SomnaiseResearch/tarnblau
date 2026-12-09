@@ -30,6 +30,7 @@ export async function applyOperatorAction(
       intervalMonths: profiles.intervalMonths,
       thirdCountryConsentAt: profiles.thirdCountryConsentAt,
       creditBureausAt: profiles.creditBureausAt,
+      professionalListingsAt: profiles.professionalListingsAt,
     })
     .from(profiles)
     .where(eq(profiles.userId, row.userId));
@@ -90,6 +91,7 @@ export async function applyOperatorAction(
       allowUnverified: ctx.config.TB_SEND_TO_UNVERIFIED_BROKERS,
       thirdCountryConsent: !!profile?.thirdCountryConsentAt,
       creditBureaus: !!profile?.creditBureausAt,
+      professionals: !!profile?.professionalListingsAt,
       formRobot: (candidate) => robotReady(ctx, candidate, subject, authorization),
     }).planned[0];
     if (!plan) return false;

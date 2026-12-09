@@ -2,7 +2,7 @@ import { transferBasis } from '@tarnblau/catalog';
 import { addMonths, isCreditBureau, type PlannedRequest, planRequests, type SkipReason, uuidv7 } from '@tarnblau/core';
 import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
 import { currentAuthorization, loadSubject, QUEUES } from '@tarnblau/platform';
-import { and, asc, eq, inArray, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte, ne, or } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { robotReady } from './form.ts';
 import { latestRequest, recordEvent } from './state.ts';
@@ -48,8 +48,9 @@ async function openRound(
 }
 
 /** The person's own choices: a case of such a broker stops even while a request is running. */
-const STOP_RUNNING: ReadonlySet<SkipReason> = new Set(['excluded', 'third-country', 'credit-bureau']);
+const STOP_RUNNING: ReadonlySet<SkipReason> = new Set(['excluded', 'third-country', 'credit-bureau', 'professional']);
 /** Brokers we cannot reach automatically for this person: their cases end unless a request is still running. */
+const SUCCESS_OUTCOMES: ReadonlySet<string> = new Set(['deleted', 'no-data', 'suppressed']);
 const STOP_IDLE: ReadonlySet<SkipReason> = new Set(['manual-only', 'unsupported', 'missing-identifiers']);
 
 /**
@@ -72,12 +73,14 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const catalog = allowed ? ctx.catalog.filter((broker) => allowed.has(broker.id)) : ctx.catalog;
   const thirdCountryConsent = !!profile.thirdCountryConsentAt;
   const creditBureaus = !!profile.creditBureausAt;
+  const professionals = !!profile.professionalListingsAt;
   const { planned, skipped } = planRequests(subject, catalog, {
     excluded,
     paused,
     allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent,
     creditBureaus,
+    professionals,
     formRobot: (broker) => robotReady(ctx, broker, subject, authorization),
   });
   // Without consent (never given or withdrawn), no further letters go to brokers outside the EEA without an
@@ -90,6 +93,8 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
       stopped.set(broker.id, 'third-country');
     } else if (!creditBureaus && isCreditBureau(broker)) {
       stopped.set(broker.id, 'credit-bureau');
+    } else if (!professionals && broker.audience === 'professionals') {
+      stopped.set(broker.id, 'professional');
     }
   }
   for (const { brokerId, reason } of skipped) {
@@ -150,6 +155,8 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
     }
     const openStatuses = ['queued', 'sent', 'awaiting-reply', 'action-needed'] as const;
     if (stopped.size) {
+      // Open cases, and rounds that ended without the person's result: those would otherwise wait for a next round
+      // that no longer comes. Confirmed results stay.
       const candidates = await t
         .select({ id: cases.id, brokerId: cases.brokerId })
         .from(cases)
@@ -157,7 +164,10 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           and(
             eq(cases.userId, userId),
             inArray(cases.brokerId, [...stopped.keys()]),
-            inArray(cases.status, [...openStatuses]),
+            or(
+              inArray(cases.status, [...openStatuses]),
+              and(eq(cases.status, 'completed'), inArray(cases.outcome, ['unresponsive', 'rejected'])),
+            ),
           ),
         );
       const openRequestStatuses = ['draft', 'queued', 'sent', 'delivered', 'replied', 'overdue'] as const;
@@ -167,9 +177,9 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
           toCancel.push(row);
           continue;
         }
-        // Nothing to wait for: no request out, or the last one never reached the broker.
+        // Nothing to wait for: no request out, the last one never reached the broker, or the round is over.
         const latest = await latestRequest(t, row.id);
-        if (!latest || ['draft', 'queued', 'failed'].includes(latest.status)) toCancel.push(row);
+        if (!latest || ['draft', 'queued', 'failed', 'closed'].includes(latest.status)) toCancel.push(row);
       }
       for (const row of toCancel) {
         await t
@@ -229,17 +239,34 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
   const subject = await loadSubject(db, vault, row.userId);
   if (!broker || !subject) return false;
   const authorization = await currentAuthorization(db, row.userId);
-  const { planned } = planRequests(subject, [broker], {
+  const { planned, skipped } = planRequests(subject, [broker], {
     excluded: await excludedBrokers(db, row.userId),
     paused: await pausedBrokers(db),
     allowUnverified: config.TB_SEND_TO_UNVERIFIED_BROKERS,
     thirdCountryConsent: !!profile.thirdCountryConsentAt,
     creditBureaus: !!profile.creditBureausAt,
+    professionals: !!profile.professionalListingsAt,
     formRobot: (candidate) => robotReady(ctx, candidate, subject, authorization),
   });
   const plan = planned[0];
   const previous = await latestRequest(db, caseId);
-  if (!plan || previous?.round !== row.round) return false;
+  if (!plan) {
+    // The broker is no longer in the person's plan. A round that ended without their result would otherwise wait for
+    // this next round forever; it ends quietly instead. A paused broker keeps the case for when it is back.
+    const reason = skipped[0]?.reason;
+    if (reason && reason !== 'paused' && row.status === 'completed' && !SUCCESS_OUTCOMES.has(row.outcome ?? '')) {
+      await db.transaction(async (tx) => {
+        const t = tx as unknown as Db;
+        await t
+          .update(cases)
+          .set({ status: 'cancelled', nextActionAt: null, lastEventAt: now, updatedAt: now })
+          .where(eq(cases.id, caseId));
+        await recordEvent(t, row, 'case.cancelled', { reason }, now);
+      });
+    }
+    return false;
+  }
+  if (previous?.round !== row.round) return false;
   await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
     const round = row.round + 1;
