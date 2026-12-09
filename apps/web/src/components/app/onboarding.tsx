@@ -671,17 +671,14 @@ function Coverage({
     if (data) setExcluded(new Set(data.brokers.filter((b) => b.skipped === 'excluded').map((b) => b.id)));
   }, [data]);
   const brokers = data?.brokers ?? [];
-  const contactable = brokers.filter((b) => b.route || b.skipped === 'excluded');
-  const byEmail = contactable.filter((b) => b.route === 'email' || (b.skipped === 'excluded' && !b.route));
-  const byFormOrPost = contactable.filter((b) => b.route === 'assisted');
-  const groups: Array<[string, CoverageBroker[]]> = [
-    [t('coverageAutomatic'), byEmail],
-    [t('coverageTeam', { brand }), byFormOrPost],
-  ];
+  // Brokers we write to by e-mail or whose form our robot fills in, and those the person can switch back on.
+  const automatic = brokers.filter((b) => b.route || b.skipped === 'excluded');
+  const groups: Array<[string, CoverageBroker[]]> = [[t('coverageAutomatic'), automatic]];
   const missing = brokers.filter((b) => b.skipped === 'missing-identifiers');
-  // Only e-mail brokers count as contacted; form and post brokers are not filed yet.
-  const count = byEmail.filter((b) => !excluded.has(b.id)).length;
-  const assisted = byFormOrPost.filter((b) => !excluded.has(b.id)).length;
+  // Form and post brokers our robot cannot file with yet: listed for information, nobody has to do anything.
+  const manual = brokers.filter((b) => b.skipped === 'manual-only');
+  const count = automatic.filter((b) => !excluded.has(b.id)).length;
+  const assisted = manual.length;
   return (
     <div className="space-y-6">
       <p className="text-muted-foreground">
@@ -753,7 +750,15 @@ function Coverage({
           <p className="mt-2 text-muted-foreground">{missing.map((b) => b.name).join(', ')}</p>
         </details>
       ) : null}
-      <p className="font-medium">{t('coverageSummary', { count, assisted })}</p>
+      {manual.length ? (
+        <details className="rounded-lg border bg-muted/40 p-4 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t('coverageTeam', { brand })} ({manual.length})
+          </summary>
+          <p className="mt-2 text-muted-foreground">{manual.map((b) => b.name).join(', ')}</p>
+        </details>
+      ) : null}
+      <p className="font-medium">{t('coverageSummary', { count, assisted, brand })}</p>
       <ErrorLine error={error} />
       <div className="flex justify-between">
         <Button variant="ghost" onClick={onBack}>

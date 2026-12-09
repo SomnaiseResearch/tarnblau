@@ -35,16 +35,9 @@ export interface Summary {
     brokers: number;
     resolved: number;
     inProgress: number;
-    handledByTeam: number;
-    /** Form or post brokers the person can write to themselves. */
-    selfService: number;
-    /** Brokers that asked for their form or an original authorisation; only the person can go on. */
-    needsYou: number;
     deleted: number;
     noData: number;
     suppressed: number;
-    rejected: number;
-    unresponsive: number;
   };
   progress: number;
   recent: Array<{
@@ -58,7 +51,8 @@ export interface Summary {
   history: Array<{ day: string; type: string; n: number }>;
 }
 
-export type SelfServiceReason = 'assisted' | 'form' | 'original' | 'identity' | 'confirmation' | 'outcome';
+/** What the person sees of a case: done (deleted, no data held, blocked) or in progress. */
+export type CaseState = 'done' | 'active';
 
 export interface CaseListItem {
   id: string;
@@ -67,11 +61,7 @@ export interface CaseListItem {
   categories: string[];
   status: string;
   outcome: string | null;
-  /**
-   * The case waits for the person: the broker accepts only a form or a letter ("assisted"), or it asked for its form
-   * or for an authorisation on paper. We file neither yet.
-   */
-  selfService: SelfServiceReason | null;
+  state: CaseState;
   round: number;
   nextActionAt: string | null;
   lastEventAt: string;

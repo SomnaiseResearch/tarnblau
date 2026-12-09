@@ -86,8 +86,40 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Every case now runs on its own: no case waits for the person or for the team any more, and the person sees two
+  states only, done (deleted, no data held, or blocked) and in progress.
+  - An unclear reply, or a reading the model contests without the second model's confirmation, gets one
+    clarification letter; after that the deadline and the reminder take their course.
+  - Replies that fail DMARC or come from an unconfirmed foreign domain are kept in the timeline and change nothing.
+  - A broker that insists on its form gets the form robot where it can file there, otherwise the deadline takes its
+    course. A demand for the original authorisation gets the Art. 12(2) answer once.
+  - A broker that insists on proof of identity, refuses or stays silent after the reminder ends the round; the
+    request goes out again at the person's interval. Bounced and held requests go out again on their own.
+  - Brokers that accept only a form or a letter get a case only where the robot can file for the person; their
+    other cases end quietly and are not listed. Cases left waiting from before are moved back onto the autopilot by
+    the hourly maintenance.
+  - The weekly summary no longer counts cases with the team or cases waiting for the person.
+- The form robot files on its own, without an approval per case, under the authorisation of 9 December 2026 (or
+  for someone who runs the service for themselves). It runs only recipes without statements to tick or questions
+  only the person can answer. A recipe that lets the broker answer the person must name the confirmation on its own
+  page as the outcome (`outcome`); Deeplead's does.
+- New authorisation version 2026-12-9: it covers filing through forms without approving each filing, opening a
+  broker's confirmation links, standard answers to questions about further details, a form or an unclear reply,
+  and repeating requests after a refusal. Older authorisations keep working for e-mail requests.
+- The identity reply no longer promises that the person will answer the broker themselves.
+- Terms (version 2026-12-09) and privacy notice describe the automatic steps instead of review by the team and tasks
+  for the person.
+- The rules read "please visit our privacy center to submit your request" and "requests made through other channels
+  cannot be processed" as a demand for the form, and "added you to its blacklist" as a block-list entry.
+- Media Information Systems: requests go to the controller's privacy address instead of its external data
+  protection officer, whose replies still count.
 - The app's addresses lost their `/app` prefix (`/de/anfragen`, `/en/requests`; the overview is `/de/uebersicht`
   and `/en/overview`, the setup `/de/einrichtung` and `/en/setup`). The old addresses redirect.
+
+### Removed
+
+- Filing a waiting case oneself, reporting its outcome, approving the robot case by case, the complaint draft panel
+  and the "repeat after refusal" button on the case page, with their API routes.
 
 ### Fixed
 

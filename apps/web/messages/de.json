@@ -70,9 +70,9 @@
     "auto1Title": "Anträge per E-Mail gehen meist noch am selben Tag raus",
     "auto1Text": "Jeder Broker erhält einen Löschantrag und einen Widerspruch gegen Direktwerbung, in seiner Sprache, wenn wir dafür ein Schreiben haben, sonst auf Englisch, mit den Angaben, die er nach eigener Angabe zur Zuordnung braucht.",
     "auto2Title": "Antworten werden gelesen und eingeordnet",
-    "auto2Text": "Gelöscht, keine Daten gefunden, gesperrt, Identitätsprüfung, Formular verlangt: Jede Antwort bringt deinen Fall weiter oder landet bei unserem Team.",
+    "auto2Text": "Gelöscht, keine Daten gefunden, gesperrt, Identitätsprüfung, Formular verlangt: Auf jede Antwort folgt automatisch der nächste Schritt.",
     "auto3Title": "Identitätsfragen beantworten wir für dich",
-    "auto3Text": "Fragt ein Broker nach einer Ausweiskopie, schicken wir ihm deine Vollmacht und einen Standardhinweis. Besteht er darauf, sagen wir dir Bescheid.",
+    "auto3Text": "Fragt ein Broker nach einer Ausweiskopie, schicken wir ihm deine Vollmacht und einen Standardhinweis. Besteht er darauf, stellen wir den Antrag in der nächsten Runde erneut.",
     "auto4Title": "Erinnerungen nach Fristablauf",
     "auto4Text": "Broker haben einen Monat Zeit und dürfen die Frist mit Begründung um zwei Monate verlängern. Danach erinnern wir. Bleibt es still, halten wir das fest, damit du dich bei der Aufsicht beschweren kannst.",
     "auto5Title": "Alle paar Monate wiederholt",
@@ -106,7 +106,7 @@
     "finalCta": "Jetzt starten",
     "previewEyebrow": "Dein Dashboard",
     "previewTitle": "Sieh zu, wie die Antworten eintreffen",
-    "previewLead": "Jede Antwort eines Brokers wird für dich eingeordnet: bestätigt, keine Daten, wartet noch oder bei unserem Team."
+    "previewLead": "Jede Antwort eines Brokers wird für dich eingeordnet. Du siehst nur, was erledigt ist und was noch läuft."
   },
   "preview": {
     "title": "Dein Fortschritt",
@@ -114,8 +114,7 @@
     "resolved": "erledigt",
     "deleted": "Gelöscht",
     "noData": "Keine Daten gespeichert",
-    "waiting": "Wartet auf Antwort",
-    "team": "Bei unserem Team",
+    "waiting": "In Bearbeitung",
     "activity": "Letzte Aktivität",
     "event1": "Löschung bestätigt",
     "event2": "Erinnerung verschickt",
@@ -142,7 +141,7 @@
     "items": [
       {
         "q": "Muss ich selbst etwas verschicken?",
-        "a": "Meistens nicht. Nachdem du die Vollmacht unterschrieben hast, schreibt, versendet und verfolgt {brand} deine Anträge. Manche Broker handeln erst, wenn die betroffene Person selbst etwas bestätigt, etwa über einen Link an deine E-Mail-Adresse oder in Kalifornien durch eine Identitätsprüfung beim Broker. Verlangt ein Broker etwas, das nur du liefern kannst, sagen wir dir, was er verlangt. Dein Dashboard zeigt dir, wenn ein Schritt von dir nötig ist."
+        "a": "Nein. Nachdem du die Vollmacht unterschrieben hast, schreibt, versendet und verfolgt {brand} deine Anträge, und auf jede Antwort folgt automatisch der nächste Schritt. Verlangt ein Broker etwas, das wir nicht automatisch liefern, etwa eine Ausweiskopie, bleibt der Fall in Bearbeitung und der Antrag geht in der nächsten Runde erneut raus. Dein Dashboard zeigt dir nur, was erledigt ist und was noch läuft."
       },
       {
         "q": "Welche Datenbroker schreibt ihr an?",
@@ -195,7 +194,7 @@
     "automation_unverified": "Prüfung ausstehend, wird noch nicht angeschrieben",
     "automation_selfService": "Diesen Antrag kannst nur du stellen",
     "automationHelp_email": "{brand} schickt den Antrag per E-Mail und hakt automatisch nach.",
-    "automationHelp_assisted": "Dieser Broker nimmt Anträge nur über sein eigenes Formular oder per Post an. {brand} reicht diese Anträge noch nicht ein. Unten steht, was du wohin schicken kannst.",
+    "automationHelp_assisted": "Dieser Broker nimmt Anträge nur über sein eigenes Formular oder per Post an. {brand} reicht sie dort ein, sobald unser Formular-Roboter das bei diesem Broker kann; bis dahin schreiben wir ihn nicht an. Unten steht, was du selbst wohin schicken kannst.",
     "automationHelp_unsupported": "Ein Löschantrag passt hier nicht, etwa bei einem amtlichen Register. Auf dieser Seite findest du allgemeine Hinweise zu deinen Möglichkeiten.",
     "verified": "Geprüft am {date}",
     "partial": "Teilweise geprüft am {date}",
@@ -292,14 +291,14 @@
       {
         "title": "Antworten ordnen wir für dich ein",
         "body": [
-          "Antworten werden automatisch gelesen und eingeordnet: Löschung bestätigt, keine Daten gespeichert, gesperrt, Identitätsprüfung verlangt, Formular verlangt oder abgelehnt. Fragt ein Broker nach einer Ausweiskopie, schicken wir ihm deine Vollmacht und einen Standardhinweis. Kann eine Antwort nicht automatisch eingeordnet werden, sieht sich jemand aus unserem Team an, worum es geht, und leitet sie an dich weiter, wenn eine Entscheidung nötig ist.",
-          "Schweigt ein Broker über die Frist hinaus (ein Monat oder bis zu drei Monate, wenn er sie mit Begründung verlängert), bekommt er eine Erinnerung. Bleibt es still, halten wir das fest. So hast du die Belege für eine Beschwerde bei der Datenschutzaufsicht."
+          "Antworten werden automatisch gelesen und eingeordnet: Löschung bestätigt, keine Daten gespeichert, gesperrt, Identitätsprüfung verlangt, Formular verlangt oder abgelehnt. Auf jede Antwort folgt automatisch der nächste Schritt. Fragt ein Broker nach einer Ausweiskopie, schicken wir ihm deine Vollmacht und einen Standardhinweis. Verlangt er sein Formular, reicht unser Formular-Roboter den Antrag dort ein, wo er das kann. Ist eine Antwort unklar, bitten wir den Broker um eine eindeutige Bestätigung. Du musst nichts tun und siehst nur, was erledigt ist und was noch läuft.",
+          "Schweigt ein Broker über die Frist hinaus (ein Monat oder bis zu drei Monate, wenn er sie mit Begründung verlängert), bekommt er eine Erinnerung. Bleibt es still, halten wir das fest und stellen den Antrag in der nächsten Runde erneut. Die Belege stehen in deinem Verlauf, etwa für eine Beschwerde bei der Datenschutzaufsicht."
         ]
       },
       {
         "title": "Alles wiederholt sich",
         "body": [
-          "Broker kaufen und sammeln Daten immer wieder. Alle zwei, drei oder sechs Monate, wie du es wählst, startet für jeden Broker, dessen letzte Runde abgeschlossen ist, eine neue Runde. Anträge, die bei unserem Team liegen oder die ein Broker abgelehnt hat, wiederholen sich erst, wenn sie erledigt sind oder du es willst. Neue Broker im Katalog kommen automatisch dazu, wenn du das nicht abschaltest."
+          "Broker kaufen und sammeln Daten immer wieder. Alle zwei, drei oder sechs Monate, wie du es wählst, startet für jeden Broker, dessen letzte Runde abgeschlossen ist, eine neue Runde, auch wenn er nicht geantwortet oder abgelehnt hat. Neue Broker im Katalog kommen automatisch dazu, wenn du das nicht abschaltest."
         ]
       },
       {
@@ -359,7 +358,7 @@
       {
         "title": "Begrenzter, protokollierter Zugriff",
         "body": [
-          "Antworten werden automatisch eingeordnet, wenn die Regeln eindeutig sind. Ist eine Antwort unklar, ordnet jemand aus unserem Team sie ein oder leitet sie an dich weiter. Jeder solche Zugriff wird im Audit-Log festgehalten, und die Ereignisse deines Kontos siehst du in deinem Datenexport."
+          "Antworten werden automatisch eingeordnet: mit festen Regeln und, wenn du es zulässt, bei unklaren Antworten mit einem EU-Modell. Für den Ablauf muss niemand aus unserem Team deine Antworten lesen. Greift doch jemand zu, etwa zur Fehlersuche, wird das im Audit-Log festgehalten, und die Ereignisse deines Kontos siehst du in deinem Datenexport."
         ]
       },
       {
@@ -520,7 +519,6 @@
     "statBrokers": "Angeschriebene Broker",
     "statResolved": "Erledigt",
     "statInProgress": "In Bearbeitung",
-    "statTeam": "Bei unserem Team",
     "nextRound": "Nächste Runde am {date}",
     "activity": "Letzte Aktivität",
     "activityEmpty": "Noch nichts. Die ersten Anträge per E-Mail gehen meist wenige Minuten nach deiner Unterschrift raus.",
@@ -536,8 +534,6 @@
     "filterAll": "Alle",
     "filterActive": "In Bearbeitung",
     "filterDone": "Erledigt",
-    "filterYou": "Braucht dich",
-    "filterTeam": "Bei unserem Team",
     "colBroker": "Datenbroker",
     "colCategories": "Kategorien",
     "colStatus": "Status",
@@ -554,120 +550,15 @@
     "hideText": "Text ausblenden",
     "brokerPage": "Über diesen Broker",
     "loading": "Wird geladen",
-    "selfServiceTitle": "Dieser Broker nimmt nur ein Formular oder einen Brief an",
-    "selfServiceText": "Formulare und Briefe reichen wir bei diesem Broker nicht ein, und wir zählen ihn nicht als angeschrieben. Du kannst den Antrag selbst stellen: über das Formular des Brokers oder per Brief an die Anschrift unten.",
-    "selfServiceForm": "Formular des Brokers öffnen",
-    "selfServicePost": "Postanschrift",
-    "selfServiceFormTitle": "Dieser Broker verlangt sein Formular",
-    "selfServiceFormText": "Der Broker hat auf unseren Antrag geantwortet, dass er Anträge nur über sein Formular bearbeitet. Bei diesem Broker füllen wir das Formular nicht für dich aus. Du kannst den Antrag dort selbst stellen; die Antwort des Brokers steht unten im Verlauf.",
-    "selfServiceOriginalTitle": "Dieser Broker verlangt die Vollmacht im Original",
-    "selfServiceOriginalText": "Der Broker erkennt unsere Vollmacht nur an, wenn sie ihm auf Papier mit deiner Unterschrift vorliegt. Das können wir noch nicht leisten. Du kannst den Antrag selbst stellen, denn für dich selbst brauchst du keine Vollmacht: per E-Mail, über das Formular oder per Brief an die Anschrift unten.",
-    "selfServiceIdentityTitle": "Dieser Broker will mehr über deine Identität wissen",
-    "selfServiceIdentityText": "Der Broker hat nach unserer Standardantwort weitere Angaben zu deiner Identität verlangt. Was er wissen will, steht in seiner Antwort unten im Verlauf. Ob du ihm das gibst, entscheidest du selbst; antworte ihm dann direkt per E-Mail und nenne die Referenz aus dem Betreff.",
-    "selfServiceConfirmationTitle": "Dieser Broker hat einen Bestätigungslink geschickt",
-    "selfServiceConfirmationText": "Der Broker möchte, dass der Antrag über einen Bestätigungslink in seiner Antwort bestätigt wird. Aus Sicherheitsgründen rufen wir fremde Links nicht automatisch auf. Öffne die Antwort unten im Verlauf und klicke dort auf den Link, wenn er seriös wirkt.",
-    "selfServiceEmail": "E-Mail an den Broker",
-    "selfServiceDoneFiled": "Ich habe den Antrag selbst gestellt",
-    "selfServiceDoneIdentity": "Ich habe dem Broker geantwortet",
-    "selfServiceDoneConfirmation": "Ich habe den Link bestätigt",
-    "selfServiceDoneFiledHint": "Der Broker antwortet dann dir direkt. Nach Ablauf der gesetzlichen Frist fragen wir dich, wie es ausgegangen ist.",
-    "selfServiceDoneConfirmationHint": "Danach bearbeitet der Broker den Antrag mit uns weiter. Lässt er die Frist verstreichen, erinnern wir ihn.",
-    "selfServiceDoneSaved": "Gespeichert, der Fall läuft weiter.",
-    "outcomeTitle": "Wie hat der Broker geantwortet?",
-    "outcomeText": "Du hast den Antrag am {sent} selbst gestellt, deshalb antwortet der Broker dir direkt. Die gesetzliche Frist endet am {due}. Sobald du seine Antwort hast, sag uns hier, wie es ausgegangen ist.",
-    "outcomeOverdueTitle": "Hat der Broker dir geantwortet?",
-    "outcomeOverdueText": "Die Frist ist am {due} abgelaufen. Sag uns, ob und wie der Broker geantwortet hat. Kam nichts, kannst du danach eine Beschwerde bei der Datenschutzbehörde vorbereiten.",
-    "outcomeDeleted": "Daten gelöscht",
-    "outcomeNoData": "Keine Daten vorhanden",
-    "outcomeSuppressed": "Auf Sperrliste gesetzt",
-    "outcomeRejected": "Abgelehnt",
-    "outcomeExtended": "Frist verlängert",
-    "outcomeUnresponsive": "Keine Antwort bekommen",
-    "outcomeConfirm": "„{choice}“ speichern?",
-    "outcomeConfirmYes": "Speichern",
-    "outcomeConfirmNo": "Abbrechen",
-    "outcomeSaved": "Gespeichert.",
-    "outcomeCannotExtend": "Die Frist ist schon so weit verlängert, wie das Gesetz es erlaubt.",
-    "statSelfService": "Nur Formular oder Post",
-    "selfServiceCount": "{count, plural, one {# Broker nimmt} other {# Broker nehmen}} nur ein Formular oder einen Brief an, die du selbst schicken kannst.",
-    "needsYouCount": "{count, plural, one {# Broker wartet} other {# Broker warten}} auf dich, etwa wegen eines Bestätigungslinks, eines Formulars, eines Identitätsnachweises oder der Vollmacht im Original.",
-    "refusedTitle": "Der Broker hat den Antrag abgelehnt",
-    "refusedText": "Wir zeigen dir die Antwort, wie sie ist, und wiederholen einen abgelehnten Antrag nicht von uns aus, weil eine Ablehnung auf einem rechtlichen Grund beruhen kann, den ein neuer Antrag nicht ändert. Wenn du meinst, dass die Ablehnung nicht greift, kannst du den Antrag erneut stellen.",
-    "refusedRepeat": "Antrag erneut stellen",
-    "refusedRepeated": "Der Antrag geht gleich noch einmal raus.",
-    "complaintTitleUnresponsive": "Beschwerde bei der Datenschutzbehörde vorbereiten",
-    "complaintTitleRejected": "Ablehnung bei der Datenschutzbehörde melden",
-    "complaintText": "Wenn ein Broker nicht reagiert oder deinen Löschantrag ohne tragfähigen Grund ablehnt, kannst du dich kostenfrei bei der zuständigen Datenschutzaufsicht beschweren. Wir erstellen dir mit einem Klick einen fertigen Beschwerdetext mit allen Daten und Fristen.",
-    "complaintPrepare": "Beschwerde-Entwurf erstellen",
-    "complaintOpenPortal": "Beschwerdeportal der Behörde öffnen",
-    "complaintCopy": "Text kopieren",
-    "complaintCopied": "Kopiert",
-    "complaintDownload": "Als .txt herunterladen",
     "termsChanged": "Wir haben unsere AGB geändert (Fassung vom {date}). Sie gelten für dich erst, wenn du zustimmst; bis dahin gilt die bisherige Fassung.",
     "termsRead": "Neue AGB lesen",
     "termsAccept": "Zustimmen",
-    "robotTitle": "Automatisch über das Formular einreichen",
-    "robotText": "Unser Formular-Roboter trägt für dich ein: {fields}. Er legt kein Konto an, akzeptiert keine Bedingungen, lädt nichts hoch und bricht bei einem Captcha ab. Die Seite des Brokers lädt er ohne Werbe- und Analysedienste Dritter.",
-    "robotRepliesUs": "Der Broker antwortet an unsere Antwortadresse, wir ordnen seine Antwort ein wie bei E-Mails.",
-    "robotRepliesPerson": "Das Formular fragt nach deiner E-Mail-Adresse, deshalb antwortet der Broker dir direkt. Nach Ablauf der Frist fragen wir dich, wie es ausgegangen ist.",
-    "robotShowText": "Text des Antrags anzeigen",
-    "robotHideText": "Text ausblenden",
-    "robotConfirmLead": "Der Roboter setzt im Formular diese Häkchen nur, wenn du sie hier bestätigst:",
-    "robotSubmit": "Jetzt über das Formular einreichen",
-    "robotQueued": "Wird gerade über das Formular eingereicht. Das dauert meist unter einer Minute.",
-    "robotFailed": "Der Roboter konnte nicht einreichen: {reason} Du kannst den Antrag wie oben beschrieben selbst stellen.",
-    "robotUnavailable": "Automatisch geht es hier nicht: {reason}",
-    "robotField": {
-      "name": "Name",
-      "email": "E-Mail-Adresse",
-      "workEmail": "Berufliche E-Mail-Adresse",
-      "phone": "Telefonnummer",
-      "address": "Anschrift",
-      "birthDate": "Geburtsdatum"
-    },
-    "robotDeclaration": {
-      "agent-authorized": "Ich habe {brand} bevollmächtigt, diesen Antrag in meinem Namen zu stellen.",
-      "data-accurate": "Die Angaben aus meinem Profil, die eingetragen werden, sind richtig.",
-      "privacy-notice-read": "Ich habe die Datenschutzhinweise von {broker} gelesen."
-    },
-    "robotPrivacyLink": "Datenschutzhinweise von {broker} öffnen",
-    "robotReasons": {
-      "captcha": "Das Formular verlangt ein Captcha, das nur ein Mensch lösen soll.",
-      "robots": "Die Seite des Brokers erlaubt keine automatischen Zugriffe.",
-      "step-failed": "Das Formular hat sich geändert. Wir passen den Roboter an.",
-      "not-confirmed": "Die Seite hat den Eingang nicht bestätigt. Bitte prüfe selbst, ob der Antrag angekommen ist, bevor du ihn noch einmal stellst.",
-      "detail-not-shared": "Das Formular fragt nach Angaben, die du nicht für Broker freigegeben hast.",
-      "detail-missing": "Dafür fehlt eine bestätigte Angabe in deinem Profil.",
-      "missing-value": "Dafür fehlt eine Angabe in deinem Profil.",
-      "missing-declaration": "Eine nötige Bestätigung fehlt.",
-      "missing-answer": "Eine nötige Auswahl fehlt.",
-      "case-moved": "Der Fall hat sich inzwischen geändert.",
-      "robot-off": "Der Formular-Roboter ist gerade nicht eingeschaltet.",
-      "robot-error": "Der Roboter hatte einen Fehler.",
-      "no-reply-address": "Für dieses Formular fehlt eine Antwortadresse.",
-      "agents-refused": "Dieser Broker nimmt keine Anträge von Bevollmächtigten an.",
-      "no-profile": "Dein Profil fehlt."
-    },
     "robotMessage": "Über das Formular des Brokers",
     "robotMessageQueued": "Wird über das Formular eingereicht.",
-    "robotMessageFailed": "Nicht eingereicht.",
-    "outcomeTextRobot": "Unser Formular-Roboter hat den Antrag am {sent} eingereicht. Weil das Formular nach deiner E-Mail-Adresse fragt, antwortet der Broker dir direkt. Die gesetzliche Frist endet am {due}. Sobald du seine Antwort hast, sag uns hier, wie es ausgegangen ist.",
-    "selfServiceTextRobot": "Dieser Broker nimmt Anträge nur über sein Formular oder per Brief an. Du kannst unten unseren Formular-Roboter beauftragen oder den Antrag selbst stellen: über das Formular des Brokers oder per Brief an die Anschrift unten.",
-    "selfServiceFormTextRobot": "Der Broker hat auf unseren Antrag geantwortet, dass er Anträge nur über sein Formular bearbeitet. Du kannst unten unseren Formular-Roboter beauftragen oder den Antrag dort selbst stellen; die Antwort des Brokers steht unten im Verlauf.",
-    "robotQuestion": {
-      "salutation": "Anrede"
-    }
+    "robotMessageFailed": "Der Roboter konnte das Formular nicht absenden. Wir versuchen es automatisch erneut."
   },
   "status": {
-    "queued": "Wird vorbereitet",
-    "sent": "Gesendet",
-    "awaiting-reply": "Wartet auf Antwort",
-    "action-needed": "Bei unserem Team",
-    "completed": "Abgeschlossen",
-    "failed": "Fehlgeschlagen",
-    "cancelled": "Ausgeschlossen",
-    "selfService": "Nur Formular oder Post",
-    "needsYou": "Braucht dich"
+    "active": "In Bearbeitung"
   },
   "outcome": {
     "deleted": "Löschung bestätigt",
@@ -687,20 +578,20 @@
     "reply_acknowledged": "Broker hat den Eingang bestätigt",
     "reply_identity_requested": "Broker wollte einen Identitätsnachweis, wir haben mit deiner Vollmacht geantwortet",
     "request_identity_reply": "Antwort zur Identität gesendet",
-    "reply_identity_insisted": "Broker will mehr über deine Identität wissen, du kannst ihm selbst antworten",
-    "reply_form_required": "Broker verlangt sein Formular, du kannst den Antrag dort selbst stellen",
-    "reply_authorization_original": "Broker verlangt die Vollmacht im Original",
-    "reply_review": "Antwort liegt unserem Team zur Prüfung vor",
+    "reply_identity_insisted": "Broker verlangt mehr zur Identität, als wir senden. Der Antrag geht in der nächsten Runde erneut raus",
+    "reply_form_required": "Broker verlangt sein Formular, wir erinnern ihn an die Frist",
+    "reply_authorization_original": "Broker verlangt die Vollmacht im Original, wir erinnern ihn an die Frist",
+    "reply_review": "Antwort automatisch geprüft",
     "reply_ignored": "Automatische Antwort ignoriert",
     "reply_late": "Späte Antwort erfasst",
     "case_completed": "Fall abgeschlossen",
-    "case_rejected": "Broker hat den Antrag abgelehnt",
+    "case_rejected": "Broker hat den Antrag abgelehnt. Er geht in der nächsten Runde erneut raus",
     "request_overdue": "Frist abgelaufen, Erinnerung gesendet",
     "request_reminder": "Erinnerung gesendet",
-    "case_unresponsive": "Keine Antwort innerhalb der Frist",
-    "request_bounced": "Adresse unzustellbar, unser Team prüft das",
-    "request_failed": "Versand fehlgeschlagen, unser Team prüft das",
-    "request_held": "Zur Prüfung angehalten",
+    "case_unresponsive": "Keine Antwort innerhalb der Frist. Der Antrag geht in der nächsten Runde erneut raus",
+    "request_bounced": "Adresse unzustellbar, wir versuchen es automatisch erneut",
+    "request_failed": "Versand fehlgeschlagen, wir versuchen es automatisch erneut",
+    "request_held": "Antrag konnte nicht gesendet werden, wir versuchen es automatisch erneut",
     "case_cancelled": "Ausgeschlossen",
     "request_submitted_by_team": "Unser Team hat den Antrag eingereicht",
     "request_retried": "Antrag erneut gesendet",
@@ -715,11 +606,17 @@
     "reply_extension": "Broker hat die Frist verlängert",
     "request_filed_by_person": "Von dir selbst gestellt",
     "request_confirmed_by_person": "Bestätigungslink von dir bestätigt",
-    "request_outcome_asked": "Frist abgelaufen, wir fragen dich nach der Antwort des Brokers",
+    "request_outcome_asked": "Frist abgelaufen",
     "request_extended_by_person": "Fristverlängerung von dir gemeldet",
     "request_robot_approved": "Formular-Roboter von dir beauftragt",
     "request_submitted_by_robot": "Über das Formular des Brokers eingereicht",
-    "request_robot_needs_you": "Formular-Roboter konnte nicht einreichen, du kannst es selbst tun"
+    "request_robot_needs_you": "Formular-Roboter konnte nicht einreichen",
+    "reply_unclear": "Antwort war nicht eindeutig, wir haben um eine klare Bestätigung gebeten",
+    "reply_noted": "Antwort erfasst, wir warten auf eine klare Bestätigung",
+    "reply_unverified": "Nachricht von einer nicht bestätigten Adresse, nicht gewertet",
+    "reply_form_robot": "Broker verlangt sein Formular, unser Roboter reicht den Antrag dort ein",
+    "request_robot_failed": "Formular-Roboter konnte nicht einreichen, wir versuchen es automatisch erneut",
+    "case_resumed": "Läuft jetzt automatisch weiter"
   },
   "onboarding": {
     "title": "Deine Anträge einrichten",
@@ -762,7 +659,7 @@
     "coverageAutomatic": "Wird automatisch angeschrieben",
     "coverageTeam": "Nur Formular oder Post, noch nicht über {brand}",
     "coverageMissing": "Braucht Angaben, die noch fehlen",
-    "coverageSummary": "{count, plural, one {# Broker wird} other {# Broker werden}} per E-Mail angeschrieben. {assisted, plural, one {# nimmt} other {# nehmen}} nur ein Formular oder einen Brief an.",
+    "coverageSummary": "{count, plural, one {# Broker wird} other {# Broker werden}} angeschrieben. {assisted, plural, one {# nimmt} other {# nehmen}} nur ein Formular oder einen Brief an und wird noch nicht über {brand} erreicht.",
     "authLead": "Bitte lies die Bestätigung und Vollmacht. Du unterschreibst sie mit deiner eigenen Unterschrift; sie erscheint so in dem Dokument, das jeder Datenhändler mit deinem Antrag bekommt.",
     "signName": "Dein vollständiger Name",
     "signDraw": "Deine Unterschrift",
@@ -810,7 +707,7 @@
     "digest": "Wöchentliche Zusammenfassung per E-Mail",
     "digestHint": "Eine kurze Übersicht neuer Antworten, nur wenn etwas passiert ist.",
     "aiClassification": "KI-Hilfe für unklare Broker-Antworten",
-    "aiClassificationHint": "Entfernt vorab deine Profildaten, Referenzen und Links und ordnet unklare Antworten über ein EU-Modell ohne Speicherung oder Training vor. Ausgeschaltet prüft nur unser Team.",
+    "aiClassificationHint": "Entfernt vorab deine Profildaten, Referenzen und Links und ordnet unklare Antworten über ein EU-Modell ohne Speicherung oder Training vor. Ausgeschaltet ordnen nur feste Regeln die Antworten ein, und unklare Antworten bekommen eine Rückfrage an den Broker.",
     "security": "Sicherheit",
     "changePassword": "Passwort ändern",
     "currentPassword": "Aktuelles Passwort",

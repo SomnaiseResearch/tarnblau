@@ -10,9 +10,21 @@ import { Link } from '@/i18n/navigation';
 import { api, fetcher } from '@/lib/api';
 import { eventKey, formatDateTime, type Summary, useSession } from './hooks';
 
-function Stat({ label, value, icon, tone }: { label: string; value: number; icon: PixelIconName; tone: string }) {
+function Stat({
+  label,
+  value,
+  icon,
+  tone,
+  className = '',
+}: {
+  label: string;
+  value: number;
+  icon: PixelIconName;
+  tone: string;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-xl border bg-card p-5">
+    <div className={`flex flex-col justify-between gap-4 rounded-xl border bg-card p-5 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-sm text-wrap hyphens-auto break-words text-muted-foreground">{label}</p>
         <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
@@ -160,24 +172,13 @@ export function Overview() {
         <div className="grid grid-cols-2 gap-4 xl:gap-6">
           <Stat label={t('statBrokers')} value={totals.brokers} icon="db" tone="bg-petal-100 text-primary" />
           <Stat label={t('statResolved')} value={totals.resolved} icon="shield" tone="bg-success-soft text-success" />
-          <Stat label={t('statInProgress')} value={totals.inProgress} icon="clock" tone="bg-info-soft text-primary" />
-          <Stat label={t('statTeam')} value={totals.handledByTeam} icon="user" tone="bg-warning-soft text-warning" />
-          {totals.needsYou ? (
-            <p className="col-span-2 text-sm font-medium text-warning">
-              {t('needsYouCount', { count: totals.needsYou })}{' '}
-              <Link href="/app/requests" className="text-primary hover:underline">
-                {t('requests')}
-              </Link>
-            </p>
-          ) : null}
-          {totals.selfService ? (
-            <p className="col-span-2 text-sm text-muted-foreground">
-              {t('selfServiceCount', { count: totals.selfService })}{' '}
-              <Link href="/app/requests" className="font-medium text-primary hover:underline">
-                {t('requests')}
-              </Link>
-            </p>
-          ) : null}
+          <Stat
+            label={t('statInProgress')}
+            value={totals.inProgress}
+            icon="clock"
+            tone="bg-info-soft text-primary"
+            className="col-span-2"
+          />
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 ---
 title: Allgemeine Geschäftsbedingungen
 description: Diese AGB regeln die Nutzung des Dienstes und beschreiben, was er bei Datenbrokern erreichen kann und was nicht.
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 ## 1. Geltungsbereich
@@ -27,18 +27,18 @@ Mit deiner Bestätigung und Vollmacht übermitteln wir deine eigenen Datenschutz
 
 - übermitteln den Datenbrokern in unserem Katalog, die für dein Wohnsitzland relevant sind, deine Anträge: in EU und EWR Anträge auf Löschung (Art. 17 DSGVO), Widersprüche gegen Direktwerbung (Art. 21 DSGVO) und die Aufforderung, Empfänger zu nennen (Art. 19 DSGVO); anderswo die entsprechenden Anträge nach dem jeweils anwendbaren Recht;
 - geben in jedem Antrag die Angaben aus deinem Profil an, die der Datenbroker nach eigener Angabe braucht, um dich zu finden, und legen deine unterschriebene Bestätigung und Vollmacht bei;
-- empfangen die Antworten und ordnen sie automatisch ein; Antworten, die sich nicht automatisch einordnen lassen, sieht sich unser Team an und ordnet sie ein oder leitet sie an dich weiter;
-- beantworten Rückfragen der Datenbroker zu deiner Identität in deinem Namen mit einem Standardschreiben; besteht ein Datenbroker auf einem Nachweis, sagen wir dir Bescheid;
+- empfangen die Antworten und ordnen sie automatisch ein; auf jede Antwort folgt automatisch der nächste Schritt, bei einer unklaren Antwort etwa die Bitte um eine eindeutige Antwort;
+- beantworten Rückfragen der Datenbroker zu deiner Identität in deinem Namen mit einem Standardschreiben; besteht ein Datenbroker auf einem Nachweis, stellen wir den Antrag in der nächsten Runde erneut;
 - schicken eine Erinnerung, wenn ein Datenbroker nicht innerhalb der gesetzlichen Frist oder, wo das Gesetz keine Frist vorsieht, innerhalb von 30 Tagen antwortet, und halten fest, wenn er auch auf die Erinnerung nicht antwortet;
-- wiederholen die Anträge alle zwei, drei oder sechs Monate, wie du es wählst.
+- wiederholen die Anträge alle zwei, drei oder sechs Monate, wie du es wählst, auch wenn ein Datenbroker abgelehnt oder nicht geantwortet hat.
 
 Vor dem Start siehst du, welche Datenbroker wir anschreiben, und kannst einzelne ausschließen, auch später. Du entscheidest, ob später in den Katalog aufgenommene Datenbroker einbezogen werden. Du kannst den Dienst pausieren; solange er pausiert ist, verschicken wir nichts.
 
 <!-- if robot.none -->
-Datenbroker, die Anträge nur über ein Formular auf ihrer Website oder per Post annehmen, zeigen wir dir in deinem Konto; bei ihnen reichen wir noch keine Anträge ein.
+Bei Datenbrokern, die Anträge nur über ein Formular auf ihrer Website oder per Post annehmen, reichen wir keine Anträge ein; in unserem Katalog siehst du, wohin du selbst einen Antrag schicken kannst.
 <!-- endif -->
 <!-- if robot.filing -->
-Datenbroker, die Anträge nur über ein Formular auf ihrer Website oder per Post annehmen, zeigen wir dir in deinem Konto. Manche Formulare reicht unser Formular-Roboter in deinem Namen ein, wenn du das im Einzelfall in deinem Konto freigibst; die übrigen kannst du selbst einreichen.
+Manche Formulare von Datenbrokern reicht unser Formular-Roboter in deinem Namen ein, soweit deine Vollmacht das erlaubt. Bei Datenbrokern, deren Formular er nicht ausfüllen kann oder die nur Briefe annehmen, reichen wir keine Anträge ein; in unserem Katalog siehst du, wohin du selbst einen Antrag schicken kannst.
 <!-- endif -->
 
 Die Schreiben sind deine eigenen Erklärungen in Ich-Form. Ihr Inhalt ist für alle Nutzer gleich und enthält nur deine Angaben; wir übermitteln sie unverändert. Wir prüfen nicht, ob dir im Einzelfall ein Anspruch zusteht oder ob die Antwort eines Datenbrokers rechtmäßig ist, und beraten dich nicht rechtlich.

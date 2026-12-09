@@ -2,60 +2,32 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import type { SelfServiceReason } from './hooks';
-
-const tone: Record<string, string> = {
-  queued: 'bg-muted text-muted-foreground',
-  sent: 'bg-info-soft text-primary',
-  'awaiting-reply': 'bg-info-soft text-primary',
-  'action-needed': 'bg-warning-soft text-warning',
-  completed: 'bg-success-soft text-success',
-  failed: 'bg-destructive/10 text-destructive',
-  cancelled: 'bg-muted text-muted-foreground',
-};
-
-const outcomeTone: Record<string, string> = {
-  deleted: 'bg-success-soft text-success',
-  'no-data': 'bg-success-soft text-success',
-  suppressed: 'bg-success-soft text-success',
-  rejected: 'bg-destructive/10 text-destructive',
-  unresponsive: 'bg-warning-soft text-warning',
-  unsupported: 'bg-muted text-muted-foreground',
-};
+import type { CaseState } from './hooks';
 
 /**
- * A case's status, or its outcome once completed. Cases that wait for the person say so instead of "with our team":
- * form and post brokers, and brokers that asked for their form or an original authorisation.
+ * A case as the person sees it: done, with what the broker confirmed (deleted, no data held, blocked for further use),
+ * or in progress. Every step in between runs on its own, so there is nothing else to show.
  */
 export function CaseBadge({
-  status,
+  state,
   outcome,
-  selfService = null,
   className,
 }: {
-  status: string;
+  state: CaseState;
   outcome: string | null;
-  selfService?: SelfServiceReason | null;
   className?: string;
 }) {
   const t = useTranslations();
-  const done = status === 'completed' && outcome;
-  const label = done
-    ? t(`outcome.${outcome}`)
-    : selfService === 'assisted'
-      ? t('status.selfService')
-      : selfService
-        ? t('status.needsYou')
-        : t(`status.${status}`);
+  const done = state === 'done' && outcome;
   return (
     <span
       className={cn(
         'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        done ? outcomeTone[outcome!] : selfService === 'assisted' ? tone.queued : tone[status],
+        done ? 'bg-success-soft text-success' : 'bg-info-soft text-primary',
         className,
       )}
     >
-      {label}
+      {done ? t(`outcome.${outcome}`) : t('status.active')}
     </span>
   );
 }

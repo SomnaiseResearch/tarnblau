@@ -1,7 +1,7 @@
 ---
 title: Terms of use
 description: These terms set out the rules for using the service and what it can and cannot achieve with data brokers.
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 ## 1. Scope
@@ -27,18 +27,18 @@ With your confirmation and authorisation, we transmit your own data protection r
 
 - transmit your requests to the data brokers in our catalog that concern your country of residence: in the EU and the EEA requests for erasure (Art. 17 GDPR), objections to direct marketing (Art. 21 GDPR) and requests to name recipients (Art. 19 GDPR); elsewhere the corresponding requests under the law that applies;
 - include in each request the details from your profile that the broker states it needs to find you, plus your signed confirmation and authorisation;
-- receive the replies and sort them automatically; our team looks at replies that cannot be sorted automatically and sorts them or forwards them to you;
-- answer a broker's questions about your identity in your name with a standard letter; if a broker insists on proof, we let you know;
+- receive the replies and sort them automatically; every reply leads to the next step automatically, for an unclear reply for example a request for a clear answer;
+- answer a broker's questions about your identity in your name with a standard letter; if a broker insists on proof, the request goes out again in the next round;
 - send a reminder if a broker does not reply within the statutory deadline or, where the law sets none, within 30 days, and keep a record if a broker does not reply even after the reminder;
-- repeat the requests every 2, 3 or 6 months, as you choose.
+- repeat the requests every 2, 3 or 6 months, as you choose, also when a broker refused or did not reply.
 
 Before the start you see which brokers we contact and can exclude any of them, also later. You decide whether brokers added to the catalog later are included. You can pause the service; while it is paused, we send nothing.
 
 <!-- if robot.none -->
-Brokers that accept requests only through a form on their website or by post are shown in your account; we do not file requests with them yet.
+We do not file requests with brokers that accept requests only through a form on their website or by post; our catalog shows where you can send a request yourself.
 <!-- endif -->
 <!-- if robot.filing -->
-Brokers that accept requests only through a form on their website or by post are shown in your account. Our form robot files some forms in your name if you allow it in your account case by case; you can file the others yourself.
+Our form robot files some brokers' forms in your name where your authorisation allows it. We do not file requests with brokers whose form it cannot fill in or that accept only letters; our catalog shows where you can send a request yourself.
 <!-- endif -->
 
 The letters are your own declarations, written in the first person. Their content is the same for every user and only contains your details; we transmit them unchanged. We do not check whether you have a claim in your individual case or whether a broker's reply is lawful, and we do not give you legal advice.

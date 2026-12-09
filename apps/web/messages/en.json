@@ -70,9 +70,9 @@
     "auto1Title": "E-mail requests usually go out the same day",
     "auto1Text": "Each broker receives an erasure request and an objection to direct marketing, in its own language where we have a letter for it and in English otherwise, with the details it states it needs to find you.",
     "auto2Title": "Replies are read and sorted",
-    "auto2Text": "Deleted, no data found, added to a block list, identity check, form required: every answer moves your case forward or lands with our team.",
+    "auto2Text": "Deleted, no data found, added to a block list, identity check, form required: every answer leads to the next step automatically.",
     "auto3Title": "Identity questions answered for you",
-    "auto3Text": "If a broker asks for an ID copy, we send it your authorisation and a standard note. If it insists, we let you know.",
+    "auto3Text": "If a broker asks for an ID copy, we send it your authorisation and a standard note. If it insists, the request goes out again in the next round.",
     "auto4Title": "Reminders when the deadline passes",
     "auto4Text": "Brokers have one month to respond and may extend this by two months if they tell you why. After the deadline, silence gets a reminder, and continued silence is recorded so you can complain to the regulator.",
     "auto5Title": "Repeated every few months",
@@ -106,7 +106,7 @@
     "finalCta": "Get started",
     "previewEyebrow": "Your dashboard",
     "previewTitle": "Watch every answer arrive",
-    "previewLead": "Each broker reply is sorted for you: confirmed, no data, still waiting or with our team."
+    "previewLead": "Each broker reply is sorted for you. You only see what is done and what is still running."
   },
   "preview": {
     "title": "Your progress",
@@ -114,8 +114,7 @@
     "resolved": "resolved",
     "deleted": "Deleted",
     "noData": "No data held",
-    "waiting": "Waiting for reply",
-    "team": "With our team",
+    "waiting": "In progress",
     "activity": "Latest activity",
     "event1": "Deletion confirmed",
     "event2": "Reminder sent",
@@ -142,7 +141,7 @@
     "items": [
       {
         "q": "Do I have to send anything myself?",
-        "a": "Usually not. After you sign the authorisation, {brand} writes, sends and follows up on your requests. Some brokers only act after the person concerned confirms something directly, for example by clicking a link they send to your e-mail address or, in California, by verifying your identity with them. If a broker asks for something only you can provide, we tell you what it asks for. Your dashboard shows you when a step is needed from you."
+        "a": "No. After you sign the authorisation, {brand} writes, sends and follows up on your requests, and every reply leads to the next step automatically. If a broker asks for something we do not provide automatically, such as an ID copy, the case stays in progress and the request goes out again in the next round. Your dashboard only shows you what is done and what is still running."
       },
       {
         "q": "Which data brokers do you contact?",
@@ -195,7 +194,7 @@
     "automation_unverified": "Re-check pending, not contacted yet",
     "automation_selfService": "Only you can file this request",
     "automationHelp_email": "{brand} sends the request by e-mail and follows up automatically.",
-    "automationHelp_assisted": "This broker accepts requests only through its own form or by post. {brand} does not file these requests yet. Below you will find what to send and where.",
+    "automationHelp_assisted": "This broker accepts requests only through its own form or by post. {brand} files them there once our form robot can do so for this broker; until then we do not contact it. Below you will find what you can send yourself and where.",
     "automationHelp_unsupported": "An erasure request does not apply here, for example an official register. This page gives general information about your options.",
     "verified": "Verified {date}",
     "partial": "Partly verified {date}",
@@ -292,14 +291,14 @@
       {
         "title": "Replies are sorted for you",
         "body": [
-          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. If a broker asks for an ID copy, we send it your authorisation and a standard note. If a reply cannot be sorted automatically, a team member checks what it is about and forwards it to you when a decision is needed.",
-          "If a broker stays silent past the deadline (one month, or up to three months if it extends with reasons), it receives a reminder. Continued silence is recorded, so you have the evidence for a complaint to the data protection authority."
+          "Replies are read and sorted automatically: deletion confirmed, no data held, added to a block list, identity check requested, form required or refused. Every reply leads to the next step automatically. If a broker asks for an ID copy, we send it your authorisation and a standard note. If it wants its form, our form robot files the request there where it can. If a reply is unclear, we ask the broker for a clear confirmation. You do not have to do anything and only see what is done and what is still running.",
+          "If a broker stays silent past the deadline (one month, or up to three months if it extends with reasons), it receives a reminder. Continued silence is recorded, and the request goes out again in the next round. The evidence is in your timeline, for example for a complaint to the data protection authority."
         ]
       },
       {
         "title": "Everything repeats",
         "body": [
-          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker whose last round has finished. Requests that are with our team or that a broker refused repeat only once they are settled or you ask for it. New brokers added to the catalog are included automatically unless you turn that off."
+          "Brokers buy and collect data again. Every two, three or six months, as you choose, a new round starts for every broker whose last round has finished, also when it did not answer or refused. New brokers added to the catalog are included automatically unless you turn that off."
         ]
       },
       {
@@ -359,7 +358,7 @@
       {
         "title": "Limited, logged access",
         "body": [
-          "Replies are sorted automatically when the rules are clear. When a reply is unclear, a member of our team sorts it or forwards it to you. Every such access is written to an audit log, and you see the events of your account in your data export."
+          "Replies are sorted automatically: by fixed rules and, if you allow it, by an EU model for unclear replies. Nobody on our team has to read your replies for this. If someone does access them, for example to fix an error, it is written to an audit log, and you see the events of your account in your data export."
         ]
       },
       {
@@ -520,7 +519,6 @@
     "statBrokers": "Brokers contacted",
     "statResolved": "Resolved",
     "statInProgress": "In progress",
-    "statTeam": "With our team",
     "nextRound": "Next round on {date}",
     "activity": "Latest activity",
     "activityEmpty": "Nothing yet. The first e-mail requests usually go out within minutes after you sign.",
@@ -536,8 +534,6 @@
     "filterAll": "All",
     "filterActive": "In progress",
     "filterDone": "Resolved",
-    "filterYou": "Needs you",
-    "filterTeam": "With our team",
     "colBroker": "Data broker",
     "colCategories": "Categories",
     "colStatus": "Status",
@@ -554,120 +550,15 @@
     "hideText": "Hide text",
     "brokerPage": "About this broker",
     "loading": "Loading",
-    "selfServiceTitle": "This broker only accepts a form or a letter",
-    "selfServiceText": "We do not file forms or letters with this broker, and we do not count it as contacted. You can file the request yourself: through the broker's form or by letter to the address below.",
-    "selfServiceForm": "Open the broker's form",
-    "selfServicePost": "Postal address",
-    "selfServiceFormTitle": "This broker asks for its form",
-    "selfServiceFormText": "The broker replied to our request that it handles requests only through its form. We do not fill in this broker's form for you. You can file the request there yourself; the broker's reply is in the history below.",
-    "selfServiceOriginalTitle": "This broker asks for the original authorisation",
-    "selfServiceOriginalText": "The broker accepts our authorisation only on paper, signed by you. We cannot provide that yet. You can file the request yourself, because you need no authorisation to act for yourself: by e-mail, through the form or by post to the address below.",
-    "selfServiceIdentityTitle": "This broker wants to know more about your identity",
-    "selfServiceIdentityText": "After our standard answer, the broker asked for more details about your identity. What it wants is in its reply in the history below. You decide whether to give it; then answer the broker directly by e-mail and quote the reference from the subject.",
-    "selfServiceConfirmationTitle": "This broker sent a confirmation link",
-    "selfServiceConfirmationText": "The broker asks to confirm the request through a link in its reply. For security reasons, we never open external links automatically. Open the broker's reply in the history below and click the confirmation link there if it looks genuine.",
-    "selfServiceEmail": "E-mail the broker",
-    "selfServiceDoneFiled": "I filed the request myself",
-    "selfServiceDoneIdentity": "I answered the broker",
-    "selfServiceDoneConfirmation": "I confirmed the link",
-    "selfServiceDoneFiledHint": "The broker then answers you directly. Once the statutory deadline has passed, we ask you how it went.",
-    "selfServiceDoneConfirmationHint": "The broker then continues with us. If it lets the deadline pass, we remind it.",
-    "selfServiceDoneSaved": "Saved, the case carries on.",
-    "outcomeTitle": "How did the broker answer?",
-    "outcomeText": "You filed the request yourself on {sent}, so the broker answers you directly. The statutory deadline ends on {due}. Once you have its answer, tell us here how it went.",
-    "outcomeOverdueTitle": "Did the broker answer you?",
-    "outcomeOverdueText": "The deadline passed on {due}. Tell us whether and how the broker answered. If nothing came, you can then prepare a complaint to the data protection authority.",
-    "outcomeDeleted": "Data deleted",
-    "outcomeNoData": "No data held",
-    "outcomeSuppressed": "Put on a suppression list",
-    "outcomeRejected": "Refused",
-    "outcomeExtended": "Deadline extended",
-    "outcomeUnresponsive": "No answer received",
-    "outcomeConfirm": "Save “{choice}”?",
-    "outcomeConfirmYes": "Save",
-    "outcomeConfirmNo": "Cancel",
-    "outcomeSaved": "Saved.",
-    "outcomeCannotExtend": "The deadline is already extended as far as the law allows.",
-    "statSelfService": "Form or post only",
-    "selfServiceCount": "{count, plural, one {# broker accepts} other {# brokers accept}} only a form or a letter, which you can send yourself.",
-    "needsYouCount": "{count, plural, one {# broker is} other {# brokers are}} waiting for you, for example because of a confirmation link, form demand, proof of identity or the original authorisation.",
-    "refusedTitle": "The broker refused the request",
-    "refusedText": "We show you the answer as it is and do not repeat a refused request on our own, because a refusal may rest on a legal ground that a new request would not change. If you think the refusal does not apply, you can send the request again.",
-    "refusedRepeat": "Send the request again",
-    "refusedRepeated": "The request goes out again shortly.",
-    "complaintTitleUnresponsive": "Prepare a complaint to the supervisory authority",
-    "complaintTitleRejected": "Report the refusal to the supervisory authority",
-    "complaintText": "When a broker ignores your request or refuses deletion without a valid legal basis, you can file a free complaint with your data protection authority. Generate a ready-to-submit draft with all dates and references in one click.",
-    "complaintPrepare": "Prepare complaint draft",
-    "complaintOpenPortal": "Open authority complaint portal",
-    "complaintCopy": "Copy text",
-    "complaintCopied": "Copied",
-    "complaintDownload": "Download .txt",
     "termsChanged": "We have changed our terms (version of {date}). They apply to you only once you agree; until then the earlier version applies.",
     "termsRead": "Read the new terms",
     "termsAccept": "Agree",
-    "robotTitle": "File through the form automatically",
-    "robotText": "Our form robot enters for you: {fields}. It creates no account, accepts no terms, uploads nothing and stops at any captcha. It loads the broker's page without third-party advertising or analytics services.",
-    "robotRepliesUs": "The broker answers our reply address, and we sort its answer as with e-mails.",
-    "robotRepliesPerson": "The form asks for your e-mail address, so the broker answers you directly. Once the deadline has passed, we ask you how it went.",
-    "robotShowText": "Show the request text",
-    "robotHideText": "Hide the text",
-    "robotConfirmLead": "The robot ticks these boxes in the form only if you confirm them here:",
-    "robotSubmit": "File through the form now",
-    "robotQueued": "Being filed through the form. This usually takes less than a minute.",
-    "robotFailed": "The robot could not file: {reason} You can file the request yourself as described above.",
-    "robotUnavailable": "This cannot be done automatically: {reason}",
-    "robotField": {
-      "name": "name",
-      "email": "e-mail address",
-      "workEmail": "Work e-mail address",
-      "phone": "phone number",
-      "address": "address",
-      "birthDate": "date of birth"
-    },
-    "robotDeclaration": {
-      "agent-authorized": "I authorised {brand} to file this request on my behalf.",
-      "data-accurate": "The details from my profile that will be entered are correct.",
-      "privacy-notice-read": "I have read {broker}'s privacy notice."
-    },
-    "robotPrivacyLink": "Open {broker}'s privacy notice",
-    "robotReasons": {
-      "captcha": "The form asks for a captcha, which only a person should solve.",
-      "robots": "The broker's site does not allow automated access.",
-      "step-failed": "The form has changed. We are adapting the robot.",
-      "not-confirmed": "The page did not confirm receipt. Please check whether the request arrived before filing it again.",
-      "detail-not-shared": "The form asks for details you have not switched on for brokers.",
-      "detail-missing": "A confirmed detail is missing from your profile.",
-      "missing-value": "A detail is missing from your profile.",
-      "missing-declaration": "A required confirmation is missing.",
-      "missing-answer": "A required choice is missing.",
-      "case-moved": "The case has changed in the meantime.",
-      "robot-off": "The form robot is not switched on right now.",
-      "robot-error": "The robot ran into an error.",
-      "no-reply-address": "This form needs a reply address we do not have.",
-      "agents-refused": "This broker does not accept requests from agents.",
-      "no-profile": "Your profile is missing."
-    },
     "robotMessage": "Through the broker's form",
     "robotMessageQueued": "Being filed through the form.",
-    "robotMessageFailed": "Not filed.",
-    "outcomeTextRobot": "Our form robot filed the request on {sent}. Because the form asks for your e-mail address, the broker answers you directly. The statutory deadline ends on {due}. Once you have its answer, tell us here how it went.",
-    "selfServiceTextRobot": "This broker accepts requests only through its form or by letter. You can instruct our form robot below, or file the request yourself: through the broker's form or by letter to the address below.",
-    "selfServiceFormTextRobot": "The broker replied to our request that it handles requests only through its form. You can instruct our form robot below, or file the request there yourself; the broker's reply is in the history below.",
-    "robotQuestion": {
-      "salutation": "Salutation"
-    }
+    "robotMessageFailed": "The robot could not submit the form. We will try again automatically."
   },
   "status": {
-    "queued": "Being prepared",
-    "sent": "Sent",
-    "awaiting-reply": "Waiting for reply",
-    "action-needed": "With our team",
-    "completed": "Completed",
-    "failed": "Failed",
-    "cancelled": "Excluded",
-    "selfService": "Form or post only",
-    "needsYou": "Needs you"
+    "active": "In progress"
   },
   "outcome": {
     "deleted": "Deletion confirmed",
@@ -687,20 +578,20 @@
     "reply_acknowledged": "Broker confirmed receipt",
     "reply_identity_requested": "Broker asked for identity proof, we answered with your authorisation",
     "request_identity_reply": "Identity answer sent",
-    "reply_identity_insisted": "Broker wants to know more about your identity, you can answer it yourself",
-    "reply_form_required": "Broker asks for its form, you can file the request there yourself",
-    "reply_authorization_original": "Broker asks for the original authorisation",
-    "reply_review": "Reply with our team for review",
+    "reply_identity_insisted": "The broker wants more about your identity than we send. The request goes out again in the next round",
+    "reply_form_required": "The broker wants its form, we remind it of the deadline",
+    "reply_authorization_original": "The broker wants the original authorisation, we remind it of the deadline",
+    "reply_review": "Reply checked automatically",
     "reply_ignored": "Automatic reply ignored",
     "reply_late": "Late reply recorded",
     "case_completed": "Case completed",
-    "case_rejected": "Broker refused the request",
+    "case_rejected": "The broker refused the request. It goes out again in the next round",
     "request_overdue": "Deadline passed, reminder sent",
     "request_reminder": "Reminder sent",
-    "case_unresponsive": "No answer within the deadline",
-    "request_bounced": "Address bounced, our team checks it",
-    "request_failed": "Sending failed, our team checks it",
-    "request_held": "Held for review",
+    "case_unresponsive": "No reply within the deadline. The request goes out again in the next round",
+    "request_bounced": "Address undeliverable, we will try again automatically",
+    "request_failed": "Sending failed, we will try again automatically",
+    "request_held": "The request could not be sent, we will try again automatically",
     "case_cancelled": "Excluded",
     "request_submitted_by_team": "Our team filed the request",
     "request_retried": "Request sent again",
@@ -715,11 +606,17 @@
     "reply_extension": "Broker extended the deadline",
     "request_filed_by_person": "Filed by you",
     "request_confirmed_by_person": "Confirmation link confirmed by you",
-    "request_outcome_asked": "Deadline passed, we ask you for the broker's answer",
+    "request_outcome_asked": "Deadline passed",
     "request_extended_by_person": "Extension reported by you",
     "request_robot_approved": "Form robot instructed by you",
     "request_submitted_by_robot": "Filed through the broker's form",
-    "request_robot_needs_you": "The form robot could not file, you can do it yourself"
+    "request_robot_needs_you": "The form robot could not file",
+    "reply_unclear": "The reply was unclear, we asked for a clear confirmation",
+    "reply_noted": "Reply recorded, we are waiting for a clear confirmation",
+    "reply_unverified": "Message from an unconfirmed address, not counted",
+    "reply_form_robot": "The broker wants its form, our robot files the request there",
+    "request_robot_failed": "The form robot could not file, we will try again automatically",
+    "case_resumed": "Now runs automatically"
   },
   "onboarding": {
     "title": "Set up your requests",
@@ -762,7 +659,7 @@
     "coverageAutomatic": "Contacted automatically",
     "coverageTeam": "Form or post only, not sent by {brand} yet",
     "coverageMissing": "Needs details you have not added",
-    "coverageSummary": "{count, plural, one {# broker} other {# brokers}} will be contacted by e-mail. {assisted, plural, one {# accepts} other {# accept}} only a form or a letter.",
+    "coverageSummary": "{count, plural, one {# broker} other {# brokers}} will be contacted. {assisted, plural, one {# accepts} other {# accept}} only a form or a letter and cannot be reached through {brand} yet.",
     "authLead": "Please read the confirmation and authorisation. You sign it with your own signature; it appears like this in the document every data broker receives with your request.",
     "signName": "Your full name",
     "signDraw": "Your signature",
@@ -810,7 +707,7 @@
     "digest": "Weekly summary by e-mail",
     "digestHint": "A short summary of new answers, only when something happened.",
     "aiClassification": "AI assistance for unclear broker replies",
-    "aiClassificationHint": "Removes your profile details, references and links first, then pre-sorts unclear replies with an EU model under zero retention and no training. When off, only our team reviews them.",
+    "aiClassificationHint": "Removes your profile details, references and links first, then pre-sorts unclear replies with an EU model under zero retention and no training. When off, only fixed rules sort the replies, and unclear replies get a question back to the broker.",
     "security": "Security",
     "changePassword": "Change password",
     "currentPassword": "Current password",

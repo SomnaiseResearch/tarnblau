@@ -387,7 +387,7 @@ export function Admin() {
                         {[item.automation, item.reviewReason, item.formUrl].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <CaseBadge status={item.status} outcome={null} />
+                    <CaseBadge state="active" outcome={null} />
                   </button>
                   {open === item.id ? (
                     <CasePanel
