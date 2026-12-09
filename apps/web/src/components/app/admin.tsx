@@ -5,439 +5,114 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import useSWR from 'swr';
+import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getPathname } from '@/i18n/navigation';
 import { api, fetcher, useErrorMessage } from '@/lib/api';
-import { useSession } from './hooks';
-import { CaseBadge } from './status-badge';
+import { formatDateTime, useSession } from './hooks';
 
-interface Review {
-  cases: Array<{
-    id: string;
-    brokerId: string;
-    brokerName: string;
-    status: string;
-    round: number;
-    automation: string | null;
-    formUrl: string | null;
-    reviewEvent?: string | null;
-    reviewReason?: string | null;
-    lastEventAt: string;
-  }>;
-  unmatched: Array<{ id: string; senderDomain: string | null; receivedAt: string }>;
-  aiMode?: 'off' | 'shadow' | 'safe' | 'full';
-  verifierMode?: 'off' | 'auto' | 'always';
+interface Operations {
+  people: number;
+  cases: { done: number; active: number };
+  week: {
+    sent: number;
+    replies: number;
+    resolved: number;
+    clarifications: number;
+    robotFiled: number;
+    robotFailed: number;
+    bounced: number;
+  };
+  queues: { waiting: number; dead: number };
+  unmatched: Array<{ id: string; senderDomain: string | null; receivedAt: string; label: string | null }>;
+  aiMode: 'off' | 'shadow' | 'safe' | 'full';
 }
 
-interface CaseDetail {
-  case: { id: string; brokerId: string; status: string; outcome: string | null; round: number };
-  broker: { id: string; name: string } | null;
-  trustedDomains: string[];
-  replies: Array<{
-    id: string;
-    status: string;
-    dmarc: 'pass' | 'fail' | 'none';
-    ownDomain: boolean;
-    classification: {
-      label: string;
-      confidence: number;
-      rule?: string | null;
-      method?: string;
-      suggestion?: {
-        label: string;
-        confidence: number;
-        model: string;
-        evidenceQuote: string;
-        requestedDetails?: string[];
-        verifier?: {
-          approved: boolean;
-          label: string;
-          confidence: number;
-          model: string;
-          rationale: string;
-        } | null;
-        reason: string;
-      } | null;
-    } | null;
-    subject: string | null;
-    text: string | null;
-    senderDomain: string | null;
-  }>;
-}
-
-const labels = [
-  'deleted',
-  'no-data',
-  'suppressed',
-  'identity-required',
-  'authorization-original',
-  'confirmation-link',
-  'use-form',
-  'extension',
-  'acknowledged',
-  'rejected',
-  'auto-reply',
-  'unknown',
-];
-const outcomes = ['deleted', 'no-data', 'suppressed', 'rejected', 'unsupported'];
-
-const DMARC_TEXT = { pass: 'dmarcPass', fail: 'dmarcFail', none: 'dmarcNone' } as const;
-
-/**
- * A reply that passed DMARC from a domain that is not the broker's yet (its external data protection officer, a
- * ticket system on another domain): the operator may confirm the domain as the broker's own, after a second click.
- */
-function TrustDomain({
-  brokerId,
-  brokerName,
-  messageId,
-  domain,
-  onDone,
-}: {
-  brokerId: string;
-  brokerName: string;
-  messageId: string;
-  domain: string;
-  onDone: () => void;
-}) {
-  const t = useTranslations('admin');
-  const message = useErrorMessage();
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  if (!confirming) {
-    return (
-      <Button size="xs" variant="outline" className="mt-2" onClick={() => setConfirming(true)}>
-        {t('trustDomain', { domain, broker: brokerName })}
-      </Button>
-    );
-  }
+function Figure({ label, value, hint, icon }: { label: string; value: number; hint?: string; icon: PixelIconName }) {
   return (
-    <div className="mt-2 space-y-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs">
-      <p className="max-w-[70ch]">{t('trustDomainConfirm', { domain, broker: brokerName })}</p>
-      <div className="flex gap-2">
-        <Button
-          size="xs"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void api<{ requeued: number }>(`/api/admin/brokers/${brokerId}/reply-domains`, { body: { messageId } })
-              .then((result) => {
-                toast(t('trustedDomain', { domain, count: result.requeued }));
-                onDone();
-              })
-              .catch((error) => toast(message(error)))
-              .finally(() => {
-                setBusy(false);
-                setConfirming(false);
-              });
-          }}
-        >
-          {t('trustDomainYes')}
-        </Button>
-        <Button size="xs" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
-          {t('trustDomainNo')}
-        </Button>
+    <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <PixelIcon name={icon} size={14} className="text-muted-foreground" />
+      </div>
+      <div>
+        <p className="text-2xl font-semibold tabular-nums">{value}</p>
+        {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
       </div>
     </div>
   );
 }
 
-function CasePanel({ id, onDone }: { id: string; onDone: () => void }) {
-  const t = useTranslations('admin');
-  const message = useErrorMessage();
-  const { data } = useSWR<CaseDetail>(`/api/admin/cases/${id}`, fetcher);
-  const [outcome, setOutcome] = useState('deleted');
-  const act = (path: string, body: unknown) =>
-    void api(path, { body })
-      .then(() => {
-        toast('OK');
-        onDone();
-      })
-      .catch((error) => toast(message(error)));
-  if (!data) return <Skeleton className="h-40" />;
-  return (
-    <div className="space-y-4 border-t bg-muted/30 p-5">
-      {data.replies.map((reply) => (
-        <div key={reply.id} className="rounded-lg border bg-card p-4 text-sm">
-          <p className="font-medium">{reply.subject}</p>
-          <p className="text-xs text-muted-foreground">
-            {t('senderLine', { domain: reply.senderDomain ?? '?', dmarc: t(DMARC_TEXT[reply.dmarc]) })} ·{' '}
-            {reply.classification
-              ? `${reply.classification.label} (${reply.classification.confidence})${reply.classification.rule ? ` · ${reply.classification.rule}` : ''}`
-              : 'unclassified'}
-          </p>
-          {!reply.ownDomain && reply.dmarc === 'pass' && reply.senderDomain && data.broker ? (
-            <TrustDomain
-              brokerId={data.broker.id}
-              brokerName={data.broker.name}
-              messageId={reply.id}
-              domain={reply.senderDomain}
-              onDone={onDone}
-            />
-          ) : null}
-          {reply.classification?.suggestion ? (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/25 bg-info-soft px-3 py-2 text-xs">
-              <div className="min-w-0 space-y-0.5">
-                <p className="font-medium text-foreground">
-                  {t('modelSuggestion', {
-                    label: reply.classification.suggestion.label,
-                    confidence: Math.round(reply.classification.suggestion.confidence * 100),
-                    model: reply.classification.suggestion.model,
-                  })}
-                </p>
-                {reply.classification.suggestion.evidenceQuote ? (
-                  <p className="truncate text-muted-foreground">
-                    &ldquo;{reply.classification.suggestion.evidenceQuote}&rdquo;
-                  </p>
-                ) : null}
-                {reply.classification.suggestion.verifier ? (
-                  <p className="text-muted-foreground">
-                    {t('verifierStatus', {
-                      model: reply.classification.suggestion.verifier.model,
-                      result: reply.classification.suggestion.verifier.approved
-                        ? t('verifierApproved')
-                        : t('verifierHeld'),
-                      rationale: reply.classification.suggestion.verifier.rationale,
-                    })}
-                  </p>
-                ) : null}
-              </div>
-              {reply.classification.suggestion.label !== 'unknown' ? (
-                <Button
-                  size="xs"
-                  onClick={() =>
-                    act(`/api/admin/messages/${reply.id}/label`, { label: reply.classification!.suggestion!.label })
-                  }
-                >
-                  {t('modelApply')}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-          {reply.text ? (
-            <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap font-sans">{reply.text}</pre>
-          ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {labels.map((label) => (
-              <Button
-                key={label}
-                size="xs"
-                variant="outline"
-                onClick={() => act(`/api/admin/messages/${reply.id}/label`, { label })}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => act(`/api/admin/cases/${id}/action`, { action: 'submitted' })}
-        >
-          {t('submitted')}
-        </Button>
-        <Select value={outcome} onValueChange={setOutcome}>
-          <SelectTrigger className="h-8 w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {outcomes.map((value) => (
-              <SelectItem key={value} value={value}>
-                {value}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => act(`/api/admin/cases/${id}/action`, { action: 'resolve', outcome })}
-        >
-          {t('resolve')}
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => act(`/api/admin/cases/${id}/action`, { action: 'retry' })}>
-          {t('retry')}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => act(`/api/admin/cases/${id}/action`, { action: 'cancel' })}>
-          {t('cancel')}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-interface UnmatchedMail {
-  id: string;
-  receivedAt: string;
-  senderDomain: string | null;
-  from: string | null;
-  subject: string | null;
-  text: string | null;
-  reference: string | null;
-}
-
 /**
- * A mail that matched no request. Opening it is logged; the operator assigns it with the reference from the letter
- * it answers, which moves it to the person's case and key and starts the classification.
- */
-function UnmatchedPanel({ id, onDone }: { id: string; onDone: () => void }) {
-  const t = useTranslations('admin');
-  const message = useErrorMessage();
-  const { data } = useSWR<UnmatchedMail>(`/api/admin/messages/${id}`, fetcher, { revalidateOnFocus: false });
-  const [reference, setReference] = useState<string | null>(null);
-  if (!data) return <Skeleton className="h-24" />;
-  const value = reference ?? data.reference ?? '';
-  return (
-    <div className="mt-2 space-y-3 rounded-lg border bg-card p-4 text-sm text-foreground">
-      <p className="text-xs text-muted-foreground">{data.from}</p>
-      <p className="font-medium">{data.subject}</p>
-      {data.text ? (
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-sans text-sm">{data.text}</pre>
-      ) : null}
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void api(`/api/admin/messages/${id}/assign`, { body: { reference: value } })
-            .then(() => {
-              toast(t('assigned'));
-              onDone();
-            })
-            .catch((error) => toast(message(error)));
-        }}
-      >
-        <label className="grid gap-1 text-xs">
-          {t('reference')}
-          <Input
-            value={value}
-            onChange={(event) => setReference(event.target.value)}
-            placeholder="TB-XXXX-XXXX"
-            className="w-40 font-mono"
-          />
-        </label>
-        <Button type="submit" size="sm" disabled={!value.trim()}>
-          {t('assign')}
-        </Button>
-      </form>
-    </div>
-  );
-}
-
-/**
- * Operator queue: cases that need a person. Opening a case is written to the audit log. From xl the unmatched mail
- * and the catalog health sit in a column next to the queue instead of below it.
+ * The operator's page: how the service runs. Every case runs on its own, so nothing here waits for anybody: figures,
+ * the catalog's health, mail that fits no request (for information), invitations and abuse reports.
  */
 export function Admin() {
   const t = useTranslations('admin');
-  const message = useErrorMessage();
+  const locale = useLocale();
   const { data: session } = useSession();
-  const { data, mutate } = useSWR<Review>('/api/admin/review', fetcher, { refreshInterval: 30_000 });
-  const [open, setOpen] = useState<string | null>(null);
-  const [mail, setMail] = useState<string | null>(null);
-  const [reprocessing, setReprocessing] = useState(false);
+  const { data } = useSWR<Operations>('/api/admin/overview', fetcher, { refreshInterval: 60_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
-  const canReprocess = (data.aiMode === 'safe' || data.aiMode === 'full') && data.cases.length > 0;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('title')}</h1>
-          <p className="mt-1 text-muted-foreground">{t('lead')}</p>
-        </div>
-        {canReprocess ? (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={reprocessing}
-            onClick={() => {
-              setReprocessing(true);
-              void api<{ queued: number }>('/api/admin/review/reprocess', { body: {} })
-                .then((result) => {
-                  toast(result.queued ? t('reprocessQueued', { count: result.queued }) : t('reprocessEmpty'));
-                  void mutate();
-                })
-                .catch((error) => toast(message(error)))
-                .finally(() => setReprocessing(false));
-            }}
-          >
-            {t('reprocessButton')}
-          </Button>
-        ) : null}
+      <div>
+        <h1 className="text-2xl font-semibold">{t('title')}</h1>
+        <p className="mt-1 max-w-[80ch] text-muted-foreground">{t('lead')}</p>
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] 2xl:gap-8">
-        <div className="min-w-0">
-          {data.cases.length ? (
-            <ul className="overflow-hidden rounded-xl border bg-card">
-              {data.cases.map((item) => (
-                <li key={item.id} className="border-b last:border-0">
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-muted/40"
-                    onClick={() => setOpen(open === item.id ? null : item.id)}
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-medium">{item.brokerName}</span>
-                      <span className="block text-xs break-words text-muted-foreground">
-                        {[item.automation, item.reviewReason, item.formUrl].filter(Boolean).join(' · ')}
-                      </span>
-                    </span>
-                    <CaseBadge state="active" outcome={null} />
-                  </button>
-                  {open === item.id ? (
-                    <CasePanel
-                      id={item.id}
-                      onDone={() => {
-                        setOpen(null);
-                        void mutate();
-                      }}
-                    />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground">{t('empty')}</p>
-          )}
-        </div>
-        <div className="min-w-0 space-y-6 xl:sticky xl:top-10 xl:max-h-[calc(100dvh-5rem)] xl:self-start xl:overflow-y-auto xl:overscroll-y-contain">
-          {data.unmatched.length ? (
-            <section className="rounded-xl border bg-card p-5">
-              <h2 className="font-semibold">{t('unmatched')}</h2>
-              <p className="mt-1 mb-3 text-xs text-muted-foreground">{t('unmatchedHint')}</p>
-              <ul className="space-y-1 text-sm text-muted-foreground">
+      <section aria-label={t('figures')} className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Figure label={t('people')} value={data.people} icon="user" />
+        <Figure label={t('casesDone')} value={data.cases.done} icon="shield" />
+        <Figure label={t('casesActive')} value={data.cases.active} icon="clock" />
+        <Figure label={t('sentWeek')} value={data.week.sent} icon="send" />
+        <Figure
+          label={t('repliesWeek')}
+          value={data.week.replies}
+          hint={t('resolvedWeek', { count: data.week.resolved })}
+          icon="inbox"
+        />
+        <Figure label={t('clarificationsWeek')} value={data.week.clarifications} icon="file" />
+        <Figure
+          label={t('robotWeek')}
+          value={data.week.robotFiled}
+          hint={data.week.robotFailed ? t('robotFailedWeek', { count: data.week.robotFailed }) : undefined}
+          icon="stamp"
+        />
+        <Figure
+          label={t('queues')}
+          value={data.queues.waiting}
+          hint={data.queues.dead ? t('queuesDead', { count: data.queues.dead }) : t('aiMode', { mode: data.aiMode })}
+          icon="activity"
+        />
+      </section>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:gap-8">
+        <div className="min-w-0 space-y-6">
+          <CatalogHealth />
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="font-semibold">{t('unmatched')}</h2>
+            <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('unmatchedHint')}</p>
+            {data.unmatched.length ? (
+              <ul className="divide-y text-sm">
                 {data.unmatched.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className="text-left hover:text-foreground hover:underline"
-                      aria-expanded={mail === item.id}
-                      onClick={() => setMail(mail === item.id ? null : item.id)}
-                    >
-                      {item.senderDomain} · {item.receivedAt}
-                    </button>
-                    {mail === item.id ? (
-                      <UnmatchedPanel
-                        id={item.id}
-                        onDone={() => {
-                          setMail(null);
-                          void mutate();
-                        }}
-                      />
-                    ) : null}
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="font-medium">{item.senderDomain ?? '?'}</span>
+                    <span className="text-muted-foreground">
+                      {item.label && t.has(`label_${item.label}`) ? t(`label_${item.label}`) : (item.label ?? '')} ·{' '}
+                      {formatDateTime(item.receivedAt, locale)}
+                    </span>
                   </li>
                 ))}
               </ul>
-            </section>
-          ) : null}
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('unmatchedEmpty')}</p>
+            )}
+          </section>
+        </div>
+        <div className="min-w-0 space-y-6">
           {session?.user.role === 'admin' ? <Invitations /> : null}
           <AbuseReport />
-          <CatalogHealth />
         </div>
       </div>
     </div>

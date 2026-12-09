@@ -1,10 +1,4 @@
-import {
-  type CaseOutcome,
-  type ReplyLabel,
-  type RequestedDetailKind,
-  replyLabels,
-  requestedDetailKinds,
-} from '@tarnblau/core';
+import { type ReplyLabel, type RequestedDetailKind, replyLabels, requestedDetailKinds } from '@tarnblau/core';
 import type { Job, JobHandler } from '@tarnblau/db';
 import { QUEUES } from '@tarnblau/platform';
 import { composeFollowup, composeRedirect, composeRequest } from './compose.ts';
@@ -19,7 +13,6 @@ import {
   sweepUnmatched,
   sweepWaitingCases,
 } from './maintenance.ts';
-import { applyOperatorAction, type OperatorAction } from './operator.ts';
 import { nextRound, planUser } from './planning.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from './replies.ts';
 
@@ -90,11 +83,8 @@ export function engineHandlers(ctx: EngineContext): Record<string, JobHandler> {
       const allowTransientThrow = !override && job.attempts < Math.min(3, job.maxAttempts);
       await classifyInbound(ctx, field(job, 'messageId'), override, { reprocess, allowTransientThrow });
     },
-    [QUEUES.operatorAction]: async (job) => {
-      const action = field(job, 'action');
-      if (!['submitted', 'resolve', 'cancel', 'retry'].includes(action)) throw new Error(`unknown action ${action}`);
-      const outcome = typeof job.payload.outcome === 'string' ? (job.payload.outcome as CaseOutcome) : null;
-      await applyOperatorAction(ctx, field(job, 'caseId'), action as OperatorAction, outcome);
+    [QUEUES.operatorAction]: async () => {
+      // Operators no longer act on single cases; jobs queued before that changed are dropped.
     },
     [QUEUES.formSubmit]: async (job) => {
       // Filings approved case by case (payload messageId) no longer exist; the robot files per request.
