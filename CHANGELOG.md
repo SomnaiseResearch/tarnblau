@@ -152,6 +152,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The app's pages line up: the top bar shares the page's frame, the settings and admin cards sit in rows of equal
+  height, the progress chart fills its card, and signed-in devices show browser and system instead of the raw user
+  agent. The admin page is called Admin and has a cog icon.
 - The own mail server evaluates DMARC at the sender's organizational domain when its own domain publishes no record,
   as RFC 7489 requires: OpenDMARC now gets the public suffix list. Before, mail from a subdomain (a broker's helpdesk
   at a ticket platform, a broker's mail subdomain) was recorded as `dmarc=none`, so genuine answers from there could
