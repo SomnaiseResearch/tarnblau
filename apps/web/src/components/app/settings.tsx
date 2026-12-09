@@ -33,9 +33,9 @@ interface Account {
   sessions: Array<{ id: string; current: boolean; userAgent: string | null; lastSeenAt: string }>;
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-6">
+    <section id={id} className="scroll-mt-24 rounded-xl border bg-card p-6">
       <h2 className="mb-5 text-lg font-semibold">{title}</h2>
       <div className="space-y-5">{children}</div>
     </section>
@@ -325,7 +325,7 @@ export function Settings({ brand }: { brand: string }) {
         </div>
         <div className="space-y-6 xl:space-y-8">
           {profile?.authorization ? (
-            <Card title={s('authorization')}>
+            <Card title={s('authorization')} id="authorization">
               <p className="text-sm text-muted-foreground">
                 {s('authorizationSigned', { date: formatDateTime(profile.authorization.signedAt, locale) })}
               </p>

@@ -34,7 +34,7 @@ const recipe: FormRecipe = {
   success: { response: '/submit', text: [] },
   checkedAt: '2026-12-08',
 };
-/** A form that makes the sender tick a statement: it needs the person, so the robot does not run there. */
+/** A form that makes the sender tick a statement: the authorisation for unattended forms covers it, the robot ticks it. */
 const declaringRecipe: FormRecipe = {
   ...recipe,
   url: 'https://declaringbroker.example/datenschutz',
@@ -98,12 +98,31 @@ const workRecipe: FormRecipe = {
   success: { text: ['You are removed'] },
   checkedAt: '2026-12-09',
 };
+/** A form with a question only the person can answer: the robot never asks, so it does not run there. */
+const askingRecipe: FormRecipe = {
+  ...recipe,
+  url: 'https://askingbroker.example/datenschutz',
+  hosts: ['askingbroker.example'],
+  steps: [
+    {
+      action: 'ask',
+      selector: '#anrede',
+      question: 'salutation',
+      options: [
+        { value: 'Frau', label: { de: 'Frau', en: 'Ms' } },
+        { value: 'Herr', label: { de: 'Herr', en: 'Mr' } },
+      ],
+    },
+    ...recipe.steps,
+  ],
+};
 const workBroker = broker('workbroker', workRecipe);
 workBroker.removal.identifiers = ['workEmail'];
 const catalog = [
   broker('formbroker', recipe),
   broker('phonebroker', phoneRecipe),
   broker('declaringbroker', declaringRecipe),
+  broker('askingbroker', askingRecipe),
   workBroker,
 ];
 
@@ -224,8 +243,11 @@ describe('filing through a broker form with the robot', () => {
     const before = submissions.length;
     const { found } = await personWithPlan('robot-ok');
     const filed = (await found('formbroker'))!;
-    expect(submissions.length).toBe(before + 1);
-    const sent = submissions.at(-1)!;
+    expect(submissions.length).toBe(before + 2);
+    const sent = submissions.slice(before).find((item) => item.recipe.url === recipe.url)!;
+    // The statement the other form asks for is ticked under the authorisation, and only that one.
+    const declared = submissions.slice(before).find((item) => item.recipe.url === declaringRecipe.url)!;
+    expect(declared.declarations).toEqual(['privacy-notice-read']);
     expect(Object.keys(sent.values).sort()).toEqual(['address.full', 'agent.email', 'name.full', 'request.text']);
     expect(sent.values['address.full']).toBe('Robotergasse 1, 72762 Reutlingen, DE');
     expect(sent.values['agent.email']).toMatch(/^r-[a-z2-7]{20}@/);
@@ -246,8 +268,9 @@ describe('filing through a broker form with the robot', () => {
 
     // A second job for the same request changes nothing.
     expect(await fileByRobot(engine(), filed.request.id)).toBe('skipped');
-    // No case for brokers the robot cannot serve unattended: a statement to tick, or a detail the person keeps.
-    expect(await found('declaringbroker')).toBeNull();
+    expect((await found('declaringbroker'))?.request).toMatchObject({ status: 'sent', submittedBy: 'robot' });
+    // No case for brokers the robot cannot serve unattended: a question for the person, or a detail the person keeps.
+    expect(await found('askingbroker')).toBeNull();
     expect(await found('phonebroker')).toBeNull();
   });
 
@@ -305,7 +328,7 @@ describe('filing through a broker form with the robot', () => {
     answer = { status: 'submitted', confirmation: 'Danke.', responseStatus: 200, filled: [], blockedHosts: 0 };
     const { user, found } = await personWithPlan('robot-legacy', { plan: false });
     // Cases as they were opened before every step ran automatically: waiting for the person, request in draft.
-    for (const brokerId of ['formbroker', 'declaringbroker']) {
+    for (const brokerId of ['formbroker', 'declaringbroker', 'askingbroker']) {
       const caseId = uuidv7(clock.getTime());
       await t.db.insert(cases).values({ id: caseId, userId: user.id, brokerId, status: 'action-needed' });
       await t.db.insert(requests).values({
@@ -319,12 +342,14 @@ describe('filing through a broker form with the robot', () => {
         identifierIds: [],
       });
     }
-    expect(await sweepWaitingCases(engine())).toBe(2);
+    expect(await sweepWaitingCases(engine())).toBe(3);
     await drain(engine());
-    const filed = (await found('formbroker'))!;
-    expect(filed.row.status).toBe('awaiting-reply');
-    expect(filed.request).toMatchObject({ status: 'sent', submittedBy: 'robot' });
-    const ended = (await found('declaringbroker'))!;
+    for (const brokerId of ['formbroker', 'declaringbroker']) {
+      const filed = (await found(brokerId))!;
+      expect(filed.row.status).toBe('awaiting-reply');
+      expect(filed.request).toMatchObject({ status: 'sent', submittedBy: 'robot' });
+    }
+    const ended = (await found('askingbroker'))!;
     expect(ended.row.status).toBe('cancelled');
     expect(ended.request.status).toBe('closed');
     const events = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, ended.row.id));
