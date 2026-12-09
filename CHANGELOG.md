@@ -146,6 +146,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The own mail server evaluates DMARC at the sender's organizational domain when its own domain publishes no record,
+  as RFC 7489 requires: OpenDMARC now gets the public suffix list. Before, mail from a subdomain (a broker's helpdesk
+  at a ticket platform, a broker's mail subdomain) was recorded as `dmarc=none`, so genuine answers from there could
+  never count and forged ones were not marked as failing.
 - The form robot treats a page that asks a captcha or bot challenge service for anything as showing a captcha, even
   though it blocks that service. Until now a reCAPTCHA it had blocked never appeared on the page, so the robot would
   have filled in the form and failed at the end.
