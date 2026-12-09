@@ -556,7 +556,8 @@
     "termsAccept": "Zustimmen",
     "robotMessage": "Über das Formular des Brokers",
     "robotMessageQueued": "Wird über das Formular eingereicht.",
-    "robotMessageFailed": "Der Roboter konnte das Formular nicht absenden. Wir versuchen es automatisch erneut."
+    "robotMessageFailed": "Der Roboter konnte das Formular nicht absenden. Wir versuchen es automatisch erneut.",
+    "accountMenu": "Konto"
   },
   "status": {
     "active": "In Bearbeitung"

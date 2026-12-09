@@ -9,6 +9,14 @@ import { LegalLinks } from '@/components/site/legal-links';
 import { Logo } from '@/components/site/logo';
 import { ThemeSwitch } from '@/components/site/theme-switch';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
@@ -30,12 +38,13 @@ const items: Array<{
   { href: '/app/admin', key: 'admin', icon: 'eye', admin: true },
 ];
 
-function Nav({ admin, onNavigate }: { admin: boolean; onNavigate?: () => void }) {
+/** The app's sections: a row in the top bar from the lg breakpoint, a column in the mobile menu below it. */
+function Nav({ admin, place, onNavigate }: { admin: boolean; place: 'bar' | 'sheet'; onNavigate?: () => void }) {
   const t = useTranslations('app');
   const nav = useTranslations('nav');
   const pathname = usePathname();
   return (
-    <nav aria-label={nav('appNav')} className="flex flex-col gap-1">
+    <nav aria-label={nav('appNav')} className={place === 'bar' ? 'flex items-center gap-1' : 'flex flex-col gap-1'}>
       {items
         .filter((item) => !item.admin || admin)
         .map((item) => {
@@ -47,13 +56,18 @@ function Nav({ admin, onNavigate }: { admin: boolean; onNavigate?: () => void })
               onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                'flex items-center rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
+                place === 'bar' ? 'gap-2 px-3 py-2' : 'gap-3 px-3 py-2.5',
                 active
-                  ? 'bg-sidebar-accent text-foreground'
-                  : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
+                  ? 'bg-secondary text-foreground'
+                  : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
               )}
             >
-              <PixelIcon name={item.icon} size={16} className={active ? 'text-primary' : undefined} />
+              <PixelIcon
+                name={item.icon}
+                size={place === 'bar' ? 14 : 16}
+                className={active ? 'text-primary' : undefined}
+              />
               {t(item.key)}
             </Link>
           );
@@ -62,7 +76,39 @@ function Nav({ admin, onNavigate }: { admin: boolean; onNavigate?: () => void })
   );
 }
 
-/** Signed-in e-mail address, language and sign-out: the foot of the sidebar and of the mobile menu. */
+/** The signed-in address and sign-out behind the initial at the right of the top bar. */
+function AccountMenu({ email, signingOut, onSignOut }: { email?: string; signingOut: boolean; onSignOut: () => void }) {
+  const t = useTranslations('app');
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t('accountMenu')} className="size-9">
+          <span
+            className="grid size-8 place-items-center rounded-md bg-petal-100 font-pixel text-sm text-primary"
+            aria-hidden="true"
+          >
+            {email ? email.charAt(0).toUpperCase() : null}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        {email ? (
+          <>
+            <DropdownMenuLabel className="truncate font-normal text-muted-foreground" title={email}>
+              {email}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
+        <DropdownMenuItem disabled={signingOut} onSelect={onSignOut}>
+          <LogOutIcon /> {t('signOut')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Signed-in e-mail address, language and sign-out: the foot of the mobile menu. */
 function Account({ email, signingOut, onSignOut }: { email?: string; signingOut: boolean; onSignOut: () => void }) {
   const t = useTranslations('app');
   return (
@@ -92,11 +138,6 @@ function Account({ email, signingOut, onSignOut }: { email?: string; signingOut:
   );
 }
 
-/**
- * Frame of the signed-in app. Checks the session, sends signed-out visitors to the sign-in page and people
- * without an active profile to the onboarding. From the lg breakpoint the sidebar is pinned to the viewport:
- * the page scrolls next to it, and only its navigation scrolls when a short window cannot fit every item.
- */
 /**
  * Changed terms apply only once the person agrees (terms section 9(2)); until then the earlier version applies. The
  * notice stays until they agree, and never blocks the app.
@@ -132,6 +173,11 @@ function TermsNotice({ version }: { version: string }) {
   );
 }
 
+/**
+ * Frame of the signed-in app. Checks the session, sends signed-out visitors to the sign-in page and people
+ * without an active profile to the onboarding. The sections sit in a top bar that stays in view; below the lg
+ * breakpoint they move into a menu. The legal links close every page.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations('app');
   const nav = useTranslations('nav');
@@ -176,26 +222,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {nav('skip')}
       </a>
-      <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside className="hidden border-r bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
-          <div className="flex h-16 shrink-0 items-center px-5">
+      <div className="flex min-h-dvh flex-col bg-background">
+        <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+          <div className="mx-auto flex h-16 w-full max-w-[110rem] items-center gap-6 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
             <Logo />
-          </div>
-          <div className="min-h-24 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3">
-            <Nav admin={admin} />
-          </div>
-          <div className="shrink-0 border-t p-4">
-            <Account
-              email={state === 'signed-in' ? data?.user.email : undefined}
-              signingOut={signingOut}
-              onSignOut={signOut}
-            />
-          </div>
-        </aside>
-        <div className="flex min-w-0 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur sm:px-6 lg:hidden">
-            <Logo />
-            <div className="flex items-center gap-2">
+            <div className="hidden min-w-0 flex-1 lg:block">
+              <Nav admin={admin} place="bar" />
+            </div>
+            <div className="ml-auto hidden items-center gap-2 lg:flex">
+              <ThemeSwitch />
+              <LanguageSwitch />
+              <AccountMenu
+                email={state === 'signed-in' ? data?.user.email : undefined}
+                signingOut={signingOut}
+                onSignOut={signOut}
+              />
+            </div>
+            <div className="ml-auto flex items-center gap-2 lg:hidden">
               <ThemeSwitch />
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetTrigger asChild>
@@ -203,13 +246,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <MenuIcon />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-72 gap-0 bg-sidebar">
-                  <SheetHeader className="h-14 shrink-0 justify-center px-5 py-0">
+                <SheetContent side="right" className="w-72 gap-0 bg-sidebar">
+                  <SheetHeader className="h-16 shrink-0 justify-center px-5 py-0">
                     <SheetTitle className="sr-only">{nav('menu')}</SheetTitle>
                     <Logo />
                   </SheetHeader>
                   <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3">
-                    <Nav admin={admin} onNavigate={() => setMenuOpen(false)} />
+                    <Nav admin={admin} place="sheet" onNavigate={() => setMenuOpen(false)} />
                   </div>
                   <div className="shrink-0 border-t p-4">
                     <Account
@@ -221,27 +264,32 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </SheetContent>
               </Sheet>
             </div>
-          </header>
-          <main id="main" className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12">
-            <div className="mx-auto w-full max-w-[110rem]">
-              {state === 'signed-in' && data && data.terms.accepted !== data.terms.current ? (
-                <TermsNotice version={data.terms.current} />
-              ) : null}
-              {state !== 'signed-in' ? (
-                <div className="space-y-6" role="status" aria-busy="true" aria-label={t('loading')}>
-                  <Skeleton className="h-8 w-56" />
-                  <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-6">
-                    <Skeleton className="h-64" />
-                    <Skeleton className="h-64" />
-                  </div>
-                  <Skeleton className="h-80 w-full" />
+          </div>
+        </header>
+        <main id="main" className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12">
+          <div className="mx-auto w-full max-w-[110rem]">
+            {state === 'signed-in' && data && data.terms.accepted !== data.terms.current ? (
+              <TermsNotice version={data.terms.current} />
+            ) : null}
+            {state !== 'signed-in' ? (
+              <div className="space-y-6" role="status" aria-busy="true" aria-label={t('loading')}>
+                <Skeleton className="h-8 w-56" />
+                <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:gap-6">
+                  <Skeleton className="h-64" />
+                  <Skeleton className="h-64" />
                 </div>
-              ) : (
-                children
-              )}
-            </div>
-          </main>
-        </div>
+                <Skeleton className="h-80 w-full" />
+              </div>
+            ) : (
+              children
+            )}
+          </div>
+        </main>
+        <footer className="w-full px-4 pb-8 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+          <div className="mx-auto w-full max-w-[110rem] border-t pt-6">
+            <LegalLinks />
+          </div>
+        </footer>
       </div>
     </>
   );

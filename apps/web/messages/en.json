@@ -556,7 +556,8 @@
     "termsAccept": "Agree",
     "robotMessage": "Through the broker's form",
     "robotMessageQueued": "Being filed through the form.",
-    "robotMessageFailed": "The robot could not submit the form. We will try again automatically."
+    "robotMessageFailed": "The robot could not submit the form. We will try again automatically.",
+    "accountMenu": "Account"
   },
   "status": {
     "active": "In progress"

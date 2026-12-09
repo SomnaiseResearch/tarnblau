@@ -96,6 +96,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The app's sections moved from the sidebar into a top bar that stays in view; the address and sign-out sit behind the
+  initial at its right, the legal links close every page. Below the lg breakpoint the sections open from the menu
+  button as before.
 - Every case now runs on its own: no case waits for the person or for the team any more, and the person sees two
   states only, done (deleted, no data held, or blocked) and in progress.
   - An unclear reply, or a reading the model contests without the second model's confirmation, gets one
