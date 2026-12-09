@@ -2,7 +2,7 @@
 
 import { type Country, countryNames, residenceCountries } from '@tarnblau/catalog';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { toast } from 'sonner';
 import useSWR from 'swr';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
@@ -39,8 +39,9 @@ function Figure({ label, value, hint, icon }: { label: string; value: number; hi
         <PixelIcon name={icon} size={14} className="text-muted-foreground" />
       </div>
       <div>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
-        {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+        <p className="text-2xl font-semibold">{value}</p>
+        {/* Always one line, so the values of a row sit at the same height whether a tile has a hint or not. */}
+        <p className="mt-1 min-h-4 text-xs leading-4 text-muted-foreground">{hint ?? '\u00a0'}</p>
       </div>
     </div>
   );
@@ -56,6 +57,37 @@ export function Admin() {
   const { data: session } = useSession();
   const { data } = useSWR<Operations>('/api/admin/overview', fetcher, { refreshInterval: 60_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
+  const unmatched = (
+    <section className="rounded-xl border bg-card p-5">
+      <h2 className="font-semibold">{t('unmatched')}</h2>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('unmatchedHint')}</p>
+      {data.unmatched.length ? (
+        <ul className="divide-y text-sm">
+          {data.unmatched.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="font-medium">{item.senderDomain ?? '?'}</span>
+              <span className="text-muted-foreground">
+                {[
+                  item.label && t.has(`label_${item.label}`) ? t(`label_${item.label}`) : item.label,
+                  formatDateTime(item.receivedAt, locale),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('unmatchedEmpty')}</p>
+      )}
+    </section>
+  );
+  const left = [<CatalogHealth key="health" />, unmatched];
+  const right = [
+    session?.user.role === 'admin' ? <Invitations key="invites" /> : null,
+    <AbuseReport key="abuse" />,
+  ].filter(Boolean);
+  const rows = Array.from({ length: Math.max(left.length, right.length) }, (_, index) => [left[index], right[index]]);
   return (
     <div className="space-y-6">
       <div>
@@ -87,33 +119,15 @@ export function Admin() {
           icon="activity"
         />
       </section>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:gap-8">
-        <div className="min-w-0 space-y-6">
-          <CatalogHealth />
-          <section className="rounded-xl border bg-card p-5">
-            <h2 className="font-semibold">{t('unmatched')}</h2>
-            <p className="mt-1 mb-3 text-sm text-muted-foreground">{t('unmatchedHint')}</p>
-            {data.unmatched.length ? (
-              <ul className="divide-y text-sm">
-                {data.unmatched.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span className="font-medium">{item.senderDomain ?? '?'}</span>
-                    <span className="text-muted-foreground">
-                      {item.label && t.has(`label_${item.label}`) ? t(`label_${item.label}`) : (item.label ?? '')} ·{' '}
-                      {formatDateTime(item.receivedAt, locale)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t('unmatchedEmpty')}</p>
-            )}
-          </section>
-        </div>
-        <div className="min-w-0 space-y-6">
-          {session?.user.role === 'admin' ? <Invitations /> : null}
-          <AbuseReport />
-        </div>
+      {/* Cards in rows: neighbours share their height, so the page lines up across both columns. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] xl:gap-8">
+        {rows.map(([left, right], index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed rows
+          <Fragment key={index}>
+            {left ?? <div className="hidden xl:block" />}
+            {right ?? <div className="hidden xl:block" />}
+          </Fragment>
+        ))}
       </div>
     </div>
   );

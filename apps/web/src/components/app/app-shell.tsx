@@ -35,7 +35,7 @@ const items: Array<{
   { href: '/app/requests', key: 'requests', icon: 'inbox' },
   { href: '/app/data', key: 'data', icon: 'user' },
   { href: '/app/settings', key: 'settings', icon: 'lock' },
-  { href: '/app/admin', key: 'admin', icon: 'eye', admin: true },
+  { href: '/app/admin', key: 'admin', icon: 'cog', admin: true },
 ];
 
 /** The app's sections: a row in the top bar from the lg breakpoint, a column in the mobile menu below it. */
@@ -223,8 +223,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {nav('skip')}
       </a>
       <div className="flex min-h-dvh flex-col bg-background">
-        <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
-          <div className="mx-auto flex h-16 w-full max-w-[110rem] items-center gap-6 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+        <header className="sticky top-0 z-30 border-b bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+          {/* The same frame as the page below (padding outside, width inside), so logo and menu line up with it. */}
+          <div className="mx-auto flex h-16 w-full max-w-[110rem] items-center gap-6">
             <Logo />
             <div className="hidden min-w-0 flex-1 lg:block">
               <Nav admin={admin} place="bar" />

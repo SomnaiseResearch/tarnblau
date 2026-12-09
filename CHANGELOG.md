@@ -158,6 +158,9 @@ All notable changes to this project are documented here. The format follows
 - Infobel's catalog entry pointed at a privacy page that no longer exists (the catalog monitor failed on it 29 times
   in a row). Its current privacy policy names the DPO form at dpo.infobel.com and a postal address, but no e-mail
   address, so the entry now uses the form and stops relying on the old address.
+- The app's pages line up: the top bar shares the page's frame, the settings and admin cards sit in rows of equal
+  height, the progress chart fills its card, and signed-in devices show browser and system instead of the raw user
+  agent. The admin page is called Admin and has a cog icon.
 - The own mail server evaluates DMARC at the sender's organizational domain when its own domain publishes no record,
   as RFC 7489 requires: OpenDMARC now gets the public suffix list. Before, mail from a subdomain (a broker's helpdesk
   at a ticket platform, a broker's mail subdomain) was recorded as `dmarc=none`, so genuine answers from there could

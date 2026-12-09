@@ -512,7 +512,7 @@
     "requests": "Requests",
     "data": "My data",
     "settings": "Settings",
-    "admin": "Operations",
+    "admin": "Admin",
     "signOut": "Sign out",
     "greeting": "Hello",
     "progressTitle": "Your progress",
@@ -751,7 +751,11 @@
     "deleteHint": "Deletes your account and your data right away and destroys your encryption key. Copies in our backups follow within the period stated in the privacy notice. Replies that arrive after deletion cannot be assigned to you and are deleted after 30 days, so export your data first if you want to keep the history.",
     "deleteConfirm": "Type DELETE to confirm",
     "confirmPassword": "Confirm with your password",
-    "saved": "Saved"
+    "saved": "Saved",
+    "brokerChoice": "More brokers",
+    "brokerChoiceLead": "We write to these brokers only if you switch it on here.",
+    "device": "{browser} on {system}",
+    "deviceUnknown": "Unknown device"
   },
   "admin": {
     "invitesTitle": "Invitations",
@@ -765,7 +769,7 @@
     "inviteRevoke": "Revoke",
     "inviteUntil": "valid until {date}",
     "invitesEmpty": "No open invitations.",
-    "title": "Operations",
+    "title": "Admin",
     "lead": "How the service runs. Every case runs on its own; nothing here waits for you. Figures of the last 7 days, the catalog's health, mail that fits no request for information, invitations and abuse reports.",
     "unmatched": "Mail that fits no request",
     "unmatchedHint": "The rules read every such mail on arrival, and every hour we try again to assign it to a person. A receipt without a name changes nothing; for an answer, the reminder with the reference leads the broker back to the right request. They are deleted after 30 days.",
