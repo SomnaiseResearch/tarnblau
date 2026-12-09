@@ -21,6 +21,7 @@ import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import type { EngineContext } from '../src/context.ts';
 import { sendDigests } from '../src/digest.ts';
 import { engineHandlers } from '../src/handlers.ts';
+import { sweepUnmatched } from '../src/maintenance.ts';
 import { applyOperatorAction } from '../src/operator.ts';
 import { checkDeadline, classifyInbound, onMessageEvent } from '../src/replies.ts';
 
@@ -165,7 +166,14 @@ beforeAll(async () => {
     perDomainHourly: 100,
     now: () => clock,
   };
-  inbound = { db: t.db, vault: t.vault, logger, inboundDomain: t.config.TB_INBOUND_DOMAIN, now: () => clock };
+  inbound = {
+    db: t.db,
+    vault: t.vault,
+    logger,
+    inboundDomain: t.config.TB_INBOUND_DOMAIN,
+    now: () => clock,
+    catalog,
+  };
 
   const user = await createUser(t.db, t.vault, {
     email: 'mika@example.org',
@@ -404,7 +412,7 @@ describe('automatic removal flow', () => {
     expect(rejected!.nextActionAt).not.toBeNull();
   });
 
-  it('keeps unknown replies and mail without a reference for operator review', async () => {
+  it('reads mail that fits no request right away, without anybody reviewing it', async () => {
     const result = await ingestMail(inbound, {
       messageId: '<spam@else.example>',
       inReplyTo: null,
@@ -420,7 +428,8 @@ describe('automatic removal flow', () => {
     });
     expect(result.status).toBe('unmatched');
     const [row] = await t.db.select().from(messages).where(eq(messages.id, result.messageId!));
-    expect(row).toMatchObject({ status: 'review', userId: null, kind: 'unmatched' });
+    expect(row).toMatchObject({ status: 'classified', userId: null, kind: 'unmatched' });
+    expect(row!.classification).toMatchObject({ label: 'unknown', method: 'rules' });
   });
 
   it('matches a reply through the reference in its subject when the reply address and thread are gone', async () => {
@@ -940,5 +949,83 @@ describe('professional listings', () => {
     await professionals(false);
     await engineHandlers(engine)[QUEUES.caseRound]!({ payload: { caseId: reopened!.id } } as never);
     expect(await listing()).toMatchObject({ status: 'cancelled' });
+  });
+});
+
+describe('mail without our address, thread or reference', () => {
+  it('finds the request by the broker domain and the person named, never by the domain alone', async () => {
+    clock = new Date('2027-06-01T09:00:00Z');
+    const person = async (email: string, given: string, family: string) => {
+      const user = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
+      await saveProfile(t.db, t.vault, user.id, {
+        country: 'DE',
+        california: false,
+        name: { given, family, alternates: [] },
+        birthDate: null,
+        intervalMonths: 3,
+        includeNewBrokers: true,
+      });
+      await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'email', value: email }, true);
+      await signAuthorization(t.db, t.vault, t.config, user.id, { signedName: `${given} ${family}`, locale: 'de' });
+      return user;
+    };
+    const plan = async (userId: string) => {
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId } } as never);
+      await drain();
+    };
+    const mail = (id: string, text: string) =>
+      ingestMail(inbound, {
+        messageId: `<${id}@alpha.example>`,
+        inReplyTo: null,
+        references: [],
+        from: 'datenschutz@alpha.example',
+        to: [t.config.TB_REQUESTS_FROM],
+        cc: [],
+        subject: 'Ihre Anfrage',
+        text,
+        headers: {},
+        attachments: [],
+        authentication: { dkim: null, dmarc: 'pass', spf: null },
+      });
+    const alphaRequest = async (userId: string) => {
+      const [row] = await t.db
+        .select({ id: requests.id, caseId: cases.id })
+        .from(requests)
+        .innerJoin(cases, eq(cases.id, requests.caseId))
+        .where(and(eq(cases.userId, userId), eq(cases.brokerId, 'alpha')));
+      return row!;
+    };
+
+    const ole = await person('ole@example.org', 'Ole', 'Sender');
+    const ute = await person('ute@example.org', 'Ute', 'Absender');
+    await plan(ole.id);
+
+    // Only Ole has an open request at alpha, but a receipt that names nobody is still nobody's.
+    const nameless = await mail('nameless', 'Guten Tag, wir haben Ihre Anfrage erhalten.');
+    expect(nameless.status).toBe('unmatched');
+    const [receipt] = await t.db.select().from(messages).where(eq(messages.id, nameless.messageId!));
+    expect(receipt!.classification).toMatchObject({ label: 'acknowledged', method: 'rules' });
+
+    // An answer from alpha's domain that names Ole belongs to his request.
+    const named = await mail('named', 'Sehr geehrter Herr Ole Sender, Ihre Daten wurden vollständig gelöscht.');
+    expect(named.status).toBe('matched');
+    const [reply] = await t.db.select().from(messages).where(eq(messages.id, named.messageId!));
+    expect(reply).toMatchObject({ userId: ole.id, requestId: (await alphaRequest(ole.id)).id, kind: 'broker-reply' });
+
+    // An answer about Ute before her request went out fits nobody; once it has, the hourly sweep assigns it.
+    const early = await mail('early', 'Sehr geehrte Frau Ute Absender, zu Ihnen haben wir keine Daten gespeichert.');
+    expect(early.status).toBe('unmatched');
+    await plan(ute.id);
+    expect(await sweepUnmatched(engine)).toBe(1);
+    await drain();
+    const [moved] = await t.db.select().from(messages).where(eq(messages.id, early.messageId!));
+    expect(moved).toMatchObject({ userId: ute.id, requestId: (await alphaRequest(ute.id)).id, kind: 'broker-reply' });
+    const [uteCase] = await t.db
+      .select()
+      .from(cases)
+      .where(eq(cases.id, (await alphaRequest(ute.id)).caseId));
+    expect(uteCase).toMatchObject({ status: 'completed', outcome: 'no-data' });
+    // The nameless receipt stays where it is.
+    expect(await sweepUnmatched(engine)).toBe(0);
   });
 });

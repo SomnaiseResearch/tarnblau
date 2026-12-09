@@ -11,7 +11,15 @@ import {
   requests,
   users,
 } from '@tarnblau/db';
-import { cleanupExpired, QUEUES } from '@tarnblau/platform';
+import {
+  cleanupExpired,
+  encryptContent,
+  findOrigin,
+  type InboundContent,
+  messageContent,
+  QUEUES,
+  SYSTEM_SUBJECT,
+} from '@tarnblau/platform';
 import { and, eq, inArray, isNotNull, isNull, lt, lte, notExists, sql } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { robotCanFile } from './form.ts';
@@ -278,6 +286,75 @@ export async function sweepWaitingCases(ctx: EngineContext, limit = 50): Promise
     });
     if (!claimed) continue;
     moved += 1;
+  }
+  return moved;
+}
+
+/**
+ * Tries mail that matched no request again: a later catalog update, or a name that now tells two people apart, may let
+ * the sender's broker and the person be found. A match moves the mail into the person's account, encrypted with their
+ * key, and it is classified like any reply. What still fits nobody is purged with the unmatched mail's retention.
+ */
+export async function sweepUnmatched(ctx: EngineContext, limit = 100): Promise<number> {
+  const { db, vault } = ctx;
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.direction, 'inbound'),
+        isNull(messages.userId),
+        eq(messages.kind, 'unmatched'),
+        isNotNull(messages.contentEnc),
+      ),
+    )
+    .limit(limit);
+  let moved = 0;
+  for (const row of rows) {
+    const content = await messageContent<InboundContent>(vault, row, SYSTEM_SUBJECT);
+    if (!content) continue;
+    const { origin, via } = await findOrigin(
+      db,
+      vault,
+      {
+        from: content.from,
+        to: content.to,
+        cc: content.cc,
+        subject: content.subject,
+        text: content.text,
+        inReplyTo: row.inReplyTo,
+        references: [],
+      },
+      ctx.config.TB_INBOUND_DOMAIN,
+      ctx.catalog,
+    );
+    if (!origin?.userId || !origin.requestId || via === 'report') continue;
+    const userId = origin.userId;
+    const key = await vault.get(userId);
+    const assigned = await db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      const done = await t
+        .update(messages)
+        .set({
+          userId,
+          caseId: origin.caseId,
+          requestId: origin.requestId,
+          kind: 'broker-reply',
+          status: 'received',
+          classification: null,
+          ...encryptContent(vault, key, row.id, content),
+        })
+        .where(and(eq(messages.id, row.id), isNull(messages.userId)))
+        .returning({ id: messages.id });
+      if (done.length) {
+        await enqueue(t, QUEUES.classifyReply, { messageId: row.id }, { uniqueKey: `classify:${row.id}` });
+      }
+      return done.length > 0;
+    });
+    if (assigned) {
+      moved += 1;
+      ctx.logger.info('unmatched mail assigned', { messageId: row.id, via });
+    }
   }
   return moved;
 }

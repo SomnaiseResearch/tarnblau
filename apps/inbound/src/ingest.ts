@@ -1,8 +1,17 @@
-import { emailDomain, findReference, findReferences, referenceTail, uuidv7 } from '@tarnblau/core';
+import type { Broker } from '@tarnblau/catalog';
+import { classifyReply, emailDomain, uuidv7 } from '@tarnblau/core';
 import { type Db, enqueue, messages } from '@tarnblau/db';
-import { type InboundMail, replyTokenFrom } from '@tarnblau/mail';
-import { encryptContent, inboundHeaders, type Logger, QUEUES, SYSTEM_SUBJECT, type Vault } from '@tarnblau/platform';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { InboundMail } from '@tarnblau/mail';
+import {
+  encryptContent,
+  findOrigin,
+  inboundHeaders,
+  type Logger,
+  QUEUES,
+  SYSTEM_SUBJECT,
+  type Vault,
+} from '@tarnblau/platform';
+import { and, eq, inArray } from 'drizzle-orm';
 
 export interface InboundContext {
   db: Db;
@@ -15,6 +24,8 @@ export interface InboundContext {
    * may hold other mail, which the service then neither stores nor deletes.
    */
   keepUnmatched?: boolean;
+  /** Brokers whose domains a reply without our address, thread or reference is matched against; the catalog if absent. */
+  catalog?: readonly Broker[];
 }
 
 export type IngestResult = {
@@ -22,30 +33,8 @@ export type IngestResult = {
   messageId: string | null;
 };
 
-type MessageRow = typeof messages.$inferSelect;
-
 /** Outbound states a delivery failure may still change; later ones (bounced, failed) stay as they are. */
 const UNSETTLED = ['queued', 'sending', 'sent', 'delivered'] as const;
-
-/** Matches an unambiguous request reference tail against our outbound request letters. */
-async function matchByReferenceTail(db: Db, tail: string): Promise<MessageRow | undefined> {
-  const letters = await db
-    .select()
-    .from(messages)
-    .where(
-      and(
-        eq(messages.direction, 'outbound'),
-        eq(messages.kind, 'request'),
-        sql`right(${messages.requestId}::text, 10) = ${tail}`,
-      ),
-    )
-    .orderBy(desc(messages.createdAt))
-    .limit(5);
-  // A reference names one request; two requests with the same tail would be ambiguous, so neither is taken.
-  return letters.length && letters.every((letter) => letter.requestId === letters[0]!.requestId)
-    ? letters[0]
-    : undefined;
-}
 
 /**
  * Stores a received mail and queues it for classification. Replies are matched through the per-message reply
@@ -64,48 +53,22 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
       .where(and(eq(messages.direction, 'inbound'), eq(messages.messageIdHeader, mail.messageId)));
     if (duplicate) return { status: 'duplicate', messageId: duplicate.id };
   }
-  let origin: MessageRow | undefined;
-  let via: 'report' | 'token' | 'thread' | 'reference' | 'body-reference' | 'none' = 'none';
-  const reported = mail.delivery?.originalMessageId;
-  if (reported) {
-    [origin] = await db
-      .select()
-      .from(messages)
-      .where(and(eq(messages.direction, 'outbound'), eq(messages.messageIdHeader, reported)));
-    if (origin) via = 'report';
-  }
-  const token = origin ? null : replyTokenFrom([...mail.to, ...mail.cc], ctx.inboundDomain);
-  if (token) {
-    [origin] = await db.select().from(messages).where(eq(messages.replyToken, token));
-    if (origin) via = 'token';
-  }
-  if (!origin) {
-    const ids = [mail.inReplyTo, ...mail.references].filter((id): id is string => !!id);
-    if (ids.length) {
-      [origin] = await db
-        .select()
-        .from(messages)
-        .where(and(eq(messages.direction, 'outbound'), inArray(messages.messageIdHeader, ids)));
-      if (origin) via = 'thread';
-    }
-  }
-  if (!origin) {
-    const tail = referenceTail(findReference(mail.subject) ?? '');
-    if (tail) {
-      origin = await matchByReferenceTail(db, tail);
-      if (origin) via = 'reference';
-    }
-  }
-  if (!origin) {
-    const refs = findReferences(mail.text);
-    if (refs.length === 1) {
-      const tail = referenceTail(refs[0]!);
-      if (tail) {
-        origin = await matchByReferenceTail(db, tail);
-        if (origin) via = 'body-reference';
-      }
-    }
-  }
+  const { origin, via } = await findOrigin(
+    db,
+    vault,
+    {
+      from: mail.from,
+      to: mail.to,
+      cc: mail.cc,
+      subject: mail.subject,
+      text: mail.text,
+      inReplyTo: mail.inReplyTo,
+      references: mail.references,
+      reportedMessageId: mail.delivery?.originalMessageId ?? null,
+    },
+    ctx.inboundDomain,
+    ctx.catalog,
+  );
   if (!origin && ctx.keepUnmatched === false) return { status: 'unmatched', messageId: null };
   const bounce = via === 'report';
   const userId = origin?.userId ?? null;
@@ -124,6 +87,12 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
     attachments: mail.attachments,
   };
   const dmarcFailed = mail.authentication.dmarc === 'fail';
+  // Mail no request fits is read by the rules right away and needs nobody: a receipt changes nothing, and for an
+  // answer the reminder at the deadline brings the broker back to its request. It stays listed for a short time.
+  const reading =
+    !origin && !bounce
+      ? classifyReply({ from: mail.from, subject: mail.subject, text: mail.text, headers: content.headers })
+      : null;
   const failed = bounce && mail.delivery?.action === 'failed';
   const stored = await db.transaction(async (tx) => {
     const t = tx as unknown as Db;
@@ -137,7 +106,8 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
         requestId: origin?.requestId ?? null,
         direction: 'inbound',
         kind: bounce ? 'bounce' : origin ? 'broker-reply' : 'unmatched',
-        status: bounce ? 'received' : dmarcFailed || !origin ? 'review' : 'received',
+        status: bounce ? 'received' : !origin ? 'classified' : dmarcFailed ? 'review' : 'received',
+        classification: reading ? { ...reading, method: 'rules' as const } : null,
         messageIdHeader: mail.messageId,
         inReplyTo: mail.inReplyTo,
         senderDomain: mail.from ? emailDomain(mail.from) : null,
