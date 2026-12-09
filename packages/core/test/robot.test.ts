@@ -1,6 +1,6 @@
 import type { FormRecipe } from '@tarnblau/catalog';
 import { describe, expect, it } from 'vitest';
-import { recipeKinds, robotBlocker } from '../src/index.ts';
+import { recipeKinds, recipeStatements, robotBlocker, unattended } from '../src/index.ts';
 import { broker, subject } from './fixtures.ts';
 
 const workRecipe: FormRecipe = {
@@ -59,5 +59,37 @@ describe('form robot', () => {
       ],
     };
     expect(robotBlocker(privateOnly, withWork)).toBe('detail-not-shared');
+  });
+
+  it('runs a form with statements unattended and names exactly those, but never one with a question for the person', () => {
+    const declaring: FormRecipe = {
+      ...workRecipe,
+      steps: [
+        workRecipe.steps[0]!,
+        { action: 'declare', selector: '#ds', declaration: 'privacy-notice-read' },
+        { action: 'declare', selector: '#ok', declaration: 'data-accurate' },
+        { action: 'declare', selector: '#ds2', declaration: 'privacy-notice-read' },
+        workRecipe.steps.at(-1)!,
+      ],
+    };
+    expect(unattended(declaring)).toBe(true);
+    expect(recipeStatements(declaring)).toEqual(['privacy-notice-read', 'data-accurate']);
+    expect(recipeStatements(workRecipe)).toEqual([]);
+    const asking: FormRecipe = {
+      ...workRecipe,
+      steps: [
+        {
+          action: 'ask',
+          selector: '#anrede',
+          question: 'salutation',
+          options: [
+            { value: 'Frau', label: { de: 'Frau', en: 'Ms' } },
+            { value: 'Herr', label: { de: 'Herr', en: 'Mr' } },
+          ],
+        },
+        ...workRecipe.steps,
+      ],
+    };
+    expect(unattended(asking)).toBe(false);
   });
 });

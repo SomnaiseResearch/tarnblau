@@ -560,7 +560,10 @@
     "historyToday": "Heute",
     "historyDay": "Tag",
     "historyEmpty": "Sobald die ersten Anträge unterwegs sind, siehst du hier, wie es vorangeht.",
-    "historyChart": "Verlauf: {brokers} Broker angeschrieben, davon {resolved} erledigt und {inProgress} in Bearbeitung. Mit den Pfeiltasten wählst du einen Tag."
+    "historyChart": "Verlauf: {brokers} Broker angeschrieben, davon {resolved} erledigt und {inProgress} in Bearbeitung. Mit den Pfeiltasten wählst du einen Tag.",
+    "formsNoticeTitle": "Formulare übernehmen wir jetzt auch",
+    "formsNotice": "Manche Datenbroker nehmen Anträge nur über ihr Webformular an. Diese Formulare füllen wir jetzt selbst für dich aus. Damit wir das dürfen, unterschreib bitte einmal die neue Fassung deiner Vollmacht. Bis dahin bekommen diese Broker keinen Antrag von dir.",
+    "formsNoticeAction": "Vollmacht ansehen"
   },
   "status": {
     "active": "In Bearbeitung"

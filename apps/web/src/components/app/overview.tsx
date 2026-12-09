@@ -6,9 +6,9 @@ import useSWR from 'swr';
 import { PixelIcon, type PixelIconName } from '@/components/pixel/pixel-icon';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Link } from '@/i18n/navigation';
+import { getPathname, Link } from '@/i18n/navigation';
 import { api, fetcher } from '@/lib/api';
-import { eventKey, formatDateTime, type Summary, useSession } from './hooks';
+import { eventKey, formatDateTime, type Summary, useProfile, useSession } from './hooks';
 import { ProgressChart } from './progress-chart';
 
 function Stat({
@@ -49,6 +49,9 @@ export function Overview() {
   const events = useTranslations('events');
   const locale = useLocale();
   const { data: session } = useSession();
+  const { data: account } = useProfile();
+  // The settings page in the person's language, with the anchor of its authorisation card.
+  const settingsPath = getPathname({ locale, href: '/app/settings' });
   const { data, mutate } = useSWR<Summary>('/api/dashboard/summary', fetcher, { refreshInterval: 30_000 });
   if (!data) return <Skeleton className="h-96 w-full" />;
   const { totals, profile } = data;
@@ -64,6 +67,17 @@ export function Overview() {
             {t('resume')}
           </Button>
         </div>
+      ) : null}
+      {account?.authorization && !account.unattendedForms && profile?.status === 'active' ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/25 bg-petal-50 px-5 py-4 text-sm">
+          <div className="max-w-[80ch]">
+            <p className="font-semibold">{t('formsNoticeTitle')}</p>
+            <p className="mt-1 text-muted-foreground">{t('formsNotice')}</p>
+          </div>
+          <Button asChild size="sm">
+            <a href={`${settingsPath}#authorization`}>{t('formsNoticeAction')}</a>
+          </Button>
+        </section>
       ) : null}
       {profile?.status === 'revoked' || session?.profile?.status === 'revoked' ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-5 py-4 text-sm text-destructive">

@@ -85,9 +85,10 @@ export const recipeValues = [
 ] as const;
 
 /**
- * Statements a form may make the sender tick. The robot never ticks one on its own, so a recipe with such a step (or a
- * question only the person can answer) does not run; accepting terms, creating accounts and uploading documents have
- * no step at all.
+ * Statements a form may make the sender tick, and the only ones: that the sender acts with the person's authorisation,
+ * that the details are accurate and that the privacy notice the form refers to was taken note of. The robot ticks them
+ * only under an authorisation that covers them (from version 2026-12-9); a question only the person can answer stops
+ * a recipe from running unattended. Accepting terms, creating accounts and uploading documents have no step at all.
  */
 export const recipeDeclarations = ['agent-authorized', 'data-accurate', 'privacy-notice-read'] as const;
 

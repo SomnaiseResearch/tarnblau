@@ -99,6 +99,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The form robot now also files forms that make the sender tick a statement, but only these three: that the service
+  acts with the person's authorisation, that the person's details are accurate (the person confirms that in the
+  authorisation) and that the privacy notice the form refers to was taken note of. The authorisation of 9 December
+  2026, which nobody had signed yet, says so instead of excluding every statement; a question only the person can
+  answer still keeps a form from running unattended. People whose authorisation does not cover forms yet see a notice
+  on the overview with a link to it, since brokers that take requests only through their form get none until then.
 - The overview's history is now cumulative progress since the first request: brokers contacted, still in progress and
   done, per day, with a readout for any day by pointer, touch or arrow keys. It counts the same cases as the tiles
   above it, so it ends on their numbers; the 30 day bars before counted sent letters and every closed round, cancelled

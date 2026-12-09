@@ -6,6 +6,7 @@ import {
   type LetterLanguage,
   onRobotFiled,
   type PostalAddress,
+  recipeStatements,
   requestReference,
   robotBlocker,
   type Subject,
@@ -259,7 +260,14 @@ export async function fileByRobot(ctx: EngineContext, requestId: string): Promis
   });
   let result: Awaited<ReturnType<NonNullable<EngineContext['robot']>['submit']>>;
   try {
-    result = await ctx.robot.submit({ recipe, values, declarations: [], answers: {}, locale: request.language });
+    // `ready` covers the authorisation for unattended forms, which covers exactly the statements a recipe may tick.
+    result = await ctx.robot.submit({
+      recipe,
+      values,
+      declarations: recipeStatements(recipe),
+      answers: {},
+      locale: request.language,
+    });
   } catch (error) {
     if (error instanceof RobotTransientError) {
       // The queue retries the job; the attempt row goes, so the retry does not count as a second filing.
