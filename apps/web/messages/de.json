@@ -701,7 +701,7 @@
     "phonesHint": "Mit Ländervorwahl, zum Beispiel +49.",
     "countryUnknown": "Land nicht erfasst",
     "thirdCountryTitle": "{count, plural, one {# Broker außerhalb der EU ohne angemessenes Schutzniveau} other {# Broker außerhalb der EU ohne angemessenes Schutzniveau}}",
-    "thirdCountryRisk": "Diese Broker haben ihren Sitz in {countries}. Für diese Länder gibt es keinen Angemessenheitsbeschluss und keine geeigneten Garantien. Das dortige Recht gibt dir womöglich keine vergleichbaren Rechte, es gibt womöglich keine unabhängige Datenschutzaufsicht, an die du dich wenden kannst, und Behörden können dort womöglich auf die Daten zugreifen. Ohne deine Einwilligung lassen wir diese Broker aus.",
+    "thirdCountryRisk": "Sitzland dieser Broker: {countries}. Für diese Länder gibt es keinen Angemessenheitsbeschluss und keine geeigneten Garantien. Das dortige Recht gibt dir womöglich keine vergleichbaren Rechte, es gibt womöglich keine unabhängige Datenschutzaufsicht, an die du dich wenden kannst, und Behörden können dort womöglich auf die Daten zugreifen. Ohne deine Einwilligung lassen wir diese Broker aus.",
     "thirdCountryConsent": "Ich willige ausdrücklich ein, dass {brand} meine Anträge und die Vollmacht an diese {count} Broker schickt. Diese Einwilligung kann ich jederzeit in den Einstellungen widerrufen.",
     "thirdCountryList": "Diese Broker und ihre Länder anzeigen",
     "creditBureausTitle": "{count, plural, one {# Auskunftei} other {# Auskunfteien}} für dein Land",
