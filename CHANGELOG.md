@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Five brokers from the lists other removal services work through, each with its own privacy policy as the source:
+  Yasni (a German people search engine), AdDefend and Gadsme (online advertising), MaxMind (IP geolocation) and
+  Affinity Answers (advertising measurement).
 - Every catalog entry says whom its data is about (`audience`): private persons, or people only in their working
   role (sales contact databases, company information, company register portals, professional directories, business
   credit bureaus). Requests to the latter go out only when the person switches on professional listings during setup
