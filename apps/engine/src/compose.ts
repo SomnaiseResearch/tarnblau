@@ -224,6 +224,10 @@ export async function composeFollowup(
     .orderBy(asc(messages.createdAt));
   const original = thread.find((message) => message.kind === 'request');
   if (!original?.messageIdHeader) return 'skipped';
+  // One clarification and one Art. 12(2) answer per request, also when two replies arrive at once.
+  if ((kind === 'clarification-reply' || kind === 'form-pushback') && thread.some((message) => message.kind === kind)) {
+    return 'skipped';
+  }
   // If the request was redirected to another verified privacy mailbox on the broker's own domain, follow-ups go there.
   const redirected = [...thread].reverse().find((message) => message.kind === 'redirect');
   const redirectedContent = redirected ? await messageContent<OutboundContent>(vault, redirected) : null;
