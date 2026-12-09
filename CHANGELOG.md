@@ -91,6 +91,8 @@ All notable changes to this project are documented here. The format follows
   - An unclear reply, or a reading the model contests without the second model's confirmation, gets one
     clarification letter; after that the deadline and the reminder take their course.
   - Replies that fail DMARC or come from an unconfirmed foreign domain are kept in the timeline and change nothing.
+    A reply from a curated helpdesk that answers its own receipt of our letter, rather than the letter itself,
+    still counts.
   - A broker that insists on its form gets the form robot where it can file there, otherwise the deadline takes its
     course. A demand for the original authorisation gets the Art. 12(2) answer once.
   - A broker that insists on proof of identity, refuses or stays silent after the reminder ends the round; the

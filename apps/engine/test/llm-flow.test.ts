@@ -492,6 +492,76 @@ describe('cases left waiting for review before every step ran automatically', ()
   });
 });
 
+describe('helpdesk threads', () => {
+  it('counts a helpdesk reply to its own receipt of our letter, but not one that starts a thread of its own', async () => {
+    const engine: EngineContext = {
+      db: t.db,
+      vault: t.vault,
+      config: { ...t.config, TB_LLM_MODE: 'off' },
+      logger: memoryLogger(),
+      catalog,
+      brokerById: new Map(catalog.map((b) => [b.id, b])),
+      now: () => clock,
+    };
+    const raw = (lines: string[], body: string) =>
+      [
+        ...lines,
+        'Authentication-Results: mx.test; dmarc=pass',
+        'Content-Type: text/plain; charset=utf-8',
+        '',
+        body,
+      ].join('\r\n');
+    const run = async (tag: string, chained: boolean) => {
+      const user = await setupUser(`${tag}@example.org`, 'Hanna', tag);
+      const before = transport.sent.length;
+      await engineHandlers(engine)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+      await drain(engine);
+      const letter = transport.sent.slice(before).find((m) => m.to[0] === 'privacy@beta.example')!;
+      // The helpdesk confirms receipt in our thread ...
+      await ingestMail(
+        inbound,
+        await parseRawMail(
+          raw(
+            [
+              'From: Support <support@beta-help.zendesk.com>',
+              `To: ${letter.replyTo}`,
+              `Subject: Re: ${letter.subject}`,
+              `Message-ID: <receipt-${tag}@beta-help.zendesk.com>`,
+              `In-Reply-To: ${letter.messageId}`,
+            ],
+            'Wir haben Ihre Anfrage erhalten. Ihre Ticketnummer ist 4711.',
+          ),
+        ),
+      );
+      // ... and later answers its own receipt, to our sender address, with the reference in the subject.
+      await ingestMail(
+        inbound,
+        await parseRawMail(
+          raw(
+            [
+              'From: Support <support@beta-help.zendesk.com>',
+              'To: antraege@letters.tarnblau.example',
+              `Subject: Re: ${letter.subject}`,
+              `Message-ID: <answer-${tag}@beta-help.zendesk.com>`,
+              ...(chained ? [`In-Reply-To: <receipt-${tag}@beta-help.zendesk.com>`] : []),
+            ],
+            'Guten Tag, Ihre Daten wurden vollständig gelöscht.',
+          ),
+        ),
+      );
+      await drain(engine);
+      const [row] = await t.db
+        .select()
+        .from(cases)
+        .where(and(eq(cases.userId, user.id), eq(cases.brokerId, 'beta')));
+      return row!;
+    };
+    expect(await run('chain', true)).toMatchObject({ status: 'completed', outcome: 'deleted' });
+    // Without a link to our thread the same text changes nothing.
+    expect(await run('loose', false)).toMatchObject({ status: 'awaiting-reply', outcome: null });
+  });
+});
+
 describe('reply domains an operator confirmed', () => {
   it('treats a reply from a confirmed domain like one from the broker itself', async () => {
     const engine: EngineContext = {
