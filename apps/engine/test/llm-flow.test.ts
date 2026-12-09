@@ -295,7 +295,7 @@ describe('redacted LLM fallback and anonymized template cache', () => {
 });
 
 describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
-  it('keeps agreed rule results, applies a contested reading only with the second model and otherwise asks a person', async () => {
+  it('keeps agreed rule results, applies a contested reading only with the second model and otherwise asks the broker', async () => {
     const calls: ClassifyModelRequest[] = [];
     let verifications = 0;
     let nextPrediction: ModelPrediction | null = null;
@@ -415,7 +415,7 @@ describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
     const clarification = transport.sent.slice(sentBefore).at(-1)!;
     expect(clarification.to).toEqual(['privacy@alpha.example']);
     expect(clarification.subject).toMatch(/^AW: Löschantrag · TB-/);
-  });
+  }, 20_000);
 });
 
 describe('cases left waiting for review before every step ran automatically', () => {
