@@ -113,7 +113,7 @@ function nameTokens(subject: RedactionSubject): string[] {
 }
 
 /**
- * Coarse, deterministic language detector for routing DE/EN replies to Kolibri 1 and other EU languages to a
+ * Coarse, deterministic language detector for routing DE/EN replies to Bienenelfe 1 and other EU languages to a
  * multilingual fallback model on the same endpoint.
  */
 export function detectReplyLanguage(text: string): DetectedLanguage {

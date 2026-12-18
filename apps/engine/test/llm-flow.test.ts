@@ -163,7 +163,7 @@ describe('redacted LLM fallback and anonymized template cache', () => {
       requestedDetails: [],
       confidence: 0.96,
       evidenceQuote: 'Ihr Datensatz im Vertriebsverzeichnis ist nun endgültig bereinigt',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     await ingestMail(
       inbound,
@@ -199,7 +199,7 @@ describe('redacted LLM fallback and anonymized template cache', () => {
     expect(reply1?.classification?.suggestion).toMatchObject({
       label: 'deleted',
       confidence: 0.96,
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
       reason: 'shadow-mode',
     });
 
@@ -271,7 +271,7 @@ describe('redacted LLM fallback and anonymized template cache', () => {
       requestedDetails: [],
       confidence: 0.95,
       evidenceQuote: 'Fachbereich hat das Anliegen abschließend im Archiv abgeschlossen',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     await ingestMail(
       inbound,
@@ -329,7 +329,7 @@ describe('model cross-check of every reply (TB_LLM_SCOPE=all)', () => {
       requestedDetails: [],
       confidence: 0.97,
       evidenceQuote: quote,
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     });
     const decision = (label: VerifierDecision['label']): VerifierDecision => ({
       approved: true,

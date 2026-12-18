@@ -666,7 +666,7 @@ export async function classifyInbound(
   // foreign senders so operators never face a blank queue card):
   // 1. Deterministically redact all profile details and generic PII before hashing or calling the isolated proxy.
   // 2. Check the zero-cost anonymized broker template cache (verified broker domains only, non-conflict only).
-  // 3. Call the primary model via classifier-proxy (Kolibri-1 DE/EN, GLM-5.3-Flash multilingual).
+  // 3. Call the primary model via classifier-proxy (Bienenelfe-1 DE/EN, GLM-5.3-Flash multilingual).
   // 4. For any action, outbound detail disclosure, redirect, terminal closure, rule conflict or trusted-platform
   //    reply, run the independent second-instance cross-model verifier (/verify) and enforce strict consensus.
   // With TB_LLM_SCOPE=all the model also reads replies the rules placed with confidence. If it reads them the same way

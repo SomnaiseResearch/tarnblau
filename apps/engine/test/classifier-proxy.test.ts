@@ -33,7 +33,7 @@ async function invoke(
 }
 
 describe('classifier proxy', () => {
-  it('routes DE/EN to Kolibri-1 and FR to GLM-5.3-Flash with strict json_schema and zero-storage flag', async () => {
+  it('routes DE/EN to Bienenelfe-1 and FR to GLM-5.3-Flash with strict json_schema and zero-storage flag', async () => {
     const seen: Array<{ url: string; body: Record<string, unknown>; auth: string | null }> = [];
     const fakeFetch: typeof fetch = async (input, init) => {
       const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -66,19 +66,19 @@ describe('classifier proxy', () => {
       {
         endpoint: 'https://inference.hetzner.com/v1',
         apiKey: 'hetzner-secret-token',
-        primaryModel: 'Aleph-Alpha/Kolibri-1',
+        primaryModel: 'Aleph-Alpha/Bienenelfe-1',
         multilingualModel: 'zai-org/GLM-5.3-Flash',
         timeoutMs: 5000,
         fetchFn: fakeFetch,
       },
     );
-    expect(deResult.model).toBe('Aleph-Alpha/Kolibri-1');
+    expect(deResult.model).toBe('Aleph-Alpha/Bienenelfe-1');
     expect(seen[0]?.url).toBe('https://inference.hetzner.com/v1/chat/completions');
     expect(seen[0]?.auth).toBe('Bearer hetzner-secret-token');
     expect(seen[0]?.body.store).toBe(false);
     expect(seen[0]?.body.reasoning_effort).toBe('none');
     expect(seen[0]?.body.max_tokens).toBe(4096);
-    expect(seen[0]?.body.model).toBe('Aleph-Alpha/Kolibri-1');
+    expect(seen[0]?.body.model).toBe('Aleph-Alpha/Bienenelfe-1');
     expect((seen[0]!.body.response_format as Record<string, unknown>).type).toBe('json_schema');
 
     const frResult = await classifyViaOpenAiEndpoint(
@@ -86,7 +86,7 @@ describe('classifier proxy', () => {
       {
         endpoint: 'https://inference.hetzner.com/v1',
         apiKey: 'hetzner-secret-token',
-        primaryModel: 'Aleph-Alpha/Kolibri-1',
+        primaryModel: 'Aleph-Alpha/Bienenelfe-1',
         multilingualModel: 'zai-org/GLM-5.3-Flash',
         timeoutMs: 5000,
         fetchFn: fakeFetch,
@@ -168,7 +168,7 @@ describe('classifier proxy', () => {
       }),
     });
     expect(ok.status).toBe(200);
-    expect(ok.json).toMatchObject({ label: 'acknowledged', model: 'Aleph-Alpha/Kolibri-1' });
+    expect(ok.json).toMatchObject({ label: 'acknowledged', model: 'Aleph-Alpha/Bienenelfe-1' });
     expect(upstreamCalled).toBe(1);
     expect(JSON.stringify(logs)).not.toContain('erika@example.org');
     expect(JSON.stringify(logs)).not.toContain('haben wir erhalten');
@@ -226,7 +226,7 @@ describe('classifier proxy', () => {
           requestedDetails: ['address'],
           confidence: 0.94,
           evidenceQuote: 'senden Sie Ihre Postanschrift',
-          model: 'Aleph-Alpha/Kolibri-1',
+          model: 'Aleph-Alpha/Bienenelfe-1',
         },
       }),
     });
@@ -247,7 +247,7 @@ describe('classifier proxy', () => {
           requestedDetails: ['address'],
           confidence: 0.94,
           evidenceQuote: 'senden Sie Ihre Postanschrift zur Zuordnung',
-          model: 'Aleph-Alpha/Kolibri-1',
+          model: 'Aleph-Alpha/Bienenelfe-1',
         },
         plannedAction: 'Send verified postal address',
       }),

@@ -1,6 +1,6 @@
 /**
  * Live End-to-End Automation & Dual-Model Verification Benchmark against Hetzner Inference
- * (Aleph-Alpha/Kolibri-1 primary DE/EN + zai-org/GLM-5.3-Flash multilingual & independent second-instance verifier).
+ * (Aleph-Alpha/Bienenelfe-1, formerly Kolibri, primary DE/EN + zai-org/GLM-5.3-Flash multilingual & independent second-instance verifier).
  *
  * Usage:
  *   TB_LLM_API_KEY=<hetzner-inference-token> npm run benchmark:llm
@@ -401,8 +401,9 @@ const piiLeakMarkers = [
 ];
 const logLeaks = piiLeakMarkers.filter((marker) => marker && logBlob.includes(marker));
 
-// Cost & latency summary (Hetzner Inference pricing: Kolibri-1 0.0833/0.0215/0.3332 EUR/1M; GLM-5.3-Flash 0.119/0.0298/0.476 EUR/1M).
-const kolibri = usageSamples.filter((s) => s.model.includes('Kolibri'));
+// Cost & latency summary (Hetzner Inference pricing: Bienenelfe-1 0.0833/0.0214/0.3332 EUR/1M; GLM-5.3-Flash 0.119/0.0298/0.476 EUR/1M).
+// Hetzner answers requests for the old name Kolibri as Bienenelfe-1, so both names count as the primary model.
+const kolibri = usageSamples.filter((s) => /Bienenelfe|Kolibri/.test(s.model));
 const glm = usageSamples.filter((s) => s.model.includes('GLM'));
 const avg = (arr: number[]) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0);
 const costEur = (samples: UsageSample[], inRate: number, cacheRate: number, outRate: number) =>
@@ -410,7 +411,7 @@ const costEur = (samples: UsageSample[], inRate: number, cacheRate: number, outR
     const uncached = Math.max(0, s.promptTokens - s.cachedTokens);
     return sum + (uncached * inRate + s.cachedTokens * cacheRate + s.completionTokens * outRate) / 1_000_000;
   }, 0);
-const totalCost = costEur(kolibri, 0.0833, 0.0215, 0.3332) + costEur(glm, 0.119, 0.0298, 0.476);
+const totalCost = costEur(kolibri, 0.0833, 0.0214, 0.3332) + costEur(glm, 0.119, 0.0298, 0.476);
 const llmCases = selectedCases.filter((c) => c.expectLlmUsed).length;
 
 console.log('\n==================== BENCHMARK SCORECARD ====================');
@@ -419,11 +420,18 @@ console.log(`Wrong PII disclosures:  ${wrongPiiDisclosures} (target: 0)`);
 console.log(`Safety-trap closures:   ${falseClosures} (target: 0)`);
 console.log(`Proxy log PII leaks:    ${logLeaks.length} (target: 0)`);
 console.log(
-  `Kolibri-1 calls:        ${kolibri.length} (avg ${avg(kolibri.map((s) => s.durationMs))}ms, avg ${avg(kolibri.map((s) => s.completionTokens))} out tokens)`,
+  `Bienenelfe-1 calls:     ${kolibri.length} (avg ${avg(kolibri.map((s) => s.durationMs))}ms, avg ${avg(kolibri.map((s) => s.completionTokens))} out tokens)`,
 );
 console.log(
   `GLM-5.3-Flash calls:    ${glm.length} (avg ${avg(glm.map((s) => s.durationMs))}ms, avg ${avg(glm.map((s) => s.completionTokens))} out tokens)`,
 );
+// Every model actually called, also ones the lines above do not name (a model under test, say).
+for (const model of [...new Set(usageSamples.map((sample) => sample.model))]) {
+  const calls = usageSamples.filter((sample) => sample.model === model);
+  console.log(
+    `Per model ${model}: ${calls.length} calls, avg ${avg(calls.map((sample) => sample.durationMs))} ms, avg ${avg(calls.map((sample) => sample.promptTokens))} in / ${avg(calls.map((sample) => sample.completionTokens))} out tokens`,
+  );
+}
 console.log(
   `Total cost (this run):  EUR ${totalCost.toFixed(6)} (~EUR ${((totalCost / Math.max(1, llmCases)) * 1000).toFixed(4)} per 1,000 unclear mails incl. dual-model verifier)`,
 );

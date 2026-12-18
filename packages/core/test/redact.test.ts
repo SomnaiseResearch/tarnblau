@@ -101,7 +101,7 @@ describe('deterministic PII redaction', () => {
     expect(a.templateKey).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('detects languages cleanly for Kolibri-1 vs. multilingual routing', () => {
+  it('detects languages cleanly for Bienenelfe-1 vs. multilingual routing', () => {
     expect(detectReplyLanguage('Sehr geehrte Damen und Herren, Ihre Daten wurden gelöscht.')).toBe('de');
     expect(
       detectReplyLanguage(
