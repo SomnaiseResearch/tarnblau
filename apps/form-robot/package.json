@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@tarnblau/catalog": "0.1.0-alpha.1",
-    "playwright-core": "1.65.2",
+    "playwright-core": "1.66.0",
     "zod": "4.6.7"
   }
 }
