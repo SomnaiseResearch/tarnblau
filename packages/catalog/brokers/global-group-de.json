@@ -22,7 +22,7 @@
     "address"
   ],
   "removal": {
-    "email": null,
+    "email": "datenschutz@global-group.de",
     "emailLanguages": [
       "de"
     ],
@@ -36,16 +36,35 @@
       "email"
     ],
     "agents": "unclear",
-    "identityCheck": "unknown",
+    "identityCheck": "may-request-id",
     "suppressionList": true,
     "notes": {
-      "en": "The privacy page offers two web forms and lists no email address. The immediate block form (name and postal address required, email optional for a confirmation) puts the data on the blocking list automatically and forwards the block to suppliers and customers; mailings from campaigns already under way can still arrive for 5 to 6 weeks. Erasure and other rights go through the manual form Weitere Betroffenenrechte at /de-weitere-betroffenenrechte, which can take up to 4 weeks. The detailed privacy notices are PDFs on a host that refuses automated access and were not read. The imprint only gives the general address info@global-group.de.",
-      "de": "Die Datenschutzseite bietet zwei Webformulare und nennt keine E-Mail-Adresse. Das Formular zur sofortigen Sperrung (Name und Postanschrift Pflicht, E-Mail optional für eine Bestätigung) setzt die Daten automatisch auf die Sperrliste und leitet die Sperre an Lieferanten und Kunden weiter, Werbung aus bereits laufenden Kampagnen kann noch 5 bis 6 Wochen eintreffen. Löschung und andere Rechte laufen über das manuell bearbeitete Formular Weitere Betroffenenrechte unter /de-weitere-betroffenenrechte, das bis zu 4 Wochen dauern kann. Die ausführlichen Datenschutzhinweise liegen als PDF auf einem Server, der automatisierten Zugriff verweigert, und wurden nicht gelesen. Das Impressum nennt nur die allgemeine Adresse info@global-group.de."
+      "en": "Global Group's privacy notice for people in its data pool (PDF, May 2024) names datenschutz@global-group.de as the best way to reach Global Group and its data protection officer. A request should give first name, last name and the full postal address; if Global Group cannot identify the person, it may ask for a redacted copy of an ID document. The privacy page also offers two web forms, both protected by Cloudflare Turnstile: an immediate block that puts the data on the blocking list and forwards the block to suppliers and customers (mailings from campaigns already under way can still arrive for 5 to 6 weeks), and a manual form for erasure and other rights that can take up to 4 weeks. The PDF sits on a host whose robots.txt could not be checked, so its text was read by a person, not fetched by a crawler.",
+      "de": "Die Datenschutzinformation von Global Group für Personen im Datenbestand (PDF, Mai 2024) nennt datenschutz@global-group.de als besten Weg zu Global Group und zum Datenschutzbeauftragten. Eine Anfrage soll Vor- und Nachname sowie die vollständige Anschrift enthalten; kann Global Group die Person nicht eindeutig identifizieren, kann es eine geschwärzte Ausweiskopie verlangen. Die Datenschutzseite bietet außerdem zwei Webformulare, beide durch Cloudflare Turnstile geschützt: eine sofortige Sperrung, die die Daten auf die Sperrliste setzt und die Sperre an Lieferanten und Kunden weitergibt (Werbung aus laufenden Aktionen kann noch 5 bis 6 Wochen kommen), und ein manuelles Formular für Löschung und weitere Rechte, das bis zu 4 Wochen dauern kann. Das PDF liegt auf einem Server, dessen robots.txt sich nicht prüfen ließ; sein Text wurde deshalb von einer Person gelesen, nicht von einem Crawler abgerufen."
     }
   },
-  "automation": "assisted",
+  "automation": "email",
   "status": "active",
   "sources": [
+    {
+      "url": "https://cdn.prod.website-files.com/699dc238abf2cf5dff7dae8d/69dce64efcf059f076cb6d96_global-group-datenschutzhinweise-personen-mai-2024.pdf",
+      "evidence": "Sie erreichen uns am besten per E-Mail unter der Adresse datenschutz@global-group.de. Unseren betrieblichen Datenschutzbeauftragten erreichen Sie ebenfalls unter dieser Anschrift und diesen Kontaktdaten.",
+      "supports": [
+        "email"
+      ],
+      "checkedAt": "2026-12-18",
+      "robots": "unknown"
+    },
+    {
+      "url": "https://cdn.prod.website-files.com/699dc238abf2cf5dff7dae8d/69dce64efcf059f076cb6d96_global-group-datenschutzhinweise-personen-mai-2024.pdf",
+      "evidence": "Bitte geben Sie bei einer Anfrage daher immer Ihren Vor- und Nachnamen sowie die vollständige postalische Anschrift an ... können wir eine geschwärzte Ausweiskopie von Ihnen anfordern.",
+      "supports": [
+        "identifiers",
+        "identityCheck"
+      ],
+      "checkedAt": "2026-12-18",
+      "robots": "unknown"
+    },
     {
       "url": "https://www.global-group.de/datenschutz",
       "evidence": "Diese Anfrage wird automatisiert bearbeitet und sofort umgesetzt.",
@@ -149,6 +168,6 @@
       "robots": "allowed"
     }
   ],
-  "verifiedAt": "2026-12-06",
+  "verifiedAt": "2026-12-18",
   "verification": "verified"
 }
