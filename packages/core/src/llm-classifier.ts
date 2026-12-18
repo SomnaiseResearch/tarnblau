@@ -107,7 +107,7 @@ export const CLASSIFIER_SYSTEM_PROMPT = [
 
 /**
  * Static adversarial auditor prompt for the independent second-instance verifier model (e.g. GLM-5.3-Flash verifying
- * Kolibri-1, or vice versa). Kept identical across requests so Hetzner Inference RAM prompt-caching hits on it.
+ * Bienenelfe-1, or vice versa). Kept identical across requests so Hetzner Inference RAM prompt-caching hits on it.
  */
 export const VERIFIER_SYSTEM_PROMPT = [
   'You are an independent second-instance privacy & safety auditor verifying a proposed classification of a redacted data-broker reply BEFORE an automated system sends personal data, sends a legal pushback, or closes a GDPR erasure case.',
@@ -125,7 +125,7 @@ export const VERIFIER_SYSTEM_PROMPT = [
   '8. Keep internal reasoning brief and direct; output strictly valid JSON immediately with rationale under 160 chars and free of any personal data.',
 ].join('\n');
 
-/** OpenAI-compatible strict JSON schema supported natively by Hetzner Inference (Kolibri-1, GLM-5.3-Flash). */
+/** OpenAI-compatible strict JSON schema supported natively by Hetzner Inference (Bienenelfe-1, GLM-5.3-Flash). */
 export const CLASSIFIER_JSON_SCHEMA = {
   name: 'broker_reply_classification',
   strict: true,
@@ -195,11 +195,12 @@ export const VERIFIER_JSON_SCHEMA = {
 } as const;
 
 export const DEFAULT_HETZNER_ENDPOINT = 'https://inference.hetzner.com/v1';
-export const DEFAULT_PRIMARY_MODEL = 'Aleph-Alpha/Kolibri-1';
+/** Aleph Alpha renamed Kolibri to Bienenelfe; Hetzner still answers the old name, but bills and lists the new one. */
+export const DEFAULT_PRIMARY_MODEL = 'Aleph-Alpha/Bienenelfe-1';
 export const DEFAULT_MULTILINGUAL_MODEL = 'zai-org/GLM-5.3-Flash';
 
 /**
- * Kolibri-1 is purpose-built for German and English; for other European languages (FR, ES, IT, NL, PL, etc.) route
+ * Bienenelfe-1 is purpose-built for German and English; for other European languages (FR, ES, IT, NL, PL, etc.) route
  * to the configured multilingual model on the same Hetzner Inference endpoint when available.
  */
 export function selectClassifierModel(
@@ -214,7 +215,7 @@ export function selectClassifierModel(
 
 /**
  * Picks the independent second-instance verifier model. Preferentially pairs a complementary model family on the same
- * EU endpoint (e.g. GLM-5.3-Flash verifying Kolibri-1 for DE/EN, or Kolibri-1 verifying GLM-5.3-Flash when language is
+ * EU endpoint (e.g. GLM-5.3-Flash verifying Bienenelfe-1 for DE/EN, or Bienenelfe-1 verifying GLM-5.3-Flash when language is
  * DE/EN) so single-model blind spots do not propagate.
  */
 export function selectVerifierModel(

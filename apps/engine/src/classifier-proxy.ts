@@ -24,7 +24,7 @@ export interface ClassifierProxyOptions {
   endpoint?: string;
   /** API key for the inference endpoint (e.g. Hetzner Inference token). */
   apiKey: string;
-  /** Primary model for DE/EN replies (default: Aleph-Alpha/Kolibri-1). */
+  /** Primary model for DE/EN replies (default: Aleph-Alpha/Bienenelfe-1). */
   primaryModel?: string;
   /** Optional multilingual fallback model on the same endpoint for FR/ES/IT/NL/PL (default: zai-org/GLM-5.3-Flash). */
   multilingualModel?: string;

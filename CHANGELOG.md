@@ -99,6 +99,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The primary model is configured as Aleph-Alpha/Bienenelfe-1: Aleph Alpha renamed Kolibri to Bienenelfe, and
+  Hetzner already answers the old name with the new model, lists and bills only the new one. Nothing changes in how
+  replies are read. The live benchmark (41 cases) still passes completely. Qwen4-35B-A3B was compared and not taken: as primary it passed
+  everything at twice the latency, as second model it misjudged one safety case (partial deletion with an ID demand).
+  The benchmark now counts the primary model under either name and prints one line per model called.
 - A person who runs the service for themselves (their signed name is the operator's) now gets requests out to brokers
   that refuse agents but take e-mail, such as ABIS and SAZ: the request is their own, so it goes by e-mail instead of
   being left out as form only. Brokers that always want an identity document stay out.

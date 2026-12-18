@@ -273,7 +273,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       requestedDetails: ['address'],
       confidence: 0.94,
       evidenceQuote: 'nennen Sie uns kurz Strasse, PLZ und Wohnort',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     nextVerifier = {
       approved: true,
@@ -310,7 +310,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       requestedDetails: ['birthDate'],
       confidence: 0.95,
       evidenceQuote: 'nennen Sie uns bitte noch wann Sie geboren sind',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     nextVerifier = {
       approved: true,
@@ -346,7 +346,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       requestedDetails: ['phone'],
       confidence: 0.92,
       evidenceQuote: 'Vielen Dank fuer Ihre Geduld bei der Pruefung',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     nextVerifier = {
       approved: false,
@@ -456,7 +456,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       requestedDetails: [],
       confidence: 0.96,
       evidenceQuote: 'Ihr Datensatz wurde heute in unserem System komplett bereinigt',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     nextVerifier = {
       approved: true,
@@ -481,7 +481,7 @@ describe('zero-touch autopilot, second-instance verifier and team-queue self-hea
       redirectEmailIndex: 1,
       confidence: 0.93,
       evidenceQuote: 'Richten Sie Ihr Begehren bitte direkt an [BROKER_EMAIL_1]',
-      model: 'Aleph-Alpha/Kolibri-1',
+      model: 'Aleph-Alpha/Bienenelfe-1',
     };
     nextVerifier = {
       approved: true,
