@@ -155,6 +155,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Tel.fr and annuaire-inverse-france.com were shut down (every page answers HTTP 410, the start page says the service
+  was permanently decommissioned): the catalog marks the broker defunct, so the catalog monitor stops checking it.
 - The settings no longer stretch a card to its neighbour's height: security, more brokers and your data each take a
   full row with their parts side by side, so no card shows a large empty area. The third-country note names the
   countries after a colon instead of a sentence that needed an article ("in den Vereinigten Staaten").
