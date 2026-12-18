@@ -114,6 +114,11 @@ export function unattendedFormsAuthorized(
   );
 }
 
+/** Whether this person runs the service for themselves: their signed name is the operator's. */
+export function operatesForThemselves(subject: { name: { given: string; family: string } }, config: Config): boolean {
+  return selfOperated({ signedName: `${subject.name.given} ${subject.name.family}`, agent: agentFrom(config) });
+}
+
 export async function authorizationDocument(vault: Vault, row: AuthorizationRow): Promise<Buffer> {
   return decryptFieldBytes(await vault.get(row.userId), `authorizations.document:${row.id}`, row.documentEnc);
 }

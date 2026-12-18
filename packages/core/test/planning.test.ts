@@ -65,6 +65,25 @@ describe('planRequests', () => {
     expect(withConsent.planned.map((p) => p.broker.id)).toEqual(['eu', 'uk', 'us', 'unknown', 'elsewhere']);
   });
 
+  it('writes to brokers that take only own requests when the person runs the service themselves', () => {
+    const ownOnly = (id: string, identityCheck: 'may-request-id' | 'id-required') =>
+      broker({
+        id,
+        automation: 'assisted',
+        removal: { agents: 'not-accepted', identityCheck } as Parameters<typeof broker>[0]['removal'],
+      } as Parameters<typeof broker>[0]);
+    const brokers = [ownOnly('own-only', 'may-request-id'), ownOnly('id-copy', 'id-required')];
+    const self = planRequests(subject, brokers, { selfOperated: true });
+    expect(self.planned.map((plan) => [plan.broker.id, plan.channel])).toEqual([['own-only', 'email']]);
+    // A broker that always wants an identity document stays out: the service never sends one.
+    expect(self.skipped).toEqual([{ brokerId: 'id-copy', reason: 'manual-only' }]);
+    // For anybody else the request would come from an agent, which these brokers refuse.
+    expect(planRequests(subject, brokers, {}).skipped.map((skip) => skip.reason)).toEqual([
+      'manual-only',
+      'manual-only',
+    ]);
+  });
+
   it('skips brokers it cannot or must not contact', () => {
     const catalog = [
       broker({ id: 'uk-only', jurisdictions: ['GB'] }),

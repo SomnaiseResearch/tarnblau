@@ -1,7 +1,15 @@
 import { transferBasis } from '@tarnblau/catalog';
-import { addMonths, isCreditBureau, type PlannedRequest, planRequests, type SkipReason, uuidv7 } from '@tarnblau/core';
+import {
+  addMonths,
+  isCreditBureau,
+  ownEmailRequest,
+  type PlannedRequest,
+  planRequests,
+  type SkipReason,
+  uuidv7,
+} from '@tarnblau/core';
 import { brokerExclusions, brokerOverrides, cases, type Db, enqueue, profiles, requests } from '@tarnblau/db';
-import { currentAuthorization, loadSubject, QUEUES } from '@tarnblau/platform';
+import { currentAuthorization, loadSubject, operatesForThemselves, QUEUES } from '@tarnblau/platform';
 import { and, asc, eq, inArray, lte, ne, or } from 'drizzle-orm';
 import type { EngineContext } from './context.ts';
 import { robotReady } from './form.ts';
@@ -74,6 +82,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const thirdCountryConsent = !!profile.thirdCountryConsentAt;
   const creditBureaus = !!profile.creditBureausAt;
   const professionals = !!profile.professionalListingsAt;
+  const selfOperated = operatesForThemselves(subject, config);
   const { planned, skipped } = planRequests(subject, catalog, {
     excluded,
     paused,
@@ -82,6 +91,7 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
     creditBureaus,
     professionals,
     formRobot: (broker) => robotReady(ctx, broker, subject, authorization),
+    selfOperated,
   });
   // Without consent (never given or withdrawn), no further letters go to brokers outside the EEA without an
   // adequacy decision, and without the person's choice none go to credit bureaus: their open cases end like
@@ -89,7 +99,8 @@ export async function planUser(ctx: EngineContext, userId: string): Promise<{ op
   const stopped = new Map<string, SkipReason>([...excluded].map((id) => [id, 'excluded']));
   for (const broker of ctx.catalog) {
     if (stopped.has(broker.id)) continue;
-    if (!thirdCountryConsent && broker.automation === 'email' && transferBasis(broker) === 'consent') {
+    const byEmail = broker.automation === 'email' || ownEmailRequest(broker, selfOperated);
+    if (!thirdCountryConsent && byEmail && transferBasis(broker) === 'consent') {
       stopped.set(broker.id, 'third-country');
     } else if (!creditBureaus && isCreditBureau(broker)) {
       stopped.set(broker.id, 'credit-bureau');
@@ -247,6 +258,7 @@ export async function nextRound(ctx: EngineContext, caseId: string): Promise<boo
     creditBureaus: !!profile.creditBureausAt,
     professionals: !!profile.professionalListingsAt,
     formRobot: (candidate) => robotReady(ctx, candidate, subject, authorization),
+    selfOperated: operatesForThemselves(subject, config),
   });
   const plan = planned[0];
   const previous = await latestRequest(db, caseId);
