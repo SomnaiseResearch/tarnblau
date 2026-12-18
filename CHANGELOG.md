@@ -158,6 +158,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Global Group gets requests by e-mail: its privacy notice for people in its data pool (May 2024) names
+  datenschutz@global-group.de, while both of its web forms are protected by Cloudflare Turnstile, which the form robot
+  never passes.
 - Accounts are kept apart when one is deleted. Replies to a deleted account's requests lost their request and fell
   back to matching by name; since the operator's name is in every letter as the person's agent, such replies could
   land in the operator's own account and even be answered with the operator's details. Now:
