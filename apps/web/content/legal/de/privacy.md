@@ -228,7 +228,8 @@ Die Angemessenheitsbeschlüsse listet die Kommission unter https://commission.eu
 - Texte von Antworten: werden 180 Tage nach Eingang entfernt.
 - Kopien eingehender E-Mails bei dem Anbieter, der sie für uns empfängt: werden sofort nach dem Speichern gelöscht.
 - Datumsangaben, Status und Prüfsummen von Schreiben und Antworten: bleiben als Verlauf deines Falls erhalten, solange dein Konto besteht.
-- E-Mails an unsere Antwortadressen, die wir keinem Fall zuordnen können, auch Antworten, die uns nach der Löschung deines Kontos erreichen: werden nach 30 Tagen vollständig gelöscht.
+- Antworten auf Anträge eines gelöschten Kontos: Trägt eine E-Mail die Antwortadresse oder die Referenz eines solchen Antrags, speichern wir sie gar nicht, ordnen sie keinem anderen Konto zu und beantworten sie nicht.
+- Andere E-Mails an unsere Antwortadressen, die wir keinem Fall zuordnen können: werden nach 30 Tagen vollständig gelöscht.
 - Sicherheitsprotokoll: Jeder Eintrag wird {{retention.securityLogMonths}} Monate nach dem Ereignis gelöscht.
 - Technische Protokolle unserer Server: {{retention.serverLogDays}} Tage. Sie enthalten keine Profildaten, können aber deine Konto-ID enthalten.
 - Zugriffsprotokolle von Reverse Proxy oder Hosting-Anbieter: {{retention.accessLogDays}} Tage.

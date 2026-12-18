@@ -1,14 +1,28 @@
 import { deflateSync } from 'node:zlib';
 import type { Broker } from '@tarnblau/catalog';
-import { brokerOverrides, caseEvents, cases, claim, complete, jobs, messages, profiles, requests } from '@tarnblau/db';
+import { requestReference, uuidv7 } from '@tarnblau/core';
+import {
+  brokerOverrides,
+  caseEvents,
+  cases,
+  claim,
+  complete,
+  jobs,
+  messages,
+  profiles,
+  requests,
+  users,
+} from '@tarnblau/db';
 import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { mailProblems, visibleText } from '@tarnblau/mail/testing';
 import {
   addIdentifier,
   createUser,
+  encryptContent,
   memoryLogger,
   QUEUES,
   revokeAuthorization,
+  SYSTEM_SUBJECT,
   saveProfile,
   setOptionalKinds,
   signAuthorization,
@@ -22,7 +36,7 @@ import type { EngineContext } from '../src/context.ts';
 import { sendDigests } from '../src/digest.ts';
 import { engineHandlers } from '../src/handlers.ts';
 import { sweepUnmatched } from '../src/maintenance.ts';
-import { checkDeadline, onMessageEvent } from '../src/replies.ts';
+import { checkDeadline, classifyInbound, onMessageEvent } from '../src/replies.ts';
 
 function broker(id: string, overrides: Partial<Broker> = {}): Broker {
   return {
@@ -1008,5 +1022,145 @@ describe('mail without our address, thread or reference', () => {
     expect(uteCase).toMatchObject({ status: 'completed', outcome: 'no-data' });
     // The nameless receipt stays where it is.
     expect(await sweepUnmatched(engine)).toBe(0);
+  });
+});
+
+describe('replies about a deleted account', () => {
+  it('drops them, never lands them by the agent name in another account and never answers them', async () => {
+    clock = new Date('2027-07-01T09:00:00Z');
+    // The operator acts as every person's agent, so its name is in every letter; here it also has an account.
+    const operator = { ...engine, config: { ...engine.config, TB_OPERATOR_NAME: 'Ivo Agent' } };
+    const reader = { ...inbound, ignoreNames: ['Ivo Agent'] };
+    const person = async (email: string, given: string, family: string) => {
+      const user = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
+      await saveProfile(t.db, t.vault, user.id, {
+        country: 'DE',
+        california: false,
+        name: { given, family, alternates: [] },
+        birthDate: null,
+        intervalMonths: 3,
+        includeNewBrokers: true,
+      });
+      await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'email', value: email }, true);
+      await signAuthorization(t.db, t.vault, t.config, user.id, { signedName: `${given} ${family}`, locale: 'de' });
+      await engineHandlers(operator)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+      await drain();
+      return user;
+    };
+    const letterAt = async (userId: string) => {
+      const [row] = await t.db
+        .select({ request: requests, letter: messages })
+        .from(messages)
+        .innerJoin(requests, eq(requests.id, messages.requestId))
+        .innerJoin(cases, eq(cases.id, requests.caseId))
+        .where(and(eq(cases.userId, userId), eq(cases.brokerId, 'alpha'), eq(messages.kind, 'request')));
+      return row!;
+    };
+    const mail = (id: string, text: string, extra: { to?: string; subject?: string } = {}) =>
+      ingestMail(reader, {
+        messageId: `<${id}@alpha.example>`,
+        inReplyTo: null,
+        references: [],
+        from: 'datenschutz@alpha.example',
+        to: [extra.to ?? t.config.TB_REQUESTS_FROM],
+        cc: [],
+        subject: extra.subject ?? 'Ihre Anfrage',
+        text,
+        headers: {},
+        attachments: [],
+        authentication: { dkim: null, dmarc: 'pass', spf: null },
+      });
+    const stored = async (id: string) =>
+      t.db
+        .select()
+        .from(messages)
+        .where(eq(messages.messageIdHeader, `<${id}@alpha.example>`));
+
+    const ivo = await person('ivo@example.org', 'Ivo', 'Agent');
+    const dora = await person('dora@example.org', 'Dora', 'Gone');
+    const doraLetter = await letterAt(dora.id);
+    const doraAddress = `r-${doraLetter.letter.replyToken}@${t.config.TB_INBOUND_DOMAIN}`;
+    const doraReference = requestReference(doraLetter.request.id);
+    // Dora deletes her account, the way the app does it.
+    await t.db.delete(users).where(eq(users.id, dora.id));
+    await t.vault.shred(dora.id);
+
+    // Her broker answers in her thread and names her and her agent: nobody's mail now, kept nowhere.
+    const late = await mail('late', 'Dear Dora Gone, your agent Ivo Agent asked us. Please send your postal address.', {
+      to: doraAddress,
+      subject: `Re: Antrag · ${doraReference}`,
+    });
+    expect(late).toEqual({ status: 'ignored', messageId: null });
+    expect(await stored('late')).toEqual([]);
+    // With only her reference in the text it is just as much hers.
+    const quoted = await mail('quoted', `Regarding ${doraReference}: request received. Ivo Agent`);
+    expect(quoted.status).toBe('ignored');
+
+    // One that reached Ivo's open case before (by his name as her agent) and carries her reference changes nothing
+    // there: no answer with his details, no clarification, no status.
+    const ivoLetter = await letterAt(ivo.id);
+    const ivoKey = await t.vault.get(ivo.id);
+    const strayId = uuidv7(clock.getTime() + 1);
+    await t.db.insert(messages).values({
+      id: strayId,
+      userId: ivo.id,
+      caseId: ivoLetter.request.caseId,
+      requestId: ivoLetter.request.id,
+      direction: 'inbound',
+      kind: 'broker-reply',
+      status: 'received',
+      senderDomain: 'alpha.example',
+      receivedAt: clock,
+      ...encryptContent(t.vault, ivoKey, strayId, {
+        from: 'datenschutz@alpha.example',
+        to: [t.config.TB_REQUESTS_FROM],
+        cc: [],
+        subject: `Re: Antrag · ${doraReference}`,
+        text: 'Dear Dora Gone, your agent Ivo Agent asked us. Please send your postal address.',
+        headers: { 'authentication-results': 'dmarc=pass' },
+        attachments: [],
+      }),
+    });
+    const before = await t.db.select().from(messages).where(eq(messages.requestId, ivoLetter.request.id));
+    await classifyInbound(operator, strayId);
+    await drain();
+    const after = await t.db.select().from(messages).where(eq(messages.requestId, ivoLetter.request.id));
+    expect(after.filter((row) => row.direction === 'outbound')).toHaveLength(
+      before.filter((row) => row.direction === 'outbound').length,
+    );
+    const events = await t.db.select().from(caseEvents).where(eq(caseEvents.caseId, ivoLetter.request.caseId));
+    expect(events.at(-1)?.type).toBe('reply.unverified');
+
+    // Without any mark, the agent's name alone assigns nothing, not even to the agent's own request ...
+    const agentOnly = await mail('agent-only', 'Ihr Bevollmächtigter Ivo Agent hat uns geschrieben. Wir prüfen das.');
+    expect(agentOnly.status).toBe('unmatched');
+    // ... while the agent's own verified address does.
+    const own = await mail('own', 'Zu ivo@example.org haben wir keine Daten gespeichert.');
+    expect(own.status).toBe('matched');
+    await drain();
+    expect((await stored('own'))[0]).toMatchObject({ userId: ivo.id, requestId: (await letterAt(ivo.id)).request.id });
+
+    // A reply to her stored before this rule existed goes with the next sweep.
+    const key = await t.vault.ensure(SYSTEM_SUBJECT);
+    const earlierId = uuidv7(clock.getTime());
+    await t.db.insert(messages).values({
+      id: earlierId,
+      direction: 'inbound',
+      kind: 'unmatched',
+      status: 'classified',
+      senderDomain: 'alpha.example',
+      receivedAt: clock,
+      ...encryptContent(t.vault, key, earlierId, {
+        from: 'datenschutz@alpha.example',
+        to: [doraAddress],
+        cc: [],
+        subject: `Re: Antrag · ${doraReference}`,
+        text: 'Dear Dora Gone, your agent Ivo Agent asked us.',
+        headers: {},
+        attachments: [],
+      }),
+    });
+    await sweepUnmatched(operator);
+    expect(await t.db.select().from(messages).where(eq(messages.id, earlierId))).toEqual([]);
   });
 });

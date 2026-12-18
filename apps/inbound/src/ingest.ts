@@ -26,10 +26,13 @@ export interface InboundContext {
   keepUnmatched?: boolean;
   /** Brokers whose domains a reply without our address, thread or reference is matched against; the catalog if absent. */
   catalog?: readonly Broker[];
+  /** Names that never assign a reply by name: the operator's, which every letter carries as the person's agent. */
+  ignoreNames?: readonly string[];
 }
 
 export type IngestResult = {
-  status: 'matched' | 'unmatched' | 'duplicate' | 'bounce';
+  /** `ignored`: about a request whose account was deleted; neither stored nor matched, removed from the mailbox. */
+  status: 'matched' | 'unmatched' | 'duplicate' | 'bounce' | 'ignored';
   messageId: string | null;
 };
 
@@ -68,7 +71,13 @@ export async function ingestMail(ctx: InboundContext, mail: InboundMail): Promis
     },
     ctx.inboundDomain,
     ctx.catalog,
+    { ignoreNames: ctx.ignoreNames },
   );
+  // A reply to a request of a deleted account: nobody's, so nothing of it is kept and nothing answers it.
+  if (via === 'orphan') {
+    ctx.logger.info('inbound mail ignored', { via, senderDomain: mail.from ? emailDomain(mail.from) : null });
+    return { status: 'ignored', messageId: null };
+  }
   if (!origin && ctx.keepUnmatched === false) return { status: 'unmatched', messageId: null };
   const bounce = via === 'report';
   const userId = origin?.userId ?? null;

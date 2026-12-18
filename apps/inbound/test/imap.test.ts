@@ -9,11 +9,11 @@ import type { InboundContext } from '../src/ingest.ts';
 let t: Awaited<ReturnType<typeof createTestPlatform>>;
 let ctx: InboundContext;
 
-function raw(id: string): Buffer {
+function raw(id: string, to = 'antraege@inbound.localhost.test'): Buffer {
   return Buffer.from(
     [
       'From: Datenschutz <privacy@broker.example>',
-      'To: r-abcdefghijklmnopqrst@inbound.localhost.test',
+      `To: ${to}`,
       'Subject: Re: Request',
       `Message-ID: <${id}@broker.example>`,
       'Content-Type: text/plain; charset=utf-8',
@@ -145,6 +145,16 @@ describe('IMAP polling', () => {
     expect(calls.deleted).toEqual([]);
     expect(calls.moved).toEqual([]);
     expect(await storedCount('mailbox-1')).toBe(0);
+  });
+
+  it('clears mail to a reply address no request has any more from the mailbox without storing it', async () => {
+    // The reply address of a request whose account was deleted: the mail is nobody's.
+    const { client, calls } = inbox([
+      { uid: 51, source: raw('orphan-1', 'r-abcdefghijklmnopqrst@inbound.localhost.test') },
+    ]);
+    expect(await drainInbox(ctx, client, 'delete')).toEqual({ stored: 0, failed: 0 });
+    expect(calls.deleted).toEqual([[51]]);
+    expect(await storedCount('orphan-1')).toBe(0);
   });
 
   it('touches nothing when the inbox is empty', async () => {

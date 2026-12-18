@@ -31,26 +31,29 @@ export async function drainInbox(
   client: InboxClient,
   afterIngest: AfterIngest,
 ): Promise<{ stored: number; failed: number }> {
-  const stored: number[] = [];
+  // Messages to clear from the mailbox: the stored ones and those about a deleted account, which are not stored.
+  const done: number[] = [];
+  let stored = 0;
   let failed = 0;
   for await (const message of client.fetch({ seen: false }, { uid: true, source: true })) {
     if (!message.source) continue;
     try {
       const result = await ingestMail(ctx, await parseRawMail(message.source));
-      if (result.messageId) stored.push(message.uid);
+      if (result.messageId) stored += 1;
+      if (result.messageId || result.status === 'ignored') done.push(message.uid);
     } catch (error) {
       failed += 1;
       ctx.logger.error('imap message not stored, retrying with the next poll', { uid: message.uid, error });
     }
   }
   // IMAP commands may only run once the fetch above has finished.
-  if (stored.length && afterIngest === 'delete') {
-    await client.messageDelete(stored, { uid: true });
-  } else if (stored.length) {
+  if (done.length && afterIngest === 'delete') {
+    await client.messageDelete(done, { uid: true });
+  } else if (done.length) {
     await client.mailboxCreate('Processed').catch(() => undefined);
-    await client.messageMove(stored, 'Processed', { uid: true });
+    await client.messageMove(done, 'Processed', { uid: true });
   }
-  return { stored: stored.length, failed };
+  return { stored, failed };
 }
 
 /**
