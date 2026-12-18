@@ -99,6 +99,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A person who runs the service for themselves (their signed name is the operator's) now gets requests out to brokers
+  that refuse agents but take e-mail, such as ABIS and SAZ: the request is their own, so it goes by e-mail instead of
+  being left out as form only. Brokers that always want an identity document stay out.
 - The form robot now also files forms that make the sender tick a statement, but only these three: that the service
   acts with the person's authorisation, that the person's details are accurate (the person confirms that in the
   authorisation) and that the privacy notice the form refers to was taken note of. The authorisation of 9 December

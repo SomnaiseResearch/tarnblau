@@ -82,6 +82,26 @@ export interface PlanOptions {
    * requests only through its form or by post gets one only then: we open no case that would need the person.
    */
   formRobot?: (broker: Broker) => boolean;
+  /**
+   * The person runs the service for themselves: their requests go out in their own name, not through an agent. A
+   * broker that refuses agents but takes requests by e-mail then gets the e-mail (`ownEmailRequest`).
+   */
+  selfOperated?: boolean;
+}
+
+/**
+ * Whether a broker that takes requests only from the person themselves gets this person's request by e-mail: they
+ * run the service for themselves, so it is their own request; the broker has a privacy address and does not always
+ * want an identity document, which the service never sends.
+ */
+export function ownEmailRequest(broker: Broker, selfOperated: boolean | undefined): boolean {
+  return (
+    Boolean(selfOperated) &&
+    broker.automation === 'assisted' &&
+    broker.removal.agents === 'not-accepted' &&
+    !!broker.removal.email &&
+    broker.removal.identityCheck !== 'id-required'
+  );
 }
 
 /** Brokers that are credit bureaus, among other things or only. */
@@ -216,15 +236,16 @@ export function planRequests(
       skip('professional');
       continue;
     }
-    if (broker.automation === 'email' && broker.verification === 'unverified' && !options.allowUnverified) {
+    const byEmail = broker.automation === 'email' || ownEmailRequest(broker, options.selfOperated);
+    if (byEmail && broker.verification === 'unverified' && !options.allowUnverified) {
       skip('unverified');
       continue;
     }
-    if (broker.automation === 'email' && transferBasis(broker) === 'consent' && !options.thirdCountryConsent) {
+    if (byEmail && transferBasis(broker) === 'consent' && !options.thirdCountryConsent) {
       skip('third-country');
       continue;
     }
-    if (broker.automation === 'assisted' && !options.formRobot?.(broker)) {
+    if (!byEmail && broker.automation === 'assisted' && !options.formRobot?.(broker)) {
       skip('manual-only');
       continue;
     }
@@ -239,7 +260,7 @@ export function planRequests(
     const jurisdiction = jurisdictionForBroker(broker, subject.country, subject.california);
     planned.push({
       broker,
-      channel: broker.automation === 'email' ? 'email' : 'assisted',
+      channel: byEmail ? 'email' : 'assisted',
       jurisdiction,
       language: languageFor(broker, jurisdiction),
       identifierIds,

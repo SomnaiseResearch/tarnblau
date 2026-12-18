@@ -23,6 +23,7 @@ import {
   loadProfile,
   loadSubject,
   markIdentifierVerified,
+  operatesForThemselves,
   QUEUES,
   removeIdentifier,
   revokeAuthorization,
@@ -350,6 +351,7 @@ export const profileRoutes = new Hono<ApiEnv>()
       thirdCountryConsent: !!profile.thirdCountryConsentAt,
       creditBureaus: !!profile.creditBureausAt,
       professionals: !!profile.professionalListingsAt,
+      selfOperated: operatesForThemselves(subject, config),
       // As with the current authorisation, which covers filing through forms: the robot files where its recipe runs
       // unattended for this person.
       formRobot: (broker) =>

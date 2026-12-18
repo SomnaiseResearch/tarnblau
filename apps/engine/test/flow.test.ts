@@ -32,6 +32,7 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
 import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
+import { composeRequest } from '../src/compose.ts';
 import type { EngineContext } from '../src/context.ts';
 import { sendDigests } from '../src/digest.ts';
 import { engineHandlers } from '../src/handlers.ts';
@@ -1162,5 +1163,66 @@ describe('replies about a deleted account', () => {
     });
     await sweepUnmatched(operator);
     expect(await t.db.select().from(messages).where(eq(messages.id, earlierId))).toEqual([]);
+  });
+});
+
+describe("brokers that take only the person's own request", () => {
+  it('get an e-mail from a person who runs the service themselves, and nothing from anybody else', async () => {
+    clock = new Date('2027-08-01T09:00:00Z');
+    const ownOnly: Broker = {
+      ...catalog[0]!,
+      id: 'ownonly',
+      name: 'Own Only GmbH',
+      website: 'https://ownonly.example',
+      automation: 'assisted',
+      removal: {
+        ...catalog[0]!.removal,
+        email: 'datenschutz@ownonly.example',
+        formUrl: null,
+        identifiers: ['name'],
+        optionalIdentifiers: [],
+        agents: 'not-accepted',
+        identityCheck: 'may-request-id',
+      },
+    };
+    const ctx: EngineContext = {
+      ...engine,
+      config: { ...engine.config, TB_OPERATOR_NAME: 'Selma Selbst' },
+      catalog: [ownOnly],
+      brokerById: new Map([[ownOnly.id, ownOnly]]),
+    };
+    const person = async (email: string, given: string, family: string) => {
+      const user = await createUser(t.db, t.vault, { email, password: 'lange sichere passphrase', locale: 'de' });
+      await saveProfile(t.db, t.vault, user.id, {
+        country: 'DE',
+        california: false,
+        name: { given, family, alternates: [] },
+        birthDate: null,
+        intervalMonths: 3,
+        includeNewBrokers: true,
+      });
+      await addIdentifier(t.db, t.vault, user.id, 'DE', { kind: 'email', value: email }, true);
+      await signAuthorization(t.db, t.vault, ctx.config, user.id, { signedName: `${given} ${family}`, locale: 'de' });
+      await engineHandlers(ctx)[QUEUES.planUser]!({ payload: { userId: user.id } } as never);
+      const [request] = await t.db
+        .select({ id: requests.id, channel: requests.channel })
+        .from(requests)
+        .innerJoin(cases, eq(cases.id, requests.caseId))
+        .where(and(eq(cases.userId, user.id), eq(cases.brokerId, 'ownonly')));
+      return request;
+    };
+
+    // The operator's own request is their own, so it goes by e-mail and is written, not held.
+    const selma = await person('selma@example.org', 'Selma', 'Selbst');
+    expect(selma?.channel).toBe('email');
+    expect(await composeRequest(ctx, selma!.id)).toBe('queued');
+    const [letter] = await t.db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.requestId, selma!.id), eq(messages.kind, 'request')));
+    expect(letter?.recipientDomain).toBe('ownonly.example');
+
+    // Anybody else would write through an agent, which the broker refuses: no case at all.
+    expect(await person('otto@example.org', 'Otto', 'Andere')).toBeUndefined();
   });
 });

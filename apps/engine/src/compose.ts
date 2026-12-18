@@ -9,6 +9,7 @@ import {
   type LetterKind,
   type LetterLanguage,
   normalizeEmail,
+  ownEmailRequest,
   type ProfileDetailKind,
   type RequestedDetailKind,
   redactForClassifier,
@@ -31,6 +32,7 @@ import {
   mailSettings,
   messageContent,
   type OutboundContent,
+  operatesForThemselves,
   queueOutbound,
 } from '@tarnblau/platform';
 import { randomMailToken } from '@tarnblau/security';
@@ -139,12 +141,16 @@ export async function composeRequest(ctx: EngineContext, requestId: string): Pro
     await db.update(cases).set({ status: 'cancelled', updatedAt: now }).where(eq(cases.id, row.id));
     return 'skipped';
   }
-  if (!broker?.removal.email || broker.automation !== 'email' || broker.status !== 'active') {
+  const subject = await loadSubject(db, vault, row.userId);
+  if (!subject) return 'skipped';
+  // By e-mail: brokers that take requests that way, and those that take only the person's own request when the
+  // person runs the service for themselves (as the planner decided).
+  const byEmail =
+    broker?.automation === 'email' || (!!broker && ownEmailRequest(broker, operatesForThemselves(subject, config)));
+  if (!broker?.removal.email || !byEmail || broker.status !== 'active') {
     await hold(db, request, row.userId, 'broker-changed', now);
     return 'held';
   }
-  const subject = await loadSubject(db, vault, row.userId);
-  if (!subject) return 'skipped';
   const included = subject.identifiers.filter((identifier) => request.identifierIds.includes(identifier.id));
   const required = broker.removal.identifiers.filter((kind) => kind !== 'name' && kind !== 'birthDate');
   if (!required.every((kind) => included.some((identifier) => identifier.kind === kind))) {
