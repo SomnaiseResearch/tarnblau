@@ -39,13 +39,22 @@
     "identityCheck": "unknown",
     "suppressionList": true,
     "notes": {
-      "en": "The Tel.fr privacy policy names the DPO of Ecometrie in Toulouse with the address dpo@bjinvest-group.com. The shared opposition form at tel.fr/opposition removes a number from Tel.fr and Annuaire Inversé France, asks for the line holder's name, address and number and accepts the holder or a duly mandated person. Ecometrie keeps people who opposed on a list without time limit so their data is not republished. Only a request to one's telecom operator stops the number from being passed to directories in general. In December 2026 the TLS certificate of www.tel.fr had expired, so browsers may show a warning.",
-      "de": "Die Datenschutzerklärung von Tel.fr nennt den Datenschutzbeauftragten von Ecometrie in Toulouse mit der Adresse dpo@bjinvest-group.com. Das gemeinsame Widerspruchsformular unter tel.fr/opposition entfernt eine Nummer aus Tel.fr und Annuaire Inversé France, fragt Name, Anschrift und Nummer des Anschlussinhabers ab und akzeptiert den Inhaber oder eine ordnungsgemäß bevollmächtigte Person. Ecometrie führt Personen nach einem Widerspruch zeitlich unbegrenzt auf einer Liste, damit ihre Daten nicht erneut veröffentlicht werden. Nur ein Antrag beim eigenen Telefonanbieter verhindert die Weitergabe an Verzeichnisse allgemein. Im Dezember 2026 war das TLS-Zertifikat von www.tel.fr abgelaufen, Browser können daher eine Warnung zeigen."
+      "en": "Tel.fr and annuaire-inverse-france.com were shut down: since December 2026 every page answers HTTP 410 and the start page says the service has been permanently decommissioned. The Tel.fr privacy policy names the DPO of Ecometrie in Toulouse with the address dpo@bjinvest-group.com. The shared opposition form at tel.fr/opposition removes a number from Tel.fr and Annuaire Inversé France, asks for the line holder's name, address and number and accepts the holder or a duly mandated person. Ecometrie keeps people who opposed on a list without time limit so their data is not republished. Only a request to one's telecom operator stops the number from being passed to directories in general. In December 2026 the TLS certificate of www.tel.fr had expired, so browsers may show a warning.",
+      "de": "Tel.fr und annuaire-inverse-france.com wurden eingestellt: Seit Dezember 2026 antworten alle Seiten mit HTTP 410, und die Startseite meldet, dass der Dienst dauerhaft abgeschaltet ist. Die Datenschutzerklärung von Tel.fr nennt den Datenschutzbeauftragten von Ecometrie in Toulouse mit der Adresse dpo@bjinvest-group.com. Das gemeinsame Widerspruchsformular unter tel.fr/opposition entfernt eine Nummer aus Tel.fr und Annuaire Inversé France, fragt Name, Anschrift und Nummer des Anschlussinhabers ab und akzeptiert den Inhaber oder eine ordnungsgemäß bevollmächtigte Person. Ecometrie führt Personen nach einem Widerspruch zeitlich unbegrenzt auf einer Liste, damit ihre Daten nicht erneut veröffentlicht werden. Nur ein Antrag beim eigenen Telefonanbieter verhindert die Weitergabe an Verzeichnisse allgemein. Im Dezember 2026 war das TLS-Zertifikat von www.tel.fr abgelaufen, Browser können daher eine Warnung zeigen."
     }
   },
-  "automation": "email",
-  "status": "active",
+  "automation": "unsupported",
+  "status": "defunct",
   "sources": [
+    {
+      "url": "https://www.tel.fr/",
+      "evidence": "Service Shut Down This service has been permanently decommissioned.",
+      "supports": [
+        "defunct"
+      ],
+      "checkedAt": "2026-12-18",
+      "robots": "allowed"
+    },
     {
       "url": "https://www.tel.fr/corporate/politique-confidentialite",
       "evidence": "Ecométrie - DPO 244, route de Seysses 31100 Toulouse ... dpo@bjinvest-group.com",
@@ -124,6 +133,6 @@
       "robots": "disallowed"
     }
   ],
-  "verifiedAt": "2026-12-06",
+  "verifiedAt": "2026-12-18",
   "verification": "partial"
 }

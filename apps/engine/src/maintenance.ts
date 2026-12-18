@@ -327,7 +327,13 @@ export async function sweepUnmatched(ctx: EngineContext, limit = 100): Promise<n
       },
       ctx.config.TB_INBOUND_DOMAIN,
       ctx.catalog,
+      { ignoreNames: [ctx.config.TB_OPERATOR_NAME, ctx.config.TB_OPERATOR_REPRESENTATIVE ?? ''].filter(Boolean) },
     );
+    // About a request of a deleted account: nobody's, so it goes now instead of after the retention period.
+    if (via === 'orphan') {
+      await db.delete(messages).where(and(eq(messages.id, row.id), isNull(messages.userId)));
+      continue;
+    }
     if (!origin?.userId || !origin.requestId || via === 'report') continue;
     const userId = origin.userId;
     const key = await vault.get(userId);

@@ -9,6 +9,8 @@ import {
   detailKindsFor,
   emailDomain,
   extractRedirectEmail,
+  findReference,
+  findReferences,
   isTrustedPrivacyPlatform,
   type LlmMode,
   type ModelPrediction,
@@ -20,6 +22,7 @@ import {
   type RequestedDetailKind,
   type RequestSnapshot,
   redactForClassifier,
+  referenceTail,
   replyLabels,
   requestedDetailKinds,
   requestedDetails,
@@ -363,7 +366,16 @@ export async function classifyInbound(
     (inReplyTo !== null && (ourMessageIds.has(inReplyTo) || relayedIds.has(inReplyTo)));
   const trustedPlatform =
     foreignSender && !authProblem && dmarcPassed(content) && ownThread && isTrustedPrivacyPlatform(content.from);
-  const untrusted = !override && (authProblem || (foreignSender && !trustedPlatform));
+  // Whose request a reply is about: our reply address, our thread or this request's reference say it is this one. A
+  // reply that instead carries another reply address or reference of ours is about another request (one of a deleted
+  // account, say) and changes nothing here.
+  const requestTail = loaded.request.id.slice(-10);
+  const subjectTail = referenceTail(findReference(content.subject) ?? '');
+  const bodyTails = findReferences(content.text).flatMap((reference) => referenceTail(reference) ?? []);
+  const aboutThisRequest = ownThread || subjectTail === requestTail || bodyTails.includes(requestTail);
+  const aboutAnotherRequest =
+    !aboutThisRequest && ((replyToken !== null && !tokens.has(replyToken)) || !!subjectTail || bodyTails.length > 0);
+  const untrusted = !override && (authProblem || aboutAnotherRequest || (foreignSender && !trustedPlatform));
   let classificationMethod: 'rules' | 'model' | 'operator' = override ? 'operator' : 'rules';
   let modelSuggestion: ClassificationSuggestion = null;
   let verifierRecord: StoredVerifier = null;
@@ -380,7 +392,8 @@ export async function classifyInbound(
     loaded.case.status !== 'cancelled' &&
     (loaded.request.status !== 'closed' ||
       (latestRound && loaded.case.status === 'completed' && loaded.case.outcome === 'unresponsive'));
-  const openForAutoAssist = !override && !authProblem && !foreignSender && caseOpenForAutomation;
+  // Details, redirects and model-led answers go out only for replies that show they are about this request.
+  const openForAutoAssist = !override && !authProblem && !foreignSender && caseOpenForAutomation && aboutThisRequest;
   const openForTrustedStatus = !override && trustedPlatform && caseOpenForAutomation;
 
   const queueSameDomainRedirect = async (

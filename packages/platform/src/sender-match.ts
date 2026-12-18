@@ -44,6 +44,8 @@ function plain(value: string): string {
  * - Among the open requests at such a broker, the reply belongs to the one person whose full name or verified e-mail
  *   address it names. Even a single open request needs that: a late answer about somebody else must never show up in
  *   another person's account.
+ * - Names in `ignoreNames` never count: the operator's name is in every letter it sends as the person's agent, so a
+ *   reply about anybody quotes it. Whoever carries that name is found by their verified e-mail address only.
  * - Otherwise the reply stays unassigned. A receipt without a name changes nothing anyway, and for an answer the
  *   reminder at the deadline carries the reference, so the broker's next answer finds its request.
  */
@@ -52,7 +54,9 @@ export async function matchBySender(
   vault: Vault,
   catalog: readonly Broker[],
   mail: { from: string; text: string },
+  options: { ignoreNames?: readonly string[] } = {},
 ): Promise<SenderMatch> {
+  const ignored = new Set((options.ignoreNames ?? []).map(plain).filter(Boolean));
   const domain = mail.from.includes('@') ? emailDomain(mail.from) : '';
   if (!domain || isSharedMailDomain(domain)) return { status: 'none' };
   const overrides = await db.select().from(brokerOverrides);
@@ -81,7 +85,9 @@ export async function matchBySender(
   for (const candidate of open) {
     const subject = await loadSubject(db, vault, candidate.userId);
     if (!subject) continue;
-    const names = [fullName(subject), ...subject.name.alternates].map(plain).filter((name) => name.includes(' '));
+    const names = [fullName(subject), ...subject.name.alternates]
+      .map(plain)
+      .filter((name) => name.includes(' ') && !ignored.has(name));
     const addresses = subject.identifiers.flatMap((identifier) =>
       (identifier.kind === 'email' || identifier.kind === 'workEmail') && identifier.verified
         ? [plain(identifier.value)]
@@ -106,8 +112,11 @@ export async function requestLetter(db: Db, requestId: string) {
 
 type MessageRow = typeof messages.$inferSelect;
 
-/** How an inbound mail found its request. */
-export type MatchVia = 'report' | 'token' | 'thread' | 'reference' | 'body-reference' | 'sender' | 'none';
+/**
+ * How an inbound mail found its request. `orphan`: the mail carries our reply address or a request reference, but no
+ * request of ours has it any more (its account was deleted); such mail belongs to nobody and is dropped.
+ */
+export type MatchVia = 'report' | 'token' | 'thread' | 'reference' | 'body-reference' | 'sender' | 'orphan' | 'none';
 
 /** What the matching needs from an inbound mail, also from one stored earlier. */
 export interface MatchableMail {
@@ -146,6 +155,10 @@ async function matchByReferenceTail(db: Db, tail: string): Promise<MessageRow | 
  * Finds the outbound message an inbound mail answers: through a delivery report, the per-message reply address
  * (unguessable token), In-Reply-To/References against our Message-IDs, the request reference in the subject or
  * unambiguously in the body, and last the sender's broker domain together with the person's name (`matchBySender`).
+ *
+ * A mail that carries our reply address or a request reference is about that request and no other. When none of
+ * them leads to a request of ours, it is an `orphan` and is never matched by name, which could land a reply about a
+ * deleted account in somebody else's.
  */
 export async function findOrigin(
   db: Db,
@@ -153,6 +166,7 @@ export async function findOrigin(
   mail: MatchableMail,
   inboundDomain: string,
   catalog: readonly Broker[] = brokers,
+  options: { ignoreNames?: readonly string[] } = {},
 ): Promise<{ origin: MessageRow | undefined; via: MatchVia }> {
   if (mail.reportedMessageId) {
     const [origin] = await db
@@ -179,13 +193,16 @@ export async function findOrigin(
     const origin = await matchByReferenceTail(db, tail);
     if (origin) return { origin, via: 'reference' };
   }
-  const refs = findReferences(mail.text);
-  if (refs.length === 1) {
-    const bodyTail = referenceTail(refs[0]!);
-    const origin = bodyTail ? await matchByReferenceTail(db, bodyTail) : undefined;
-    if (origin) return { origin, via: 'body-reference' };
-  }
-  const sender = await matchBySender(db, vault, catalog, mail);
+  const bodyTails = [...new Set(findReferences(mail.text).flatMap((ref) => referenceTail(ref) ?? []))];
+  const found = (await Promise.all(bodyTails.map((bodyTail) => matchByReferenceTail(db, bodyTail)))).filter(
+    (origin): origin is MessageRow => !!origin,
+  );
+  const named = [...new Set(found.map((origin) => origin.requestId))];
+  if (named.length === 1) return { origin: found[0], via: 'body-reference' };
+  // References to more than one of our requests: which one is meant is unclear, and a name would only guess.
+  if (named.length > 1) return { origin: undefined, via: 'none' };
+  if (token || tail || bodyTails.length) return { origin: undefined, via: 'orphan' };
+  const sender = await matchBySender(db, vault, catalog, mail, options);
   if (sender.status === 'matched') {
     const origin = await requestLetter(db, sender.requestId);
     if (origin) return { origin, via: 'sender' };

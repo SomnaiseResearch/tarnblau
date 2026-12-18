@@ -228,7 +228,8 @@ The Commission lists its adequacy decisions at https://commission.europa.eu/law/
 - Texts of replies: removed 180 days after receipt.
 - Copies of incoming e-mails at the provider that receives them for us: deleted immediately after we have stored them.
 - Dates, statuses and hashes of letters and replies: kept as the history of your case for as long as your account exists.
-- E-mails to our reply addresses that we cannot assign to a case, including replies that reach us after you deleted your account: deleted completely after 30 days.
+- Replies to requests of a deleted account: if an e-mail carries the reply address or the reference of such a request, we do not store it, assign it to no other account and do not answer it.
+- Other e-mails to our reply addresses that we cannot assign to a case: deleted completely after 30 days.
 - Security log: each entry is deleted {{retention.securityLogMonths}} months after the event.
 - Technical logs of our servers: {{retention.serverLogDays}} days. They contain no profile data but may contain your account ID.
 - Access logs of the reverse proxy or hosting provider: {{retention.accessLogDays}} days.
