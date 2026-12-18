@@ -158,6 +158,14 @@ All notable changes to this project are documented here. The format follows
 - Global Group gets requests by e-mail: its privacy notice for people in its data pool (May 2024) names
   datenschutz@global-group.de, while both of its web forms are protected by Cloudflare Turnstile, which the form robot
   never passes.
+- Accounts are kept apart when one is deleted. Replies to a deleted account's requests lost their request and fell
+  back to matching by name; since the operator's name is in every letter as the person's agent, such replies could
+  land in the operator's own account and even be answered with the operator's details. Now:
+  - mail that carries our reply address or a request reference of ours that no longer exists is dropped on arrival
+    (not stored, not assigned, not answered) and cleared from the mailbox; stored ones go with the hourly sweep;
+  - the operator's name (and representative) never assigns a reply by name;
+  - a reply that names another request of ours changes nothing in a case, and details, redirects and model-led
+    answers go out only for replies that show they are about that case's request.
 - Tel.fr and annuaire-inverse-france.com were shut down (every page answers HTTP 410, the start page says the service
   was permanently decommissioned): the catalog marks the broker defunct, so the catalog monitor stops checking it.
 - The settings no longer stretch a card to its neighbour's height: security, more brokers and your data each take a
