@@ -155,6 +155,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Global Group gets requests by e-mail: its privacy notice for people in its data pool (May 2024) names
+  datenschutz@global-group.de, while both of its web forms are protected by Cloudflare Turnstile, which the form robot
+  never passes.
 - Tel.fr and annuaire-inverse-france.com were shut down (every page answers HTTP 410, the start page says the service
   was permanently decommissioned): the catalog marks the broker defunct, so the catalog monitor stops checking it.
 - The settings no longer stretch a card to its neighbour's height: security, more brokers and your data each take a
