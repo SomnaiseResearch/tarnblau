@@ -1,3 +1,10 @@
+# How updates travel:
+# - Minor and patch versions of one package system arrive in one pull request a week and merge themselves once
+#   every required check is green (.github/workflows/dependabot-merge.yml). A new major version waits for a person.
+# - main takes only branches that are up to date, and Dependabot leaves a branch alone that is merely behind. Two
+#   proposals of one day would block each other, so every package system has a day of its own.
+# - A new version waits a week, so that a poisoned release can be found before it gets here. A fix for a known
+#   vulnerability waits for neither the week nor the day.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -5,8 +12,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "05:17"
+      time: "08:17"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
@@ -18,74 +27,114 @@ updates:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
     groups:
-      web:
-        patterns:
-          ["next", "react", "react-dom", "next-intl", "@tailwindcss/*", "tailwindcss", "radix-ui", "lucide-react"]
+      npm:
+        applies-to: version-updates
+        patterns: ["*"]
         update-types: [minor, patch]
-      server:
-        patterns: ["hono", "@hono/*", "drizzle-orm", "pg", "zod", "nodemailer", "mailparser", "imapflow", "pdfkit"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
         update-types: [minor, patch]
-      tooling:
-        patterns: ["@biomejs/biome", "typescript", "vitest", "drizzle-kit", "@types/*"]
-        update-types: [minor, patch]
+
   - package-ecosystem: cargo
     directory: /services/vault
     schedule:
       interval: weekly
-      day: monday
-      time: "05:32"
+      day: tuesday
+      time: "08:17"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(deps)"
     groups:
       vault:
+        applies-to: version-updates
         patterns: ["*"]
         update-types: [minor, patch]
-  - package-ecosystem: docker
-    directory: /services/vault
-    schedule:
-      interval: weekly
-      day: monday
-      time: "05:40"
-      timezone: Europe/Berlin
-    commit-message:
-      prefix: "chore(deps)"
+      vault-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
   - package-ecosystem: gomod
     directory: /services/catalog-monitor
     schedule:
       interval: weekly
-      day: monday
-      time: "05:35"
+      day: wednesday
+      time: "08:17"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(deps)"
     groups:
       catalog-monitor:
+        applies-to: version-updates
         patterns: ["*"]
         update-types: [minor, patch]
+      catalog-monitor-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
   - package-ecosystem: docker
-    directory: /services/catalog-monitor
+    directories:
+      - /
+      - /services/vault
+      - /services/catalog-monitor
     schedule:
       interval: weekly
-      day: monday
-      time: "05:42"
+      day: thursday
+      time: "08:17"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
     commit-message:
-      prefix: "chore(deps)"
+      prefix: "chore(docker)"
+    ignore:
+      # The runtime is Node 24 (.nvmrc, CI, @types/node); a new major is a change of its own.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    groups:
+      # No update types here: an image that is rebuilt under the same tag has none and would be left out.
+      images:
+        applies-to: version-updates
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-      day: monday
-      time: "05:47"
+      day: friday
+      time: "08:17"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(ci)"
-  - package-ecosystem: docker
-    directory: /
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: rust-toolchain
+    directory: /services/vault
     schedule:
       interval: weekly
+      day: saturday
+      time: "08:17"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     commit-message:
-      prefix: "chore(docker)"
+      prefix: "chore(deps)"

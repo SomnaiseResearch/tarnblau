@@ -39,6 +39,10 @@ Once two active maintainers exist, a substantive change needs approval from a ma
 the founding phase, the founding maintainer may merge after all checks pass and a self-review is recorded on the pull
 request.
 
+Dependabot's minor and patch updates merge themselves. For them the required checks and a week of waiting after the
+release take the place of a review; a fix for a known vulnerability does not wait. A new major version needs a
+maintainer.
+
 ## Catalog entries
 
 Every broker entry must be backed by public sources with short quotes. A correction that changes where requests are

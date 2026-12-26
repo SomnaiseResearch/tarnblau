@@ -1,0 +1,48 @@
+name: Dependabot merge
+
+# Small updates merge themselves once every required check is green. A new major version, and an update whose size is
+# unknown, waits for a person. .github/dependabot.yml says when updates arrive.
+on:
+  # Runs this file as it is on main, with the action it pins there. Nothing of the proposal is checked out.
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+
+concurrency:
+  group: dependabot-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  small-updates:
+    name: Merge small updates on green checks
+    if: vars.TB_SKIP_COMMUNITY_WORKFLOWS != 'true' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read what the update changes
+        id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Merge a small update once its checks are green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.html_url }}
+          UPDATES: ${{ steps.update.outputs.updated-dependencies-json }}
+        run: |
+          set -euo pipefail
+          # An image rebuilt under the same tag has no size, and neither has a package that an update removes.
+          small='
+            def small: .updateType == "version-update:semver-minor" or .updateType == "version-update:semver-patch";
+            def rebuilt: .updateType == "" and (.packageEcosystem | startswith("docker"));
+            def removed: .updateType == "" and .newVersion == "";
+            any(.[]; small or rebuilt) and all(.[]; small or rebuilt or removed)
+          '
+          if jq --exit-status "$small" <<<"$UPDATES" >/dev/null; then
+            gh pr merge --auto --squash "$PULL_REQUEST"
+          else
+            echo "This update waits for a maintainer." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
