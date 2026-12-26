@@ -14,7 +14,7 @@ import { memoryTransport, parseRawMail } from '@tarnblau/mail';
 import { addIdentifier, createUser, memoryLogger, QUEUES, saveProfile, signAuthorization } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
 import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import type { ClassifyModelRequest } from '../src/classifier-client.ts';
@@ -111,6 +111,9 @@ async function drain(engine: EngineContext) {
 }
 
 beforeAll(async () => {
+  // The job queue reads the system time. It stays on the day of the engine, so the suite does the same on
+  // whatever day it runs.
+  vi.useFakeTimers({ now: clock, toFake: ['Date'] });
   t = await createTestPlatform();
   const logger = memoryLogger();
   dispatcher = {
@@ -127,6 +130,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await t.close();
+  vi.useRealTimers();
 });
 
 describe('redacted LLM fallback and anonymized template cache', () => {
