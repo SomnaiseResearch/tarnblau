@@ -14,7 +14,7 @@
     "@tarnblau/security": "0.1.0-alpha.1",
     "@hono/node-server": "2.1.11",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
+    "hono": "4.13.28",
     "imapflow": "2.12.2"
   }
 }
