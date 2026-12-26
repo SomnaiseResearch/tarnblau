@@ -13,7 +13,7 @@
     "emails:preview": "node --disable-warning=ExperimentalWarning ../../scripts/email-preview.ts"
   },
   "dependencies": {
-    "mailparser": "3.15.2",
+    "mailparser": "3.15.13",
     "nodemailer": "10.6.3"
   },
   "devDependencies": {
