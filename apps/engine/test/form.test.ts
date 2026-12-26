@@ -13,7 +13,7 @@ import {
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { EngineContext } from '../src/context.ts';
 import { fileByRobot } from '../src/form.ts';
 import { engineHandlers } from '../src/handlers.ts';
@@ -225,10 +225,14 @@ async function personWithPlan(tag: string, options: { workEmail?: string; versio
 }
 
 beforeAll(async () => {
+  // The job queue reads the system time. It stays on the day of the engine, so the suite does the same on
+  // whatever day it runs.
+  vi.useFakeTimers({ now: clock, toFake: ['Date'] });
   t = await createTestPlatform();
 });
 afterAll(async () => {
   await t.close();
+  vi.useRealTimers();
 });
 
 describe('filing through a broker form with the robot', () => {

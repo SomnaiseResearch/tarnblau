@@ -29,7 +29,7 @@ import {
 } from '@tarnblau/platform';
 import { createTestPlatform } from '@tarnblau/platform/testing';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type DispatcherContext, sendMessage } from '../../dispatcher/src/send.ts';
 import { type InboundContext, ingestMail } from '../../inbound/src/ingest.ts';
 import { composeRequest } from '../src/compose.ts';
@@ -129,7 +129,7 @@ function deliveryFailure(messageId: string): string {
     'From: MAILER-DAEMON@mail.provider.example (Mail Delivery System)',
     'To: requests@letters.tarnblau.test',
     'Subject: Undelivered Mail Returned to Sender',
-    `Message-ID: <dsn-${messageId.slice(1, 13)}@mail.provider.example>`,
+    `Message-ID: <dsn-${messageId.slice(1, -1).split('@')[0]}@mail.provider.example>`,
     'MIME-Version: 1.0',
     'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
     '',
@@ -160,6 +160,9 @@ function deliveryFailure(messageId: string): string {
 let userId: string;
 
 beforeAll(async () => {
+  // The job queue reads the system time. It stays on the day of the first round, so a job that is planned
+  // for later never comes due in the middle of a test, whatever day the suite runs on.
+  vi.useFakeTimers({ now: clock, toFake: ['Date'] });
   t = await createTestPlatform();
   const logger = memoryLogger();
   engine = {
@@ -215,6 +218,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await t.close();
+  vi.useRealTimers();
 });
 
 describe('automatic removal flow', () => {
