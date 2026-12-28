@@ -29,8 +29,8 @@
     "dev:infra": "docker compose -f compose.dev.yaml up -d"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@types/node": "24.19.4",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
